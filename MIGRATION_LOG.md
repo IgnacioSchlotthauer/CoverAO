@@ -8040,3 +8040,23 @@ oficios). Las dibuja PixelLab a partir de una cabeza del juego de la misma raza:
 
 La 121 (elfo), la 314 y la 315 (enano) estaban en la lista para elegir, como en el original (`frmCrearPersonaje`), pero no tienen dibujo en
 `cabezas.ind`: el personaje quedaba sin cabeza. Ya no se ofrecen. Quien tenga una pasa a la primera de su raza al entrar.
+
+## D-590 — Aspectos de armas y escudos en tres niveles
+
+Pedido P-245: que el detalle del dibujo suba con el precio. `Tienda.dat`, productos 31 a 57: una pieza para cada tipo de arma (espada, hacha, maza,
+lanza, daga, báculo y arco) y un escudo, en tres familias.
+
+| Familia | Dibujo | Pieza | Arsenal (las ocho) |
+|---|---|---|---|
+| del Viajero | Acero liso, madera y tela celeste | 100 | 400 |
+| del Capitán | Grabados, filos dorados y un rubí | 200 | 800 |
+| del Fénix | Alas de oro y fuego; brilla al caminar | 400 | 1.600 |
+
+- Los dibuja PixelLab desde cero (30 generaciones) y los arma `tools/graficos_nuevos/aspectos.py`, que también escribe los productos.
+- El Báculo del Cuervo no se veía mirando al oeste, y de espaldas salía corrido. Ahora las armas largas comparten una función (`cuervo.en_la_mano`).
+- Las caras de C-277 usaban siete números de gráfico que el índice no tiene pero que nombraban la Placa Astragal y dos cabezas vacías: les habría
+  aparecido una cara. `aoidx.nombrados()` descarta esos números y las caras se volvieron a numerar.
+
+## C-278 — Los aspectos, del más simple al más trabajado
+
+En *Aspectos* de la tienda las piezas salen agrupadas (armas, ropa, cascos, escudos, conjuntos) y, en cada grupo, de la más barata a la más cara.

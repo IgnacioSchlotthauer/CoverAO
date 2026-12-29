@@ -3,7 +3,7 @@
 ; El numero de [PRODUCTOn] queda en cada compra: no se reutiliza ni se cambia. Para dejar de vender algo
 ; se pone Hasta=AAAA-MM-DD con una fecha pasada.
 [INIT]
-NumProductos=30
+NumProductos=57
 
 ; El conjunto del Cuervo (dibujos propios: tools/graficos_nuevos/cuervo.py). Del 11 al 19 quedan libres para
 ; los próximos aspectos.
@@ -186,3 +186,244 @@ Tipo=Foto
 Precio=600
 Destacado=1
 Descripcion=La cabeza de este personaje y su retrato, dibujados con una foto tuya. La foto se manda a PixelLab para dibujarla y después se borra.
+
+; Aspectos por nivel (P-245, D-590). Los escribe tools/graficos_nuevos/aspectos.py. Del 58 en adelante quedan libres.
+[PRODUCTO31]
+Nombre=Espada del Viajero
+Tipo=Arma
+Precio=100
+Icono=1161
+Arma=68
+TipoArma=Espada
+Descripcion=Acero liso y empuñadura de tela celeste.
+
+[PRODUCTO32]
+Nombre=Hacha del Viajero
+Tipo=Arma
+Precio=100
+Icono=1999
+Arma=69
+TipoArma=Hacha
+Descripcion=Una hoja de acero y un mango de madera clara.
+
+[PRODUCTO33]
+Nombre=Maza del Viajero
+Tipo=Arma
+Precio=100
+Icono=2637
+Arma=70
+TipoArma=Maza
+Descripcion=Cabeza de acero con aletas cortas.
+
+[PRODUCTO34]
+Nombre=Lanza del Viajero
+Tipo=Arma
+Precio=100
+Icono=3193
+Arma=71
+TipoArma=Lanza
+Descripcion=Asta de madera clara y punta de acero.
+
+[PRODUCTO35]
+Nombre=Daga del Viajero
+Tipo=Arma
+Precio=100
+Icono=3472
+Arma=72
+TipoArma=Daga
+Descripcion=Corta, liviana y sin adornos.
+
+[PRODUCTO36]
+Nombre=Báculo del Viajero
+Tipo=Arma
+Precio=100
+Icono=3999
+Arma=73
+TipoArma=Baculo
+Descripcion=Una rama curvada con una venda celeste.
+
+[PRODUCTO37]
+Nombre=Arco del Viajero
+Tipo=Arma
+Precio=100
+Icono=4917
+Arma=74
+TipoArma=Arco
+Descripcion=Madera clara y empuñadura celeste.
+
+[PRODUCTO38]
+Nombre=Escudo del Viajero
+Tipo=Escudo
+Precio=100
+Icono=5829
+Escudo=59
+Descripcion=Redondo, de madera, con una franja celeste.
+
+[PRODUCTO39]
+Nombre=Espada del Capitán
+Tipo=Arma
+Precio=200
+Icono=5853
+Arma=75
+TipoArma=Espada
+Descripcion=Hoja grabada, guarda dorada y un rubí en el pomo.
+
+[PRODUCTO40]
+Nombre=Hacha del Capitán
+Tipo=Arma
+Precio=200
+Icono=6570
+Arma=76
+TipoArma=Hacha
+Descripcion=Doble filo con bordes dorados y un rubí en el medio.
+
+[PRODUCTO41]
+Nombre=Maza del Capitán
+Tipo=Arma
+Precio=200
+Icono=6990
+Arma=77
+TipoArma=Maza
+Descripcion=Aletas de acero con filos dorados y una corona en la punta.
+
+[PRODUCTO42]
+Nombre=Lanza del Capitán
+Tipo=Arma
+Precio=200
+Icono=7175
+Arma=78
+TipoArma=Lanza
+Descripcion=Asta roja con anillos dorados y un rubí bajo la punta.
+
+[PRODUCTO43]
+Nombre=Daga del Capitán
+Tipo=Arma
+Precio=200
+Icono=7202
+Arma=79
+TipoArma=Daga
+Descripcion=Hoja grabada y guarda dorada.
+
+[PRODUCTO44]
+Nombre=Báculo del Capitán
+Tipo=Arma
+Precio=200
+Icono=7686
+Arma=80
+TipoArma=Baculo
+Descripcion=Madera roja y dos brazos dorados que sostienen un rubí.
+
+[PRODUCTO45]
+Nombre=Arco del Capitán
+Tipo=Arma
+Precio=200
+Icono=9730
+Arma=81
+TipoArma=Arco
+Descripcion=Madera roja con puntas y empuñadura doradas.
+
+[PRODUCTO46]
+Nombre=Escudo del Capitán
+Tipo=Escudo
+Precio=200
+Icono=9756
+Escudo=60
+Descripcion=Un león dorado sobre campo rojo.
+
+[PRODUCTO47]
+Nombre=Espada del Fénix
+Tipo=Arma
+Precio=400
+Icono=10197
+Arma=82
+TipoArma=Espada
+Descripcion=La hoja está al rojo blanco y la guarda son dos alas de oro. Brilla al caminar.
+
+[PRODUCTO48]
+Nombre=Hacha del Fénix
+Tipo=Arma
+Precio=400
+Icono=10224
+Arma=83
+TipoArma=Hacha
+Descripcion=El filo es un ala en llamas. Brilla al caminar.
+
+[PRODUCTO49]
+Nombre=Maza del Fénix
+Tipo=Arma
+Precio=400
+Icono=10329
+Arma=84
+TipoArma=Maza
+Descripcion=Una cabeza de fénix de oro envuelta en fuego. Brilla al caminar.
+
+[PRODUCTO50]
+Nombre=Lanza del Fénix
+Tipo=Arma
+Precio=400
+Icono=10356
+Arma=85
+TipoArma=Lanza
+Descripcion=Punta al rojo blanco entre dos alas de oro. Brilla al caminar.
+
+[PRODUCTO51]
+Nombre=Daga del Fénix
+Tipo=Arma
+Precio=400
+Icono=10887
+Arma=86
+TipoArma=Daga
+Descripcion=La hoja es una pluma en llamas. Brilla al caminar.
+
+[PRODUCTO52]
+Nombre=Báculo del Fénix
+Tipo=Arma
+Precio=400
+Icono=11901
+Arma=87
+TipoArma=Baculo
+Descripcion=Un fénix de oro abre las alas en la punta. Brilla al caminar.
+
+[PRODUCTO53]
+Nombre=Arco del Fénix
+Tipo=Arma
+Precio=400
+Icono=11954
+Arma=88
+TipoArma=Arco
+Descripcion=Las palas son dos alas en llamas. Brilla al caminar.
+
+[PRODUCTO54]
+Nombre=Escudo del Fénix
+Tipo=Escudo
+Precio=400
+Icono=11981
+Escudo=61
+Descripcion=Un fénix de oro con las alas abiertas y el borde en llamas.
+
+[PRODUCTO55]
+Nombre=Arsenal del Viajero
+Tipo=Conjunto
+Precio=400
+Icono=5829
+Incluye=31,32,33,34,35,36,37,38
+Destacado=1
+Descripcion=Los siete tipos de arma y el escudo, a mitad de precio.
+
+[PRODUCTO56]
+Nombre=Arsenal del Capitán
+Tipo=Conjunto
+Precio=800
+Icono=9756
+Incluye=39,40,41,42,43,44,45,46
+Destacado=1
+Descripcion=Los siete tipos de arma y el escudo, a mitad de precio.
+
+[PRODUCTO57]
+Nombre=Arsenal del Fénix
+Tipo=Conjunto
+Precio=1600
+Icono=11981
+Incluye=47,48,49,50,51,52,53,54
+Destacado=1
+Descripcion=Los siete tipos de arma y el escudo, a mitad de precio.

@@ -22,3 +22,6 @@
 56=18281,18282,18283,18284 ; Rodela Astral
 57=17580,17581,17582,17583 ; Escudo Astral
 58=12446,12450,12456,12460 ; Escudo del Cuervo (D-550)
+59=5835,5840,5847,5852 ; Escudo del Viajero (D-590)
+60=9762,9767,9774,10196 ; Escudo del Capitán (D-590)
+61=11987,11991,11998,12147 ; Escudo del Fénix (D-590)

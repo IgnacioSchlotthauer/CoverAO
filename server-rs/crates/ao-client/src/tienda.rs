@@ -301,7 +301,12 @@ impl VTienda {
             0 => se_ve(&self.d, p, &self.puesto),
             t => p.tipo == t,
         };
-        self.d.productos.iter().filter(|p| va_en(p, self.solapa)).filter(entra).map(|p| p.id).collect()
+        let mut v: Vec<&Producto> = self.d.productos.iter().filter(|p| va_en(p, self.solapa)).filter(entra).collect();
+        if self.solapa == Solapa::Aspectos {
+            // Pieza por pieza, del más simple al más trabajado (C-278).
+            v.sort_by_key(|p| (FILTROS.iter().position(|f| f.0 == p.tipo), p.precio));
+        }
+        v.into_iter().map(|p| p.id).collect()
     }
 
     /// Cambió lo que lleva puesto.
@@ -998,6 +1003,9 @@ mod tests {
         assert_eq!(de(&v, 5), "Se ve sobre escudos. Ahora no llevás nada en ese lugar.");
         v.filtro = tipo::ARMA;
         assert_eq!(v.ids(), [1, 2]);
+        // C-278: del más barato al más caro.
+        v.d.productos[0].precio = 900;
+        assert_eq!(v.ids(), [2, 1]);
     }
 
     #[test]

@@ -43,7 +43,9 @@ Cambian cómo te ves. **Las estadísticas siguen siendo las de lo que tenés equ
 | Producto | Créditos | Notas |
 |---|---|---|
 | Aspecto de armadura o túnica | 500 | Con versión para razas altas y bajas |
-| Aspecto de arma, escudo o casco | 200 | |
+| Aspecto de arma o escudo | 100, 200 o 400 | Según el detalle del dibujo: Viajero, Capitán o Fénix (D-590). Los del Cuervo, 200 |
+| Aspecto de casco | 200 | |
+| Arsenal: los siete tipos de arma y el escudo | 400, 800 o 1.600 | La mitad que por separado |
 | Conjunto completo | 900 | Las cuatro piezas |
 | Aspecto de montura | 400 | |
 | Aspecto de barca | 300 | |

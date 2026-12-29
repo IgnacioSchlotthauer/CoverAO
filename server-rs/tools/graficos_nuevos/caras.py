@@ -112,6 +112,8 @@ def leer(n):
     if g == 'm' and c in ('guerrero', 'druida', 'paladin', 'cazador', 'mago', 'bardo', 'gladiador', 'ladron'):
         fila = np.arange(L)[:, None] >= 11
         a[visto & fila & (rgb.min(2) > 240)] = 0
+    if n == 'enano-m-nigromante':
+        a[visto & (np.arange(L)[:, None] >= 13) & (rgb.min(2) > 240)] = 0
     # Dos vistas de espaldas que salieron mal: una vacía y una con el pañuelo solo.
     if n == 'humano-m-bardo':
         a[:, :L] = np.roll(np.array(Image.open(os.path.join(SAL, 'elfo-m-bardo.png')).convert('RGBA'))[:, :L], -1, axis=0)
@@ -141,7 +143,7 @@ def armar():
     p = os.path.join(ed, 'graficos-nuevos.txt')
     marca = '(C-277)'
     ls = [x for x in open(p, encoding='cp1252', newline='').read().split('\r\n') if x and marca not in x]
-    usados = set(aoidx.G) | {int(m.group(1)) for m in (re.match(r'(\d+)=', x) for x in ls) if m}
+    usados = set(aoidx.G) | aoidx.nombrados() | {int(m.group(1)) for m in (re.match(r'(\d+)=', x) for x in ls) if m}
     # Los más altos sin usar.
     libres = iter([g for g in range(32700, 0, -1) if g not in usados][:len(TODAS) * 4][::-1])
     cab = ["' Cabezas nuevas (Init/cabezas.ind), C-277: cabeza=norte,este,sur,oeste ; nombre. Las arma tools/graficos_nuevos/caras.py"]

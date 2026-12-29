@@ -12,6 +12,8 @@ Lo último que cambió en el juego.
   - Herrero, Carpintero, Sastrería y Alquimia tienen el mismo marco que el mercader y la bóveda, y "Máx" pone cuántos podés hacer con lo que tenés.
   - En las ventanas del Battle, las reglas salen al pasar el mouse por "¿Cómo funciona?".
 - En la Subasta, los cascos y los escudos aparecen en su filtro. Antes salían como armaduras.
+- Tienda: 24 aspectos nuevos de armas y escudos, uno para cada tipo de arma, en tres niveles: del Viajero (simple), del Capitán (con grabados y dorados) y del Fénix (en llamas, brilla al caminar). La lista va del más simple al más trabajado.
+- El Báculo del Cuervo desaparecía al mirar a la izquierda. Ya se ve de todos lados.
 - Caras nuevas: 156, una por clase para cada raza y género. Al crear un personaje aparece la de tu clase, y con las flechas elegís cualquiera de las de siempre. Si ya tenés personaje, está en "Cambio de cabeza" de la tienda.
 - Tres cabezas de elfo y de enano dejaban al personaje sin cabeza. Ya no aparecen, y si tenías una, al entrar te cambia sola a otra de tu raza.
 - La cara con tu foto se parece más en el juego: el pelo y la barba toman el color de la foto, y los anteojos, el bigote y la barba se distinguen.

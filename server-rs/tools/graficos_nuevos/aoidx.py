@@ -46,3 +46,16 @@ def grh_frames(n):
 def body_frames(body):
     c=CUERPOS[body]  # norte, este, sur, oeste
     return [[frame_img(f) for f in grh_frames(c[d])] for d in range(4)], c
+
+
+def nombrados():
+    """Gráficos que alguna animación, cuerpo, cabeza, casco u objeto nombra aunque el índice no los tenga: no están libres
+    (en ese lugar hoy no se ve nada y pasaría a verse el dibujo nuevo)."""
+    import re
+    v = {x for d in G.values() for x in d.get('frames', [])}
+    for n, w in (('personajes', 6), ('cabezas', 4), ('Cascos', 4)):
+        v |= {x for r in leer_ind(f'{CLI}/Init/{n}.ind', w) if r for x in r[:4]}
+    raiz = os.path.join(CLI, '..')
+    for f in ('Servidor/Dat/obj.dat', 'datos-editados/Dat/obj.dat'):
+        v |= {int(x) for x in re.findall(r'(?im)^\s*(?:grh\w*|vgrande)\s*=\s*(\d+)', open(os.path.join(raiz, f), encoding='utf-16').read())}
+    return v

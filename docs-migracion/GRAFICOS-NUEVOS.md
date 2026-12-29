@@ -651,3 +651,14 @@ oeste). Archivos `19912.bmp` a `19923.bmp`, uno por raza y género. Gráficos ma
 - La descripción va por filas ("The first row is…"). Las cuatro salen distintas y cada una coherente en sus cuatro lados.
 - Algún pedido termina en error del servicio (código 5000): se vuelve a pedir igual y sale.
 - Para rehacer una: `caras.py pedir drow-h-mercenario` y después `caras.py armar`.
+
+## Aspectos de armas por nivel (D-590, P-245)
+
+`server-rs/tools/graficos_nuevos/aspectos.py`; los pedidos, en `aspectos_pl.py`. Armas 68 a 88, escudos 59 a 61, archivos `19924.bmp` a `19950.bmp`.
+Los números de cada pieza quedan en `aspectos.json`.
+
+- Una hoja de 64 íconos por familia (10 generaciones), con una fila por tipo de arma: ocho dibujos para elegir de cada uno (`ELEGIDOS`).
+- El arma en la mano sale del ícono, sin gastar generaciones: `cuervo.en_la_mano` lo lleva a la mano de cada cuadro. Báculos y lanzas usan la
+  animación 23, los arcos la 7, las dagas la 8 y el resto la 1.
+- Para otra familia: un texto más en `aspectos_pl.py`, su fila en `ELEGIDOS`, `PRECIO` y `TEXTO`, y `python3 -I aspectos.py ver hoja.png` para mirarla.
+- Los números libres se piden descartando `aoidx.nombrados()`: hay gráficos que no existen pero que un objeto o una cabeza nombra.

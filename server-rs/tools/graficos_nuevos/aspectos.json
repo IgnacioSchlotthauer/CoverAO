@@ -1,0 +1,98 @@
+{
+"viajero-espada": [
+1161,
+68
+],
+"viajero-hacha": [
+1999,
+69
+],
+"viajero-maza": [
+2637,
+70
+],
+"viajero-lanza": [
+3193,
+71
+],
+"viajero-daga": [
+3472,
+72
+],
+"viajero-baculo": [
+3999,
+73
+],
+"viajero-arco": [
+4917,
+74
+],
+"viajero-escudo": [
+5829,
+59
+],
+"capitan-espada": [
+5853,
+75
+],
+"capitan-hacha": [
+6570,
+76
+],
+"capitan-maza": [
+6990,
+77
+],
+"capitan-lanza": [
+7175,
+78
+],
+"capitan-daga": [
+7202,
+79
+],
+"capitan-baculo": [
+7686,
+80
+],
+"capitan-arco": [
+9730,
+81
+],
+"capitan-escudo": [
+9756,
+60
+],
+"fenix-espada": [
+10197,
+82
+],
+"fenix-hacha": [
+10224,
+83
+],
+"fenix-maza": [
+10329,
+84
+],
+"fenix-lanza": [
+10356,
+85
+],
+"fenix-daga": [
+10887,
+86
+],
+"fenix-baculo": [
+11901,
+87
+],
+"fenix-arco": [
+11954,
+88
+],
+"fenix-escudo": [
+11981,
+61
+]
+}

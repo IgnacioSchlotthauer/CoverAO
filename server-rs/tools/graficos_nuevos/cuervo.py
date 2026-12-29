@@ -160,27 +160,83 @@ def escudo():
 # ------------------------------------------------------------------ armas: (animación del juego que da la mano,
 # guarda y punta en el ícono, escala a lo ancho y tope a cada lado). Ver `faccion.MANO`.
 MANO = {'espada': (1, (10, 21), (30, 2), 0.66, 6), 'daga': (8, (11, 20), (27, 1), 0.7, 5), 'baculo': (23, (1, 30), (28, 5), 0.72, 11)}
-LARGOS = {'espada': (18, 24), 'daga': (9, 13), 'baculo': (22, 29)}
 
 
 def arma(tipo):
-    base, a_, b_, ancho, tope = MANO[tipo]; ico = F.aclarar(icono(tipo), 1.35 if tipo == 'baculo' else 1.0); out = []
-    for d, fila in enumerate(S.anim_frames(S.ARMAS[base])):
-        ejes = [F.eje(f, tipo) if f.getbbox() else None for f in fila]
-        largo = [0 if e is None else np.hypot(*(e[1] - e[0])) for e in ejes]
-        sanos = [k for k, l in enumerate(largo) if LARGOS[tipo][0] <= l <= LARGOS[tipo][1]]
-        nf = []
+    base, a_, b_, ancho, tope = MANO[tipo]; ico = F.aclarar(icono(tipo), 1.35 if tipo == 'baculo' else 1.0)
+    return en_la_mano(lambda k, n: ico, base, a_, b_, ancho, tope)
+
+
+def tapada(o, f, n=1):
+    """Sólo lo que asoma: donde el arma del juego se ve en ese cuadro."""
+    x = np.array(o); x[~F.dilatada(F.mayor(f), n)] = 0  # sin los píxeles sueltos del original
+    return F.limpiar(Image.fromarray(x, 'RGBA'))
+
+
+def en_la_mano(ico, base, a_, b_, ancho, tope):
+    """El ícono (`ico(cuadro, cuántos)`) llevado a la mano en cada cuadro de la animación `base` del juego."""
+    fr = S.anim_frames(S.ARMAS[base])
+    if base == 23:
+        return vara(ico, fr, a_, b_, ancho, tope)
+    if base == 7:
+        return arco(ico, fr, a_, b_, ancho, tope)
+    menor, mayor = {1: (18, 24), 8: (9, 13)}[base]; out = []
+    for fila in fr:
+        ejes = [F.eje(f, 'espada') if f.getbbox() else None for f in fila]
+        sanos = [k for k, e in enumerate(ejes) if e is not None and menor <= np.hypot(*(e[1] - e[0])) <= mayor]; nf = []
         for k, f in enumerate(fila):
-            o = Image.new('RGBA', (F.AW, F.AH))
+            i = ico(k, len(fila)); o = Image.new('RGBA', (F.AW, F.AH))
             if k in sanos:
-                o = F.girar(ico, a_, b_, *ejes[k], ancho, tope)
+                o = F.girar(i, a_, b_, *ejes[k], ancho, tope)
             elif f.getbbox() and sanos:  # el cuerpo la tapa: la pose del cuadro más cercano, sólo donde asoma
                 j = min(sanos, key=lambda s: abs(s - k)); A, B = ejes[j]
                 g, h = F.mayor(f).getbbox(), F.mayor(fila[j]).getbbox()
                 v = np.array([(g[0] + g[2] - h[0] - h[2]) / 2, float(g[1] - h[1])])
-                x = np.array(F.girar(ico, a_, b_, A + v, B + v, ancho, tope)); x[~F.dilatada(f, 1)] = 0
-                o = F.limpiar(Image.fromarray(x, 'RGBA'))
+                o = tapada(F.girar(i, a_, b_, A + v, B + v, ancho, tope), f)
             nf.append(o)
+        out.append(nf)
+    return out
+
+
+def vara(ico, fr, a_, b_, ancho, tope):
+    """Báculos y lanzas, del pie a la cabeza (26 de largo)."""
+    out = []; ys, xs = np.mgrid[0:F.AH, 0:F.AW]
+    for d, fila in enumerate(fr):
+        ejes = [F.eje(f, 'baculo') for f in fila]; nf = []
+        for k, f in enumerate(fila):
+            i = ico(k, len(fila)); A, B = ejes[k] if ejes[k] is not None else ejes[1]; u = (A - B) / np.hypot(*(A - B))
+            if d == 3:  # al oeste el cuerpo tapa el pie
+                if k == 0:
+                    v = B - ejes[1][1]; A, B = ejes[1][0] + v, ejes[1][1] + v; u = (A - B) / np.hypot(*(A - B))
+                o = np.array(F.girar(i, a_, b_, B + u * 26, B, ancho, tope, -1)); o[(xs - B[0]) * u[0] + (ys - B[1]) * u[1] > 20] = 0
+                nf.append(Image.fromarray(o, 'RGBA'))
+            elif d == 0 and k < 3:  # de espaldas asoma la cabeza sobre el hombro
+                if k == 0:
+                    b0, b1 = fila[0].getbbox(), F.mayor(fila[1]).crop((0, 0, 40, 12)).getbbox()
+                    A, B = (p + np.array([(b0[0] + b0[2] - b1[0] - b1[2]) / 2, 0.0]) for p in ejes[1])
+                o = np.array(F.girar(i, a_, b_, A, B, ancho, tope))
+                abajo = (ys > B[1] + 10) & (abs(xs - B[0] - (A - B)[0] * (ys - B[1]) / (A - B)[1]) < 4)
+                o[abajo & ~F.dilatada(f, 1)] = 0; nf.append(Image.fromarray(o, 'RGBA'))
+            elif d == 0:  # y en los otros, sólo el pie
+                nf.append(tapada(F.girar(i, a_, b_, A, A - u * 26, ancho, tope), f))
+            else:
+                nf.append(F.girar(i, a_, b_, A, B, ancho, tope))
+        out.append(nf)
+    return out
+
+
+def arco(ico, fr, a_, b_, ancho, tope):
+    """El arco, derecho, con la empuñadura donde la tiene el del juego y la cuerda del lado del cuerpo."""
+    m = np.array(ico(0, 1))[:, :, 3] > 0; d_ = np.subtract(b_, a_).astype(float); d_ /= np.hypot(*d_)
+    fondo = max(abs((x - a_[0]) * -d_[1] + (y - a_[1]) * d_[0]) for y, x in zip(*np.nonzero(m))) * ancho; out = []
+    for d, fila in enumerate(fr):
+        nf = []; lado = -1 if d == 3 else 1
+        for k, f in enumerate(fila):
+            x0, y0, x1, y1 = F.mayor(f).getbbox(); x0 += F.OX; x1 += F.OX - 1; y0 += F.OY; y1 += F.OY - 1
+            entero = y1 - y0 >= 16 and d != 0; largo = 25
+            x = (x1 if lado > 0 else x0) - lado * fondo; cy = (y0 + y1) / 2 if entero else y1 - largo / 2
+            o = F.girar(ico(k, len(fila)), a_, b_, np.array([x, cy + largo / 2]), np.array([x, cy - largo / 2]), ancho, tope, lado)
+            nf.append(o if entero else tapada(o, f, 2))
         out.append(nf)
     return out
 
@@ -262,5 +318,32 @@ def reescribir(nombre, nuevas, marca=MARCA):
     open(p, 'wb').write((fin.join(v + nuevas) + fin).encode('cp1252'))
 
 
+def baculo():
+    """`cuervo.py baculo`: rehace sólo el báculo en la mano (D-590), que mirando al oeste no se veía. Reusa sus números."""
+    p = os.path.join(ED, 'graficos-nuevos.txt'); nom = NOMBRES['baculo']
+    ls = [l for l in open(p, encoding='cp1252', newline='').read().split('\r\n') if l]
+    mias = [l for l in ls if f'; {nom} ' in l and '(ícono)' not in l]
+    nums = sorted({int(l.split('=')[0]) for l in mias}); n_ar = next(l.split('=')[1].split(',')[0] for l in mias if '=anim' not in l)
+    usados = set(a.G) | a.nombrados() | {int(l.split('=')[0]) for l in ls if l[:1].isdigit()}
+    nums = iter(nums + [n for n in range(32700, 20000, -1) if n not in usados])
+    fr = arma('baculo'); w, h = fr[0][0].size; img = Image.new('RGBA', (w * max(map(len, fr)), h * 4)); nuevas, vistos, anim = [], {}, []
+    for r, d in enumerate(fr):
+        ids = []
+        for k, f in enumerate(d):
+            img.alpha_composite(f, (k * w, r * h)); b = f.tobytes()
+            if b not in vistos:
+                n = vistos[b] = next(nums)
+                nuevas.append(f'{n}={n_ar},{k * w},{r * h},{w},{h},{color_mm(*a_rgb(f))} ; {nom} (en la mano) {"NESO"[r]}{k + 1} {MARCA}')
+            ids.append(vistos[b])
+        n = next(nums); anim.append(n); v = a.G[S.ARMAS[23][r]].get('speed', 1)
+        nuevas.append(f'{n}=anim,{v},' + ','.join(map(str, ids)) + f' ; {nom} (en la mano) caminar {"NESO"[r]} {MARCA}')
+    a_rgb(img)[0].save(f'{ED}/Graficos/{n_ar}.bmp')
+    open(p, 'w', encoding='cp1252', newline='').write('\r\n'.join([l for l in ls if l not in mias] + nuevas) + '\r\n')
+    p = os.path.join(ED, 'armas-nuevas.txt'); t = open(p, encoding='cp1252', newline='').read(); k = f'{ARMA0 + 1}='
+    fin = '\r\n' if '\r\n' in t else '\n'
+    t = [f'{k}{",".join(map(str, anim))} ; {nom} {MARCA}' if l.startswith(k) else l for l in t.split(fin)]
+    open(p, 'w', encoding='cp1252', newline='').write(fin.join(t)); print(len(nuevas), 'gráficos; antes', len(mias))
+
+
 if __name__ == '__main__':
-    main()
+    baculo() if sys.argv[1:] == ['baculo'] else main()
