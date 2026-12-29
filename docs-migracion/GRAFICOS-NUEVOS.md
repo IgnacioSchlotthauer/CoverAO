@@ -682,3 +682,24 @@ Los números de cada pieza quedan en `aspectos.json`.
 `server-rs/tools/graficos_nuevos/conjuros_pl.py` pide las tres hojas (16 proyectiles, 16 símbolos y 8 círculos; 30 generaciones en total) y `conjuros.py`
 arma con ellas `server-rs/crates/ao-client/assets/conjuros.png`, de 256×448, que va adentro del cliente nuevo. Qué usa cada hechizo está en
 `assets/conjuros.txt`, con las palabras explicadas arriba de todo: combinar o teñir lo que ya hay no gasta generaciones.
+
+## Íconos emparejados con los clásicos (D-598, P-246)
+
+Los íconos nuevos parecían de otro juego al lado de los clásicos. Se midieron todos (mediana de cada grupo, armas):
+
+| | tonos | brillo del borde | contraste |
+|---|---|---|---|
+| clásicos (56) | 78 | 67 | 55 |
+| nuevos, antes (82) | 11 | 26 | 78 |
+| nuevos, ahora | 108 | 76 | 47 |
+
+`tools/graficos_nuevos/emparejar.py` pasa cada ícono nuevo de un objeto (273) por el mismo filtro: el contorno negro toma el color de al lado,
+aparecen los tonos intermedios y el contraste y el brillo bajan a los de un clásico. A la ropa, menos fuerte: la clásica también es más definida.
+
+- Los GrhIndex no cambian. Las hojas nuevas son `19671.bmp` a `19675.bmp`; las de antes quedan y `emparejar.json` guarda de dónde sale cada ícono,
+  así que se puede volver a correr. Sus líneas en `graficos-nuevos.txt` terminan en `[P-246]`.
+- 47 estaban en pose, no se entendían o quedaban iguales a otro: tienen dibujo nuevo, de frente y sin muñeco (`emparejar_pl.py`, tres hojas de
+  PixelLab en `pixellab/emparejar/`, 30 generaciones). El color sale de cómo se ve puesta la prenda.
+- Los aspectos de la Tienda Legión no pasan por acá: ahí el detalle es lo que se vende.
+- Después de sumar un objeto con ícono propio, o de volver a correr `rediseno.py`: `python3 emparejar.py --aplicar`. Control:
+  `equipamiento::los_iconos_nuevos_tienen_los_tonos_de_un_clasico` y `emparejar.py --revisar`.

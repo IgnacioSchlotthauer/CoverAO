@@ -8219,3 +8219,14 @@ las cuatro), el negro es la luz del mapa y las que se agrandan van en blanco. Af
 
 `nivel.rs`: al cargar un sonido se mide su medio segundo más fuerte y, si pasa de -13 dB, se toca más bajo; ninguno se sube. A diez hechizos de pelea que
 duraban hasta 6 segundos se les apaga la cola a los 2,8. Los archivos no se tocan, y los sonidos ambientales en bucle siguen igual.
+
+## D-598 — Los íconos nuevos se parecen a los clásicos
+
+Pedido P-246: "no sé si mejorar un poco los gráficos de todos los ítems para que no queden tan distintos". Se cambian los nuevos, no los clásicos (P-263).
+
+- 273 íconos de objetos pasan por `tools/graficos_nuevos/emparejar.py`, que les pone los tonos, el borde y el contraste medidos en los originales. Mismo
+  GrhIndex: no cambian `obj.dat`, el protocolo ni lo que se ve puesto. El `.exe` viejo nunca tuvo estos dibujos.
+- 47 de ellos tienen dibujo nuevo. Al suavizarlos, cuatro pares quedaban casi iguales (0,85 a 0,95 en la prueba de recoloreos): se redibujaron en vez de
+  aflojar la prueba.
+- Quedan afuera a propósito los aspectos de la Tienda Legión.
+- Visto al comparar, sin tocar: hay ropa cuyo cuerpo no coincide con su nombre (P-265).

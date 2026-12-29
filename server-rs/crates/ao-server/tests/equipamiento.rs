@@ -1645,6 +1645,34 @@ fn ningun_icono_nuevo_es_recoloreo_de_otro() {
     assert!(mal.is_empty(), "{} íconos recoloreados:\n{}", mal.len(), mal.join("\n"));
 }
 
+/// P-246 (D-598), pedido del dueño: "que no queden tan distintos". Los íconos del juego original tienen
+/// decenas de tonos; los dibujados para el juego nuevo salían con unos diez colores planos y contorno
+/// negro, y al lado de los otros parecían de otro juego. Si falla, falta correr
+/// `python3 tools/graficos_nuevos/emparejar.py --aplicar`.
+#[test]
+fn los_iconos_nuevos_tienen_los_tonos_de_un_clasico() {
+    let w = mundo();
+    let mut todo = obtenibles(&w);
+    todo.extend(caidas(&w).into_keys());
+    let ic = Iconos::cargar();
+    let mut vistos = std::collections::BTreeSet::new();
+    let mut mal = Vec::new();
+    for &i in &todo {
+        let Ok(o) = w.obj(i) else { continue };
+        let g = o.grh_index as i32;
+        if !matches!(o.obj_type, ot::OT_WEAPON | ot::OT_ARMADURA | ot::OT_FLECHAS) || !ic.es_nuevo(g) || !vistos.insert(g) {
+            continue;
+        }
+        let Some(px) = ic.pixeles(g) else { continue };
+        let tonos: std::collections::BTreeSet<[u8; 3]> = px.iter().filter(|p| p[3] > 0).map(|p| [p[0] / 8, p[1] / 8, p[2] / 8]).collect();
+        if tonos.len() < 40 {
+            mal.push(format!("{i} {} (ícono {g}): {} tonos", o.name.trim(), tonos.len()));
+        }
+    }
+    assert!(vistos.len() > 150, "sólo {} íconos nuevos", vistos.len());
+    assert!(mal.is_empty(), "{} íconos planos:\n{}", mal.len(), mal.join("\n"));
+}
+
 /// P-73 (D-447): los broqueles de madera 1909–1918 ya no usan en la mano el Escudo de Tortuga
 /// (escudo 6): cada uno tiene su escudo (40–49, `cliente-editado/escudos-nuevos.txt`) que no usa
 /// ningún otro objeto.

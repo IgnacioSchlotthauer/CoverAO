@@ -4,6 +4,8 @@ Lo último que cambió en el juego.
 
 ## 29 de diciembre de 2026
 
+- Los íconos de 273 objetos nuevos se parecen ahora a los de siempre: sin el contorno negro ni los colores tan duros. En el inventario, la bóveda y las tiendas ya no se nota cuál es viejo y cuál es nuevo.
+- 47 de ellos tienen dibujo nuevo, sobre todo ropa que mostraba un muñeco o no se entendía, como la [[Armadura de Placas Celestiales]], la [[Túnica del Archimago]] o el [[Bacinete]].
 - Casi todos los hechizos tienen ahora su propio efecto: los de ataque salen del que los lanza y llegan al objetivo, otros caen del cielo, y las curas, mejoras e invocaciones tienen su símbolo o su círculo en el piso. El daño y los tiempos no cambian.
 - Apocalipsis, Implosión, Lamento de la Banshee y Terror se ven como siempre. Si preferís todos los efectos de antes, desmarcá "Un efecto por hechizo" en Opciones, solapa Jugabilidad.
 - Corregido: las partículas del juego nuevo tenían el rojo y el azul cambiados, y el fuego se veía celeste. También en las antorchas de los mapas.
