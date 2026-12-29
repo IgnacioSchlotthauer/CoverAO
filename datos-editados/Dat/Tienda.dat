@@ -3,7 +3,7 @@
 ; El numero de [PRODUCTOn] queda en cada compra: no se reutiliza ni se cambia. Para dejar de vender algo
 ; se pone Hasta=AAAA-MM-DD con una fecha pasada.
 [INIT]
-NumProductos=218
+NumProductos=314
 
 ; El conjunto del Cuervo (dibujos propios: tools/graficos_nuevos/cuervo.py). Del 14 al 19 quedan libres.
 [PRODUCTO1]
@@ -1927,3 +1927,573 @@ Icono=43574
 Arma=1135
 Objetos=741
 Descripcion=Plumas de cóndor y una cinta roja.
+
+; Una skin por prenda, casco y escudo (P-314, D-631). Las escribe tools/graficos_nuevos/aspectos_ropa.py.
+; Objetos=: en qué se ve cada una. El número de un producto no cambia: los nuevos se agregan al final de la lista del script.
+[PRODUCTO219]
+Nombre=Túnica del Bosque Encantado
+Tipo=Armadura
+Precio=450
+Icono=44001
+Cuerpo=1001
+CuerpoBajo=1002
+Objetos=357,1210
+Descripcion=Seda esmeralda, hombreras de hojas vivas y una joya de ámbar.
+
+[PRODUCTO220]
+Nombre=Túnica del Astrónomo
+Tipo=Armadura
+Precio=350
+Icono=44002
+Cuerpo=1003
+CuerpoBajo=1004
+Objetos=1643,1644
+Descripcion=Un manto de noche cubierto de estrellas de oro.
+
+[PRODUCTO221]
+Nombre=Túnica del Cónclave
+Tipo=Armadura
+Precio=450
+Icono=44003
+Cuerpo=1005
+CuerpoBajo=1006
+Objetos=1705,1706
+Descripcion=Cuello de oro, cristales en los hombros y runas en el ruedo.
+
+[PRODUCTO222]
+Nombre=Túnica del Rey Sol
+Tipo=Armadura
+Precio=450
+Icono=44004
+Cuerpo=1007
+CuerpoBajo=1008
+Objetos=519,518
+Descripcion=Rayos de oro en los hombros y un rubí en el pecho.
+
+[PRODUCTO223]
+Nombre=Túnica del Espíritu
+Tipo=Armadura
+Precio=450
+Icono=44005
+Cuerpo=1009
+CuerpoBajo=1010
+Objetos=1091,1907
+Descripcion=Velos blancos con un resplandor celeste en los bordes.
+
+[PRODUCTO224]
+Nombre=Túnica del Cardenal
+Tipo=Armadura
+Precio=350
+Icono=44006
+Cuerpo=1011
+CuerpoBajo=1012
+Objetos=1231,2046
+Descripcion=Carmesí, con esclavina blanca y estola de oro.
+
+[PRODUCTO225]
+Nombre=Mortaja del Rey Liche
+Tipo=Armadura
+Precio=450
+Icono=44007
+Cuerpo=1013
+CuerpoBajo=1014
+Objetos=903,1017
+Descripcion=Un costillar de hueso y fuego verde en el ruedo.
+
+[PRODUCTO226]
+Nombre=Manto del Ciervo Blanco
+Tipo=Armadura
+Precio=450
+Icono=44008
+Cuerpo=1015
+CuerpoBajo=1016
+Objetos=1709,1710
+Descripcion=Piel blanca y dos astas que salen de los hombros.
+
+[PRODUCTO227]
+Nombre=Armadura del León Carmesí
+Tipo=Armadura
+Precio=450
+Icono=44009
+Cuerpo=1017
+CuerpoBajo=1018
+Objetos=497,493,2047
+Descripcion=Acero rojo con filos de oro y una capa larga.
+
+[PRODUCTO228]
+Nombre=Traje de la Luna Nueva
+Tipo=Armadura
+Precio=450
+Icono=44010
+Cuerpo=1019
+CuerpoBajo=1020
+Objetos=237,369
+Descripcion=Cuero negro, bufanda y faja violetas.
+
+[PRODUCTO229]
+Nombre=Armadura del Campeón de los Dioses
+Tipo=Armadura
+Precio=450
+Icono=44011
+Cuerpo=1021
+CuerpoBajo=1022
+Objetos=1211,1212
+Descripcion=Oro y esmalte blanco, con alas en los hombros y un zafiro.
+
+[PRODUCTO230]
+Nombre=Armadura de la Sierpe Negra
+Tipo=Armadura
+Precio=450
+Icono=44012
+Cuerpo=1023
+CuerpoBajo=1024
+Objetos=1217,1216,1218
+Descripcion=Escamas negras con grietas de lava y cuernos en los hombros.
+
+[PRODUCTO231]
+Nombre=Armadura de la Ventisca
+Tipo=Armadura
+Precio=450
+Icono=44013
+Cuerpo=1025
+CuerpoBajo=1026
+Objetos=876,877,878
+Descripcion=Escamas de nácar y cristales de hielo en los hombros.
+
+[PRODUCTO232]
+Nombre=Armadura del Torneo
+Tipo=Armadura
+Precio=350
+Icono=44014
+Cuerpo=1027
+CuerpoBajo=1028
+Objetos=195,243,390,392,391,393
+Descripcion=Acero pulido y un tabardo azul con una flor de lis.
+
+[PRODUCTO233]
+Nombre=Armadura del Grifo
+Tipo=Armadura
+Precio=350
+Icono=44015
+Cuerpo=1029
+CuerpoBajo=1030
+Objetos=1627,1628
+Descripcion=Dos alas de oro en los hombros y una capa verde.
+
+[PRODUCTO234]
+Nombre=Coraza de la Constelación
+Tipo=Armadura
+Precio=450
+Icono=44016
+Cuerpo=1031
+CuerpoBajo=1032
+Objetos=1982,1983
+Descripcion=Estrellas de plata y una capa de cielo violeta.
+
+[PRODUCTO235]
+Nombre=Yelmo del León Carmesí
+Tipo=Casco
+Precio=300
+Icono=44017
+Casco=1001
+Objetos=601
+Descripcion=La cara de un león de oro y un penacho rojo.
+
+[PRODUCTO236]
+Nombre=Yelmo del Grifo
+Tipo=Casco
+Precio=200
+Icono=44018
+Casco=1002
+Objetos=1650
+Descripcion=Pico y alas de oro.
+
+[PRODUCTO237]
+Nombre=Casco del Campeón de los Dioses
+Tipo=Casco
+Precio=300
+Icono=44019
+Casco=1003
+Objetos=1276
+Descripcion=Dos alas de oro y un zafiro en la frente.
+
+[PRODUCTO238]
+Nombre=Casco de Odín
+Tipo=Casco
+Precio=300
+Icono=44020
+Casco=1004
+Objetos=1079
+Descripcion=Cuernos con puntas de oro y runas en la banda.
+
+[PRODUCTO239]
+Nombre=Casco de la Sierpe Negra
+Tipo=Casco
+Precio=300
+Icono=44021
+Casco=1005
+Objetos=1078
+Descripcion=La cabeza de un dragón negro.
+
+[PRODUCTO240]
+Nombre=Yelmo de la Luna Nueva
+Tipo=Casco
+Precio=300
+Icono=44022
+Casco=1006
+Objetos=1713
+Descripcion=Negro, con una luna de plata y ojos violetas.
+
+[PRODUCTO241]
+Nombre=Yelmo de la Constelación
+Tipo=Casco
+Precio=300
+Icono=44023
+Casco=1007
+Objetos=1985
+Descripcion=Azul de noche, con estrellas y un penacho violeta.
+
+[PRODUCTO242]
+Nombre=Casco del Oso Blanco
+Tipo=Casco
+Precio=300
+Icono=44024
+Casco=1008
+Objetos=1266
+Descripcion=La cabeza de un oso polar sobre el acero.
+
+[PRODUCTO243]
+Nombre=Sombrero del Astrónomo
+Tipo=Casco
+Precio=300
+Icono=44025
+Casco=1009
+Objetos=991
+Descripcion=Azul, con estrellas y una luna de oro.
+
+[PRODUCTO244]
+Nombre=Sombrero del Cónclave
+Tipo=Casco
+Precio=300
+Icono=44026
+Casco=1010
+Objetos=1206
+Descripcion=Violeta, con una corona de oro por banda.
+
+[PRODUCTO245]
+Nombre=Sombrero del Fénix
+Tipo=Casco
+Precio=300
+Icono=44027
+Casco=1011
+Objetos=1203
+Descripcion=Plumas de fuego y una brasa al frente.
+
+[PRODUCTO246]
+Nombre=Mitra del Rey Sol
+Tipo=Casco
+Precio=300
+Icono=44028
+Casco=1012
+Objetos=1984
+Descripcion=Blanca y dorada, con un rubí.
+
+[PRODUCTO247]
+Nombre=Sombrero del Bosque Encantado
+Tipo=Casco
+Precio=200
+Icono=44029
+Casco=1013
+Objetos=1656
+Descripcion=Hojas vivas y una joya de ámbar.
+
+[PRODUCTO248]
+Nombre=Capucha del Rey Liche
+Tipo=Casco
+Precio=200
+Icono=44030
+Casco=1014
+Objetos=1714
+Descripcion=Cuernos de hueso y fuego verde. Adentro no se ve nada.
+
+[PRODUCTO249]
+Nombre=Gorro del Ciervo Blanco
+Tipo=Casco
+Precio=200
+Icono=44031
+Casco=1015
+Objetos=1202
+Descripcion=Piel blanca, musgo y dos astas.
+
+[PRODUCTO250]
+Nombre=Capelo del Cardenal
+Tipo=Casco
+Precio=200
+Icono=44032
+Casco=1016
+Objetos=1240
+Descripcion=Rojo, de ala ancha, con cordón de oro.
+
+[PRODUCTO251]
+Nombre=Escudo del León Carmesí
+Tipo=Escudo
+Precio=300
+Icono=44033
+Escudo=1001
+Objetos=999
+Descripcion=Un león de oro sobre esmalte rojo.
+
+[PRODUCTO252]
+Nombre=Pavés del Grifo
+Tipo=Escudo
+Precio=300
+Icono=44034
+Escudo=1002
+Objetos=1003,1002
+Descripcion=Alto, de acero, con un grifo de oro.
+
+[PRODUCTO253]
+Nombre=Escudo del Torneo
+Tipo=Escudo
+Precio=200
+Icono=44035
+Escudo=1003
+Objetos=657,1662
+Descripcion=Azul, con una flor de lis de oro.
+
+[PRODUCTO254]
+Nombre=Escudo del Campeón de los Dioses
+Tipo=Escudo
+Precio=300
+Icono=44036
+Escudo=1004
+Objetos=1718
+Descripcion=Blanco y oro, con alas y un zafiro.
+
+[PRODUCTO255]
+Nombre=Escudo de la Constelación
+Tipo=Escudo
+Precio=300
+Icono=44037
+Escudo=1005
+Objetos=1986
+Descripcion=Una luna y estrellas de plata.
+
+[PRODUCTO256]
+Nombre=Rodela del Eclipse
+Tipo=Escudo
+Precio=300
+Icono=44038
+Escudo=1006
+Objetos=1987
+Descripcion=Un sol negro con un anillo que brilla.
+
+[PRODUCTO257]
+Nombre=Escudo de la Sierpe Negra
+Tipo=Escudo
+Precio=300
+Icono=44039
+Escudo=1007
+Objetos=1267
+Descripcion=Escamas negras y un ojo rojo que mira.
+
+[PRODUCTO258]
+Nombre=Escudo de la Ventisca
+Tipo=Escudo
+Precio=200
+Icono=44040
+Escudo=1008
+Objetos=1088
+Descripcion=Hielo pulido como un espejo.
+
+[PRODUCTO259]
+Nombre=Égida del Ciervo Blanco
+Tipo=Escudo
+Precio=300
+Icono=44041
+Escudo=1009
+Objetos=1918
+Descripcion=Una cabeza de ciervo entre musgo y bayas.
+
+[PRODUCTO260]
+Nombre=Égida del Bosque Encantado
+Tipo=Escudo
+Precio=200
+Icono=44042
+Escudo=1010
+Objetos=1916
+Descripcion=Una hoja con nervaduras de oro y una joya de ámbar.
+
+[PRODUCTO261]
+Nombre=Escudo de la Melena Dorada
+Tipo=Escudo
+Precio=200
+Icono=44043
+Escudo=1011
+Objetos=658,1100,1715,1716,1717
+Descripcion=La cara de un león, de oro macizo.
+
+[PRODUCTO262]
+Nombre=Escudo de la Luna Nueva
+Tipo=Escudo
+Precio=200
+Icono=44044
+Escudo=1012
+Objetos=133,995,1661
+Descripcion=Una luna de plata sobre acero negro.
+
+[PRODUCTO263]
+Nombre=Escudo del Volcán
+Tipo=Escudo
+Precio=200
+Icono=44045
+Escudo=1013
+Objetos=1268
+Descripcion=Roca negra con grietas de lava.
+
+[PRODUCTO264]
+Nombre=Égida de la Reina Élfica
+Tipo=Escudo
+Precio=300
+Icono=44046
+Escudo=1014
+Objetos=1917
+Descripcion=Plata labrada, una esmeralda y enredaderas.
+
+[PRODUCTO265]
+Nombre=Escudo de la Calavera
+Tipo=Escudo
+Precio=200
+Icono=44047
+Escudo=1015
+Objetos=1358
+Descripcion=Acero con púas y una calavera al medio.
+
+[PRODUCTO266]
+Nombre=Escudo del Gladiador
+Tipo=Escudo
+Precio=150
+Icono=44048
+Escudo=1016
+Objetos=404,1007
+Descripcion=Bronce con anillos grabados y una gema naranja.
+
+[PRODUCTO300]
+Nombre=Conjunto del León Carmesí
+Tipo=Conjunto
+Precio=840
+Icono=44009
+Incluye=227,235,251
+Descripcion=La armadura, el yelmo y el escudo.
+
+[PRODUCTO301]
+Nombre=Conjunto del Grifo
+Tipo=Conjunto
+Precio=680
+Icono=44015
+Incluye=233,236,252
+Descripcion=La armadura, el yelmo y el pavés.
+
+[PRODUCTO302]
+Nombre=Conjunto del Campeón de los Dioses
+Tipo=Conjunto
+Precio=840
+Icono=44011
+Incluye=229,237,254
+Descripcion=La armadura, el casco y el escudo.
+
+[PRODUCTO303]
+Nombre=Conjunto de la Sierpe Negra
+Tipo=Conjunto
+Precio=840
+Icono=44012
+Incluye=230,239,257
+Descripcion=La armadura, el casco y el escudo.
+
+[PRODUCTO304]
+Nombre=Conjunto de la Constelación
+Tipo=Conjunto
+Precio=840
+Icono=44016
+Incluye=234,241,255
+Descripcion=La coraza, el yelmo y el escudo.
+
+[PRODUCTO305]
+Nombre=Conjunto de la Luna Nueva
+Tipo=Conjunto
+Precio=760
+Icono=44010
+Incluye=228,240,262
+Descripcion=El traje, el yelmo y el escudo.
+
+[PRODUCTO306]
+Nombre=Conjunto de la Ventisca
+Tipo=Conjunto
+Precio=760
+Icono=44013
+Incluye=231,242,258
+Descripcion=La armadura, el casco del Oso Blanco y el escudo.
+
+[PRODUCTO307]
+Nombre=Conjunto del Torneo
+Tipo=Conjunto
+Precio=440
+Icono=44014
+Incluye=232,253
+Descripcion=La armadura y el escudo.
+
+[PRODUCTO308]
+Nombre=Conjunto del Bosque Encantado
+Tipo=Conjunto
+Precio=680
+Icono=44001
+Incluye=219,247,260
+Descripcion=La túnica, el sombrero y la égida.
+
+[PRODUCTO309]
+Nombre=Conjunto del Ciervo Blanco
+Tipo=Conjunto
+Precio=760
+Icono=44008
+Incluye=226,249,259
+Descripcion=El manto, el gorro y la égida.
+
+[PRODUCTO310]
+Nombre=Conjunto del Astrónomo
+Tipo=Conjunto
+Precio=520
+Icono=44002
+Incluye=220,243
+Descripcion=La túnica y el sombrero.
+
+[PRODUCTO311]
+Nombre=Conjunto del Cónclave
+Tipo=Conjunto
+Precio=600
+Icono=44003
+Incluye=221,244
+Descripcion=La túnica y el sombrero.
+
+[PRODUCTO312]
+Nombre=Conjunto del Rey Sol
+Tipo=Conjunto
+Precio=600
+Icono=44004
+Incluye=222,246
+Descripcion=La túnica y la mitra.
+
+[PRODUCTO313]
+Nombre=Conjunto del Rey Liche
+Tipo=Conjunto
+Precio=520
+Icono=44007
+Incluye=225,248
+Descripcion=La mortaja y la capucha.
+
+[PRODUCTO314]
+Nombre=Conjunto del Cardenal
+Tipo=Conjunto
+Precio=440
+Icono=44006
+Incluye=224,250
+Descripcion=La túnica y el capelo.

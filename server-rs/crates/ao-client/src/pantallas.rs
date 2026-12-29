@@ -374,7 +374,7 @@ impl App {
         }
         if casco > 2 {
             if let Some(c) = self.r.cascos.get(casco as usize) {
-                let g = c[2] as i32;
+                let g = c[2];
                 self.grh_ui_centrado(g, tx + hx, ty + hy);
             }
         }

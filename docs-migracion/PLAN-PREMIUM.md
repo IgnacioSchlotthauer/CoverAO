@@ -321,13 +321,12 @@ colores. Lo que cuesta en PixelLab, con lo medido en las tandas anteriores (una 
 | ✅ Cada skin en ocho colores (D-609); cambia sólo el adorno (D-630) | todas | 0: se tiñen |
 | Barcas | 6 | 20 |
 | Monturas, para altos y bajos | 6 | 98 |
-| Skins de escudo | 8 | 20 |
-| Skins de casco y gorro | 8 | 20 |
-| Skins de armadura y túnica, para altos y bajos | 8 | 114 |
-| Armadura de Cuero de Basilisco y Túnica del Archimago (P-280) | 2 | 36 |
-| **Total** | | **308**; con lo que haya que repetir, unas 350 |
+| ✅ Skins de escudo (D-631) | 16 | 50 |
+| ✅ Skins de casco y gorro (D-631) | 16 | 60 |
+| ✅ Skins de armadura y túnica, para altos y bajos (D-631) | 16 | 260 |
+| ✅ Armadura de Cuero de Basilisco y Túnica del Archimago (D-632) | 2 | 36 |
 
-Entra en las 2.000 de un mes: no hace falta subir el plan. A fines de diciembre quedan 21, así que lo que gasta espera a que se renueve.
+El plan se subió el 29/12 (3.839 generaciones). Se hicieron 16 de cada una y no 8: cada hoja de diseños da 16 dibujos al mismo costo.
 
 - **Mitad y mitad:** tres barcas y tres monturas se consiguen jugando, con su nivel y su precio; las otras tres de cada una son skins.
 - **El de fábrica y el comprado:** el de fábrica sale del ícono del arma, sin brillo propio; la skin tiene más detalle, brillo y colores a elegir.

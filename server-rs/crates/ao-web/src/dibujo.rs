@@ -2,6 +2,7 @@
 //! (`/opt/coverao/actualizaciones`). El orden y los lugares son los de `partes` en `ao-client/src/mundo.rs`.
 
 use ao_protocol::cara::{Dibujo, CABEZA, LADO_CABEZA};
+use ao_recursos::aspectos::{de_16_bits, Puesto};
 use ao_recursos::imagen::{a_png, decodificar_con_negro_transparente, Rgba};
 use ao_recursos::indices::{leer_anims_dat, leer_cabezas, leer_cuerpos, Cabeza, Cuerpo, Graficos};
 use ao_recursos::tinte;
@@ -63,9 +64,9 @@ struct Recursos {
     graficos: Graficos,
     cuerpos: Vec<Cuerpo>,
     cabezas: Vec<Cabeza>,
-    cascos: Vec<Cabeza>,
+    cascos: Vec<[i32; 4]>,
     armas: Vec<[i32; 4]>,
-    escudos: Vec<[i16; 4]>,
+    escudos: Vec<[i32; 4]>,
     tintes: tinte::Zonas,
     datos: HashMap<String, Objeto>,
     /// Los gráficos de los objetos: los únicos que se dan sueltos.
@@ -165,19 +166,23 @@ impl Recursos {
             let sha = ini.get(f).ok_or_else(|| format!("falta Init/{f}"))?;
             std::fs::read(objetos.join(sha)).map_err(|e| format!("Init/{f}: {e}"))
         };
-        let anims = |f: &str, pref: &str, total: &str| Ok::<_, String>(leer_anims_dat(&encoding_rs::WINDOWS_1252.decode(&abrir(f)?).0, pref, total));
+        let anims = |f: &str, pref: &str, total: &str| Ok::<_, String>(de_16_bits(leer_anims_dat(&encoding_rs::WINDOWS_1252.decode(&abrir(f)?).0, pref, total)));
         #[derive(Deserialize, Default)]
         struct Datos {
             objetos: HashMap<String, Objeto>,
         }
         let mut graficos = Graficos::leer(&abrir("graficos.ind")?);
-        let mut armas: Vec<[i32; 4]> = anims("armas.dat", "ARMA", "NumArmas")?.into_iter().map(|d| d.map(i32::from)).collect();
+        let mut puesto = Puesto {
+            armas: anims("armas.dat", "ARMA", "NumArmas")?,
+            escudos: anims("escudos.dat", "ESC", "NumEscudos")?,
+            cascos: de_16_bits(leer_cabezas(&abrir("cascos.ind")?)),
+        };
         let mut cuerpos = leer_cuerpos(&abrir("personajes.ind")?);
-        // D-596 y D-599: los aspectos de armas y la ropa. Sin esto se ven los personajes igual, con lo de siempre.
+        // D-596 y D-599: los aspectos y la ropa. Sin esto se ven los personajes igual, con lo de siempre.
         for (lista, en_el_cliente) in ao_recursos::aspectos::LISTAS {
             let f = en_el_cliente.trim_start_matches("Init/");
             match abrir(f).and_then(|b| ao_recursos::aspectos::leer(lista, &encoding_rs::WINDOWS_1252.decode(&b).0)) {
-                Ok(a) => a.sumar(&mut graficos, &mut armas, &mut cuerpos),
+                Ok(a) => a.sumar(&mut graficos, &mut cuerpos, &mut puesto),
                 Err(e) => tracing::warn!("Los gráficos de {f} no se van a ver: {e}"),
             }
         }
@@ -201,9 +206,9 @@ impl Recursos {
             cuerpos,
             tintes,
             cabezas: leer_cabezas(&abrir("cabezas.ind")?),
-            cascos: leer_cabezas(&abrir("cascos.ind")?),
-            armas,
-            escudos: anims("escudos.dat", "ESC", "NumEscudos")?,
+            cascos: puesto.cascos,
+            armas: puesto.armas,
+            escudos: puesto.escudos,
             archivos,
             objetos,
             imagenes: Default::default(),
@@ -253,7 +258,7 @@ impl Recursos {
         };
         let c = self.cuerpos.get(usize::try_from(cuerpo).ok()?).filter(|c| c.caminar[SUR] != 0)?;
         let mut l = Lienzo::new();
-        let de = |t: &[[i16; 4]], i: i16| t.get(i.max(0) as usize).map_or(0, |g| g[SUR] as u16 as i32);
+        let de = |t: &[[i32; 4]], i: i16| t.get(i.max(0) as usize).map_or(0, |g| g[SUR]);
         let (hx, hy) = (c.cabeza_x as i32, c.cabeza_y as i32);
         self.pegar(&mut l, tinte::con(c.caminar[SUR], t_cuerpo), 0, 0);
         let con_cabeza = v.cabeza > 0 && v.cabeza != CABEZA_FANTASMA;
@@ -264,10 +269,9 @@ impl Recursos {
                 let s = LADO_CABEZA as i32;
                 l.pegar(&i, (SUR as i32 * s, 0, s, s), hx + 8, hy + 16);
             }
-            None => self.pegar(&mut l, de(&self.cabezas, v.cabeza), hx, hy),
+            None => self.pegar(&mut l, self.cabezas.get(v.cabeza as usize).map_or(0, |g| g[SUR] as u16 as i32), hx, hy),
         }
-        let arma = self.armas.get(n_arma.max(0) as usize).map_or(0, |g| g[SUR]);
-        self.pegar(&mut l, tinte::con(arma, t_arma), hx, hy + 36);
+        self.pegar(&mut l, tinte::con(de(&self.armas, n_arma), t_arma), hx, hy + 36);
         self.pegar(&mut l, tinte::con(de(&self.escudos, escudo), t_escudo), 0, 3);
         self.pegar(&mut l, tinte::con(de(&self.cascos, casco), t_casco), hx, hy);
         l.recortado()

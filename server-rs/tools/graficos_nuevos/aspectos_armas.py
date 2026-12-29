@@ -128,7 +128,7 @@ def nivel(lvl):
 def main():
     obj = objetos(); lineas = []; armas = []; productos = []; g = iter(range(GRH0, 65536)); ar = iter(range(ARCH0, 65536)); usados = set()
     for f in os.listdir(f'{ED}/Graficos'):
-        if re.fullmatch(r'4\d{4}\.bmp', f):
+        if re.fullmatch(r'4[0-3]\d{3}\.bmp', f):
             os.remove(f'{ED}/Graficos/{f}')
 
     def archivo(img):

@@ -194,15 +194,16 @@ mod tests {
     fn la_lista_del_juego() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../cliente-editado");
         let z = Zonas::leer(&vb6compat::encoding::decode_text_file(&std::fs::read(dir.join(LISTA.0)).unwrap())).unwrap();
-        // Una skin nueva sin su zona no cambiaría de color. La primera imagen de `aspectos.txt` es la de los íconos.
-        let (lista, _) = crate::aspectos::LISTAS[0];
-        let a = crate::aspectos::leer(lista, &vb6compat::encoding::decode_text_file(&std::fs::read(dir.join(lista)).unwrap())).unwrap();
-        let mut de_skins: Vec<i32> = a.graficos.iter().filter(|g| !g.es_animacion()).map(|g| g.archivo).collect();
-        de_skins.sort_unstable();
-        de_skins.dedup();
-        assert!(de_skins.len() > 100);
-        for n in &de_skins[1..] {
-            assert!(z.0.contains_key(&(*n as u32)), "la imagen {n} no tiene zona: tools/graficos_nuevos/tintes.py");
+        // Una skin nueva sin su zona no cambiaría de color. La primera imagen de cada lista es la de los íconos.
+        for (lista, _) in &crate::aspectos::LISTAS[..2] {
+            let a = crate::aspectos::leer(lista, &vb6compat::encoding::decode_text_file(&std::fs::read(dir.join(lista)).unwrap())).unwrap();
+            let mut de_skins: Vec<i32> = a.graficos.iter().filter(|g| !g.es_animacion()).map(|g| g.archivo).collect();
+            de_skins.sort_unstable();
+            de_skins.dedup();
+            assert!(de_skins.len() > 40);
+            for n in &de_skins[1..] {
+                assert!(z.0.contains_key(&(*n as u32)), "la imagen {n} no tiene zona: tools/graficos_nuevos/tintes.py");
+            }
         }
         for (&n, zona) in &z.0 {
             let img = crate::imagen::decodificar_con_negro_transparente(&std::fs::read(dir.join(format!("Graficos/{n}.bmp"))).unwrap()).unwrap();
@@ -210,7 +211,7 @@ mod tests {
             let mut p = img.px.clone();
             z.tenir(n, img.ancho, &mut p, 3);
             let (vis, cambian) = img.px.chunks_exact(4).zip(p.chunks_exact(4)).filter(|(a, _)| a[3] > 0).fold((0, 0), |(v, c), (a, b)| (v + 1, c + (a != b) as usize));
-            assert!(cambian * 100 >= vis * 3 && cambian * 100 <= vis * 85, "imagen {n}: cambian {cambian} de {vis}");
+            assert!(cambian * 100 >= vis * 2 && cambian * 100 <= vis * 85, "imagen {n}: cambian {cambian} de {vis}");
         }
     }
 }

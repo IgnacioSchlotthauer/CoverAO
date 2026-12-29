@@ -190,7 +190,7 @@ fn sobre_que(d: &Tienda, p: &Producto, puesto: &Puesto) -> String {
         return "Cada pieza se pone por separado y se ve sólo sobre las de su clase.".into();
     }
     let (que, n) = (clase::nombre(p.tipo, p.clase), lo_puesto(p.tipo, puesto));
-    let suyo = de_que_arma(p);
+    let suyo = de_que_objeto(p);
     let que = match p.tipo {
         _ if !suyo.is_empty() => &suyo,
         _ if !que.is_empty() => que,
@@ -206,11 +206,14 @@ fn sobre_que(d: &Tienda, p: &Producto, puesto: &Puesto) -> String {
     }
 }
 
-/// El arma en la que se ve (D-596): "Espada de Lazurt y su mejora". Vacío: en todas las de su clase.
-fn de_que_arma(p: &Producto) -> String {
-    match &p.sobre[..] {
+/// El arma o la prenda en la que se ve (D-596, D-631): "Espada de Lazurt y su mejora". Vacío: en todas las de su clase.
+fn de_que_objeto(p: &Producto) -> String {
+    // La de los bajos y la de mujer son la misma prenda.
+    let mut sobre: Vec<&str> = p.sobre.iter().map(|n| n.trim_end_matches(" (Bajos)").trim_end_matches(" (Mujer)")).collect();
+    sobre.dedup();
+    match &sobre[..] {
         [] => String::new(),
-        [uno] => uno.clone(),
+        [uno] => uno.to_string(),
         [uno, _] => format!("{uno} y su mejora"),
         [uno, ..] => format!("{uno} y sus mejoras"),
     }
@@ -219,7 +222,7 @@ fn de_que_arma(p: &Producto) -> String {
 /// Qué es, en pocas palabras.
 fn clase_de(p: &Producto) -> String {
     match p.tipo {
-        _ if !p.sobre.is_empty() => format!("Aspecto de {}", de_que_arma(p)),
+        _ if !p.sobre.is_empty() => format!("Aspecto de {}", de_que_objeto(p)),
         tipo::ARMADURA | tipo::ARMA | tipo::CASCO if p.clase > 0 => format!("Aspecto de {}", clase::nombre(p.tipo, p.clase)),
         tipo::ARMADURA => "Aspecto de armadura".into(),
         tipo::ARMA => "Aspecto de arma".into(),
@@ -1088,6 +1091,8 @@ pub fn demo(app: &mut App, arg: &str) {
         Producto { clase: 6, ..pieza(7, tipo::ARMA, "Báculo del Cuervo", 12814, as_(0, 66, 0, 0)) },
         Producto { icono: 42302, sobre: vec!["Báculo de Larzüll".into()], aspecto: as_(0, 1087, 0, 0), ..p(170, tipo::ARMA, "Báculo de Larzüll del Gran Mago", "Un zafiro enorme sobre oro trenzado.", 400) },
         Producto { clase: 5, ..pieza(8, tipo::ARMA, "Daga del Cuervo", 12815, as_(0, 67, 0, 0)) },
+        Producto { icono: 44001, sobre: vec!["Túnica de Druida".into(), "Túnica de Druida (Bajos)".into()], aspecto: as_(1001, 0, 0, 0), ..p(219, tipo::ARMADURA, "Túnica del Bosque Encantado", "Seda esmeralda, hombreras de hojas vivas y una joya de ámbar.", 450) },
+        Producto { icono: 44009, antes: 1050, incluye: vec![2, 5, 6], aspecto: as_(1017, 0, 1001, 1001), ..p(300, tipo::CONJUNTO, "Conjunto del León Carmesí", "La armadura, el yelmo y el escudo.", 840) },
         Producto { clase: 2, ..pieza(9, tipo::CASCO, "Capucha del Cuervo", 12817, as_(0, 0, 0, 63)) },
         Producto { antes: 900, incluye: vec![3, 7, 9], icono: 12812, aspecto: as_(544, 66, 0, 63), ..p(10, tipo::CONJUNTO, "Conjunto del Cuervo Sabio", "El manto, el báculo y la capucha.", 750) },
         Producto { icono: 15558, ..p(26, tipo::COLGANTE, "Colgante del Vampiro", "Te devuelve en vida el 3 % del daño que les hacés a las criaturas. No funciona contra los jefes.", 1200) },
@@ -1190,6 +1195,7 @@ mod tests {
         assert_eq!(v.ids(), [1]);
         let de = |id| sobre_que(&v.d, v.d.producto(id).unwrap(), &v.puesto);
         assert_eq!(de(1), "Se ve sobre Daga y su mejora: ahora, sobre tu Daga +1.");
+        assert_eq!(de_que_objeto(&p(9, &["Coraza (Mujer)", "Coraza (Bajos)", "Coraza +1", "Coraza +1 (Bajos)"])), "Coraza y su mejora");
         assert_eq!(de(2), "Se ve sólo sobre Daga Curva. Ahora llevás Daga +1.");
         assert_eq!(clase_de(v.d.producto(3).unwrap()), "Aspecto de Kris y sus mejoras");
         v.filtro = tipo::ARMA;

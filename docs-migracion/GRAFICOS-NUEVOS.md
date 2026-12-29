@@ -774,3 +774,14 @@ miraron una por una con el comando de demostración `conjuros`.
 - El FX 36 mide 256 píxeles y se ve muy arriba de la cabeza, el 35 también queda corrido hacia arriba, y el 52 arranca de costado y mide 145. Por eso Pulso
   firme y Filo hambriento usan el óvalo 37, que rodea al personaje, y Ensañarse, sangre con tres dagas que giran.
 - Golpe de arena levanta una nube de polvo (46) y Ojo de halcón, los anillos de un blanco (partícula 90). La mira de la partícula 31 duraba 4 s.
+
+## Skins de ropa, cascos y escudos (D-631)
+
+`server-rs/tools/graficos_nuevos/aspectos_ropa_pl.py` pide los dibujos y `aspectos_ropa.py` arma los gráficos y los productos. 48 skins, unas 370 generaciones.
+
+- **Diseños:** una hoja de 16 personajes calvos por cada cuatro ropas (10 generaciones), con la ropa del juego como modelo del tamaño y las proporciones. Después, el
+  elegido se gira y camina (13).
+- **Cascos y escudos:** primero el ícono, y con ése de referencia una hoja de 64 dibujos de 24 × 24 con las cuatro vistas de cuatro piezas (10).
+- **La cabeza** calva se borra cuadro por cuadro: el cliente dibuja la del personaje. El oro de las alas tiene un color parecido al de la piel; se separan por el azul.
+- Con muchos pedidos a la vez PixelLab entrega personajes con rumbos sin caminar, y no los cobra: el script vuelve a pedir sólo ésos.
+- `aspectos_ropa.py ver F.png ropa` (o `bajos`, `cascos`, `escudos`) las muestra puestas y caminando, dibujadas en el orden del cliente.

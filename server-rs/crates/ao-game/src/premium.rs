@@ -373,20 +373,25 @@ impl World {
         let mut a = pt::Aspecto::default();
         for p in u.premium.puestos.iter().filter_map(|&p| self.data.tienda.producto(p)) {
             let se_ve = |oi: i16, f: &dyn Fn(&ao_data::objs::ObjData) -> bool| oi > 0 && self.obj(oi).is_ok_and(f);
-            let color = |n: i16| pt::tinte::con(n, u.premium.colores.get(&p.id).copied().unwrap_or(0));
-            match p.tipo {
-                Tipo::Armadura if se_ve(u.invent.armour_eqp_obj_index, &|o| o.ropaje == u.ch.body && p.tapa(u.invent.armour_eqp_obj_index, o)) => {
-                    a.cuerpo = color(p.cuerpo[self.es_raza_baja(ui) as usize]);
-                }
-                Tipo::Arma if se_ve(u.invent.weapon_eqp_obj_index, &|o| o.weapon_anim == u.ch.weapon_anim && p.tapa(u.invent.weapon_eqp_obj_index, o)) => {
-                    // El de esa arma le gana al de todas las de su tipo (D-596).
-                    if a.arma == 0 || !p.objetos.is_empty() {
-                        a.arma = color(p.arma);
+            let (donde, n, oi) = match p.tipo {
+                Tipo::Armadura => (&mut a.cuerpo, p.cuerpo[self.es_raza_baja(ui) as usize], u.invent.armour_eqp_obj_index),
+                Tipo::Arma => (&mut a.arma, p.arma, u.invent.weapon_eqp_obj_index),
+                Tipo::Escudo => (&mut a.escudo, p.escudo, u.invent.escudo_eqp_obj_index),
+                Tipo::Casco => (&mut a.casco, p.casco, u.invent.casco_eqp_obj_index),
+                _ => continue,
+            };
+            let puesto = se_ve(oi, &|o| {
+                p.tapa(oi, o)
+                    && match p.tipo {
+                        Tipo::Armadura => o.ropaje == u.ch.body,
+                        Tipo::Arma => o.weapon_anim == u.ch.weapon_anim,
+                        Tipo::Escudo => o.shield_anim == u.ch.shield_anim,
+                        _ => o.casco_anim == u.ch.casco_anim,
                     }
-                }
-                Tipo::Escudo if se_ve(u.invent.escudo_eqp_obj_index, &|o| o.shield_anim == u.ch.shield_anim) => a.escudo = color(p.escudo),
-                Tipo::Casco if se_ve(u.invent.casco_eqp_obj_index, &|o| o.casco_anim == u.ch.casco_anim && p.tapa(u.invent.casco_eqp_obj_index, o)) => a.casco = color(p.casco),
-                _ => {}
+            });
+            // El de esa pieza le gana al de todas las de su clase (D-596, D-631).
+            if puesto && (*donde == 0 || !p.objetos.is_empty()) {
+                *donde = pt::tinte::con(n, u.premium.colores.get(&p.id).copied().unwrap_or(0));
             }
         }
         // D-553: el casco taparía la cara propia. 2 es sin casco.

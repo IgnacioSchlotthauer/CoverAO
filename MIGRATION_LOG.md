@@ -8592,3 +8592,26 @@ esperas de los hechizos. La guía de clase las incluye, con lo que cuestan.
 ## C-299 — El adorno, y no el arma entera
 
 El cliente y la web tiñen con `tinte::Zonas` (D-630). El texto de la tienda dice que lo que cambia de color es el adorno. El brillo del arma sigue yendo del color elegido.
+
+## D-631 — Skins de ropa, cascos y escudos
+
+Pedidos P-276, P-313 y P-314: "hacé lo que precises". Eran una sola para todas las túnicas y otra para todas las armaduras. Ahora hay 48, dibujadas con PixelLab: 16 de ropa
+(para altos y bajos), 16 de cascos y gorros y 16 de escudos, y 15 conjuntos que cuestan un 20 % menos que sus piezas sueltas.
+
+- **Cada una es de una prenda** y de sus mejoras (`Objetos=`), como las de las armas (D-596). La de esa prenda le gana a la de todas las de su clase, así que el
+  Manto del Cuervo se sigue viendo en las demás. Antes un aspecto de escudo tapaba cualquier escudo: ahora también respeta `Objetos=`.
+- **Los números** van del 1001 en adelante en las cuatro listas (`Cuerpo`, `Arma`, `Escudo`, `Casco`), fuera de lo que usa el `.exe` viejo, que no las ve. Los dibujos
+  están en `cliente-editado/aspectos-ropa.txt` y `Graficos/44000.bmp` en adelante.
+- **Los bajos** llevan la misma, con diez filas menos: salen siempre del cuello para abajo, para que un ala o un cuerno no se achate.
+- **El color** (D-630) cambia la tela, la capa, el penacho, la gema o el esmalte. Una caja de la zona puede valer para algunos rumbos.
+- **Precios** por nivel de la prenda: ropa 250, 350 o 450; cascos y escudos 150, 200 o 300. Productos 219 a 266 y conjuntos 300 a 314.
+
+## D-632 — El Archimago y el Basilisco, con su propia ropa
+
+Pedido P-280. La Túnica del Archimago usaba el cuerpo de una túnica de la Armada pintada de violeta, y el Cuero de Basilisco, uno que parecía de placas con capa. Tienen
+dibujo propio (cuerpos 570, 583, 622 y 623) y el ícono sale de ahí. Son sobrios a propósito: la skin es la que tiene más detalle (P-245).
+
+## C-300 — La tienda dice en qué prenda se ve cada skin
+
+"Se ve sobre Túnica de Druida": la de los bajos y la de mujer son la misma prenda y no se cuentan como mejoras. El cliente y la web leen `coverao-aspectos-ropa.txt`
+con la misma lista de `ao-recursos/src/aspectos.rs`, que ahora también tiene escudos y cascos.

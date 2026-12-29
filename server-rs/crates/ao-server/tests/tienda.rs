@@ -66,7 +66,7 @@ fn datos_combinados() -> &'static Path {
 
 #[allow(dead_code)]
 /// Números de cada producto de la prueba.
-const CATALOGO: &str = "[INIT]\nNumProductos=24
+const CATALOGO: &str = "[INIT]\nNumProductos=27
 [PRODUCTO1]\nNombre=Placas\nTipo=Armadura\nPrecio=500\nCuerpo=560\nCuerpoBajo=561
 [PRODUCTO2]\nNombre=Filo\nTipo=Arma\nPrecio=200\nArma=60\nTipoArma=Espada
 [PRODUCTO3]\nNombre=Egida\nTipo=Escudo\nPrecio=200\nEscudo=40
@@ -90,7 +90,10 @@ const CATALOGO: &str = "[INIT]\nNumProductos=24
 [PRODUCTO21]\nNombre=Rosas\nTipo=Arma\nPrecio=300\nArma=1020\nObjetos=2,164
 [PRODUCTO22]\nNombre=Cara de Premium\nTipo=Cabeza\nPrecio=250\nClase=Premium
 [PRODUCTO23]\nNombre=Cara de la tienda\nTipo=Cabeza\nPrecio=400\nClase=Tienda
-[PRODUCTO24]\nNombre=Premium\nTipo=Premium\nPrecio=500\n";
+[PRODUCTO24]\nNombre=Premium\nTipo=Premium\nPrecio=500
+[PRODUCTO25]\nNombre=Bosque\nTipo=Armadura\nPrecio=400\nCuerpo=1001\nCuerpoBajo=1002\nObjetos=357,1210
+[PRODUCTO26]\nNombre=Luna\nTipo=Escudo\nPrecio=200\nEscudo=1012\nObjetos=133,995,1661
+[PRODUCTO27]\nNombre=León\nTipo=Casco\nPrecio=300\nCasco=1001\nObjetos=601\n";
 
 const DIA: i64 = 86_400;
 
@@ -417,7 +420,7 @@ fn se_cobra_una_sola_vez_y_cambia_el_dibujo_pero_no_las_estadisticas() {
     s.vestir(a);
     let m = s.cmd(a, "TIENDA");
     let t = m.tienda();
-    assert!(t.abrir && t.saldo() == 0 && t.productos.len() == 24 && t.mios.is_empty());
+    assert!(t.abrir && t.saldo() == 0 && t.productos.len() == 27 && t.mios.is_empty());
     assert!(t.productos.iter().all(|p| p.estado == estado::SE_PUEDE));
     assert!(s.comprar(a, 1, 500, "").dice("No te alcanzan los créditos"));
     s.regalar("CTA1", 2000);
@@ -577,7 +580,40 @@ fn cada_arma_con_su_aspecto() {
     assert_eq!(ve(&mut s, "Daga"), Some(0));
 }
 
-/// Lo que está a la venta de verdad: nada mal escrito, y cada aspecto de arma se ve en armas que existen.
+/// D-631: lo mismo con la ropa, los escudos y los cascos: el de esa pieza le gana al de todas y en las demás no se ve.
+#[test]
+fn cada_prenda_con_su_aspecto() {
+    let mut s = Srv::nuevo();
+    let (a, b) = (s.pj(1, "Ana", true), s.pj(2, "Bruno", true));
+    s.vestir(a);
+    s.regalar("CTA1", 5000);
+    let (ui, ci) = (s.ui(a), s.u(a).ch.char_index);
+    let ve = |s: &mut Srv, ropa: i16, escudo: i16, casco: i16| {
+        let (r, e, c) = (s.w.obj(ropa).unwrap().ropaje, s.w.obj(escudo).unwrap().shield_anim, s.w.obj(casco).unwrap().casco_anim);
+        let u = &mut s.w.users[ui as usize];
+        (u.invent.armour_eqp_obj_index, u.invent.escudo_eqp_obj_index, u.invent.casco_eqp_obj_index) = (ropa, escudo, casco);
+        (u.ch.body, u.ch.shield_anim, u.ch.casco_anim) = (r, e, c);
+        s.w.refresh_user_char(ui);
+        s.segundos(1);
+        s.drain(b).aspectos(ci).last().map(|v| (v.cuerpo, v.escudo, v.casco))
+    };
+    for (p, precio) in [(25, 400), (26, 200), (27, 300)] {
+        s.comprar(a, p, precio, "");
+        s.cmd(a, &format!("TIENDA USAR {p}"));
+    }
+    // 357 Túnica de Druida, 133 Escudo Imperial, 601 Yelmo; 519 Túnica Dorada, 657 Escudo Real, 1604 Yelmo de Hierro.
+    assert_eq!(ve(&mut s, 357, 133, 601), Some((1001, 1012, 1001)));
+    assert_eq!(ve(&mut s, 519, 657, 1604), Some((0, 0, 0)));
+    // Con el de todas las telas y el de todos los escudos, los de esas piezas se siguen viendo en las suyas.
+    for (p, precio) in [(19, 100), (3, 200)] {
+        s.comprar(a, p, precio, "");
+        s.cmd(a, &format!("TIENDA USAR {p}"));
+    }
+    assert_eq!(ve(&mut s, 519, 657, 1604), Some((572, 40, 0)));
+    assert_eq!(ve(&mut s, 357, 1661, 601), Some((1001, 1012, 1001)));
+}
+
+/// Lo que está a la venta de verdad: nada mal escrito, y cada aspecto se ve en objetos que existen.
 #[test]
 fn el_catalogo_de_verdad() {
     let s = Srv::nuevo();
@@ -585,14 +621,14 @@ fn el_catalogo_de_verdad() {
     let t = load_tienda_from(&ProfileFile::load(&f));
     assert!(t.problemas.is_empty(), "{:?}", t.problemas);
     let armas: Vec<_> = t.productos.iter().filter(|p| !p.objetos.is_empty()).collect();
-    assert!(armas.len() > 150, "{}", armas.len());
+    assert!(armas.len() > 200, "{}", armas.len());
     for p in &armas {
         for &oi in &p.objetos {
-            assert!(p.tapa(oi, s.w.obj(oi).unwrap()), "{}: el objeto {oi} no se ve en la mano", p.nombre);
+            assert!(p.tapa(oi, s.w.obj(oi).unwrap()), "{}: el objeto {oi} no lo puede llevar", p.nombre);
         }
     }
     let nombres: std::collections::HashSet<_> = armas.iter().map(|p| &p.nombre).collect();
-    assert_eq!(nombres.len(), armas.len(), "dos aspectos de arma con el mismo nombre");
+    assert_eq!(nombres.len(), armas.len(), "dos aspectos con el mismo nombre");
 }
 
 #[test]

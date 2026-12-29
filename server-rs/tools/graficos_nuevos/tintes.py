@@ -12,7 +12,8 @@ Las zonas están en `tintes.json`, por clave: un número es el `Arma=` de `Dat/T
 
 `grupos` son los colores que se tiñen (ver `grupos`), `caja` los limita a esos rectángulos del dibujo (x0, y0, x1, y1, con los bordes),
 `mas` agrega todo lo que hay en un rectángulo y `menos` lo saca. El contorno negro no se tiñe nunca. En las armas el dibujo es el ícono de
-32x32: la zona se lleva a la mano igual que el arma (`aspectos_armas.py`). En los escudos, cascos y ropas es cada cuadro.
+32x32: la zona se lleva a la mano igual que el arma (`aspectos_armas.py`). En los escudos, cascos y ropas es cada cuadro, y un rectángulo
+puede valer sólo para algunos rumbos: [0, 40, 31, 46, "EO"].
 
 No llama a PixelLab ni cambia ninguna imagen. Cómo se tiñe está en `ao-recursos/src/tinte.rs`, y `tenir` hace lo mismo acá para mirarlo.
 """
@@ -40,7 +41,7 @@ NOMBRES = ('Rojo', 'Dorado', 'Verde', 'Azul', 'Violeta', 'Blanco', 'Negro')
 RAMPAS = (((92, 8, 14), (214, 44, 40), (255, 170, 150)), ((110, 62, 8), (240, 178, 48), (255, 244, 180)), ((10, 72, 24), (70, 190, 80), (200, 255, 190)),
           ((14, 36, 110), (60, 120, 240), (180, 225, 255)), ((54, 14, 92), (170, 80, 225), (240, 200, 255)), ((120, 126, 146), (212, 218, 232), (255, 255, 255)),
           ((14, 14, 20), (52, 52, 66), (150, 152, 176)))
-LISTAS = ('graficos-nuevos.txt', 'armas-nuevas.txt', 'escudos-nuevos.txt', 'cascos-nuevos.txt', 'cuerpos-nuevos.txt', 'aspectos.txt')
+LISTAS = ('graficos-nuevos.txt', 'armas-nuevas.txt', 'escudos-nuevos.txt', 'cascos-nuevos.txt', 'cuerpos-nuevos.txt', 'aspectos.txt', 'aspectos-ropa.txt')
 
 
 def leer(n):
@@ -50,13 +51,13 @@ def leer(n):
 def numeros():
     """Los cuadros {gráfico: (archivo, x, y, ancho, alto)}, las animaciones y dónde está cada skin: {clave: [norte, este, sur, oeste]}."""
     cuadros, anims, donde = {}, {}, {}
-    for lista in ('graficos-nuevos.txt', 'aspectos.txt'):
+    for lista in ('graficos-nuevos.txt', 'aspectos.txt', 'aspectos-ropa.txt'):
         for l in leer(lista):
             m = re.match(r'(\d+)=([^;]*)', l)
             if not m:
-                m = re.match(r'arma (\d+)=([^;]*)', l)
+                m = re.match(r'(arma|escudo|casco|cuerpo) (\d+)=([^;]*)', l)
                 if m:
-                    donde[m[1]] = [int(x) for x in m[2].split(',')]
+                    donde[('' if m[1] == 'arma' else m[1]) + m[2]] = [int(x) for x in m[3].split(',')[:4]]
                 continue
             v = m[2].strip().split(',')
             if v[0] == 'anim':
@@ -174,6 +175,11 @@ def zona(x, regla):
     return m & ~en_cajas(m.shape, regla.get('menos', [])) & v
 
 
+def del_rumbo(regla, d):
+    """La regla con los rectángulos que valen para el rumbo `d` (N, E, S, O)."""
+    return {k: [q[:4] for q in v if len(q) < 5 or 'NESO'[d] in q[4]] if k in ('caja', 'mas', 'menos') else v for k, v in regla.items()}
+
+
 def zonas_en_mano(n, ico, z):
     """La zona del ícono en cada cuadro: se lleva a la mano un dibujo rojo donde se tiñe y azul donde no."""
     x = np.array(ico); luz = np.where(x[:, :, :3].max(2) > OSCURO, 230, 30).astype(np.uint8); m = np.zeros_like(x); m[:, :, 3] = x[:, :, 3]
@@ -191,8 +197,9 @@ def mascaras(m, clave, regla):
                 c = m.cuadro(g); h, w = min(f.shape[0], c.shape[0]), min(f.shape[1], c.shape[1]); q = np.zeros(c.shape[:2], bool); q[:h, :w] = f[:h, :w]
                 out[g] = q & visibles(c) | out.get(g, False)
     else:
-        for g in dict.fromkeys(g for d in m.pasos(clave) for g in d):
-            out[g] = zona(m.cuadro(g), regla)
+        for d, ids in enumerate(m.pasos(clave)):
+            for g in dict.fromkeys(ids):
+                out.setdefault(g, zona(m.cuadro(g), del_rumbo(regla, d)))
     return out
 
 
@@ -239,6 +246,8 @@ def grupos(m, salida, claves):
 def poner(m, k, regla):
     regl = json.load(open(REGLAS)) if os.path.exists(REGLAS) else {}; assert k in m.donde and set(regla) <= {'grupos', 'caja', 'mas', 'menos'}, (k, regla)
     cs = regl.get(k, {}).get('centros') or centros(np.concatenate([d[visibles(d)][:, :3] for d in dibujos(m, k)])); regl[k] = {'centros': cs, **regla}
+    if k.startswith('cuerpo') and int(k[6:]) > 1000:  # la de los bajos es el mismo dibujo con menos filas (`aspectos_ropa.py`)
+        regl[f'cuerpo{int(k[6:]) + 1}'] = regl[k]
     orden = sorted(regl, key=lambda k: (not k.isdigit(), int(k) if k.isdigit() else 0, k))
     open(REGLAS, 'w').write('{\n' + ',\n'.join(f'"{k}": {json.dumps(regl[k])}' for k in orden) + '\n}\n')
 
@@ -255,14 +264,14 @@ def ver(m, salida, claves):
     import aoidx as a
     pr, regl = productos(), json.load(open(REGLAS)); filas = []; cuerpo = a.body_frames(1)[0]
     for k in claves:
-        r = regl[k]; arma = k.isdigit(); base = np.array(icono(int(k))) if arma else m.cuadro(m.pasos(k)[2][0]); z = zona(base, r); ms = mascaras(m, k, r); e = 4 if arma else 3
+        r = regl[k]; arma = k.isdigit(); base = np.array(icono(int(k))) if arma else m.cuadro(m.pasos(k)[2][0]); z = zona(base, del_rumbo(r, 2)); ms = mascaras(m, k, r); e = 4 if arma else 3
         h, w = base.shape[:2]; f = Image.new('RGB', (9 * 150 + 10, h * e + 170), (70, 80, 70)); t = ImageDraw.Draw(f)
         vis = sum(int(visibles(m.cuadro(g)).sum()) for g in ms); pct = 100 * sum(int(q.sum()) for q in ms.values()) // max(1, vis)
         t.text((4, 2), f'{k}: {pr[k][0]} | {pr[k][1]} | se tiñe {pct} % de lo que se ve en la mano', fill=(255, 255, 160)); marca = base.copy(); marca[~z, :3] //= 4; marca[z, :3] = (255, 0, 255)
         for c in range(9):
             x0 = 6 + c * 150; d = marca if c == 0 else base if c == 1 else tenir(base, z, c - 1); f.paste(img(d, e), (x0, 18), img(d, e))
             t.text((x0, h * e + 20), ('zona', 'original', *NOMBRES)[c], fill=(255, 255, 255))
-            for j, rumbo in enumerate((2, 1)):
+            for j, rumbo in enumerate((2, 1) if c % 2 or not k.startswith('cuerpo') else (0, 3)):
                 g = m.pasos(k)[rumbo][1 % len(m.pasos(k)[rumbo])]; p = m.cuadro(g); p = tenir(p, ms[g], c - 1) if c > 1 else p; o = Image.new('RGBA', (46, 62)); b = cuerpo[rumbo][min(1, len(cuerpo[rumbo]) - 1)]
                 if not k.startswith('cuerpo'):
                     o.alpha_composite(b, ((46 - b.width) // 2, 58 - b.height))

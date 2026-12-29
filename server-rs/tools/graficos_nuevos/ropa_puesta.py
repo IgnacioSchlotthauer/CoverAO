@@ -2,8 +2,9 @@
 
 Las ropas que se sumaron para que hubiera una cada pocos niveles usaban el cuerpo de otra: el Ropaje del Merodeador era el de los
 Pantalones Arabicos, cinco armaduras de cuero eran la misma. Acá cada una recibe un cuerpo del cliente original que nadie usaba, con el ícono
-original de ese mismo cuerpo. Donde el cliente tiene el cuerpo para una sola altura, la otra sale de ahí (`otra_altura.py`). Sólo dos se
-dibujaron: el Manto del Bosque Ancestral y la Coraza de Escamas de Sierpe (`ropa_puesta_pl.py`).
+original de ese mismo cuerpo. Donde el cliente tiene el cuerpo para una sola altura, la otra sale de ahí (`otra_altura.py`). Sólo cuatro se
+dibujaron (`ropa_puesta_pl.py`): el Manto del Bosque Ancestral, la Coraza de Escamas de Sierpe y (P-280) la Túnica del Archimago y el Cuero de
+Basilisco.
 
     python3 ropa_puesta.py --datos       escribe NumRopaje y GrhIndex en datos-editados/Dat/obj.dat
     python3 alinear_cuerpos.py --aplicar endereza los cuerpos que ahora se visten y no caminaban derecho
@@ -44,7 +45,7 @@ TOPE = 32767
 # Los cuadros y las animaciones de caminar sólo los lee el cliente nuevo, de `cuerpos-cliente.txt`. `aspectos.txt` usa del 40000 en adelante.
 CLIENTE, CUADROS0, ARCHIVO0 = 'cuerpos-cliente.txt', 50000, 50000
 # Lo que se dibujó con PixelLab no sale de ningún cuerpo del juego: el `.exe` viejo ve este.
-PARECIDO = {'manto': 256, 'sierpe': 45}
+PARECIDO = {'manto': 256, 'sierpe': 45, 'archimago': 280, 'basilisco': 244}
 # (altos, bajos, cuerpo de los altos, cuerpo de los bajos, ícono)
 #   cuerpo: un número, None = el de la otra altura, 'nombre' = dibujado
 #   ícono: un número, None = el que tiene, 'cuerpo' = se arma con el dibujo puesto
@@ -70,7 +71,7 @@ ROPA = [
     (1635, 1636, 225, 224, 31030),           # Armadura de Sombras
     (237, 369, 48, None, None),              # Armadura de Asesino
     (1697, 1698, 287, None, 18379),          # Escamas de Wyvern
-    (1139, 1908, None, 244, 931),            # Cuero de Basilisco
+    (1139, 1908, 'basilisco', None, 'cuerpo'),    # Cuero de Basilisco
     # magos y clérigos
     (238, 2038, 49, None, 656),              # Túnica de Aprendiz
     (1615, 1616, 170, None, 'cuerpo'),       # Túnica de Novicio
@@ -84,7 +85,7 @@ ROPA = [
     (1091, 1907, 269, None, 1011),           # Túnica del Velo Arcano
     (1090, 1092, None, 305, 19446),          # Túnica de Absorción Mágica
     (1231, 2046, 342, None, 'cuerpo'),       # Túnica de Clérigo
-    (1705, 1706, 280, None, 'cuerpo'),       # Túnica del Archimago
+    (1705, 1706, 'archimago', None, 'cuerpo'),    # Túnica del Archimago
     # druidas
     (1707, 1708, None, 303, 'cuerpo'),       # Manto del Bosque
     (1709, 1710, 'manto', None, 'cuerpo'),   # Manto del Bosque Ancestral
@@ -128,21 +129,25 @@ ROPA = [
 NPCS = {13: 319, 188: 319, 189: 319, 190: 319, 110: 322, 191: 322, 192: 322}
 
 
+# Se sumaron después: van al final para que los números de los demás no cambien.
+AL_FINAL = [('basilisco', True), ('archimago', False)]
+
+
 def nuevos():
     """[(de qué cuerpo sale, si es para bajos)]: en este orden se numeran desde CUERPO0."""
     r = []
     for al, ba, c_al, c_ba, _ in ROPA:
         for p in ([(c_al, False)] if isinstance(c_al, str) else []) + ([(c_al, True)] if c_ba is None and ba else []) + ([(c_ba, False)] if c_al is None else []):
-            if p not in r:
+            if p not in r + AL_FINAL:
                 r.append(p)
-    return r
+    return r + AL_FINAL
 
 
 NUEVOS = {p: CUERPO0 + k for k, p in enumerate(nuevos())}
 PIE = 22                    # de la fila de PixelLab (lienzo de 80) a la de la celda del juego
 CUELLO = {'manto': dict(north=26, east=26, south=26, west=26), 'sierpe': dict(north=25, east=26, south=26, west=26)}
 ICONOS = {}                 # cuerpo -> su ícono armado
-for _, _, _c, _b, _g in ROPA:
+for _, _, _c, _b, _g in sorted(ROPA, key=lambda x: x[2] == 'basilisco'):     # el último ícono en sumarse, al final
     if _g == 'cuerpo':
         ICONOS.setdefault(_c or _b, GRH0 + len(ICONOS))
 
@@ -322,20 +327,9 @@ def retoque(b, d, j, x):
         x[38:][v[38:] & (x[38:, :, :3].min(-1) > 200)] = 0
     elif b == 50:
         tapar(x, 4)
-    elif b == 244:
-        tapar(x, 12)
-        if d == 0 and j in (4, 5):
-            m = np.pad(v, 1)
-            c = v & (x[..., :3].max(-1) < 40) & ~(m[1:-1, :-2] & m[1:-1, 2:])
-            teñir(x, c, (40, 84, 40), (60, 120, 58))
     elif b == 303:                                   # la pollera salmón, verde musgo
         c = v & (r - g > 25) & (r > 75) & (z > 30) & (r < 200) & (np.arange(x.shape[0])[:, None] > 20)
         teñir(x, c, (26, 40, 20), (104, 142, 74), 20, 130)
-    elif b == 280:                                   # azul de la Armada, violeta de archimago
-        c = v & (z > r + 15) & (z > g + 15)
-        teñir(x, c, (34, 8, 52), (150, 62, 190), 4, 60)
-        c = v & (np.abs(r - g) < 40) & (np.abs(g - z) < 50) & (x[..., :3].min(-1) > 90)
-        teñir(x, c, (130, 92, 24), (252, 222, 120), 90, 230)
     elif b == 321:                                   # la esclavina azul, plateada; la cruz, una luna
         oro = v & (r > z + 20) & (g > z) & (np.arange(x.shape[0])[:, None] < 27)
         c = v & (z > r + 30) & (z > g + 20)
@@ -475,6 +469,9 @@ def sin_cabeza(im, cuello):
 
 def dibujado(nombre):
     """Los cuadros de PixelLab en la celda del juego: parado y caminando (6 de frente y de espaldas, 5 de costado)."""
+    if nombre not in CUELLO:    # las de P-280, por el mismo camino que las skins
+        import aspectos_ropa as AR
+        return [[clarear(im.crop((20, PIE, 60, PIE + 46))) for im, _ in f] for f in AR.altos(nombre, os.path.join(AQUI, 'pixellab', 'ropa'))], [1, 1, 1, 1], [0, -38]
     r, alto = [], None
     for d in ('north', 'east', 'south', 'west'):
         fila = []

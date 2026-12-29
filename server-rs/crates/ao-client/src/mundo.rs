@@ -1678,9 +1678,9 @@ pub type Parte = (i32, usize, f32, f32);
 pub fn partes(r: &Recursos, v: &Vista, rumbo: u8, cuadro: usize, paso: usize) -> [Parte; 6] {
     const NADA: Parte = (0, 0, 0.0, 0.0);
     let d = (rumbo.clamp(1, 4) - 1) as usize;
-    let de = |lista: &[[i16; 4]], i: i16| lista.get(i.max(0) as usize).map_or(0, |g| g[d] as i32);
+    let de = |lista: &[[i32; 4]], i: i16| lista.get(i.max(0) as usize).map_or(0, |g| g[d]);
     let [t_cuerpo, t_arma, t_escudo, t_casco] = v.tintes;
-    let arma = tinte::con(r.armas.get(v.arma.max(0) as usize).map_or(0, |g| g[d]), t_arma);
+    let arma = tinte::con(de(&r.armas, v.arma), t_arma);
     let cuerpo = r.cuerpos.get(v.cuerpo.max(0) as usize).cloned().unwrap_or_default();
     let g_cuerpo = tinte::con(cuerpo.caminar[d], t_cuerpo);
     let escudo = tinte::con(de(&r.escudos, v.escudo), t_escudo);
@@ -1690,7 +1690,7 @@ pub fn partes(r: &Recursos, v: &Vista, rumbo: u8, cuadro: usize, paso: usize) ->
     let sube = escudo_sube(r, v.cuerpo) as f32;
     let al_este = rumbo == ESTE;
     let con_cara = v.cara > 0 && v.cabeza > 0 && v.cabeza != CABEZA_FANTASMA && r.caras.dibujo(v.cara, ao_protocol::cara::CABEZA).is_some();
-    let cabeza = if con_cara { (-v.cara, d, hx, hy) } else { (de(&r.cabezas, v.cabeza), 0, hx, hy) };
+    let cabeza = if con_cara { (-v.cara, d, hx, hy) } else { (r.cabezas.get(v.cabeza.max(0) as usize).map_or(0, |g| g[d] as i32), 0, hx, hy) };
     let si = |va: bool, p: Parte| if va { p } else { NADA };
     [
         si(con_equipo && al_este, (escudo, paso % n_esc, 0.0, -sube)),

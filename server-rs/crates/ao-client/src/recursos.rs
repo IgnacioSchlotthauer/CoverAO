@@ -1,6 +1,7 @@
 //! Recursos del juego cargados para dibujar: índices (`ao-recursos`), texturas de
 //! `Graficos/*.bmp` (se cargan la primera vez que se usan), imágenes de `Interfaces/` y fuentes.
 
+use ao_recursos::aspectos::{de_16_bits, Puesto};
 use ao_recursos::indices::{self, Cabeza, Cuerpo, Fx, Graficos, Stream};
 use ao_recursos::tinte;
 use macroquad::miniquad::{BlendFactor, BlendState, Equation};
@@ -16,12 +17,12 @@ pub struct Recursos {
     pub graficos: Graficos,
     pub cuerpos: Vec<Cuerpo>,
     pub cabezas: Vec<Cabeza>,
-    pub cascos: Vec<Cabeza>,
-    /// Las de `armas.dat` y, desde la 1001, las de los aspectos de la tienda (D-596).
+    /// Los de `cascos.ind`, `armas.dat` y `escudos.dat` y, desde el 1001, los de los aspectos de la tienda (D-596, D-631).
+    pub cascos: Vec<[i32; 4]>,
     pub armas: Vec<[i32; 4]>,
+    pub escudos: Vec<[i32; 4]>,
     /// El brillo de los aspectos de armas, por animación.
     pub brillos_arma: HashMap<i16, ao_recursos::aspectos::Brillo>,
-    pub escudos: Vec<[i16; 4]>,
     pub fxs: Vec<Fx>,
     pub streams: Vec<Stream>,
     /// C-206: dónde quedó cada `Graficos/<n>.bmp` (índice `n`; `None` = todavía no se cargó,
@@ -197,17 +198,20 @@ impl Recursos {
         }
         let mut cuerpos = indices::leer_cuerpos(&leer(dir, "Init/personajes.ind")?);
         let cabezas = indices::leer_cabezas(&leer(dir, "Init/cabezas.ind")?);
-        let cascos = indices::leer_cabezas(&leer(dir, "Init/cascos.ind").unwrap_or_default());
         let fxs = indices::leer_fxs(&leer(dir, "Init/fxs.ind").unwrap_or_default());
         let texto = |rel: &str| ao_recursos::recursos::leer_texto(&ao_recursos::buscar(dir, rel));
-        let armas = indices::leer_anims_dat(&texto("Init/armas.dat"), "ARMA", "NumArmas");
-        let mut armas: Vec<[i32; 4]> = armas.into_iter().map(|d| d.map(i32::from)).collect();
-        // Sin estos archivos se juega igual: no se ven los aspectos de armas, y la ropa es la de `personajes.ind`.
+        let anims = |rel, pref, total| de_16_bits(indices::leer_anims_dat(&texto(rel), pref, total));
+        let mut puesto = Puesto {
+            armas: anims("Init/armas.dat", "ARMA", "NumArmas"),
+            escudos: anims("Init/escudos.dat", "ESC", "NumEscudos"),
+            cascos: de_16_bits(indices::leer_cabezas(&leer(dir, "Init/cascos.ind").unwrap_or_default())),
+        };
+        // Sin estos archivos se juega igual: no se ven los aspectos, y la ropa es la de `personajes.ind`.
         let mut brillos_arma = HashMap::new();
         for (lista, en_el_cliente) in ao_recursos::aspectos::LISTAS {
             match ao_recursos::aspectos::leer(lista, &texto(en_el_cliente)) {
                 Ok(a) => {
-                    a.sumar(&mut graficos, &mut armas, &mut cuerpos);
+                    a.sumar(&mut graficos, &mut cuerpos, &mut puesto);
                     brillos_arma.extend(a.brillos);
                 }
                 Err(e) => crate::registro::error(&e),
@@ -218,7 +222,7 @@ impl Recursos {
             crate::registro::error(&e);
             Default::default()
         });
-        let escudos = indices::leer_anims_dat(&texto("Init/escudos.dat"), "ESC", "NumEscudos");
+        let Puesto { armas, escudos, cascos } = puesto;
         let streams = indices::leer_streams(&texto("Init/particulas.ini"));
         let fuente = load_ttf_font_from_bytes(include_bytes!("../assets/DejaVuSans.ttf"))
             .map_err(|e| format!("fuente: {e}"))?;

@@ -9,12 +9,13 @@
 //! 40001=40000,0,0,40,52,0 ; un cuadro, como en graficos-nuevos.txt
 //! 40009=anim,1,40001,40002 ; una animación
 //! arma 1001=40009,40010,40011,40012 ; Espada Larga del Heraldo (norte, este, sur, oeste)
+//! escudo 1001=44009,44010,44011,44012 ; igual, y `casco` lo mismo
 //! brillo 1001=2,7FB4FF ; cuánto brilla (1 a 3) y de qué color
 //! cuerpo 557=40009,40010,40011,40012,0,-28 ; una ropa: norte, este, sur, oeste y dónde va la cabeza
 //! ```
 //!
-//! Los números de gráfico y de `Graficos/<n>.bmp` van de [`DESDE`] a [`HASTA`]; los de arma son el `Arma=` de
-//! `Dat/Tienda.dat` y los de cuerpo, el `NumRopaje` de `obj.dat`. `brillo` sirve también para una animación de `armas.dat`.
+//! Los números de gráfico y de `Graficos/<n>.bmp` van de [`DESDE`] a [`HASTA`]; los de arma, escudo y
+//! casco son los de `Dat/Tienda.dat` y los de cuerpo, además, el `NumRopaje` de `obj.dat`. `brillo` sirve también para una animación de `armas.dat`.
 
 use crate::indices::{Cuerpo, Graficos, GrhData};
 use crate::nuevos::{leer_lista_entre, GrhNuevo};
@@ -22,16 +23,17 @@ use std::collections::HashMap;
 use std::path::Path;
 
 /// En `cliente-editado/` y en la carpeta del cliente. Los números de gráfico no se repiten entre ellas.
-pub const LISTAS: [(&str, &str); 3] = [
+pub const LISTAS: [(&str, &str); 4] = [
     ("aspectos.txt", "Init/coverao-aspectos.txt"),
+    ("aspectos-ropa.txt", "Init/coverao-aspectos-ropa.txt"),
     ("cuerpos-cliente.txt", "Init/coverao-cuerpos.txt"),
     ("armas-cliente.txt", "Init/coverao-armas.txt"),
 ];
 pub const DESDE: i32 = 40000;
 /// Los cuadros de una animación se guardan en 16 bits.
 pub const HASTA: i32 = 65535;
-/// Primer número de los aspectos de armas: los de menos son los `Anim` de `obj.dat`.
-pub const PRIMERA_ARMA: i16 = 1001;
+/// Primer número de los aspectos: los de menos son los `Anim` y `NumRopaje` de `obj.dat`.
+pub const PRIMERO: i16 = 1001;
 pub const NIVEL_MAXIMO: u8 = 3;
 
 /// El brillo de un aspecto, sobre el arma misma.
@@ -47,8 +49,23 @@ pub struct Aspectos {
     pub graficos: Vec<GrhNuevo>,
     /// La animación de cada arma: norte, este, sur, oeste.
     pub armas: HashMap<i16, [i32; 4]>,
+    pub escudos: HashMap<i16, [i32; 4]>,
+    pub cascos: HashMap<i16, [i32; 4]>,
     pub brillos: HashMap<i16, Brillo>,
     pub cuerpos: HashMap<i16, Cuerpo>,
+}
+
+/// Lo que se lleva encima de la ropa, por número: norte, este, sur, oeste.
+#[derive(Debug, Clone, Default)]
+pub struct Puesto {
+    pub armas: Vec<[i32; 4]>,
+    pub escudos: Vec<[i32; 4]>,
+    pub cascos: Vec<[i32; 4]>,
+}
+
+/// Una lista de `armas.dat`, `escudos.dat` o `cascos.ind`, donde los números son de 16 bits.
+pub fn de_16_bits(lista: Vec<[i16; 4]>) -> Vec<[i32; 4]> {
+    lista.into_iter().map(|d| d.map(i32::from)).collect()
 }
 
 /// Lee el `texto` de una de las [`LISTAS`]; `de` es su nombre, para los avisos.
@@ -62,12 +79,13 @@ pub fn leer(de: &str, texto: &str) -> Result<Aspectos, String> {
             let (n, v) = r.split_once('=')?;
             Some((n.trim().parse().ok().filter(|&n| n > 0)?, v.split(',').map(|x| x.trim().to_string()).collect()))
         };
-        if let Some(r) = datos.strip_prefix("arma ") {
+        let puesto = [("arma ", &mut a.armas), ("escudo ", &mut a.escudos), ("casco ", &mut a.cascos)];
+        if let Some((que, r, lista)) = puesto.into_iter().find_map(|(p, l)| Some((p, datos.strip_prefix(p)?, l))) {
             let (n, v) = partir(r).ok_or_else(mal)?;
             let v: Vec<i32> = v.iter().map(|x| x.parse()).collect::<Result<_, _>>().map_err(|_| mal())?;
             let dirs: [i32; 4] = v.try_into().map_err(|_| mal())?;
-            if a.armas.insert(n, dirs).is_some() {
-                return Err(format!("{de} línea {}: el arma {n} está repetida", i + 1));
+            if lista.insert(n, dirs).is_some() {
+                return Err(format!("{de} línea {}: {que}{n} está dos veces", i + 1));
             }
         } else if let Some(r) = datos.strip_prefix("brillo ") {
             let (n, v) = partir(r).ok_or_else(mal)?;
@@ -96,8 +114,10 @@ pub fn leer(de: &str, texto: &str) -> Result<Aspectos, String> {
             return Err(format!("{de}: la animación {} ({}) usa el cuadro {c}, que no existe", g.grh, g.nombre));
         }
     }
-    if let Some((n, d)) = a.armas.iter().find(|(_, d)| d.iter().any(|g| !hay.contains_key(g))) {
-        return Err(format!("{de}: el arma {n} usa un gráfico que no existe ({d:?})"));
+    for (que, lista) in [("arma", &a.armas), ("escudo", &a.escudos), ("casco", &a.cascos)] {
+        if let Some((n, d)) = lista.iter().find(|(_, d)| d.iter().any(|g| !hay.contains_key(g))) {
+            return Err(format!("{de}: {que} {n} usa un gráfico que no existe ({d:?})"));
+        }
     }
     // Un cuerpo corregido en una sola dirección sigue usando las animaciones del cliente en las otras.
     if let Some((n, c)) = a.cuerpos.iter().find(|(_, c)| c.caminar.iter().any(|g| *g <= 0 || *g >= DESDE && !hay.contains_key(g))) {
@@ -107,14 +127,16 @@ pub fn leer(de: &str, texto: &str) -> Result<Aspectos, String> {
 }
 
 impl Aspectos {
-    /// Suma los gráficos a los del cliente, las armas a las de `armas.dat` y los cuerpos a los de `personajes.ind`.
-    pub fn sumar(&self, graficos: &mut Graficos, armas: &mut Vec<[i32; 4]>, cuerpos: &mut Vec<Cuerpo>) {
+    /// Suma los gráficos a los del cliente, los cuerpos a los de `personajes.ind` y lo demás a lo que se lleva puesto.
+    pub fn sumar(&self, graficos: &mut Graficos, cuerpos: &mut Vec<Cuerpo>, puesto: &mut Puesto) {
         self.sumar_cuerpos(graficos, cuerpos);
-        for (&n, dirs) in &self.armas {
-            if armas.len() <= n as usize {
-                armas.resize(n as usize + 1, [0; 4]);
+        for (lista, mios) in [(&mut puesto.armas, &self.armas), (&mut puesto.escudos, &self.escudos), (&mut puesto.cascos, &self.cascos)] {
+            for (&n, dirs) in mios {
+                if lista.len() <= n as usize {
+                    lista.resize(n as usize + 1, [0; 4]);
+                }
+                lista[n as usize] = *dirs;
             }
-            armas[n as usize] = *dirs;
         }
     }
 
@@ -180,18 +202,21 @@ mod tests {
 
     const BIEN: &str = "; comentario\r\n40001=40000,0,0,40,52,0 ; a\r\n40002=40000,40,0,40,52,0 ; b\r\n\
                         40003=anim,1,40001,40002 ; a caminar\r\narma 1001=40003,40003,40003,40001 ; Filo\r\nbrillo 1001=2,7FB4FF ; Filo\r\nbrillo 82=3,FFA030\r\n\
-                        cuerpo 3=40003,7,40003,40003,0,-28 ; Cota\r\n";
+                        cuerpo 3=40003,7,40003,40003,0,-28 ; Cota\r\nescudo 1001=40003,40003,40003,40003 ; Rodela\r\ncasco 2=40001,40001,40002,40001 ; Yelmo\r\n";
 
     #[test]
     fn se_suman_a_los_del_cliente() {
         let a = leer("x", BIEN).unwrap();
         assert_eq!(a.brillos[&1001], Brillo { nivel: 2, rgb: [0x7F, 0xB4, 0xFF] });
         assert_eq!(a.brillos[&82].nivel, 3);
-        let (mut g, mut armas) = (Graficos { grh: vec![None; 11], minimapa: vec![] }, vec![[0; 4], [1, 2, 3, 4]]);
+        let mut g = Graficos { grh: vec![None; 11], minimapa: vec![] };
+        let mut p = Puesto { armas: vec![[0; 4], [1, 2, 3, 4]], escudos: vec![[0; 4]], cascos: de_16_bits(vec![[5; 4]; 4]) };
         let mut cuerpos = vec![Cuerpo::default(), Cuerpo { caminar: [1; 4], ..Default::default() }];
-        a.sumar(&mut g, &mut armas, &mut cuerpos);
+        a.sumar(&mut g, &mut cuerpos, &mut p);
         assert_eq!((cuerpos.len(), cuerpos[1].caminar, cuerpos[3].caminar, cuerpos[3].cabeza_y), (4, [1; 4], [40003, 7, 40003, 40003], -28));
-        assert_eq!((armas.len(), armas[1], armas[1001]), (1002, [1, 2, 3, 4], [40003, 40003, 40003, 40001]));
+        assert_eq!((p.armas.len(), p.armas[1], p.armas[1001]), (1002, [1, 2, 3, 4], [40003, 40003, 40003, 40001]));
+        assert_eq!((p.escudos.len(), p.escudos[1001]), (1002, [40003; 4]));
+        assert_eq!(p.cascos, [[5; 4], [5; 4], [40001, 40001, 40002, 40001], [5; 4]]);
         let c = g.cuadro(40003, 1).unwrap();
         assert_eq!((c.archivo, c.sx, g.get(40003).unwrap().ancho), (40000, 40, 40));
     }
@@ -205,6 +230,8 @@ mod tests {
             ("arma 97=40001,40001,40001,40001\n", "97"),
             ("arma 1001=1,2,3\n", "no se entiende"),
             ("arma 1001=1,2,3,4\n", "1001"),
+            ("casco 1001=1,2,3,4\n", "casco 1001"),
+            ("40001=40000,0,0,40,52,0\nescudo 9=40001,40001,40001,40001\nescudo 9=40001,40001,40001,40001\n", "dos veces"),
             ("brillo 82=4,FFFFFF\n", "no se entiende"),
             ("brillo 82=1,FFF\n", "no se entiende"),
             ("cuerpo 5=1,2,3,4,0\n", "no se entiende"),
@@ -220,14 +247,16 @@ mod tests {
     #[test]
     fn las_del_repositorio() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../cliente-editado");
-        let [a, ropa, armas] = LISTAS.map(|(l, _)| leer(l, &vb6compat::encoding::decode_text_file(&std::fs::read(dir.join(l)).unwrap())).unwrap());
+        let [a, puesta, ropa, armas] = LISTAS.map(|(l, _)| leer(l, &vb6compat::encoding::decode_text_file(&std::fs::read(dir.join(l)).unwrap())).unwrap());
         assert!(a.armas.len() >= 128 && a.armas.keys().all(|n| a.brillos.contains_key(n)));
-        assert!(a.armas.keys().all(|n| *n >= PRIMERA_ARMA) && armas.armas.keys().all(|n| *n < PRIMERA_ARMA));
+        assert!(a.armas.keys().all(|n| *n >= PRIMERO) && armas.armas.keys().all(|n| *n < PRIMERO));
         assert!(armas.armas.len() >= 83, "{}", armas.armas.len());
         assert!(ropa.cuerpos.len() > 100, "{}", ropa.cuerpos.len());
+        assert!(puesta.cuerpos.len() >= 32 && puesta.cascos.len() >= 16 && puesta.escudos.len() >= 16);
+        assert!(puesta.cuerpos.keys().chain(puesta.cascos.keys()).chain(puesta.escudos.keys()).all(|n| *n >= PRIMERO));
         let mut vistos = std::collections::HashSet::new();
         let mut medidas = HashMap::new();
-        for g in a.graficos.iter().chain(&ropa.graficos).chain(&armas.graficos) {
+        for g in a.graficos.iter().chain(&puesta.graficos).chain(&ropa.graficos).chain(&armas.graficos) {
             assert!(vistos.insert(g.grh), "{} está en dos listas", g.grh);
             if g.es_animacion() {
                 continue;

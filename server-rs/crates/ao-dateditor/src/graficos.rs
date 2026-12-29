@@ -168,7 +168,7 @@ impl Graficos {
             let Ok(b) = std::fs::read(salida.join(lista)) else { continue };
             let a = ao_recursos::aspectos::leer(lista, &vb6compat::encoding::decode_text_file(&b)).map_err(anyhow::Error::msg)?;
             a.sumar_cuerpos(&mut g, &mut cuerpos);
-            en_la_mano.extend(a.armas.into_iter().filter(|&(n, _)| n < ao_recursos::aspectos::PRIMERA_ARMA));
+            en_la_mano.extend(a.armas.into_iter().filter(|&(n, _)| n < ao_recursos::aspectos::PRIMERO));
         }
         // Armas y escudos en la mano nuevos (prueba de PixelLab, D-437), para el buscador de Anim.
         let mut armas: Vec<[i32; 4]> = armas.into_iter().map(|d| d.map(i32::from)).collect();

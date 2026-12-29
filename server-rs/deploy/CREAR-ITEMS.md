@@ -225,6 +225,8 @@ Descripcion=Lo que lee el jugador.
   ve, separados por comas: el arma y sus mejoras), `Escudo`, `Casco`, o `Incluye=1,2,3` en un conjunto.
 - En vez de `Objetos`, `TipoArma` (`Espada`, `Hacha`, `Maza`, `Lanza`, `Daga`, `Baculo` o `Arco`) lo hace valer para todas las de ese tipo. Si
   alguien tiene los dos, se ve el de esa arma.
+- Los aspectos de ropa, cascos y escudos (del `[PRODUCTO219]` en adelante) y sus conjuntos (desde el 300) los escribe `tools/graficos_nuevos/aspectos_ropa.py`, con lo
+  que pidió `aspectos_ropa_pl.py`. Después también hay que elegir la zona de color.
 - Los aspectos de armas con brillo (del `[PRODUCTO58]` en adelante) los escribe `tools/graficos_nuevos/aspectos_armas.py`: para sumar uno, un
   renglón al final de `ARMAS` en `aspectos_armas_pl.py`. Después hay que elegir qué parte cambia de color, con `tintes.py`
   (`docs-migracion/GRAFICOS-NUEVOS.md`, "Las skins en varios colores").
