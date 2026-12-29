@@ -8168,3 +8168,23 @@ Pedido P-262, con las capturas de Imperium. El cuadro del mouse salió de Contro
 - Tamaño del puntero: normal, grande o enorme (`[video] cursor_tam`). El guantelete se agranda a escala entera para que no se deforme.
 - De Imperium no se tomaron "Moverse", "Bloquear" ni "Mantener posición": cambian cómo se juega (P-263). La sensibilidad es la del sistema.
 - Escape con una lista abierta cierra la lista y no toda la ventana.
+
+## D-596 — Un aspecto por arma
+
+Pedido P-254: los aspectos eran por tipo de arma y tenían que ser de cada báculo, cada espada, cada daga.
+
+- `Tienda.dat`: `Objetos=744,747` dice en qué objetos se ve (el arma y sus mejoras). `Producto::tapa` recibe el número del objeto. `TipoArma` sigue andando.
+- Se puede llevar uno por arma a la vez (`Producto::choca`). Si además hay uno por tipo, gana el de esa arma.
+- Los que valían para un tipo entero (Cuervo, Viajero, Capitán y Fénix) y sus arsenales tienen `Hasta` vencido: no se venden y quien los compró los
+  sigue usando en todas las armas de ese tipo. Los mismos dibujos se venden ahora para un arma cada uno. Los escudos no cambian.
+- Quedan sin aspecto las herramientas de trabajo y las armas de newbie.
+- `Tienda` lleva los nombres de las armas de cada aspecto y más de 255 productos: `VERSION_CLIENTE_NUEVO` y `VERSION_TIENDA` son 38. Un cliente sin
+  actualizar no ve los aspectos y la tienda le avisa que cierre y vuelva a abrir el juego. Las pestañas de bóveda y los demás beneficios siguen desde la 29.
+- La página (`ao-web`) lee los mismos gráficos para dibujar al personaje.
+
+## C-285 — Brillo de los aspectos de armas
+
+- El brillo es del arma misma: la silueta del cuadro, de un solo color y sumando luz, corrida uno, dos y tres píxeles (`dibujar_siluetas`). Nivel 1, un
+  contorno que late; 2, más ancho y con un reflejo que recorre el arma; 3, además chispas. El efecto de fondo (D-591) sigue diciendo qué arma es de verdad.
+- No se ve invisible ni muerto. En el probador de la tienda se ve igual que en el mapa.
+- *Aspectos*: "Para mí" muestra los del arma que se lleva, y en las demás solapas esos van primero. El texto dice de qué arma es cada uno.

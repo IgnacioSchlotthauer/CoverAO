@@ -3,7 +3,7 @@
 ; El numero de [PRODUCTOn] queda en cada compra: no se reutiliza ni se cambia. Para dejar de vender algo
 ; se pone Hasta=AAAA-MM-DD con una fecha pasada.
 [INIT]
-NumProductos=57
+NumProductos=218
 
 ; El conjunto del Cuervo (dibujos propios: tools/graficos_nuevos/cuervo.py). Del 11 al 19 quedan libres para
 ; los próximos aspectos.
@@ -13,8 +13,8 @@ Tipo=Conjunto
 Precio=900
 Icono=12810
 Incluye=2,4,5,6
-Destacado=1
 Descripcion=La armadura, la espada, el escudo y el yelmo del Cuervo.
+Hasta=2026-12-28
 
 [PRODUCTO2]
 Nombre=Armadura del Cuervo
@@ -46,6 +46,7 @@ Icono=12813
 Arma=65
 TipoArma=Espada
 Descripcion=La guarda son dos alas abiertas.
+Hasta=2026-12-28
 
 [PRODUCTO5]
 Nombre=Escudo del Cuervo
@@ -72,6 +73,7 @@ Icono=12814
 Arma=66
 TipoArma=Baculo
 Descripcion=Madera negra con un cuervo de plata que sostiene un cristal.
+Hasta=2026-12-28
 
 [PRODUCTO8]
 Nombre=Daga del Cuervo
@@ -81,6 +83,7 @@ Icono=12815
 Arma=67
 TipoArma=Daga
 Descripcion=La hoja tiene forma de pluma.
+Hasta=2026-12-28
 
 [PRODUCTO9]
 Nombre=Capucha del Cuervo
@@ -97,8 +100,8 @@ Tipo=Conjunto
 Precio=750
 Icono=12812
 Incluye=3,7,9
-Destacado=1
 Descripcion=El manto, el báculo y la capucha del Cuervo.
+Hasta=2026-12-28
 
 [PRODUCTO20]
 Nombre=Cambio de cabeza
@@ -196,6 +199,7 @@ Icono=1161
 Arma=68
 TipoArma=Espada
 Descripcion=Acero liso y empuñadura de tela celeste.
+Hasta=2026-12-28
 
 [PRODUCTO32]
 Nombre=Hacha del Viajero
@@ -205,6 +209,7 @@ Icono=1999
 Arma=69
 TipoArma=Hacha
 Descripcion=Una hoja de acero y un mango de madera clara.
+Hasta=2026-12-28
 
 [PRODUCTO33]
 Nombre=Maza del Viajero
@@ -214,6 +219,7 @@ Icono=2637
 Arma=70
 TipoArma=Maza
 Descripcion=Cabeza de acero con aletas cortas.
+Hasta=2026-12-28
 
 [PRODUCTO34]
 Nombre=Lanza del Viajero
@@ -223,6 +229,7 @@ Icono=3193
 Arma=71
 TipoArma=Lanza
 Descripcion=Asta de madera clara y punta de acero.
+Hasta=2026-12-28
 
 [PRODUCTO35]
 Nombre=Daga del Viajero
@@ -232,6 +239,7 @@ Icono=3472
 Arma=72
 TipoArma=Daga
 Descripcion=Corta, liviana y sin adornos.
+Hasta=2026-12-28
 
 [PRODUCTO36]
 Nombre=Báculo del Viajero
@@ -241,6 +249,7 @@ Icono=3999
 Arma=73
 TipoArma=Baculo
 Descripcion=Una rama curvada con una venda celeste.
+Hasta=2026-12-28
 
 [PRODUCTO37]
 Nombre=Arco del Viajero
@@ -250,6 +259,7 @@ Icono=4917
 Arma=74
 TipoArma=Arco
 Descripcion=Madera clara y empuñadura celeste.
+Hasta=2026-12-28
 
 [PRODUCTO38]
 Nombre=Escudo del Viajero
@@ -267,6 +277,7 @@ Icono=5853
 Arma=75
 TipoArma=Espada
 Descripcion=Hoja grabada, guarda dorada y un rubí en el pomo.
+Hasta=2026-12-28
 
 [PRODUCTO40]
 Nombre=Hacha del Capitán
@@ -276,6 +287,7 @@ Icono=6570
 Arma=76
 TipoArma=Hacha
 Descripcion=Doble filo con bordes dorados y un rubí en el medio.
+Hasta=2026-12-28
 
 [PRODUCTO41]
 Nombre=Maza del Capitán
@@ -285,6 +297,7 @@ Icono=6990
 Arma=77
 TipoArma=Maza
 Descripcion=Aletas de acero con filos dorados y una corona en la punta.
+Hasta=2026-12-28
 
 [PRODUCTO42]
 Nombre=Lanza del Capitán
@@ -294,6 +307,7 @@ Icono=7175
 Arma=78
 TipoArma=Lanza
 Descripcion=Asta roja con anillos dorados y un rubí bajo la punta.
+Hasta=2026-12-28
 
 [PRODUCTO43]
 Nombre=Daga del Capitán
@@ -303,6 +317,7 @@ Icono=7202
 Arma=79
 TipoArma=Daga
 Descripcion=Hoja grabada y guarda dorada.
+Hasta=2026-12-28
 
 [PRODUCTO44]
 Nombre=Báculo del Capitán
@@ -312,6 +327,7 @@ Icono=7686
 Arma=80
 TipoArma=Baculo
 Descripcion=Madera roja y dos brazos dorados que sostienen un rubí.
+Hasta=2026-12-28
 
 [PRODUCTO45]
 Nombre=Arco del Capitán
@@ -321,6 +337,7 @@ Icono=9730
 Arma=81
 TipoArma=Arco
 Descripcion=Madera roja con puntas y empuñadura doradas.
+Hasta=2026-12-28
 
 [PRODUCTO46]
 Nombre=Escudo del Capitán
@@ -338,6 +355,7 @@ Icono=10197
 Arma=82
 TipoArma=Espada
 Descripcion=La hoja está al rojo blanco y la guarda son dos alas de oro. Brilla al caminar.
+Hasta=2026-12-28
 
 [PRODUCTO48]
 Nombre=Hacha del Fénix
@@ -347,6 +365,7 @@ Icono=10224
 Arma=83
 TipoArma=Hacha
 Descripcion=El filo es un ala en llamas. Brilla al caminar.
+Hasta=2026-12-28
 
 [PRODUCTO49]
 Nombre=Maza del Fénix
@@ -356,6 +375,7 @@ Icono=10329
 Arma=84
 TipoArma=Maza
 Descripcion=Una cabeza de fénix de oro envuelta en fuego. Brilla al caminar.
+Hasta=2026-12-28
 
 [PRODUCTO50]
 Nombre=Lanza del Fénix
@@ -365,6 +385,7 @@ Icono=10356
 Arma=85
 TipoArma=Lanza
 Descripcion=Punta al rojo blanco entre dos alas de oro. Brilla al caminar.
+Hasta=2026-12-28
 
 [PRODUCTO51]
 Nombre=Daga del Fénix
@@ -374,6 +395,7 @@ Icono=10887
 Arma=86
 TipoArma=Daga
 Descripcion=La hoja es una pluma en llamas. Brilla al caminar.
+Hasta=2026-12-28
 
 [PRODUCTO52]
 Nombre=Báculo del Fénix
@@ -383,6 +405,7 @@ Icono=11901
 Arma=87
 TipoArma=Baculo
 Descripcion=Un fénix de oro abre las alas en la punta. Brilla al caminar.
+Hasta=2026-12-28
 
 [PRODUCTO53]
 Nombre=Arco del Fénix
@@ -392,6 +415,7 @@ Icono=11954
 Arma=88
 TipoArma=Arco
 Descripcion=Las palas son dos alas en llamas. Brilla al caminar.
+Hasta=2026-12-28
 
 [PRODUCTO54]
 Nombre=Escudo del Fénix
@@ -407,8 +431,8 @@ Tipo=Conjunto
 Precio=400
 Icono=5829
 Incluye=31,32,33,34,35,36,37,38
-Destacado=1
 Descripcion=Los siete tipos de arma y el escudo, a mitad de precio.
+Hasta=2026-12-28
 
 [PRODUCTO56]
 Nombre=Arsenal del Capitán
@@ -416,8 +440,8 @@ Tipo=Conjunto
 Precio=800
 Icono=9756
 Incluye=39,40,41,42,43,44,45,46
-Destacado=1
 Descripcion=Los siete tipos de arma y el escudo, a mitad de precio.
+Hasta=2026-12-28
 
 [PRODUCTO57]
 Nombre=Arsenal del Fénix
@@ -425,5 +449,1455 @@ Tipo=Conjunto
 Precio=1600
 Icono=11981
 Incluye=47,48,49,50,51,52,53,54
-Destacado=1
 Descripcion=Los siete tipos de arma y el escudo, a mitad de precio.
+Hasta=2026-12-28
+
+; Un aspecto por arma (P-254, D-596). Los escribe tools/graficos_nuevos/aspectos_armas.py.
+; Objetos=: en qué armas se ve. El número de cada producto no cambia: los nuevos se agregan al final de la lista del script.
+[PRODUCTO58]
+Nombre=Conjunto del Cuervo
+Tipo=Conjunto
+Precio=750
+Icono=12810
+Incluye=2,5,6
+Destacado=1
+Descripcion=La armadura, el escudo y el yelmo del Cuervo.
+
+[PRODUCTO59]
+Nombre=Conjunto del Cuervo Sabio
+Tipo=Conjunto
+Precio=600
+Icono=12812
+Incluye=3,9
+Descripcion=El manto y la capucha del Cuervo.
+
+[PRODUCTO60]
+Nombre=Espada Corta del Viajero
+Tipo=Arma
+Precio=100
+Icono=1161
+Arma=68
+Objetos=164,743
+Descripcion=Acero liso y empuñadura de tela celeste.
+
+[PRODUCTO61]
+Nombre=Hacha Bárbara del Viajero
+Tipo=Arma
+Precio=100
+Icono=1999
+Arma=69
+Objetos=159
+Descripcion=Una hoja de acero y un mango de madera clara.
+
+[PRODUCTO62]
+Nombre=Maza de Hierro del Viajero
+Tipo=Arma
+Precio=100
+Icono=2637
+Arma=70
+Objetos=1663
+Descripcion=Cabeza de acero con aletas cortas.
+
+[PRODUCTO63]
+Nombre=Lanza del Viajero
+Tipo=Arma
+Precio=100
+Icono=3193
+Arma=71
+Objetos=656,742
+Descripcion=Asta de madera clara y punta de acero.
+
+[PRODUCTO64]
+Nombre=Daga del Viajero
+Tipo=Arma
+Precio=100
+Icono=3472
+Arma=72
+Objetos=15,165,365,366,367,746
+Descripcion=Corta, liviana y sin adornos.
+
+[PRODUCTO65]
+Nombre=Báculo Óseo del Viajero
+Tipo=Arma
+Precio=100
+Icono=3999
+Arma=73
+Objetos=1251
+Descripcion=Una rama curvada con una venda celeste.
+
+[PRODUCTO66]
+Nombre=Arco Compuesto del Viajero
+Tipo=Arma
+Precio=100
+Icono=4917
+Arma=74
+Objetos=479
+Descripcion=Madera clara y empuñadura celeste.
+
+[PRODUCTO67]
+Nombre=Espada de Plata del Capitán
+Tipo=Arma
+Precio=200
+Icono=5853
+Arma=75
+Objetos=403
+Descripcion=Hoja grabada, guarda dorada y un rubí en el pomo.
+
+[PRODUCTO68]
+Nombre=Hacha de Plata del Capitán
+Tipo=Arma
+Precio=200
+Icono=6570
+Arma=76
+Objetos=1243
+Descripcion=Doble filo con bordes dorados y un rubí en el medio.
+
+[PRODUCTO69]
+Nombre=Martillo de Guerra del Capitán
+Tipo=Arma
+Precio=200
+Icono=6990
+Arma=77
+Objetos=1144,1148
+Descripcion=Aletas de acero con filos dorados y una corona en la punta.
+
+[PRODUCTO70]
+Nombre=Lanza de Caballería del Capitán
+Tipo=Arma
+Precio=200
+Icono=7175
+Arma=78
+Objetos=2053
+Descripcion=Asta roja con anillos dorados y un rubí bajo la punta.
+
+[PRODUCTO71]
+Nombre=Daga de Plata del Capitán
+Tipo=Arma
+Precio=200
+Icono=7202
+Arma=79
+Objetos=559
+Descripcion=Hoja grabada y guarda dorada.
+
+[PRODUCTO72]
+Nombre=Báculo del Deseo del Capitán
+Tipo=Arma
+Precio=200
+Icono=7686
+Arma=80
+Objetos=710
+Descripcion=Madera roja y dos brazos dorados que sostienen un rubí.
+
+[PRODUCTO73]
+Nombre=Arco de Batalla del Capitán
+Tipo=Arma
+Precio=200
+Icono=9730
+Arma=81
+Objetos=1684
+Descripcion=Madera roja con puntas y empuñadura doradas.
+
+[PRODUCTO74]
+Nombre=Espada Astral del Fénix
+Tipo=Arma
+Precio=400
+Icono=10197
+Arma=82
+Objetos=1988
+Descripcion=La hoja está al rojo blanco y la guarda son dos alas de oro.
+
+[PRODUCTO75]
+Nombre=Alabarda Infernal del Fénix
+Tipo=Arma
+Precio=400
+Icono=10224
+Arma=83
+Objetos=2056
+Descripcion=El filo es un ala en llamas.
+
+[PRODUCTO76]
+Nombre=Martillo del Juicio del Fénix
+Tipo=Arma
+Precio=400
+Icono=10329
+Arma=84
+Objetos=1692
+Descripcion=Una cabeza de fénix de oro envuelta en fuego.
+
+[PRODUCTO77]
+Nombre=Lanza Astral del Fénix
+Tipo=Arma
+Precio=400
+Icono=10356
+Arma=85
+Objetos=2057
+Descripcion=Punta al rojo blanco entre dos alas de oro.
+
+[PRODUCTO78]
+Nombre=Daga Astral del Fénix
+Tipo=Arma
+Precio=400
+Icono=10887
+Arma=86
+Objetos=1991
+Descripcion=La hoja es una pluma en llamas.
+
+[PRODUCTO79]
+Nombre=Báculo Astral del Fénix
+Tipo=Arma
+Precio=400
+Icono=11901
+Arma=87
+Objetos=1989
+Descripcion=Un fénix de oro abre las alas en la punta.
+
+[PRODUCTO80]
+Nombre=Arco Astral del Fénix
+Tipo=Arma
+Precio=400
+Icono=11954
+Arma=88
+Objetos=1990
+Descripcion=Las palas son dos alas en llamas.
+
+[PRODUCTO81]
+Nombre=Espada de Guerrero Abismal del Cuervo
+Tipo=Arma
+Precio=300
+Icono=12813
+Arma=65
+Objetos=978
+Descripcion=La guarda son dos alas abiertas.
+
+[PRODUCTO82]
+Nombre=Báculo de la Destrucción del Cuervo
+Tipo=Arma
+Precio=300
+Icono=12814
+Arma=66
+Objetos=1250
+Descripcion=Madera negra con un cuervo de plata que sostiene un cristal.
+
+[PRODUCTO83]
+Nombre=Kris Abismal del Cuervo
+Tipo=Arma
+Precio=300
+Icono=12815
+Arma=67
+Objetos=1967
+Descripcion=Una pluma de acero.
+
+[PRODUCTO84]
+Nombre=Espada Larga del Heraldo
+Tipo=Arma
+Precio=200
+Icono=40001
+Arma=1001
+Objetos=2
+Descripcion=Acero claro con una línea azul y guarda de alas.
+
+[PRODUCTO85]
+Nombre=Espada Corta del Centinela
+Tipo=Arma
+Precio=200
+Icono=40028
+Arma=1002
+Objetos=164,743
+Descripcion=Hoja ancha con una línea dorada y empuñadura verde.
+
+[PRODUCTO86]
+Nombre=Mandoble del Coloso
+Tipo=Arma
+Precio=200
+Icono=40055
+Arma=1003
+Objetos=19
+Descripcion=Una hoja enorme y pálida, con runas talladas.
+
+[PRODUCTO87]
+Nombre=Sable del Corsario
+Tipo=Arma
+Precio=200
+Icono=40082
+Arma=1004
+Objetos=125
+Descripcion=Acero grabado, cazoleta dorada y una borla naranja.
+
+[PRODUCTO88]
+Nombre=Espada Vikinga de Odín
+Tipo=Arma
+Precio=200
+Icono=40109
+Arma=1005
+Objetos=123
+Descripcion=Runas celestes que se encienden sobre la hoja.
+
+[PRODUCTO89]
+Nombre=Cimitarra del Sultán
+Tipo=Arma
+Precio=200
+Icono=40136
+Arma=1006
+Objetos=399
+Descripcion=Hoja ancha con incrustaciones de oro y turquesas.
+
+[PRODUCTO90]
+Nombre=Kodachi de la Luna
+Tipo=Arma
+Precio=200
+Icono=40163
+Arma=1007
+Objetos=748
+Descripcion=Acero violeta y una guarda en forma de luna.
+
+[PRODUCTO91]
+Nombre=Katana del Loto
+Tipo=Arma
+Precio=200
+Icono=40190
+Arma=1008
+Objetos=124
+Descripcion=Filo rosado, guarda dorada de loto y empuñadura carmesí.
+
+[PRODUCTO92]
+Nombre=Espada Bastarda del Lobo
+Tipo=Arma
+Precio=300
+Icono=40217
+Arma=1009
+Objetos=1665
+Descripcion=Acero oscuro y una cabeza de lobo en la guarda.
+
+[PRODUCTO93]
+Nombre=Spatha del Centurión
+Tipo=Arma
+Precio=300
+Icono=40244
+Arma=1010
+Objetos=569
+Descripcion=Guarda dorada de águila y una borla roja.
+
+[PRODUCTO94]
+Nombre=Mandoble de Acero del Verdugo
+Tipo=Arma
+Precio=300
+Icono=40271
+Arma=1011
+Objetos=1666
+Descripcion=Punta chata, acero negro y grabados en rojo.
+
+[PRODUCTO95]
+Nombre=Espada de Plata de la Luz
+Tipo=Arma
+Precio=300
+Icono=40298
+Arma=1012
+Objetos=403
+Descripcion=Plata que alumbra, con dos alas en la guarda.
+
+[PRODUCTO96]
+Nombre=Espada de Lazurt del Océano
+Tipo=Arma
+Precio=300
+Icono=40325
+Arma=1013
+Objetos=744,747
+Descripcion=Lapislázuli con filo de olas y un caracol de oro.
+
+[PRODUCTO97]
+Nombre=Espada Silvestre del Bosque Viejo
+Tipo=Arma
+Precio=300
+Icono=40352
+Arma=1014
+Objetos=1785
+Descripcion=La hoja es una hoja, y la guarda, raíces.
+
+[PRODUCTO98]
+Nombre=Sica de Fuego del Volcán
+Tipo=Arma
+Precio=300
+Icono=40379
+Arma=1015
+Objetos=904
+Descripcion=Roca negra con grietas de lava.
+
+[PRODUCTO99]
+Nombre=Sica de Lazurt de la Tormenta
+Tipo=Arma
+Precio=300
+Icono=40406
+Arma=1016
+Objetos=906
+Descripcion=Un rayo hecho espada.
+
+[PRODUCTO100]
+Nombre=Espada Matadragones del Dragón Rojo
+Tipo=Arma
+Precio=300
+Icono=40433
+Arma=1017
+Objetos=402
+Descripcion=Sale de la boca de un dragón rojo.
+
+[PRODUCTO101]
+Nombre=Espada de Tierra de la Montaña
+Tipo=Arma
+Precio=300
+Icono=40460
+Arma=1018
+Objetos=984
+Descripcion=Roca con vetas de ámbar.
+
+[PRODUCTO102]
+Nombre=Espada de Aire del Huracán
+Tipo=Arma
+Precio=300
+Icono=40487
+Arma=1019
+Objetos=1192
+Descripcion=Viento que da vueltas alrededor del filo.
+
+[PRODUCTO103]
+Nombre=Sica de la Víbora
+Tipo=Arma
+Precio=400
+Icono=40514
+Arma=1020
+Objetos=398
+Descripcion=Una víbora enroscada y el filo con veneno.
+
+[PRODUCTO104]
+Nombre=Espada de Hielo del Invierno
+Tipo=Arma
+Precio=400
+Icono=40541
+Arma=1021
+Objetos=905
+Descripcion=Cristales de hielo y un copo en la guarda.
+
+[PRODUCTO105]
+Nombre=Espada Abismal del Juramento Negro
+Tipo=Arma
+Precio=400
+Icono=40568
+Arma=1022
+Objetos=978
+Descripcion=Negra, con púas y el corazón al rojo.
+
+[PRODUCTO106]
+Nombre=Espada Imperial del Emperador
+Tipo=Arma
+Precio=400
+Icono=40595
+Arma=1023
+Objetos=979
+Descripcion=Acero grabado en oro y un león en la guarda.
+
+[PRODUCTO107]
+Nombre=Espada Argentum de los Fundadores
+Tipo=Arma
+Precio=400
+Icono=40622
+Arma=1024
+Objetos=1095
+Descripcion=Fina, larga y con la cruz de cristal celeste.
+
+[PRODUCTO108]
+Nombre=Espada Saramiana del Sol
+Tipo=Arma
+Precio=400
+Icono=40649
+Arma=1025
+Objetos=1257
+Descripcion=Una llama amarilla que sale del sol.
+
+[PRODUCTO109]
+Nombre=Alfanje del Comandante
+Tipo=Arma
+Precio=400
+Icono=40676
+Arma=1026
+Objetos=1972
+Descripcion=Hoja pesada y un estandarte naranja atado.
+
+[PRODUCTO110]
+Nombre=Espada Celestial del Serafín
+Tipo=Arma
+Precio=400
+Icono=40703
+Arma=1027
+Objetos=1808
+Descripcion=Marfil, oro y seis alas blancas.
+
+[PRODUCTO111]
+Nombre=Espada de Oro del Rey Midas
+Tipo=Arma
+Precio=400
+Icono=40730
+Arma=1028
+Objetos=1259
+Descripcion=Oro macizo y piedras preciosas.
+
+[PRODUCTO112]
+Nombre=Espada Glacial de la Aurora
+Tipo=Arma
+Precio=400
+Icono=40757
+Arma=1029
+Objetos=1766
+Descripcion=Hielo con las luces del norte adentro.
+
+[PRODUCTO113]
+Nombre=Harbinger Kin del Apocalipsis
+Tipo=Arma
+Precio=400
+Icono=40784
+Arma=1030
+Objetos=668
+Descripcion=Una hoja de fuego sobre una calavera con cuernos.
+
+[PRODUCTO114]
+Nombre=Espada Abisal del Leviatán
+Tipo=Arma
+Precio=400
+Icono=40811
+Arma=1031
+Objetos=1818
+Descripcion=Una serpiente del fondo del mar.
+
+[PRODUCTO115]
+Nombre=Espada Astral del Cometa
+Tipo=Arma
+Precio=400
+Icono=40838
+Arma=1032
+Objetos=1988
+Descripcion=Un pedazo de noche con la cola de un cometa.
+
+[PRODUCTO116]
+Nombre=Alabarda de la Guardia Real
+Tipo=Arma
+Precio=200
+Icono=40865
+Arma=1033
+Objetos=126
+Descripcion=Filo con borde dorado y una borla azul.
+
+[PRODUCTO117]
+Nombre=Hacha Bárbara del Oso
+Tipo=Arma
+Precio=200
+Icono=40892
+Arma=1034
+Objetos=159
+Descripcion=Marcas de garra, piel y colmillos de oso.
+
+[PRODUCTO118]
+Nombre=Hacha de Dos Filos del Minotauro
+Tipo=Arma
+Precio=200
+Icono=40919
+Arma=1035
+Objetos=129,1080
+Descripcion=Dos filos y la cabeza de un toro de bronce.
+
+[PRODUCTO119]
+Nombre=Alabarda de Acero del Torneo
+Tipo=Arma
+Precio=300
+Icono=40946
+Arma=1036
+Objetos=2052
+Descripcion=Un sol grabado y el asta a rayas.
+
+[PRODUCTO120]
+Nombre=Hacha Orca del Caudillo
+Tipo=Arma
+Precio=300
+Icono=40973
+Arma=1037
+Objetos=1094
+Descripcion=Hierro mellado, huesos y una calavera.
+
+[PRODUCTO121]
+Nombre=Hacha de Plata Ligera de la Brisa
+Tipo=Arma
+Precio=300
+Icono=41000
+Arma=1038
+Objetos=1245
+Descripcion=Liviana y blanca, con forma de ala.
+
+[PRODUCTO122]
+Nombre=Hacha de Plata de la Luna Llena
+Tipo=Arma
+Precio=300
+Icono=41027
+Arma=1039
+Objetos=1243
+Descripcion=Dos medialunas y una piedra lunar.
+
+[PRODUCTO123]
+Nombre=Hacha de Piedra del Gólem
+Tipo=Arma
+Precio=300
+Icono=41054
+Arma=1040
+Objetos=1246,1247
+Descripcion=Piedra gris con runas celestes.
+
+[PRODUCTO124]
+Nombre=Hacha de Batalla del Berserker
+Tipo=Arma
+Precio=300
+Icono=41081
+Arma=1041
+Objetos=1667
+Descripcion=Acero pintado de rojo y cadenas en el mango.
+
+[PRODUCTO125]
+Nombre=Hacha Saramiana del Mediodía
+Tipo=Arma
+Precio=300
+Icono=41108
+Arma=1042
+Objetos=1244
+Descripcion=Un sol de oro grabado en el filo.
+
+[PRODUCTO126]
+Nombre=Alabarda del Dragón Negro
+Tipo=Arma
+Precio=300
+Icono=41135
+Arma=1043
+Objetos=2054
+Descripcion=El filo es un ala de dragón con borde violeta.
+
+[PRODUCTO127]
+Nombre=Gran Hacha del Trueno
+Tipo=Arma
+Precio=300
+Icono=41162
+Arma=1044
+Objetos=1668
+Descripcion=Dos filos cruzados por relámpagos.
+
+[PRODUCTO128]
+Nombre=Hacha Rompegigantes del Titán
+Tipo=Arma
+Precio=300
+Icono=41189
+Arma=1045
+Objetos=1901
+Descripcion=Bronce tallado: hacen falta dos manos y ganas.
+
+[PRODUCTO129]
+Nombre=Alabarda Infernal del Cancerbero
+Tipo=Arma
+Precio=400
+Icono=41216
+Arma=1046
+Objetos=2056
+Descripcion=Negra, con colmillos y envuelta en llamas.
+
+[PRODUCTO130]
+Nombre=Maza de Hierro del Penitente
+Tipo=Arma
+Precio=200
+Icono=41243
+Arma=1047
+Objetos=1663
+Descripcion=Hierro con esmalte violeta y una cinta.
+
+[PRODUCTO131]
+Nombre=Martillo de Piedra de las Runas
+Tipo=Arma
+Precio=200
+Icono=41270
+Arma=1048
+Objetos=401
+Descripcion=Un bloque de piedra con runas que alumbran.
+
+[PRODUCTO132]
+Nombre=Maza Pesada del Erizo
+Tipo=Arma
+Precio=200
+Icono=41297
+Arma=1049
+Objetos=1664
+Descripcion=Una bola de acero con púas rojas.
+
+[PRODUCTO133]
+Nombre=Martillo de Guerra del Enano
+Tipo=Arma
+Precio=200
+Icono=41324
+Arma=1050
+Objetos=1144,1148
+Descripcion=Nudos de oro sobre acero y una gema roja.
+
+[PRODUCTO134]
+Nombre=Maza Sagrada del Alba
+Tipo=Arma
+Precio=400
+Icono=41351
+Arma=1051
+Objetos=1691
+Descripcion=Blanca y dorada, con un amanecer en la punta.
+
+[PRODUCTO135]
+Nombre=Martillo del Juez Supremo
+Tipo=Arma
+Precio=400
+Icono=41378
+Arma=1052
+Objetos=1692
+Descripcion=Mármol, oro y alas.
+
+[PRODUCTO136]
+Nombre=Horquilla de la Cosecha
+Tipo=Arma
+Precio=200
+Icono=41405
+Arma=1053
+Objetos=9
+Descripcion=Tres puntas de oro, espigas y una cinta roja.
+
+[PRODUCTO137]
+Nombre=Lanza del Hoplita
+Tipo=Arma
+Precio=200
+Icono=41432
+Arma=1054
+Objetos=656,742
+Descripcion=Punta de bronce y crin roja.
+
+[PRODUCTO138]
+Nombre=Partesana de la Corte
+Tipo=Arma
+Precio=200
+Icono=41459
+Arma=1055
+Objetos=2050
+Descripcion=Punta con alas de oro y terciopelo azul.
+
+[PRODUCTO139]
+Nombre=Tridente de Poseidón
+Tipo=Arma
+Precio=200
+Icono=41486
+Arma=1056
+Objetos=2051
+Descripcion=Tres puntas de agua, corales y asta de oro.
+
+[PRODUCTO140]
+Nombre=Lanza de Caballería del Paladín
+Tipo=Arma
+Precio=300
+Icono=41513
+Arma=1057
+Objetos=2053
+Descripcion=Lanza de torneo, blanca y dorada, con su banderín.
+
+[PRODUCTO141]
+Nombre=Lanza del Vigía del Halcón
+Tipo=Arma
+Precio=400
+Icono=41540
+Arma=1058
+Objetos=2055
+Descripcion=La punta entre dos alas de halcón.
+
+[PRODUCTO142]
+Nombre=Lanza Astral del Eclipse
+Tipo=Arma
+Precio=400
+Icono=41567
+Arma=1059
+Objetos=2057
+Descripcion=Un sol negro con un anillo violeta.
+
+[PRODUCTO143]
+Nombre=Daga de la Rosa
+Tipo=Arma
+Precio=200
+Icono=41594
+Arma=1060
+Objetos=15,165,365,366,367,746
+Descripcion=Una rosa roja en la guarda y espinas en el mango.
+
+[PRODUCTO144]
+Nombre=Daga de Corsario del Kraken
+Tipo=Arma
+Precio=200
+Icono=41620
+Arma=1061
+Objetos=994
+Descripcion=Tentáculos turquesas alrededor de la mano.
+
+[PRODUCTO145]
+Nombre=Daga de Bronce del Escarabajo
+Tipo=Arma
+Precio=200
+Icono=41646
+Arma=1062
+Objetos=1669
+Descripcion=Hoja dorada y un escarabajo verde.
+
+[PRODUCTO146]
+Nombre=Daga Afilada del Colibrí
+Tipo=Arma
+Precio=200
+Icono=41672
+Arma=1063
+Objetos=1670
+Descripcion=Fina como un pico, con plumas esmeralda.
+
+[PRODUCTO147]
+Nombre=Daga Templada de la Fragua
+Tipo=Arma
+Precio=300
+Icono=41698
+Arma=1064
+Objetos=1671
+Descripcion=Recién salida del fuego, todavía al rojo.
+
+[PRODUCTO148]
+Nombre=Puñal del Cazador del Ciervo
+Tipo=Arma
+Precio=300
+Icono=41724
+Arma=1065
+Objetos=1672
+Descripcion=La guarda es una cornamenta.
+
+[PRODUCTO149]
+Nombre=Daga de Plata del Búho
+Tipo=Arma
+Precio=300
+Icono=41750
+Arma=1066
+Objetos=559
+Descripcion=Un búho con las alas abiertas.
+
+[PRODUCTO150]
+Nombre=Daga Ígnea de la Salamandra
+Tipo=Arma
+Precio=300
+Icono=41776
+Arma=1067
+Objetos=1261,1689
+Descripcion=Una salamandra naranja enroscada en la llama.
+
+[PRODUCTO151]
+Nombre=Daga Exorcista del Rosario
+Tipo=Arma
+Precio=300
+Icono=41802
+Arma=1068
+Objetos=1902
+Descripcion=Una cruz de oro con su rosario.
+
+[PRODUCTO152]
+Nombre=Daga Dentada del Tiburón
+Tipo=Arma
+Precio=300
+Icono=41828
+Arma=1069
+Objetos=1673
+Descripcion=Filo de dientes de tiburón.
+
+[PRODUCTO153]
+Nombre=Daga de Acero del Duelista
+Tipo=Arma
+Precio=300
+Icono=41854
+Arma=1070
+Objetos=1607
+Descripcion=Hoja angosta, cazoleta de plata y cinta azul.
+
+[PRODUCTO154]
+Nombre=Estilete de la Viuda Negra
+Tipo=Arma
+Precio=300
+Icono=41880
+Arma=1071
+Objetos=1674
+Descripcion=Una araña negra y la punta con veneno.
+
+[PRODUCTO155]
+Nombre=Daga Curva del Escorpión
+Tipo=Arma
+Precio=400
+Icono=41906
+Arma=1072
+Objetos=1608
+Descripcion=La cola de un escorpión de oro.
+
+[PRODUCTO156]
+Nombre=Daga de Mithril del Elfo
+Tipo=Arma
+Precio=400
+Icono=41932
+Arma=1073
+Objetos=1690
+Descripcion=Mithril verde claro, con guarda de enredadera.
+
+[PRODUCTO157]
+Nombre=Daga Imperial del León
+Tipo=Arma
+Precio=400
+Icono=41958
+Arma=1074
+Objetos=1962
+Descripcion=Un león de oro en la guarda.
+
+[PRODUCTO158]
+Nombre=Kris Abismal de la Serpiente Roja
+Tipo=Arma
+Precio=400
+Icono=41984
+Arma=1075
+Objetos=1967
+Descripcion=Hoja ondulada con filo rojo y cabeza de serpiente.
+
+[PRODUCTO159]
+Nombre=Puñal del Emboscado
+Tipo=Arma
+Precio=400
+Icono=42010
+Arma=1076
+Objetos=1975
+Descripcion=Hoja oscura con filo naranja y un pañuelo.
+
+[PRODUCTO160]
+Nombre=Daga Celestial de la Pluma
+Tipo=Arma
+Precio=400
+Icono=42036
+Arma=1077
+Objetos=1811
+Descripcion=Una pluma blanca con su aureola.
+
+[PRODUCTO161]
+Nombre=Daga Infernal del Diablo
+Tipo=Arma
+Precio=400
+Icono=42062
+Arma=1078
+Objetos=740
+Descripcion=Roja, con alas y cuernos de diablo.
+
+[PRODUCTO162]
+Nombre=Daga Abisal de la Medusa
+Tipo=Arma
+Precio=400
+Icono=42088
+Arma=1079
+Objetos=1821
+Descripcion=Una medusa que alumbra en la guarda.
+
+[PRODUCTO163]
+Nombre=Daga Astral de la Estrella Fugaz
+Tipo=Arma
+Precio=400
+Icono=42114
+Arma=1080
+Objetos=1991
+Descripcion=Azul noche, con una estrella en la punta.
+
+[PRODUCTO164]
+Nombre=Báculo Óseo del Cráneo
+Tipo=Arma
+Precio=200
+Icono=42140
+Arma=1081
+Objetos=1251
+Descripcion=Huesos y una calavera con ojos verdes.
+
+[PRODUCTO165]
+Nombre=Báculo de Avellano de la Luciérnaga
+Tipo=Arma
+Precio=200
+Icono=42167
+Arma=1082
+Objetos=1675
+Descripcion=Un farol lleno de luciérnagas.
+
+[PRODUCTO166]
+Nombre=Báculo Arcano del Ojo
+Tipo=Arma
+Precio=200
+Icono=42194
+Arma=1083
+Objetos=400
+Descripcion=Un ojo que mira desde la espiral.
+
+[PRODUCTO167]
+Nombre=Báculo de Fresno del Mochuelo
+Tipo=Arma
+Precio=200
+Icono=42221
+Arma=1084
+Objetos=1676
+Descripcion=Un mochuelo tallado en la punta.
+
+[PRODUCTO168]
+Nombre=Báculo de Aquâlin de la Sirena
+Tipo=Arma
+Precio=200
+Icono=42248
+Arma=1085
+Objetos=1248
+Descripcion=Una cola de sirena que sostiene una gota.
+
+[PRODUCTO169]
+Nombre=Báculo de Sauce de la Mariposa
+Tipo=Arma
+Precio=300
+Icono=42275
+Arma=1086
+Objetos=1677
+Descripcion=Una mariposa violeta posada en la punta.
+
+[PRODUCTO170]
+Nombre=Báculo de Larzüll del Gran Mago
+Tipo=Arma
+Precio=300
+Icono=42302
+Arma=1087
+Objetos=1252
+Descripcion=Un zafiro enorme sobre oro trenzado.
+
+[PRODUCTO171]
+Nombre=Báculo de Ónix de la Sombra
+Tipo=Arma
+Precio=300
+Icono=42329
+Arma=1088
+Objetos=1678
+Descripcion=Humo violeta alrededor de una esfera negra.
+
+[PRODUCTO172]
+Nombre=Báculo de Roble del Druida
+Tipo=Arma
+Precio=300
+Icono=42356
+Arma=1089
+Objetos=1609
+Descripcion=Hojas, bellotas y un cristal verde entre las ramas.
+
+[PRODUCTO173]
+Nombre=Báculo Silvestre de la Primavera
+Tipo=Arma
+Precio=300
+Icono=42383
+Arma=1090
+Objetos=1786
+Descripcion=Una rama en flor, con pétalos rosados.
+
+[PRODUCTO174]
+Nombre=Báculo de Ámbar de la Abeja
+Tipo=Arma
+Precio=300
+Icono=42410
+Arma=1091
+Objetos=1679
+Descripcion=Un panal que gotea miel.
+
+[PRODUCTO175]
+Nombre=Báculo del Deseo del Genio
+Tipo=Arma
+Precio=300
+Icono=42437
+Arma=1092
+Objetos=710
+Descripcion=Una lámpara mágica que echa humo azul.
+
+[PRODUCTO176]
+Nombre=Báculo de Hechicero de la Hoguera
+Tipo=Arma
+Precio=300
+Icono=42464
+Arma=1093
+Objetos=1181
+Descripcion=Un brasero siempre encendido.
+
+[PRODUCTO177]
+Nombre=Báculo Rúnico de los Ancestros
+Tipo=Arma
+Precio=300
+Icono=42491
+Arma=1094
+Objetos=1610
+Descripcion=Piedra gris con runas verdes y una cara tallada.
+
+[PRODUCTO178]
+Nombre=Báculo Exorcista de la Catedral
+Tipo=Arma
+Precio=300
+Icono=42518
+Arma=1095
+Objetos=1900
+Descripcion=Una cruz de oro con vidrios de colores.
+
+[PRODUCTO179]
+Nombre=Báculo de Garveloth de la Llama Eterna
+Tipo=Arma
+Precio=300
+Icono=42545
+Arma=1096
+Objetos=1147
+Descripcion=Dos garras que sostienen una llama.
+
+[PRODUCTO180]
+Nombre=Báculo de Ébano de la Pantera
+Tipo=Arma
+Precio=300
+Icono=42572
+Arma=1097
+Objetos=1680
+Descripcion=Una pantera negra de ojos violetas.
+
+[PRODUCTO181]
+Nombre=Báculo Volcánico del Magma
+Tipo=Arma
+Precio=300
+Icono=42599
+Arma=1098
+Objetos=1797
+Descripcion=Un volcán en erupción en la punta.
+
+[PRODUCTO182]
+Nombre=Báculo del Orden del Sol Invicto
+Tipo=Arma
+Precio=400
+Icono=42626
+Arma=1099
+Objetos=1249
+Descripcion=Un sol de oro con una gema azul.
+
+[PRODUCTO183]
+Nombre=Báculo de la Calamidad
+Tipo=Arma
+Precio=400
+Icono=42653
+Arma=1100
+Objetos=1250
+Descripcion=Una calavera con cuernos que echa humo.
+
+[PRODUCTO184]
+Nombre=Báculo de Cristal del Prisma
+Tipo=Arma
+Precio=400
+Icono=42680
+Arma=1101
+Objetos=1611
+Descripcion=Un diamante que parte la luz en colores.
+
+[PRODUCTO185]
+Nombre=Báculo de Runas del Oráculo
+Tipo=Arma
+Precio=400
+Icono=42707
+Arma=1102
+Objetos=1693
+Descripcion=Una esfera azul con anillos de oro.
+
+[PRODUCTO186]
+Nombre=Cayado de la Milicia del Farol
+Tipo=Arma
+Precio=400
+Icono=42734
+Arma=1103
+Objetos=1974
+Descripcion=Un farol y un pañuelo naranjas.
+
+[PRODUCTO187]
+Nombre=Báculo Celestial del Querubín
+Tipo=Arma
+Precio=400
+Icono=42761
+Arma=1104
+Objetos=1809
+Descripcion=Alas blancas y una aureola.
+
+[PRODUCTO188]
+Nombre=Báculo Glacial del Copo de Nieve
+Tipo=Arma
+Precio=400
+Icono=42788
+Arma=1105
+Objetos=1774
+Descripcion=Un copo de nieve gigante.
+
+[PRODUCTO189]
+Nombre=Báculo Abisal del Pulpo
+Tipo=Arma
+Precio=400
+Icono=42815
+Arma=1106
+Objetos=1819
+Descripcion=Un pulpo que abraza una perla.
+
+[PRODUCTO190]
+Nombre=Báculo Astral de la Galaxia
+Tipo=Arma
+Precio=400
+Icono=42842
+Arma=1107
+Objetos=1989
+Descripcion=Una galaxia que da vueltas en la punta.
+
+[PRODUCTO191]
+Nombre=Arco Compuesto del Halconero
+Tipo=Arma
+Precio=200
+Icono=42869
+Arma=1108
+Objetos=479
+Descripcion=Una cabeza de halcón y plumas colgando.
+
+[PRODUCTO192]
+Nombre=Ballesta del Tirador Real
+Tipo=Arma
+Precio=200
+Icono=42895
+Arma=1109
+Objetos=749
+Descripcion=Madera lustrada, oro y una gema azul.
+
+[PRODUCTO193]
+Nombre=Arco de Tejo del Trébol
+Tipo=Arma
+Precio=200
+Icono=42922
+Arma=1110
+Objetos=1681
+Descripcion=Tréboles de cuatro hojas y enredaderas.
+
+[PRODUCTO194]
+Nombre=Arco Reforzado del Jabalí
+Tipo=Arma
+Precio=200
+Icono=42948
+Arma=1111
+Objetos=709
+Descripcion=Placas de hierro y colmillos de jabalí.
+
+[PRODUCTO195]
+Nombre=Arco Recurvo del Jinete
+Tipo=Arma
+Precio=200
+Icono=42974
+Arma=1112
+Objetos=1682
+Descripcion=Palas rojas y doradas, para tirar a caballo.
+
+[PRODUCTO196]
+Nombre=Arco de Cazador del Zorro
+Tipo=Arma
+Precio=300
+Icono=43000
+Arma=1113
+Objetos=478
+Descripcion=Naranja y con las puntas blancas, como un zorro.
+
+[PRODUCTO197]
+Nombre=Ballesta Pesada del Asedio
+Tipo=Arma
+Precio=300
+Icono=43026
+Arma=1114
+Objetos=1683
+Descripcion=Hierro grueso y engranajes de bronce.
+
+[PRODUCTO198]
+Nombre=Arco Élfico de la Reina
+Tipo=Arma
+Precio=300
+Icono=43053
+Arma=1115
+Objetos=899
+Descripcion=Plata y verde, con una esmeralda.
+
+[PRODUCTO199]
+Nombre=Arco de Batalla del Lobo Gris
+Tipo=Arma
+Precio=300
+Icono=43079
+Arma=1116
+Objetos=1684
+Descripcion=Acero gris con cabezas de lobo en las puntas.
+
+[PRODUCTO200]
+Nombre=Arco Silvestre de las Enredaderas
+Tipo=Arma
+Precio=300
+Icono=43105
+Arma=1117
+Objetos=1787
+Descripcion=Enredaderas con espinas y flores rojas.
+
+[PRODUCTO201]
+Nombre=Arco Largo del Viento Norte
+Tipo=Arma
+Precio=300
+Icono=43131
+Arma=1118
+Objetos=1612
+Descripcion=Blanco y largo, tallado con viento.
+
+[PRODUCTO202]
+Nombre=Arco Volcánico de la Erupción
+Tipo=Arma
+Precio=300
+Icono=43157
+Arma=1119
+Objetos=1798
+Descripcion=Roca con lava y la cuerda de fuego.
+
+[PRODUCTO203]
+Nombre=Arco de Fresno Negro de la Noche
+Tipo=Arma
+Precio=300
+Icono=43183
+Arma=1120
+Objetos=1685
+Descripcion=Violeta oscuro con estrellas de plata.
+
+[PRODUCTO204]
+Nombre=Arco Abismal del Murciélago
+Tipo=Arma
+Precio=400
+Icono=43209
+Arma=1121
+Objetos=564
+Descripcion=Dos alas de murciélago abiertas.
+
+[PRODUCTO205]
+Nombre=Arco Imperial del Águila
+Tipo=Arma
+Precio=400
+Icono=43235
+Arma=1122
+Objetos=655
+Descripcion=Dos alas de águila, de oro.
+
+[PRODUCTO206]
+Nombre=Arco del Montaraz del Rastreador
+Tipo=Arma
+Precio=400
+Icono=43261
+Arma=1123
+Objetos=1973
+Descripcion=Madera oscura, bronce y plumas.
+
+[PRODUCTO207]
+Nombre=Arco Celestial del Arpa
+Tipo=Arma
+Precio=400
+Icono=43287
+Arma=1124
+Objetos=1810
+Descripcion=Marfil, oro y alitas en las puntas.
+
+[PRODUCTO208]
+Nombre=Arco Glacial de la Ventisca
+Tipo=Arma
+Precio=400
+Icono=43313
+Arma=1125
+Objetos=1775
+Descripcion=Cristales de hielo con filo.
+
+[PRODUCTO209]
+Nombre=Arco Cazademonios de la Cruz de Plata
+Tipo=Arma
+Precio=400
+Icono=43339
+Arma=1126
+Objetos=666
+Descripcion=Plata bendecida.
+
+[PRODUCTO210]
+Nombre=Arco Abisal de la Anguila
+Tipo=Arma
+Precio=400
+Icono=43365
+Arma=1127
+Objetos=1820
+Descripcion=Una anguila del fondo del mar.
+
+[PRODUCTO211]
+Nombre=Arco Astral de la Constelación
+Tipo=Arma
+Precio=400
+Icono=43391
+Arma=1128
+Objetos=1990
+Descripcion=Estrellas unidas por hilos de oro.
+
+[PRODUCTO212]
+Nombre=Arco Simple del Pastor
+Tipo=Arma
+Precio=200
+Icono=43417
+Arma=1129
+Objetos=989
+Descripcion=Madera clara, lana en la empuñadura y una campanita.
+
+[PRODUCTO213]
+Nombre=Arco Simple Reforzado del Montaraz
+Tipo=Arma
+Precio=200
+Icono=43443
+Arma=1130
+Objetos=1001
+Descripcion=Madera verde con tiras de cuero y hojas.
+
+[PRODUCTO214]
+Nombre=Arco de Guerra del Estandarte
+Tipo=Arma
+Precio=400
+Icono=43469
+Arma=1131
+Objetos=1613
+Descripcion=Negro y rojo, con bandas de oro y cintas de guerra.
+
+[PRODUCTO215]
+Nombre=Báculo del Archimago de las Runas
+Tipo=Arma
+Precio=400
+Icono=43495
+Arma=1132
+Objetos=1694
+Descripcion=Blanco y oro, con un cristal violeta entre runas.
+
+[PRODUCTO216]
+Nombre=Daga Arrojadiza de la Golondrina
+Tipo=Arma
+Precio=200
+Icono=43522
+Arma=1133
+Objetos=671,751
+Descripcion=Acero azul, cola de golondrina y una cinta blanca.
+
+[PRODUCTO217]
+Nombre=Shuriken del Loto
+Tipo=Arma
+Precio=300
+Icono=43548
+Arma=1134
+Objetos=720
+Descripcion=Una estrella de acero con una flor de loto.
+
+[PRODUCTO218]
+Nombre=Jabalina del Cóndor
+Tipo=Arma
+Precio=200
+Icono=43574
+Arma=1135
+Objetos=741
+Descripcion=Plumas de cóndor y una cinta roja.

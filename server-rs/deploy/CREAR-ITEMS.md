@@ -215,14 +215,18 @@ Tipo=Arma
 Precio=200
 Icono=12813
 Arma=65
-TipoArma=Espada
+Objetos=2
 Descripcion=Lo que lee el jugador.
 ```
 
 - `Tipo`: `Armadura`, `Arma`, `Escudo`, `Casco`, `Conjunto`, `Cabeza`, `Genero`, `Nombre`, `Lugar`, `Boveda`, `Atajos`,
   `Colgante` o `Foto`.
-- Según el tipo: `Cuerpo` y `CuerpoBajo` (enanos y gnomos), `Arma` y `TipoArma` (`Espada`, `Hacha`, `Maza`, `Lanza`, `Daga`, `Baculo`,
-  `Arco`), `Escudo`, `Casco`, o `Incluye=1,2,3` en un conjunto.
+- Según el tipo: `Cuerpo` y `CuerpoBajo` (enanos y gnomos), `Arma` y `Objetos` (los números de las armas en las que se
+  ve, separados por comas: el arma y sus mejoras), `Escudo`, `Casco`, o `Incluye=1,2,3` en un conjunto.
+- En vez de `Objetos`, `TipoArma` (`Espada`, `Hacha`, `Maza`, `Lanza`, `Daga`, `Baculo` o `Arco`) lo hace valer para todas las de ese tipo. Si
+  alguien tiene los dos, se ve el de esa arma.
+- Los aspectos de armas con brillo (del `[PRODUCTO58]` en adelante) los escribe `tools/graficos_nuevos/aspectos_armas.py`: para sumar uno, un
+  renglón al final de `ARMAS` en `aspectos_armas_pl.py`.
 - `Clase=Metal` o `Clase=Tela`, en una armadura o un casco: si se ve sobre armaduras y cotas o sobre túnicas y ropa; sobre cascos y yelmos o
   sobre gorros y capuchas. Sin `Clase`, sobre todos.
 - `Colgante` lleva `Efecto` (`Vida`, `Mana`, `Oro` o `Botin`) y `Cuanto` (el porcentaje, de 1 a 100). Se lleva uno por vez.

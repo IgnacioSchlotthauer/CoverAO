@@ -60,7 +60,7 @@ struct Recursos {
     cuerpos: Vec<Cuerpo>,
     cabezas: Vec<Cabeza>,
     cascos: Vec<Cabeza>,
-    armas: Vec<[i16; 4]>,
+    armas: Vec<[i32; 4]>,
     escudos: Vec<[i16; 4]>,
     datos: HashMap<String, Objeto>,
     /// Los gráficos de los objetos: los únicos que se dan sueltos.
@@ -165,6 +165,13 @@ impl Recursos {
         struct Datos {
             objetos: HashMap<String, Objeto>,
         }
+        let mut graficos = Graficos::leer(&abrir("graficos.ind")?);
+        let mut armas: Vec<[i32; 4]> = anims("armas.dat", "ARMA", "NumArmas")?.into_iter().map(|d| d.map(i32::from)).collect();
+        // D-596: los de los aspectos de armas. Sin esto se ven los personajes igual, con el arma de siempre.
+        match abrir("coverao-aspectos.txt").and_then(|b| ao_recursos::aspectos::leer(&encoding_rs::WINDOWS_1252.decode(&b).0)) {
+            Ok(a) => a.sumar(&mut graficos, &mut armas),
+            Err(e) => tracing::warn!("Los aspectos de armas no se van a ver: {e}"),
+        }
         // Sin esto se ven los personajes igual.
         let datos = abrir("coverao-datos.json").and_then(|b| serde_json::from_slice::<Datos>(&b).map_err(|e| format!("coverao-datos.json: {e}")));
         let datos = datos.unwrap_or_else(|e| {
@@ -175,11 +182,11 @@ impl Recursos {
             de_objetos: datos.objetos.values().map(|o| o.grh).collect(),
             datos: datos.objetos,
             iconos: Default::default(),
-            graficos: Graficos::leer(&abrir("graficos.ind")?),
+            graficos,
             cuerpos: leer_cuerpos(&abrir("personajes.ind")?),
             cabezas: leer_cabezas(&abrir("cabezas.ind")?),
             cascos: leer_cabezas(&abrir("cascos.ind")?),
-            armas: anims("armas.dat", "ARMA", "NumArmas")?,
+            armas,
             escudos: anims("escudos.dat", "ESC", "NumEscudos")?,
             archivos,
             objetos,
@@ -220,9 +227,9 @@ impl Recursos {
     fn figura(&self, v: &Vista) -> Option<Rgba> {
         let c = self.cuerpos.get(usize::try_from(v.cuerpo).ok()?).filter(|c| c.caminar[SUR] != 0)?;
         let mut l = Lienzo::new();
-        let de = |t: &[[i16; 4]], i: i16| t.get(i.max(0) as usize).map_or(0, |g| g[SUR]);
+        let de = |t: &[[i16; 4]], i: i16| t.get(i.max(0) as usize).map_or(0, |g| g[SUR] as u16 as i32);
         let (hx, hy) = (c.cabeza_x as i32, c.cabeza_y as i32);
-        self.pegar(&mut l, c.caminar[SUR], 0, 0);
+        self.pegar(&mut l, c.caminar[SUR] as u16 as i32, 0, 0);
         let con_cabeza = v.cabeza > 0 && v.cabeza != CABEZA_FANTASMA;
         let cara = de_hexa(&v.cara).filter(|_| con_cabeza).and_then(|b| Dibujo::de_bytes(CABEZA, &b));
         match cara {
@@ -233,15 +240,15 @@ impl Recursos {
             }
             None => self.pegar(&mut l, de(&self.cabezas, v.cabeza), hx, hy),
         }
-        self.pegar(&mut l, de(&self.armas, v.arma), hx, hy + 36);
+        let arma = self.armas.get(v.arma.max(0) as usize).map_or(0, |g| g[SUR]);
+        self.pegar(&mut l, arma, hx, hy + 36);
         self.pegar(&mut l, de(&self.escudos, v.escudo), 0, 3);
         self.pegar(&mut l, de(&self.cascos, v.casco), hx, hy);
         l.recortado()
     }
 
     /// Un gráfico centrado en su baldosa, como `dibujar_grh`.
-    fn pegar(&self, l: &mut Lienzo, grh: i16, x: i32, y: i32) {
-        let grh = grh as u16 as i32;
+    fn pegar(&self, l: &mut Lienzo, grh: i32, x: i32, y: i32) {
         let (Some(anim), Some(g)) = (self.graficos.get(grh), self.graficos.cuadro(grh, 0)) else { return };
         let (w, h) = (anim.ancho as i32, anim.alto as i32);
         if let Some(i) = self.imagen(g.archivo) {

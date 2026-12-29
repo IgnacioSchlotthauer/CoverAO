@@ -141,7 +141,8 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// 32: `CodigoCuenta`, el código por mail (D-561). 33: `Tutorial`, el tutorial guiado (D-562).
 /// 34: `BattleArena`, cuántos hay en el Coliseo (D-567). 35: `Grupo`, el estado de cada uno y las invitaciones (D-584).
 /// 36: `Compras`, el Proveedor y las listas de compras (D-585). 37: `Brillo`, el efecto de fondo de las armas (D-591).
-pub const VERSION_CLIENTE_NUEVO: u8 = 37;
+/// 38: en `Tienda`, en qué arma se ve cada aspecto (D-596).
+pub const VERSION_CLIENTE_NUEVO: u8 = 38;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

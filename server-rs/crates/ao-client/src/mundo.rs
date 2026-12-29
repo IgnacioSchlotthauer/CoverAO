@@ -8,6 +8,7 @@
 use crate::particulas::Grupo;
 use crate::recursos::{Anim, Recursos, VELOCIDAD_BASE};
 use ao_protocol::tienda::Aspecto;
+use ao_recursos::aspectos::Brillo;
 use ao_recursos::csm::Mapa;
 use macroquad::prelude::*;
 use std::collections::HashMap;
@@ -1071,7 +1072,7 @@ impl Mundo {
                 if let Some(p) = self.personajes.get(&self.user_char) {
                     if !p.invisible && !p.muerto {
                         let c = Color::new(luz.r, luz.g, luz.b, ALFA_SILUETA);
-                        dibujar_partes(r, &partes(r, &p.vista(true), p.rumbo, cuadro, paso), sx, sy, c);
+                        dibujar_partes(r, &partes(r, &p.vista(true), p.rumbo, cuadro, paso), sx, sy, c, None);
                     }
                 }
             }
@@ -1328,7 +1329,8 @@ impl Mundo {
         };
 
         let paso = if movio { cuadro } else { 0 };
-        dibujar_partes(r, &partes(r, &vista, p.rumbo, cuadro, paso), x, y, color);
+        let brillo = r.brillos_arma.get(&vista.arma).filter(|_| !p.invisible && !p.muerto).map(|&b| (b, ci as f64 * 0.7));
+        dibujar_partes(r, &partes(r, &vista, p.rumbo, cuadro, paso), x, y, color, brillo);
         if es_user {
             self.silueta = Some((x, y, cuadro, paso));
             self.orden_propio = orden;
@@ -1599,9 +1601,10 @@ pub fn partes(r: &Recursos, v: &Vista, rumbo: u8, cuadro: usize, paso: usize) ->
     const NADA: Parte = (0, 0, 0.0, 0.0);
     let d = (rumbo.clamp(1, 4) - 1) as usize;
     let de = |lista: &[[i16; 4]], i: i16| lista.get(i.max(0) as usize).map_or(0, |g| g[d] as i32);
+    let arma = r.armas.get(v.arma.max(0) as usize).map_or(0, |g| g[d]);
     let cuerpo = r.cuerpos.get(v.cuerpo.max(0) as usize).cloned().unwrap_or_default();
     let g_cuerpo = cuerpo.caminar[d] as i32;
-    let (escudo, arma) = (de(&r.escudos, v.escudo), de(&r.armas, v.arma));
+    let escudo = de(&r.escudos, v.escudo);
     let (n_esc, n_arma) = (r.cuadros(escudo).max(1), r.cuadros(arma).max(1));
     let (hx, hy) = (cuerpo.cabeza_x as f32, cuerpo.cabeza_y as f32);
     let con_equipo = v.cuerpo != 84;
@@ -1620,13 +1623,25 @@ pub fn partes(r: &Recursos, v: &Vista, rumbo: u8, cuadro: usize, paso: usize) ->
     ]
 }
 
-/// Dibuja [`partes`] con la baldosa en (x, y).
-fn dibujar_partes(r: &mut Recursos, partes: &[Parte; 6], x: f32, y: f32, color: Color) {
-    for &(g, cuadro, dx, dy) in partes {
+/// Dónde está el arma en [`partes`].
+pub const PARTE_ARMA: usize = 3;
+
+/// Dibuja [`partes`] con la baldosa en (x, y), y el arma con su `brillo` (el del aspecto que lleva, con lo que se
+/// corre el latido).
+fn dibujar_partes(r: &mut Recursos, partes: &[Parte; 6], x: f32, y: f32, color: Color, brillo: Option<(Brillo, f64)>) {
+    for (i, &(g, cuadro, dx, dy)) in partes.iter().enumerate() {
         if g < 0 {
             r.dibujar_cabeza_propia(-g, cuadro, (x + dx).round() + 8.0, (y + dy).round() + 16.0, 1.0, color);
         } else if g > 0 {
+            let brillo = brillo.filter(|_| i == PARTE_ARMA).zip(r.graficos.get(g).map(crate::recursos::centrado));
+            let brillo = brillo.map(|((b, fase), (cx, cy))| (b, ((x + dx + cx).round(), (y + dy + cy).round()), get_time() + fase));
+            if let Some((b, en, t)) = &brillo {
+                crate::brillos::detras_del_arma(r, b, (g, cuadro), *en, 1.0, *t);
+            }
             r.dibujar_grh(g, cuadro, x + dx, y + dy, color, true);
+            if let Some((b, en, t)) = &brillo {
+                crate::brillos::sobre_el_arma(r, b, (g, cuadro), *en, 1.0, *t);
+            }
         }
     }
 }

@@ -142,8 +142,7 @@ fn se_ve(d: &Tienda, p: &Producto, puesto: &Puesto) -> bool {
     if p.tipo == tipo::CONJUNTO {
         return !p.incluye.is_empty() && p.incluye.iter().all(|&i| d.producto(i).is_some_and(|x| x.tipo != tipo::CONJUNTO && se_ve(d, x, puesto)));
     }
-    let n = lo_puesto(p.tipo, puesto);
-    !n.is_empty() && clase::tapa(p.tipo, p.clase, n)
+    Tienda::tapa(p, lo_puesto(p.tipo, puesto))
 }
 
 /// Sobre qué se ve el aspecto y qué pasa con lo que lleva puesto ahora.
@@ -152,7 +151,9 @@ fn sobre_que(d: &Tienda, p: &Producto, puesto: &Puesto) -> String {
         return "Cada pieza se pone por separado y se ve sólo sobre las de su clase.".into();
     }
     let (que, n) = (clase::nombre(p.tipo, p.clase), lo_puesto(p.tipo, puesto));
+    let suyo = de_que_arma(p);
     let que = match p.tipo {
+        _ if !suyo.is_empty() => &suyo,
         _ if !que.is_empty() => que,
         tipo::ESCUDO => "escudos",
         tipo::ARMADURA => "armaduras y ropa",
@@ -161,13 +162,25 @@ fn sobre_que(d: &Tienda, p: &Producto, puesto: &Puesto) -> String {
     match n {
         _ if se_ve(d, p, puesto) => format!("Se ve sobre {que}: ahora, sobre tu {n}."),
         "" => format!("Se ve sobre {que}. Ahora no llevás nada en ese lugar."),
+        _ if !p.sobre.is_empty() => format!("Se ve sólo sobre {que}. Ahora llevás {n}."),
         _ => format!("Se ve sólo sobre {que}: sobre tu {n}, no."),
+    }
+}
+
+/// El arma en la que se ve (D-596): "Espada de Lazurt y su mejora". Vacío: en todas las de su clase.
+fn de_que_arma(p: &Producto) -> String {
+    match &p.sobre[..] {
+        [] => String::new(),
+        [uno] => uno.clone(),
+        [uno, _] => format!("{uno} y su mejora"),
+        [uno, ..] => format!("{uno} y sus mejoras"),
     }
 }
 
 /// Qué es, en pocas palabras.
 fn clase_de(p: &Producto) -> String {
     match p.tipo {
+        _ if !p.sobre.is_empty() => format!("Aspecto de {}", de_que_arma(p)),
         tipo::ARMADURA | tipo::ARMA | tipo::CASCO if p.clase > 0 => format!("Aspecto de {}", clase::nombre(p.tipo, p.clase)),
         tipo::ARMADURA => "Aspecto de armadura".into(),
         tipo::ARMA => "Aspecto de arma".into(),
@@ -303,8 +316,9 @@ impl VTienda {
         };
         let mut v: Vec<&Producto> = self.d.productos.iter().filter(|p| va_en(p, self.solapa)).filter(entra).collect();
         if self.solapa == Solapa::Aspectos {
-            // Pieza por pieza, del más simple al más trabajado (C-278).
-            v.sort_by_key(|p| (FILTROS.iter().position(|f| f.0 == p.tipo), p.precio));
+            // Pieza por pieza: primero lo que se ve en lo que lleva puesto y después, del más simple al más
+            // trabajado (C-278, C-285).
+            v.sort_by_key(|p| (FILTROS.iter().position(|f| f.0 == p.tipo), !se_ve(&self.d, p, &self.puesto), p.precio));
         }
         v.into_iter().map(|p| p.id).collect()
     }
@@ -550,12 +564,12 @@ impl App {
             let Some(p) = v.d.producto(ids[i]).cloned() else { continue };
             self.cm_fila(f, v.sel == Some(p.id));
             self.tl_icono(r(f.x + 3.0, f.y + 3.0, 38.0, 38.0), &p);
-            let (x, w) = (f.x + 48.0, f.w - 48.0 - 84.0);
+            let aviso = cartelito(&p);
+            let (x, w) = (f.x + 48.0, f.w - 48.0 - if aviso.is_some() { 84.0 } else { 44.0 });
             let col = if p.estado == estado::SE_PUEDE { O_TEXTO } else { O_APAGADO };
             self.tl_texto(&self.ui.acortar(&p.nombre, w, 13.0), r(x, f.y + 5.0, w, 17.0), col, Alin::Izq, 13.0);
             self.tl_texto(&self.ui.acortar(&clase_de(&p), w, 11.0), r(x, f.y + 23.0, w, 15.0), O_APAGADO, Alin::Izq, 11.0);
             let xp = f.x + f.w - 90.0;
-            let aviso = cartelito(&p);
             if p.estado != estado::YA_LO_TIENE {
                 let y = if aviso.is_some() { f.y + 5.0 } else { f.y + 13.0 };
                 self.tl_texto(&miles(p.precio as i64), r(xp, y, 84.0, 17.0), O_TITULO, Alin::Der, 14.0);
@@ -587,19 +601,25 @@ impl App {
         let cuadro = if camina { (get_time() * 9.0) as usize } else { 0 };
         let (tx, ty) = (caja.x + caja.w / 2.0 - 16.0 * s, caja.y + caja.h * 5.0 / 6.0 - 32.0 * s);
         self.ui.recortar(Some(recorte));
-        for (g, n, dx, dy) in mundo::partes(&self.r, v, rumbo, cuadro, cuadro) {
+        let brillo = self.r.brillos_arma.get(&v.arma).copied();
+        for (i, (g, n, dx, dy)) in mundo::partes(&self.r, v, rumbo, cuadro, cuadro).into_iter().enumerate() {
             if g < 0 {
                 let (px, py) = (self.ui.x(tx + (dx + 8.0) * s), self.ui.y(ty + (dy + 16.0) * s));
                 self.r.dibujar_cabeza_propia(-g, n, px, py, self.ui.escala * s, WHITE);
                 continue;
             }
             let Some(anim) = self.r.graficos.get(g).filter(|_| g != 0) else { continue };
-            let (tw, th) = (anim.tile_ancho(), anim.tile_alto());
+            let (cx, cy) = crate::recursos::centrado(anim);
             let Some((w, h)) = self.r.graficos.cuadro(g, n).map(|f| (f.ancho as f32, f.alto as f32)) else { continue };
-            let x = dx + if tw != 1.0 { 16.0 - (tw * 16.0).floor() } else { 0.0 };
-            let y = dy + if th != 1.0 { 32.0 - (th * 32.0).floor() } else { 0.0 };
-            let (px, py, e) = (self.ui.x(tx + x * s), self.ui.y(ty + y * s), self.ui.escala * s);
+            let (px, py, e) = (self.ui.x(tx + (dx + cx) * s), self.ui.y(ty + (dy + cy) * s), self.ui.escala * s);
+            let brillo = brillo.filter(|_| i == mundo::PARTE_ARMA);
+            if let Some(b) = &brillo {
+                crate::brillos::detras_del_arma(&mut self.r, b, (g, n), (px, py), e, get_time());
+            }
             self.r.dibujar_grh_escalado(g, n, px, py, w * e, h * e, WHITE, 0.0);
+            if let Some(b) = &brillo {
+                crate::brillos::sobre_el_arma(&mut self.r, b, (g, n), (px, py), e, get_time());
+            }
         }
         self.ui.recortar(None);
     }
@@ -1011,11 +1031,29 @@ mod tests {
         assert_eq!(de(&v, 2), "Se ve sobre báculos: ahora, sobre tu Báculo Engarzado.");
         assert_eq!(de(&v, 1), "Se ve sólo sobre espadas: sobre tu Báculo Engarzado, no.");
         assert_eq!(de(&v, 5), "Se ve sobre escudos. Ahora no llevás nada en ese lugar.");
+        // Primero el de lo que lleva puesto; el resto, del más barato al más caro (C-278).
         v.filtro = tipo::ARMA;
+        assert_eq!(v.ids(), [2, 1]);
+        v.vestido(puesto("", ""));
         assert_eq!(v.ids(), [1, 2]);
-        // C-278: del más barato al más caro.
         v.d.productos[0].precio = 900;
         assert_eq!(v.ids(), [2, 1]);
+    }
+
+    /// C-285: un aspecto por arma.
+    #[test]
+    fn los_aspectos_de_un_arma() {
+        let p = |id, sobre: &[&str]| Producto { sobre: sobre.iter().map(|s| s.to_string()).collect(), ..prod(id, tipo::ARMA) };
+        let mut v = VTienda::nueva(Tienda { productos: vec![p(1, &["Daga", "Daga +1"]), p(2, &["Daga Curva"]), p(3, &["Kris", "Kris +1", "Kris +2"])], ..Default::default() });
+        v.ir_a(Solapa::Aspectos);
+        v.vestido(["Daga +1".into(), String::new(), String::new(), String::new()]);
+        assert_eq!(v.ids(), [1]);
+        let de = |id| sobre_que(&v.d, v.d.producto(id).unwrap(), &v.puesto);
+        assert_eq!(de(1), "Se ve sobre Daga y su mejora: ahora, sobre tu Daga +1.");
+        assert_eq!(de(2), "Se ve sólo sobre Daga Curva. Ahora llevás Daga +1.");
+        assert_eq!(clase_de(v.d.producto(3).unwrap()), "Aspecto de Kris y sus mejoras");
+        v.filtro = tipo::ARMA;
+        assert_eq!(v.ids(), [1, 2, 3]);
     }
 
     #[test]

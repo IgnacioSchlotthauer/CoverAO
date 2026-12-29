@@ -5,6 +5,10 @@ Lo último que cambió en el juego.
 ## 29 de diciembre de 2026
 
 - El Guerrero y el Mercenario pegan a dos casillas con lanzas y alabardas, si adelante no hay nadie ni nada. Pegan un poco menos que las otras armas de su nivel y son de dos manos. El Mercenario ya puede usar la [[Lanza]] y la [[Lanza +1]].
+- Tienda Legión: ahora cada aspecto es de un arma en particular. Hay 159: para cada espada, hacha, maza, lanza, daga, báculo, arco y ballesta que se consigue en el juego, y también para la [[Daga Arrojadiza]], el [[Shuriken]] y la [[Jabalina]]. El arma se sigue reconociendo.
+- Los aspectos de armas brillan: un contorno que late, en los más caros un reflejo que recorre el arma y, en los de 400 créditos, chispas.
+- Con un arma en la mano, "Para mí" muestra los aspectos de esa arma, y el probador, cómo brillan. Podés tener uno elegido para cada una.
+- Los aspectos que valían para todas las armas de un tipo ya no se venden. El que los compró los sigue usando en todas.
 - Ocho armas largas nuevas, de nivel 16 a 50: [[Partesana]] y [[Alabarda de Acero]] en las tiendas de Armas, [[Tridente]] en las del Pescador, y [[Lanza de Caballería]], [[Alabarda de Guerra]], [[Lanza del Vigía]], [[Alabarda Infernal]] y [[Lanza Astral]] las hace el herrero.
 - Entre jugadores, el golpe depende de dónde pega: en la cabeza hace un 30% más y en las piernas un 12% menos. En promedio pega lo mismo que antes.
 - No hay más golpe crítico: el daño sale del arma y de la parte del cuerpo.

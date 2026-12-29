@@ -43,10 +43,10 @@ Cambian cómo te ves. **Las estadísticas siguen siendo las de lo que tenés equ
 | Producto | Créditos | Notas |
 |---|---|---|
 | Aspecto de armadura o túnica | 500 | Con versión para razas altas y bajas |
-| Aspecto de arma o escudo | 100, 200 o 400 | Según el detalle del dibujo: Viajero, Capitán o Fénix (D-590). Los del Cuervo, 200 |
+| Aspecto de un arma | 200, 300 o 400 | Uno o más por arma, con brillo (D-596). Según el nivel del arma: hasta 20, hasta 39 y de 40 en adelante. Los del Viajero, 100, y los del Capitán, 200 |
+| Aspecto de escudo | 100, 200 o 400 | Según el detalle del dibujo: Viajero, Capitán o Fénix (D-590). El del Cuervo, 200 |
 | Aspecto de casco | 200 | |
-| Arsenal: los siete tipos de arma y el escudo | 400, 800 o 1.600 | La mitad que por separado |
-| Conjunto completo | 900 | Las cuatro piezas |
+| Conjunto del Cuervo | 750 | Armadura, escudo y yelmo. El del Cuervo Sabio, manto y capucha: 600 |
 | Aspecto de montura | 400 | |
 | Aspecto de barca | 300 | |
 | Aspecto de mascota o familiar | 400 | Uno por criatura |
@@ -54,7 +54,8 @@ Cambian cómo te ves. **Las estadísticas siguen siendo las de lo que tenés equ
 | Estela al caminar, efecto al subir de nivel o al entrar | 150 | |
 
 **Reglas para que no arruinen la pelea:**
-- Cada aspecto se pone por separado y tapa sólo las piezas de su clase (D-586). Las armas, por tipo: un arco se ve como arco y un báculo como báculo.
+- Cada aspecto se pone por separado y tapa sólo las piezas de su clase (D-586). Las armas, una por una: el aspecto de la Daga se ve
+  sólo en la Daga y conserva su forma (D-596). Los de tipo de arma ya no se venden; quien los compró los sigue usando.
   La ropa y los cascos, metal o tela: una túnica nunca se ve como una armadura. Los conjuntos son sólo un precio más bajo por comprar varias piezas.
 - La tienda abre con los aspectos que sirven para lo que el personaje lleva puesto (C-275).
 - Ninguno imita ropa de facción, de guardia ni de GM.

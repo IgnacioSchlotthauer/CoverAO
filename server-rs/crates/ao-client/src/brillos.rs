@@ -50,6 +50,86 @@ pub fn dibujar(r: &mut Recursos, b: &Brillo, x: f32, y: f32, t: f64, fase: f64) 
     r.dibujar_aditivos(capas(b, t, fase).map(|c| (c.grh, x + 16.0, y, c.escala, c.giro, c.color)));
 }
 
+/// D-596: el brillo de un aspecto es del arma misma, aparte del efecto de fondo, que dice cómo es de verdad la que
+/// se lleva. Nivel 1, un contorno que late; 2, un contorno más ancho y un reflejo que la recorre; 3, además chispas.
+///
+/// Cuánto suma cada copia de la figura en cada anillo del contorno, de adentro para afuera: en el borde se encima la
+/// mitad de las ocho y con más se pierde el color.
+const ANILLOS: [[f32; 3]; ao_recursos::aspectos::NIVEL_MAXIMO as usize] = [[0.13, 0.0, 0.0], [0.16, 0.07, 0.0], [0.18, 0.09, 0.05]];
+/// Cada cuántos segundos pasa el reflejo y cuánto tarda.
+const REFLEJO: (f64, f64) = (2.6, 0.55);
+/// Lo que dura una chispa.
+const CHISPA: f64 = 1.1;
+const CUANTAS_CHISPAS: u32 = 4;
+
+type Aspecto = ao_recursos::aspectos::Brillo;
+
+fn luz(rgb: [u8; 3], k: f32) -> Color {
+    let [r, g, b] = rgb.map(|c| c as f32 / 255.0 * k);
+    Color::new(r, g, b, 1.0)
+}
+
+/// El contorno: el corrimiento de cada copia de la figura y cuánto brilla, a los `t` segundos.
+fn contorno(nivel: u8, t: f64) -> impl Iterator<Item = (Vec2, f32)> {
+    let late = 0.82 + 0.18 * (t * 2.4).sin() as f32;
+    ANILLOS[(nivel.clamp(1, ao_recursos::aspectos::NIVEL_MAXIMO) - 1) as usize].into_iter().enumerate().filter(|a| a.1 > 0.0).flat_map(move |(i, k)| {
+        let d = i as f32 + 1.0;
+        [(1.0, 0.0), (0.0, 1.0), (0.7, 0.7), (0.7, -0.7)]
+            .into_iter()
+            .flat_map(move |(x, y)| [vec2(x, y) * d, vec2(-x, -y) * d])
+            .map(move |v| (v.round(), k * late))
+    })
+}
+
+/// La fila del medio del reflejo en un dibujo de `alto`, de abajo para arriba. `None`: ahora no pasa.
+fn reflejo(alto: u16, t: f64) -> Option<i32> {
+    let p = t.rem_euclid(REFLEJO.0) / REFLEJO.1;
+    (p < 1.0).then(|| alto as i32 - (p * (alto as f64 + 6.0)) as i32 + 3)
+}
+
+/// Antes de dibujar el arma, que está en (x, y) a `e` por píxel.
+pub fn detras_del_arma(r: &mut Recursos, b: &Aspecto, cual: (i32, usize), en: (f32, f32), e: f32, t: f64) {
+    r.dibujar_siluetas(cual, en, e, contorno(b.nivel, t).map(|(v, k)| (v, 0..u16::MAX, luz(b.rgb, k))));
+}
+
+/// Después de dibujarla.
+pub fn sobre_el_arma(r: &mut Recursos, b: &Aspecto, (grh, cuadro): (i32, usize), en: (f32, f32), e: f32, t: f64) {
+    let Some(alto) = r.graficos.cuadro(grh, cuadro).map(|g| g.alto) else { return };
+    if let Some(y) = reflejo(alto, t).filter(|_| b.nivel >= 2) {
+        let fila = |y: i32| y.clamp(0, alto as i32) as u16;
+        let franjas = [(3, 0.22), (1, 0.38)];
+        r.dibujar_siluetas((grh, cuadro), en, e, franjas.into_iter().map(|(m, k)| (Vec2::ZERO, fila(y - m)..fila(y + m), Color::new(k, k, k, 1.0))));
+    }
+    if b.nivel < 3 {
+        return;
+    }
+    let puntos = r.puntos_dibujados(grh, cuadro);
+    if puntos.is_empty() {
+        return;
+    }
+    for i in 0..CUANTAS_CHISPAS {
+        let (cual, p) = chispa(i, t);
+        // Nace en un punto cualquiera del arma y sube. Contado sobre los puntos de cada cuadro, al caminar la acompaña.
+        let (x, y) = puntos[(cual * puntos.len() as f32) as usize];
+        let vaiven = (p * 6.0 + i as f32 * 2.0).sin() * 2.0;
+        let (px, py) = (en.0 + (x as f32 + vaiven).round() * e, en.1 + (y as f32 - p * 18.0).round() * e);
+        let a = (1.0 - p * p) * (p * 8.0).min(1.0);
+        let c = |k: f32| Color::new(b.rgb[0] as f32 / 255.0, b.rgb[1] as f32 / 255.0, b.rgb[2] as f32 / 255.0, a * k);
+        draw_rectangle(px - e, py, e * 3.0, e, c(0.8));
+        draw_rectangle(px, py - e, e, e * 3.0, c(0.8));
+        draw_rectangle(px, py, e, e, Color::new(1.0, 1.0, 1.0, a));
+    }
+}
+
+/// La chispa `i` a los `t` segundos: de qué parte del arma sale (0 a 1) y por dónde va (0 a 1).
+fn chispa(i: u32, t: f64) -> (f32, f32) {
+    let t = t / CHISPA + i as f64 / CUANTAS_CHISPAS as f64;
+    // Mezcla de bits de `splitmix64`: a cada vuelta, otro lugar.
+    let mut z = ((t as u64) << 8 | i as u64).wrapping_add(1).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    ((z >> 40) as f32 / (1u64 << 24) as f32, t.fract() as f32)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -73,6 +153,22 @@ mod tests {
             let (a, b) = (medir(n), medir(n + 1));
             assert!(a.0 <= b.0 && a.1 * 1.15 < b.1, "{n}: {a:?} {b:?}");
         }
+    }
+
+    /// D-596: el brillo de los aspectos.
+    #[test]
+    fn el_brillo_de_un_aspecto() {
+        let suma = |n: u8| contorno(n, 0.3).map(|c| c.1).sum::<f32>();
+        assert!(suma(1) < suma(2) && suma(2) < suma(3));
+        assert!(contorno(3, 1.0).all(|(v, _)| v != Vec2::ZERO && v.x.abs() <= 3.0 && v.y.abs() <= 3.0));
+        // Pasa de abajo para arriba y descansa.
+        let filas: Vec<i32> = (0..10).filter_map(|i| reflejo(52, i as f64 * REFLEJO.1 / 10.0)).collect();
+        assert!(filas.len() == 10 && filas.windows(2).all(|w| w[0] > w[1]) && filas[0] >= 52 && filas[9] < 6, "{filas:?}");
+        assert_eq!(reflejo(52, 1.5), None);
+        // Las chispas salen de toda el arma.
+        let v: Vec<f32> = (0..200).map(|n| chispa(1, n as f64 * CHISPA).0).collect();
+        assert!(v.iter().all(|x| (0.0..1.0).contains(x)));
+        assert!((0..10).all(|k| v.iter().any(|x| (x * 10.0) as i32 == k)));
     }
 
     #[test]

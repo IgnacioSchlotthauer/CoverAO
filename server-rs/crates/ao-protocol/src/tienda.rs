@@ -173,6 +173,8 @@ pub struct Producto {
     /// Cómo se ve en la raza del que mira, y qué piezas tapa ([`clase`]).
     pub aspecto: Aspecto,
     pub clase: u8,
+    /// D-596: cómo se llaman las únicas piezas que tapa (un arma y sus mejoras). Vacío: las de su clase.
+    pub sobre: Vec<String>,
     pub incluye: Vec<i16>,
     pub estado: u8,
     pub motivo: String,
@@ -234,7 +236,9 @@ impl Tienda {
         q.write_boolean(self.abrir)?;
         q.write_long(self.comprados)?;
         q.write_long(self.regalo)?;
-        let n = cuantos(q, self.productos.len())?;
+        // Más de 255: hay un aspecto por arma (D-596).
+        let n = self.productos.len().min(i16::MAX as usize);
+        q.write_integer(n as i16)?;
         for p in &self.productos[..n] {
             q.write_integer(p.id)?;
             q.write_byte(p.tipo)?;
@@ -247,6 +251,10 @@ impl Tienda {
             q.write_integer(p.dias)?;
             p.aspecto.escribir(q)?;
             q.write_byte(p.clase)?;
+            let m = cuantos(q, p.sobre.len())?;
+            for n in &p.sobre[..m] {
+                q.write_ascii_string(n)?;
+            }
             let m = cuantos(q, p.incluye.len())?;
             for i in &p.incluye[..m] {
                 q.write_integer(*i)?;
@@ -274,7 +282,7 @@ impl Tienda {
 
     pub(crate) fn leer(r: &mut Reader) -> QResult<Self> {
         let mut t = Tienda { abrir: r.boolean()?, comprados: r.long()?, regalo: r.long()?, ..Default::default() };
-        for _ in 0..r.byte()? {
+        for _ in 0..r.integer()? {
             let mut p = Producto {
                 id: r.integer()?,
                 tipo: r.byte()?,
@@ -289,6 +297,9 @@ impl Tienda {
                 clase: r.byte()?,
                 ..Default::default()
             };
+            for _ in 0..r.byte()? {
+                p.sobre.push(r.string()?);
+            }
             for _ in 0..r.byte()? {
                 p.incluye.push(r.integer()?);
             }
@@ -315,6 +326,11 @@ impl Tienda {
 
     pub fn saldo(&self) -> i64 {
         self.comprados as i64 + self.regalo as i64
+    }
+
+    /// Si el aspecto `p` tapa a la pieza que se llama `nombre`.
+    pub fn tapa(p: &Producto, nombre: &str) -> bool {
+        !nombre.is_empty() && if p.sobre.is_empty() { clase::tapa(p.tipo, p.clase, nombre) } else { p.sobre.iter().any(|n| n == nombre) }
     }
 
     pub fn producto(&self, id: i16) -> Option<&Producto> {

@@ -119,6 +119,11 @@ impl GrhNuevo {
 
 /// Lee [`LISTA`]. Las líneas vacías o que empiezan con `'`, `;` o `#` se ignoran.
 pub fn leer_lista(texto: &str) -> Result<Vec<GrhNuevo>, String> {
+    leer_lista_entre(texto, LISTA, 1, MAXIMO)
+}
+
+/// Como [`leer_lista`], de la lista `de` y con los números de gráfico y de archivo entre `desde` y `hasta`.
+pub fn leer_lista_entre(texto: &str, de: &str, desde: i32, hasta: i32) -> Result<Vec<GrhNuevo>, String> {
     let mut v = Vec::new();
     for (i, l) in texto.lines().enumerate() {
         let l = l.trim();
@@ -129,9 +134,9 @@ pub fn leer_lista(texto: &str) -> Result<Vec<GrhNuevo>, String> {
             Some((a, b)) => (a.trim(), b.trim().to_string()),
             None => (l, String::new()),
         };
-        let mal = || format!("{LISTA} línea {}: «{l}» no se entiende", i + 1);
+        let mal = || format!("{de} línea {}: «{l}» no se entiende", i + 1);
         let (g, resto) = datos.split_once('=').ok_or_else(mal)?;
-        let en_rango = |x: i32, min: i32| (min..=MAXIMO).contains(&x);
+        let en_rango = |x: i32, min: i32| (min..=hasta).contains(&x);
         if let Some(anim) = resto.trim().strip_prefix("anim") {
             let n: Vec<i32> = anim
                 .split(',')
@@ -144,8 +149,8 @@ pub fn leer_lista(texto: &str) -> Result<Vec<GrhNuevo>, String> {
             }
             let grh: i32 = g.trim().parse().map_err(|_| mal())?;
             let cuadros = n[1..].to_vec();
-            if !en_rango(grh, 1) || !en_rango(n[0], 0) || cuadros.iter().any(|&c| !en_rango(c, 1)) {
-                return Err(format!("{LISTA} línea {}: número fuera de rango", i + 1));
+            if !en_rango(grh, desde) || !en_rango(n[0], 0) || cuadros.iter().any(|&c| !en_rango(c, desde)) {
+                return Err(format!("{de} línea {}: número fuera de rango", i + 1));
             }
             v.push(GrhNuevo {
                 grh,
@@ -176,20 +181,20 @@ pub fn leer_lista(texto: &str) -> Result<Vec<GrhNuevo>, String> {
             nombre,
             ..Default::default()
         };
-        if !en_rango(r.grh, 1)
-            || !en_rango(r.archivo, 1)
+        if !en_rango(r.grh, desde)
+            || !en_rango(r.archivo, desde)
             || !en_rango(r.x, 0)
             || !en_rango(r.y, 0)
             || !en_rango(r.ancho, 1)
             || !en_rango(r.alto, 1)
         {
-            return Err(format!("{LISTA} línea {}: número fuera de rango", i + 1));
+            return Err(format!("{de} línea {}: número fuera de rango", i + 1));
         }
         v.push(r);
     }
     v.sort_by_key(|g| g.grh);
     if let Some(w) = v.windows(2).find(|w| w[0].grh == w[1].grh) {
-        return Err(format!("{LISTA}: el gráfico {} está dos veces", w[0].grh));
+        return Err(format!("{de}: el gráfico {} está dos veces", w[0].grh));
     }
     Ok(v)
 }
@@ -320,6 +325,8 @@ pub fn aplicar(cliente: &Path, nuevos: &Path) -> Result<usize, String> {
             total += regs.len();
         }
     }
+    // D-596: los de los aspectos de la tienda, en su propio archivo.
+    total += crate::aspectos::aplicar(cliente, nuevos)?;
     // D-436: sonidos nuevos (`cliente-editado/WAV/<n>.wav`).
     total += crate::sonidos::aplicar(cliente, nuevos)?;
     Ok(total)

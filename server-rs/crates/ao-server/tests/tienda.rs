@@ -66,7 +66,7 @@ fn datos_combinados() -> &'static Path {
 
 #[allow(dead_code)]
 /// Números de cada producto de la prueba.
-const CATALOGO: &str = "[INIT]\nNumProductos=19
+const CATALOGO: &str = "[INIT]\nNumProductos=21
 [PRODUCTO1]\nNombre=Placas\nTipo=Armadura\nPrecio=500\nCuerpo=560\nCuerpoBajo=561
 [PRODUCTO2]\nNombre=Filo\nTipo=Arma\nPrecio=200\nArma=60\nTipoArma=Espada
 [PRODUCTO3]\nNombre=Egida\nTipo=Escudo\nPrecio=200\nEscudo=40
@@ -85,7 +85,9 @@ const CATALOGO: &str = "[INIT]\nNumProductos=19
 [PRODUCTO16]\nNombre=Buscador\nTipo=Colgante\nPrecio=100\nEfecto=Botin\nCuanto=5
 [PRODUCTO17]\nNombre=Foto\nTipo=Foto\nPrecio=600
 [PRODUCTO18]\nNombre=Coraza\nTipo=Armadura\nPrecio=100\nCuerpo=570\nCuerpoBajo=571\nClase=Metal
-[PRODUCTO19]\nNombre=Manto\nTipo=Armadura\nPrecio=100\nCuerpo=572\nCuerpoBajo=573\nClase=Tela\n";
+[PRODUCTO19]\nNombre=Manto\nTipo=Armadura\nPrecio=100\nCuerpo=572\nCuerpoBajo=573\nClase=Tela
+[PRODUCTO20]\nNombre=Heraldo\nTipo=Arma\nPrecio=200\nArma=1001\nObjetos=2
+[PRODUCTO21]\nNombre=Rosas\nTipo=Arma\nPrecio=300\nArma=1020\nObjetos=2,164\n";
 
 const DIA: i64 = 86_400;
 
@@ -397,7 +399,7 @@ fn se_cobra_una_sola_vez_y_cambia_el_dibujo_pero_no_las_estadisticas() {
     s.vestir(a);
     let m = s.cmd(a, "TIENDA");
     let t = m.tienda();
-    assert!(t.abrir && t.saldo() == 0 && t.productos.len() == 19 && t.mios.is_empty());
+    assert!(t.abrir && t.saldo() == 0 && t.productos.len() == 21 && t.mios.is_empty());
     assert!(t.productos.iter().all(|p| p.estado == estado::SE_PUEDE));
     assert!(s.comprar(a, 1, 500, "").dice("No te alcanzan los créditos"));
     s.regalar("CTA1", 2000);
@@ -517,6 +519,59 @@ fn cada_aspecto_tapa_solo_su_clase() {
     s.cmd(a, "TIENDA USAR 1");
     let puestos = &s.w.users[ui as usize].premium.puestos;
     assert!(puestos.contains(&1) && !puestos.contains(&18) && !puestos.contains(&19), "{puestos:?}");
+}
+
+/// D-596: cada arma con su aspecto. El de esa arma le gana al de todas las espadas y las demás siguen con el suyo.
+#[test]
+fn cada_arma_con_su_aspecto() {
+    let mut s = Srv::nuevo();
+    let (a, b) = (s.pj(1, "Ana", true), s.pj(2, "Bruno", true));
+    s.vestir(a);
+    s.regalar("CTA1", 5000);
+    let m = s.cmd(a, "TIENDA");
+    let t = m.tienda();
+    let sobre = |id: i16| t.producto(id).unwrap().sobre.clone();
+    assert_eq!((sobre(20), sobre(21), sobre(2)), (vec!["Espada Larga".to_string()], vec!["Espada Larga".into(), "Espada Corta".into()], vec![]));
+    let (ui, ci) = (s.ui(a), s.u(a).ch.char_index);
+    let ve = |s: &mut Srv, arma: &str| {
+        let ia = (1..=s.w.data.objs.num()).find(|&i| s.w.obj(i).is_ok_and(|o| o.name == arma)).unwrap();
+        let anim = s.w.obj(ia).unwrap().weapon_anim;
+        let u = &mut s.w.users[ui as usize];
+        (u.invent.weapon_eqp_obj_index, u.ch.weapon_anim) = (ia, anim);
+        s.w.refresh_user_char(ui);
+        s.segundos(1);
+        s.drain(b).aspectos(ci).last().map(|v| v.arma)
+    };
+    for (p, precio) in [(2, 200), (20, 200)] {
+        s.comprar(a, p, precio, "");
+        s.cmd(a, &format!("TIENDA USAR {p}"));
+    }
+    assert_eq!(ve(&mut s, "Espada Larga"), Some(1001));
+    assert_eq!(ve(&mut s, "Espada Corta"), Some(60));
+    // Otro para la misma arma saca al anterior y deja el de todas las espadas.
+    s.comprar(a, 21, 300, "");
+    s.cmd(a, "TIENDA USAR 21");
+    assert_eq!(s.w.users[ui as usize].premium.puestos, [2, 21]);
+    assert_eq!((ve(&mut s, "Espada Corta"), ve(&mut s, "Espada Larga")), (Some(1020), None), "los dos son del mismo dibujo");
+    assert_eq!(ve(&mut s, "Daga"), Some(0));
+}
+
+/// Lo que está a la venta de verdad: nada mal escrito, y cada aspecto de arma se ve en armas que existen.
+#[test]
+fn el_catalogo_de_verdad() {
+    let s = Srv::nuevo();
+    let f = datos_combinados().join("Dat/Tienda.dat");
+    let t = load_tienda_from(&ProfileFile::load(&f));
+    assert!(t.problemas.is_empty(), "{:?}", t.problemas);
+    let armas: Vec<_> = t.productos.iter().filter(|p| !p.objetos.is_empty()).collect();
+    assert!(armas.len() > 150, "{}", armas.len());
+    for p in &armas {
+        for &oi in &p.objetos {
+            assert!(p.tapa(oi, s.w.obj(oi).unwrap()), "{}: el objeto {oi} no se ve en la mano", p.nombre);
+        }
+    }
+    let nombres: std::collections::HashSet<_> = armas.iter().map(|p| &p.nombre).collect();
+    assert_eq!(nombres.len(), armas.len(), "dos aspectos de arma con el mismo nombre");
 }
 
 #[test]

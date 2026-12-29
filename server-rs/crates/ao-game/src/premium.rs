@@ -21,7 +21,7 @@ use ao_creditos::{Bolsillo, Compra, Comprado, Libro, Pedido};
 use ao_data::accounts::normalize_name;
 use ao_data::consts::{player_type, race, MAX_BANCOINVENTORY_SLOTS};
 use ao_data::tienda::{Efecto, Producto, Tipo};
-use ao_protocol::extra::VERSION_TIENDA;
+use ao_protocol::extra::{VERSION_BENEFICIOS, VERSION_TIENDA};
 use ao_protocol::tienda as pt;
 use ao_protocol::PaqueteExtra;
 use std::collections::BTreeSet;
@@ -156,6 +156,11 @@ impl World {
         u.cliente_nuevo && u.cliente_nuevo_version >= VERSION_TIENDA
     }
 
+    fn entiende_beneficios(&self, ui: i16) -> bool {
+        let u = &self.users[ui as usize];
+        u.cliente_nuevo && u.cliente_nuevo_version >= VERSION_BENEFICIOS
+    }
+
     fn compras_de(&mut self, cuenta: &str) -> Vec<Compra> {
         self.con_libro(|l| l.compras(cuenta)).unwrap_or_default()
     }
@@ -191,7 +196,7 @@ impl World {
     /// Le dice al cliente lo que su cuenta tiene de más: en la pantalla de personajes, al entrar y al
     /// comprar.
     pub(crate) fn write_beneficios(&mut self, ui: i16, cuenta: &str) {
-        if self.premium.libro.is_none() || !self.entiende_tienda(ui) {
+        if self.premium.libro.is_none() || !self.entiende_beneficios(ui) {
             return;
         }
         let e = self.extras_de(cuenta);
@@ -222,7 +227,7 @@ impl World {
         let f = ProfileFile::load(&self.paths.charfile(&nombre));
         let puestos = f.get(SEC, "Puestos").split(',').filter_map(|x| x.trim().parse().ok()).filter(|p| tiene.contains(p)).collect();
         self.users[ui as usize].premium = EstadoPremium { cargado: true, tiene, puestos, ..Default::default() };
-        if self.entiende_tienda(ui) {
+        if self.entiende_beneficios(ui) {
             let p = vigentes(&compras, Tipo::Boveda).count().min(MAX_PESTANIAS) as u8;
             self.users[ui as usize].banco_invent.max_slots = MAX_BANCOINVENTORY_SLOTS * (1 + p);
         }
@@ -291,14 +296,17 @@ impl World {
         for p in u.premium.puestos.iter().filter_map(|&p| self.data.tienda.producto(p)) {
             let se_ve = |oi: i16, f: &dyn Fn(&ao_data::objs::ObjData) -> bool| oi > 0 && self.obj(oi).is_ok_and(f);
             match p.tipo {
-                Tipo::Armadura if se_ve(u.invent.armour_eqp_obj_index, &|o| o.ropaje == u.ch.body && p.tapa(o)) => {
+                Tipo::Armadura if se_ve(u.invent.armour_eqp_obj_index, &|o| o.ropaje == u.ch.body && p.tapa(u.invent.armour_eqp_obj_index, o)) => {
                     a.cuerpo = p.cuerpo[self.es_raza_baja(ui) as usize];
                 }
-                Tipo::Arma if se_ve(u.invent.weapon_eqp_obj_index, &|o| o.weapon_anim == u.ch.weapon_anim && p.tapa(o)) => {
-                    a.arma = p.arma;
+                Tipo::Arma if se_ve(u.invent.weapon_eqp_obj_index, &|o| o.weapon_anim == u.ch.weapon_anim && p.tapa(u.invent.weapon_eqp_obj_index, o)) => {
+                    // El de esa arma le gana al de todas las de su tipo (D-596).
+                    if a.arma == 0 || !p.objetos.is_empty() {
+                        a.arma = p.arma;
+                    }
                 }
                 Tipo::Escudo if se_ve(u.invent.escudo_eqp_obj_index, &|o| o.shield_anim == u.ch.shield_anim) => a.escudo = p.escudo,
-                Tipo::Casco if se_ve(u.invent.casco_eqp_obj_index, &|o| o.casco_anim == u.ch.casco_anim && p.tapa(o)) => a.casco = p.casco,
+                Tipo::Casco if se_ve(u.invent.casco_eqp_obj_index, &|o| o.casco_anim == u.ch.casco_anim && p.tapa(u.invent.casco_eqp_obj_index, o)) => a.casco = p.casco,
                 _ => {}
             }
         }
@@ -434,8 +442,10 @@ impl World {
     fn tienda_atiende(&mut self, ui: i16) -> bool {
         let m = if !self.opts.premium || self.en_battle() {
             crate::sociales::NO_HABILITADO
-        } else if !self.entiende_tienda(ui) {
+        } else if !self.entiende_beneficios(ui) {
             "La tienda se usa con el cliente nuevo."
+        } else if !self.entiende_tienda(ui) {
+            "Salió una versión nueva: cerrá el juego y volvé a abrirlo para usar la tienda."
         } else if self.premium.libro.is_none() {
             NO_ANDA
         } else {
@@ -559,7 +569,7 @@ impl World {
         }
         let tengo = |tipo| vigentes(compras, tipo).count();
         let (estado, motivo) = if !p.se_vende(dia) {
-            (pt::estado::YA_LO_TIENE, "Ya no se vende: es de los que lo tienen.".to_string())
+            (pt::estado::YA_LO_TIENE, "Ya no se vende, y es tuyo.".to_string())
         } else if !piezas.is_empty() && faltan.is_empty() {
             (pt::estado::YA_LO_TIENE, "Ya es de tu cuenta.".into())
         } else {
@@ -598,6 +608,7 @@ impl World {
             dias: p.hasta.map_or(-1, |h| (h - dia).clamp(0, i16::MAX as i64) as i16),
             aspecto,
             clase,
+            sobre: p.objetos.iter().filter_map(|&o| self.obj(o).ok()).map(|o| o.name.clone()).collect(),
             incluye: p.incluye.clone(),
             estado,
             motivo,
@@ -894,9 +905,9 @@ impl World {
         }
         let Some(p) = self.data.tienda.producto(id).cloned() else { return Err(NO_ANDA.into()) };
         let mut puestos = self.users[ui as usize].premium.puestos.clone();
-        // Uno por lugar y por clase de pieza (D-586): la espada, el báculo, la armadura y la túnica, cada una con el suyo.
+        // Uno por lugar y por pieza (D-586, D-596): cada arma, la armadura y la túnica, cada una con el suyo.
         puestos.retain(|&x| {
-            x != id && self.data.tienda.producto(x).is_some_and(|o| !poner || o.tipo != p.tipo || (o.clase != p.clase && o.clase != 0 && p.clase != 0))
+            x != id && self.data.tienda.producto(x).is_some_and(|o| !poner || !p.choca(o))
         });
         if poner {
             puestos.push(id);

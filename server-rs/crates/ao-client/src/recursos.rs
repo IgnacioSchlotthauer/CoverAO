@@ -16,7 +16,10 @@ pub struct Recursos {
     pub cuerpos: Vec<Cuerpo>,
     pub cabezas: Vec<Cabeza>,
     pub cascos: Vec<Cabeza>,
-    pub armas: Vec<[i16; 4]>,
+    /// Las de `armas.dat` y, desde la 1001, las de los aspectos de la tienda (D-596).
+    pub armas: Vec<[i32; 4]>,
+    /// El brillo de los aspectos de armas, por animación.
+    pub brillos_arma: HashMap<i16, ao_recursos::aspectos::Brillo>,
     pub escudos: Vec<[i16; 4]>,
     pub fxs: Vec<Fx>,
     pub streams: Vec<Stream>,
@@ -43,6 +46,8 @@ pub struct Recursos {
     pub fuente_negrita: Font,
     /// Material de mezcla aditiva (partículas con `AlphaBlend`).
     pub aditivo: Option<Material>,
+    /// Suma luz de un solo color con la forma del dibujo: el brillo de los aspectos de armas (D-596).
+    pub silueta: Option<Material>,
     /// C-251: las caras hechas con una foto.
     pub caras: crate::caras::Caras,
 }
@@ -155,6 +160,30 @@ void main() {
     gl_FragColor = vec4(c.rgb * c.a, c.a);
 }"#;
 
+const FRAG_SILUETA: &str = r#"#version 100
+varying lowp vec4 color;
+varying lowp vec2 uv;
+uniform sampler2D Texture;
+void main() {
+    lowp float a = step(0.5, texture2D(Texture, uv).a) * color.a;
+    gl_FragColor = vec4(color.rgb * a, a);
+}"#;
+
+/// Cuánto se corre un gráfico más ancho o más alto que una baldosa: se apoya abajo y al centro (`Draw_Grh`).
+pub fn centrado(g: &indices::GrhData) -> (f32, f32) {
+    let (tw, th) = (g.tile_ancho(), g.tile_alto());
+    (if tw != 1.0 { 16.0 - (tw * 16.0).floor() } else { 0.0 }, if th != 1.0 { 32.0 - (th * 32.0).floor() } else { 0.0 })
+}
+
+/// Un material que suma luz.
+fn material_que_suma(fragment: &str) -> Option<Material> {
+    let pipeline_params =
+        PipelineParams { color_blend: Some(BlendState::new(Equation::Add, BlendFactor::One, BlendFactor::One)), ..Default::default() };
+    load_material(ShaderSource::Glsl { vertex: VERT_ADITIVO, fragment }, MaterialParams { pipeline_params, ..Default::default() })
+        .map_err(|e| crate::registro::error(&format!("material aditivo: {e}")))
+        .ok()
+}
+
 impl Recursos {
     pub fn cargar(dir: &Path) -> Result<Recursos, String> {
         let mut graficos = Graficos::leer(&leer(dir, "Init/graficos.ind")?);
@@ -167,6 +196,12 @@ impl Recursos {
         let fxs = indices::leer_fxs(&leer(dir, "Init/fxs.ind").unwrap_or_default());
         let texto = |rel: &str| ao_recursos::recursos::leer_texto(&ao_recursos::buscar(dir, rel));
         let armas = indices::leer_anims_dat(&texto("Init/armas.dat"), "ARMA", "NumArmas");
+        let mut armas: Vec<[i32; 4]> = armas.into_iter().map(|d| d.map(i32::from)).collect();
+        // Sin este archivo se juega igual: los aspectos de armas no se ven.
+        let aspectos = ao_recursos::aspectos::leer(&texto(ao_recursos::aspectos::EN_EL_CLIENTE))
+            .map_err(|e| crate::registro::error(&e))
+            .unwrap_or_default();
+        aspectos.sumar(&mut graficos, &mut armas);
         let escudos = indices::leer_anims_dat(&texto("Init/escudos.dat"), "ESC", "NumEscudos");
         let streams = indices::leer_streams(&texto("Init/particulas.ini"));
         let fuente = load_ttf_font_from_bytes(include_bytes!("../assets/DejaVuSans.ttf"))
@@ -174,25 +209,6 @@ impl Recursos {
         let fuente_negrita =
             load_ttf_font_from_bytes(include_bytes!("../assets/DejaVuSans-Bold.ttf"))
                 .map_err(|e| format!("fuente: {e}"))?;
-        let aditivo = load_material(
-            ShaderSource::Glsl {
-                vertex: VERT_ADITIVO,
-                fragment: FRAG_ADITIVO,
-            },
-            MaterialParams {
-                pipeline_params: PipelineParams {
-                    color_blend: Some(BlendState::new(
-                        Equation::Add,
-                        BlendFactor::One,
-                        BlendFactor::One,
-                    )),
-                    ..Default::default()
-                },
-                ..Default::default()
-            },
-        )
-        .map_err(|e| crate::registro::error(&format!("material aditivo: {e}")))
-        .ok();
         crate::registro::info(&format!(
             "recursos en {}: {} gráficos, {} cuerpos, {} cabezas, {} cascos, {} armas, {} escudos, {} fx, {} partículas",
             dir.display(),
@@ -212,6 +228,7 @@ impl Recursos {
             cabezas,
             cascos,
             armas,
+            brillos_arma: aspectos.brillos,
             escudos,
             fxs,
             streams,
@@ -226,7 +243,8 @@ impl Recursos {
             fondo_ventanas: None,
             fuente,
             fuente_negrita,
-            aditivo,
+            aditivo: material_que_suma(FRAG_ADITIVO),
+            silueta: material_que_suma(FRAG_SILUETA),
             caras: Default::default(),
         })
     }
@@ -492,20 +510,12 @@ impl Recursos {
         let Some(anim) = self.graficos.get(grh) else {
             return;
         };
-        let (tw_anim, th_anim) = (anim.tile_ancho(), anim.tile_alto());
+        let (dx, dy) = if centrar { centrado(anim) } else { (0.0, 0.0) };
+        let (x, y) = (x + dx, y + dy);
         let Some(g) = self.graficos.cuadro(grh, cuadro) else {
             return;
         };
         let (archivo, sx, sy, w, h) = (g.archivo, g.sx, g.sy, g.ancho, g.alto);
-        let (mut x, mut y) = (x, y);
-        if centrar {
-            if tw_anim != 1.0 {
-                x = x - (tw_anim * 16.0).floor() + 16.0;
-            }
-            if th_anim != 1.0 {
-                y = y - (th_anim * 32.0).floor() + 32.0;
-            }
-        }
         let Some(l) = self.lugar(archivo) else {
             return;
         };
@@ -555,6 +565,34 @@ impl Recursos {
             }
             None => self.dibujar_grh(grh, cuadro, x, y, color, centrar),
         }
+    }
+
+    /// D-596: la forma del cuadro, de un solo color y sumando luz, con la esquina en (x, y) y a `e` por píxel. Cada
+    /// capa: el corrimiento, las filas del dibujo que se ven y el color.
+    pub fn dibujar_siluetas(&mut self, (grh, cuadro): (i32, usize), (x, y): (f32, f32), e: f32, capas: impl Iterator<Item = (Vec2, std::ops::Range<u16>, Color)>) {
+        let (Some(m), Some(g)) = (self.silueta.clone(), self.graficos.cuadro(grh, cuadro).cloned()) else { return };
+        let Some(l) = self.lugar(g.archivo) else { return };
+        gl_use_material(&m);
+        for (corre, filas, color) in capas {
+            let (de, hasta) = (filas.start.min(g.alto) as f32, filas.end.min(g.alto) as f32);
+            if hasta > de {
+                let p = DrawTextureParams {
+                    source: Some(Rect::new(l.x + g.sx as f32, l.y + g.sy as f32 + de, g.ancho as f32, hasta - de)),
+                    dest_size: Some(vec2(g.ancho as f32, hasta - de) * e),
+                    ..Default::default()
+                };
+                draw_texture_ex(&l.tex, x + corre.x * e, y + (corre.y + de) * e, color, p);
+            }
+        }
+        gl_use_default_material();
+    }
+
+    /// Los píxeles del cuadro que tienen dibujo. Vacío si todavía no se cargó.
+    pub fn puntos_dibujados(&self, grh: i32, cuadro: usize) -> Vec<(u32, u32)> {
+        let Some(g) = self.graficos.cuadro(grh, cuadro) else { return Vec::new() };
+        let Some(Some(m)) = self.mascaras.get(g.archivo as usize) else { return Vec::new() };
+        let (ancho, alto) = (g.ancho as u32, g.alto as u32);
+        (0..alto).flat_map(|y| (0..ancho).map(move |x| (x, y))).filter(|&(x, y)| m.opaco(g.sx as u32 + x, g.sy as u32 + y)).collect()
     }
 
     /// Varios con mezcla aditiva, uno tras otro: dibujo, centro, escala, giro y color.
@@ -620,17 +658,11 @@ impl Recursos {
         let Some(anim) = self.graficos.get(grh) else {
             return false;
         };
-        let (tw, th) = (anim.tile_ancho(), anim.tile_alto());
+        let (dx, dy) = centrado(anim);
+        let (x, y) = (x + dx, y + dy);
         let Some(g) = self.graficos.cuadro(grh, cuadro) else {
             return false;
         };
-        let (mut x, mut y) = (x, y);
-        if tw != 1.0 {
-            x = x - (tw * 16.0).floor() + 16.0;
-        }
-        if th != 1.0 {
-            y = y - (th * 32.0).floor() + 32.0;
-        }
         let lx = (punto.0 - x.round()).floor();
         let ly = (punto.1 - y.round()).floor();
         if lx < 0.0 || ly < 0.0 || lx >= g.ancho as f32 || ly >= g.alto as f32 {

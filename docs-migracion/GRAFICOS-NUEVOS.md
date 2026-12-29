@@ -662,3 +662,17 @@ Los números de cada pieza quedan en `aspectos.json`.
   animación 23, los arcos la 7, las dagas la 8 y el resto la 1.
 - Para otra familia: un texto más en `aspectos_pl.py`, su fila en `ELEGIDOS`, `PRECIO` y `TEXTO`, y `python3 -I aspectos.py ver hoja.png` para mirarla.
 - Los números libres se piden descartando `aoidx.nombrados()`: hay gráficos que no existen pero que un objeto o una cabeza nombra.
+
+## Un aspecto por arma, con brillo (D-596, P-254)
+
+`server-rs/tools/graficos_nuevos/aspectos_armas.py`; la lista, los textos y los pedidos, en `aspectos_armas_pl.py`. 135 armas nuevas (1001 a 1135) y las
+24 de D-590 y el Cuervo repartidas en armas concretas.
+
+- Van aparte, en `cliente-editado/aspectos.txt` (`Init/coverao-aspectos.txt` en el cliente), con gráficos y archivos desde el 40000: en `graficos.ind`
+  los números son `Integer` del VB6 y quedan unos 1.300 libres. El `.exe` viejo no los usa. Cómo se escribe cada renglón está en
+  `ao-recursos/src/aspectos.rs`.
+- Diez hojas de 64 íconos, 100 generaciones: ocho de 16 armas con cuatro dibujos de cada una, y dos (`otra`, `otra2`) de ocho armas con ocho dibujos.
+- Los cuadros en la mano salen del ícono, como en D-590. Las imágenes son de 8 bits: 11 MB en total, un tercio de lo que pesarían en 24.
+- `brillo 1001=2,7FB4FF`: nivel (1 contorno, 2 también reflejo, 3 también chispas) y color. Lo dibuja `ao-client/src/brillos.rs`.
+- Para sumar un arma: un renglón al final de `ARMAS` y de `TEXTOS`, su pedido, y correr los dos. Al final, porque el orden da los números de los
+  productos y cada compra guarda el suyo.

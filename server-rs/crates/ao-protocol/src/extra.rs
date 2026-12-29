@@ -130,7 +130,9 @@ pub const VERSION_CLAVE_SERVIDOR: u8 = 28;
 pub const ID_TIENDA: u8 = 206;
 pub const ID_ASPECTO: u8 = 205;
 pub const ID_BENEFICIOS: u8 = 204;
-pub const VERSION_TIENDA: u8 = 29;
+/// D-596: desde la 38 la tienda dice en qué arma se ve cada aspecto, y hay armas que sólo tiene el cliente al día.
+pub const VERSION_TIENDA: u8 = 38;
+pub const VERSION_BENEFICIOS: u8 = 29;
 /// IDs de [`PaqueteExtra::CaraDe`], [`PaqueteExtra::CaraDibujo`] y [`PaqueteExtra::CaraMia`] (D-553), y la
 /// versión del cliente nuevo desde la que se mandan.
 pub const ID_CARA_DE: u8 = 203;
@@ -1072,7 +1074,8 @@ impl PaqueteExtra {
             PaqueteExtra::Zona { .. } => VERSION_ZONA,
             PaqueteExtra::MaterialesBoveda { .. } => VERSION_MATERIALES_BOVEDA,
             PaqueteExtra::ClaveServidor { .. } => VERSION_CLAVE_SERVIDOR,
-            PaqueteExtra::Tienda(_) | PaqueteExtra::Aspecto { .. } | PaqueteExtra::Beneficios { .. } => VERSION_TIENDA,
+            PaqueteExtra::Tienda(_) | PaqueteExtra::Aspecto { .. } => VERSION_TIENDA,
+            PaqueteExtra::Beneficios { .. } => VERSION_BENEFICIOS,
             PaqueteExtra::CaraDe { .. } | PaqueteExtra::CaraDibujo { .. } | PaqueteExtra::CaraMia { .. } => VERSION_CARA,
             PaqueteExtra::CaraFoto { .. } => VERSION_FOTO,
             PaqueteExtra::CodigoCuenta { .. } => VERSION_CODIGO_CUENTA,
@@ -3067,6 +3070,7 @@ mod tests {
                 dias: 12,
                 aspecto: Aspecto { cuerpo: 560, arma: 70, escudo: 40, casco: 60 },
                 clase: 1,
+                sobre: vec!["Espada de Lazurt".into(), "Espada de Lazurt +1".into()],
                 incluye: vec![1, 2],
                 estado: crate::tienda::estado::NO,
                 motivo: "Te faltan créditos".into(),
@@ -3090,7 +3094,8 @@ mod tests {
             let cara = matches!(p, PaqueteExtra::CaraDe { .. } | PaqueteExtra::CaraDibujo { .. } | PaqueteExtra::CaraMia { .. });
             let foto = matches!(p, PaqueteExtra::CaraFoto { .. });
             let brillo = matches!(p, PaqueteExtra::Brillo { .. });
-            assert_eq!(p.version_minima(), if brillo { VERSION_BRILLO } else if foto { VERSION_FOTO } else if cara { VERSION_CARA } else { VERSION_TIENDA });
+            let beneficios = matches!(p, PaqueteExtra::Beneficios { .. });
+            assert_eq!(p.version_minima(), if brillo { VERSION_BRILLO } else if beneficios { VERSION_BENEFICIOS } else if foto { VERSION_FOTO } else if cara { VERSION_CARA } else { VERSION_TIENDA });
             let mut r = Reader::new(&b);
             assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p));
             assert_eq!(r.consumed(), b.len());
