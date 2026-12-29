@@ -68,7 +68,7 @@ impl World {
         if !self.opts.mover_objetos
             || u.cliente_nuevo_version < PaqueteExtraCliente::VERSION_MOVER_OBJETO
             || !u.flags.user_logged
-            || desde == hasta
+            || (desde == hasta && lugar != lugar_objeto::PESTANIA_BOVEDA)
         {
             return Ok(());
         }
@@ -110,6 +110,9 @@ impl World {
                 self.users[ui as usize].banco_invent.object.swap(desde as usize - 1, hasta as usize - 1);
                 self.write_change_bank_slot(ui, desde)?;
                 self.write_change_bank_slot(ui, hasta)?;
+            }
+            lugar_objeto::PESTANIA_BOVEDA if self.boveda_abierta(ui) => {
+                self.users[ui as usize].boveda_pestania = Some(desde);
             }
             _ => {}
         }

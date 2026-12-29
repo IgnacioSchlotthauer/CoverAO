@@ -171,7 +171,7 @@ impl Graficos {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Cuerpo {
     /// Gráfico de caminar por dirección (norte, este, sur, oeste).
-    pub caminar: [i16; 4],
+    pub caminar: [i32; 4],
     pub cabeza_x: i16,
     pub cabeza_y: i16,
 }
@@ -185,7 +185,7 @@ pub fn leer_cuerpos(b: &[u8]) -> Vec<Cuerpo> {
                 return Cuerpo::default();
             }
             Cuerpo {
-                caminar: [r[0], r[1], r[2], r[3]],
+                caminar: [r[0], r[1], r[2], r[3]].map(i32::from),
                 cabeza_x: r[4],
                 cabeza_y: r[5],
             }

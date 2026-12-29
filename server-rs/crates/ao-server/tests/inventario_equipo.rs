@@ -230,8 +230,13 @@ impl Srv {
     /// Un objeto de `obj.dat` del tipo pedido que este personaje puede equipar (se prueba de
     /// verdad con `EquipItem`) y que se cae al morir.
     fn equipable(&mut self, conn: i32, ui: i16, tipo: i32, sub: Option<u8>) -> i16 {
+        self.equipable_menos(conn, ui, tipo, sub, 0)
+    }
+
+    fn equipable_menos(&mut self, conn: i32, ui: i16, tipo: i32, sub: Option<u8>, menos: i16) -> i16 {
         let n = self.w.data.objs.objs.len() as i32;
         let candidatos: Vec<i16> = (1..=n)
+            .filter(|&i| i != menos as i32)
             .filter(|&i| {
                 self.w.data.objs.get(i).is_ok_and(|o| {
                     o.obj_type == tipo
@@ -526,6 +531,55 @@ fn armas_de_dos_manos_solo_con_escudo_para_dos_manos() {
     assert!(out.dice("tu escudo quedó en el inventario"), "{:?}", out.msgs);
     assert_eq!(totales(&s.w, ui), antes);
     assert_eq!(en(&s.w, ui, rq::ESCUDO).0, 0);
+}
+
+/// D-605 (P-273): "no quiero que cuando se equipa 1 arma y tengo 2 se guarden las 2 en los slots de equipación, sólo 1".
+#[test]
+fn en_la_ranura_va_una_sola() {
+    let mut s = Srv::nuevo("");
+    let (c, ui, _) = s.pj(1, "Uno");
+    let a = s.equipable(c, ui, ot::OT_WEAPON, None);
+    let b = s.equipable_menos(c, ui, ot::OT_WEAPON, None, a);
+    // Con la ranura vacía: una puesta y el resto en su casilla.
+    poner(&mut s.w, ui, 4, a, 3);
+    let antes = totales(&s.w, ui);
+    let out = s.equipar(c, 4);
+    assert_eq!((en(&s.w, ui, rq::ARMA), en(&s.w, ui, 4)), ((a, 1, 1), (a, 2, 0)), "{:?}", out.msgs);
+    // Con la misma ya puesta, queda igual.
+    s.equipar(c, 4);
+    assert_eq!((en(&s.w, ui, rq::ARMA), en(&s.w, ui, 4)), ((a, 1, 1), (a, 2, 0)));
+    s.mover(c, 4, rq::ARMA);
+    assert_eq!((en(&s.w, ui, rq::ARMA), en(&s.w, ui, 4)), ((a, 1, 1), (a, 2, 0)));
+    assert_eq!(totales(&s.w, ui), antes);
+    // Con otra puesta, la otra va a la primera libre.
+    vaciar(&mut s.w, ui);
+    poner(&mut s.w, ui, 9, b, 1);
+    s.equipar(c, 9);
+    assert_eq!(en(&s.w, ui, rq::ARMA), (b, 1, 1));
+    poner(&mut s.w, ui, 4, a, 3);
+    let antes = totales(&s.w, ui);
+    s.equipar(c, 4);
+    assert_eq!((en(&s.w, ui, rq::ARMA), en(&s.w, ui, 4), en(&s.w, ui, 1)), ((a, 1, 1), (a, 2, 0), (b, 1, 0)));
+    assert_eq!(totales(&s.w, ui), antes);
+    // Con el inventario lleno no hay dónde dejar la puesta: lo dice y queda todo como estaba.
+    let r = relleno(&s.w, 0);
+    vaciar(&mut s.w, ui);
+    poner(&mut s.w, ui, 9, b, 1);
+    s.equipar(c, 9);
+    for k in 1..=36 {
+        poner(&mut s.w, ui, k, r, 1);
+    }
+    poner(&mut s.w, ui, 4, a, 3);
+    let out = s.equipar(c, 4);
+    assert!(out.dice("Hacé un lugar en el inventario"), "{:?}", out.msgs);
+    assert_eq!((en(&s.w, ui, rq::ARMA), en(&s.w, ui, 4)), ((b, 1, 1), (a, 3, 0)));
+    // Dos juntas de antes de la regla: al entrar, la que sobra vuelve al inventario.
+    vaciar(&mut s.w, ui);
+    poner(&mut s.w, ui, 9, a, 1);
+    s.equipar(c, 9);
+    s.w.users[ui as usize].invent.object[rq::ARMA as usize - 1].amount = 2;
+    s.w.inventario_al_entrar(ui);
+    assert_eq!((en(&s.w, ui, rq::ARMA).1, en(&s.w, ui, 1)), (1, (a, 1, 0)));
 }
 
 #[test]

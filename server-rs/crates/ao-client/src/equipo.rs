@@ -76,36 +76,24 @@ pub fn slot_de_indice(i: usize) -> u8 {
     i as u8 + 1
 }
 
-/// Casilla del servidor que usa el macro de trabajo (C-245). En el VB6 es la elegida del inventario; con
-/// las ranuras de equipo la herramienta equipada está en la del arma, así que vale esa cuando no hay
-/// nada elegido, la elegida quedó vacía al equipar o tiene otra arma (sin equipar no sirve).
-pub fn casilla_de_trabajo(inv: &[Item], equipo: &[Item], inv_sel: Option<usize>, ranura_sel: Option<usize>) -> Option<u8> {
-    const OT_ARMA: u8 = 2;
-    let elegida = inv_sel.and_then(|s| inv.get(s).map(|i| (s, i)));
-    match elegida {
-        Some((s, i)) if !i.vacio() && (i.tipo != OT_ARMA || equipo.is_empty()) => return Some(slot_de_indice(s)),
-        // Sin ranuras, como en el VB6.
-        Some((s, _)) if equipo.is_empty() => return Some(slot_de_indice(s)),
-        _ => {}
-    }
-    let llena = |k: &usize| equipo.get(*k).is_some_and(|i| !i.vacio());
-    if elegida.is_none() {
-        if let Some(k) = ranura_sel.filter(llena) {
-            return Some(PRIMERA_RANURA + k as u8);
-        }
-    }
-    Some(0).filter(llena).map(|k| PRIMERA_RANURA + k as u8)
-}
-
-/// Qué hacer con la herramienta recién equipada (P-259: "no sé con qué tecla minar"), con las teclas de cada uno.
-pub fn como_se_trabaja(herramienta: &str, usar: &str, seguir: &str) -> Option<String> {
+/// Qué hacer con la herramienta recién equipada (P-259: "no sé con qué tecla minar"). `usar`: la tecla de usar, para el
+/// que apagó "un clic y sigue solo" (C-289).
+pub fn como_se_trabaja(herramienta: &str, usar: Option<&str>) -> Option<String> {
     let donde = match herramienta {
         n if n.starts_with("Piquete") => "el yacimiento",
-        n if n.starts_with("Hacha de Leñador") => "un árbol",
+        n if n.starts_with("Hacha de Leñador") || n.starts_with("Tijeras") => "un árbol",
         n if n.starts_with("Caña de Pesca") || n.starts_with("Red de Pesca") => "el agua",
         _ => return None,
     };
-    Some(format!("Para trabajar: apretá {usar} y hacé clic en {donde}, a tu lado. Con {seguir} seguís solo."))
+    Some(match usar {
+        None => format!("Para trabajar: un clic en {donde}, a tu lado. Seguís solo hasta que camines o te quedes sin energía."),
+        Some(t) => format!("Para trabajar: apretá {t} y hacé clic en {donde}, a tu lado."),
+    })
+}
+
+/// D-595: los que llegan a dos casillas con un arma larga (Guerrero y Mercenario).
+pub fn llega_mas_lejos(clase: u8) -> bool {
+    matches!(crate::app::nombre_clase(clase), "Guerrero" | "Mercenario")
 }
 
 impl App {
@@ -114,13 +102,12 @@ impl App {
         let con_equipo = self.con_equipo;
         // Con ranuras, el servidor la marca primero en su casilla y después la pasa a la ranura: cuenta la segunda.
         let puesta = |i: &Item| if con_equipo { slot >= PRIMERA_RANURA } else { i.equipado };
-        let t = &self.cfg.teclas;
-        let (usar, seguir) = (t.usar.clone(), t.macro_trabajo.clone());
+        let usar = (!self.cfg.raton.trabajar_solo).then(|| crate::teclas::nombre_visible(&self.cfg.teclas.usar).to_string());
         let Some(it) = self.casilla_mut(slot) else { return };
         if it.obj == 0 || !puesta(it) || (antes.obj == it.obj && puesta(antes)) {
             return;
         }
-        if let Some(m) = como_se_trabaja(&it.nombre, &usar, &seguir) {
+        if let Some(m) = como_se_trabaja(&it.nombre, usar.as_deref()) {
             self.aviso(m);
         }
     }
@@ -170,7 +157,7 @@ impl App {
             return;
         }
         let slot = PRIMERA_RANURA + k as u8;
-        self.desactivar_macro_trabajo();
+        self.dejar_de_trabajar();
         self.iv.usar = t + 0.125;
         if matches!(it.tipo, OT_BARCOS | OT_MONTURAS | OT_RUNA) {
             if !self.user.muerto() {
@@ -353,38 +340,16 @@ mod tests {
 
     #[test]
     fn la_herramienta_dice_como_se_usa() {
-        let m = como_se_trabaja("Piquete de Minero", "U", "F8").unwrap();
-        assert_eq!(m, "Para trabajar: apretá U y hacé clic en el yacimiento, a tu lado. Con F8 seguís solo.");
-        assert!(como_se_trabaja("Red de Pesca", "U", "F8").is_some_and(|m| m.contains("el agua")));
-        assert!(como_se_trabaja("Hacha de Leñador", "U", "F8").is_some_and(|m| m.contains("un árbol")));
+        let m = como_se_trabaja("Piquete de Minero", None).unwrap();
+        assert_eq!(m, "Para trabajar: un clic en el yacimiento, a tu lado. Seguís solo hasta que camines o te quedes sin energía.");
+        let m = como_se_trabaja("Red de Pesca", Some("U")).unwrap();
+        assert_eq!(m, "Para trabajar: apretá U y hacé clic en el agua, a tu lado.");
+        for n in ["Hacha de Leñador", "Tijeras"] {
+            assert!(como_se_trabaja(n, None).is_some_and(|m| m.contains("un árbol")), "{n}");
+        }
         for n in ["Hacha de Batalla", "Espada Larga", "Serrucho", ""] {
-            assert_eq!(como_se_trabaja(n, "U", "F8"), None);
+            assert_eq!(como_se_trabaja(n, None), None);
         }
-    }
-
-    #[test]
-    fn el_macro_de_trabajo_encuentra_la_herramienta() {
-        let item = |obj, tipo| Item { obj, tipo, cantidad: 1, ..Item::default() };
-        let (piquete, espada, mineral) = (item(187, 2), item(2, 2), item(192, 23));
-        let mut inv = vec![Item::default(); 36];
-        let mut equipo = vec![Item::default(); NUM_RANURAS];
-        (inv[3], inv[4]) = (espada, mineral);
-        equipo[0] = piquete.clone();
-        let c = |inv: &[Item], eq: &[Item], s, r| casilla_de_trabajo(inv, eq, s, r);
-        // La herramienta equipada: con nada elegido, la casilla vacía de donde salió, el arma vieja o la ranura.
-        for (s, r) in [(None, None), (Some(0), None), (Some(3), None), (None, Some(0)), (None, Some(4))] {
-            assert_eq!(c(&inv, &equipo, s, r), Some(PRIMERA_RANURA), "{s:?} {r:?}");
-        }
-        // Un mineral elegido se funde.
-        assert_eq!(c(&inv, &equipo, Some(4), None), Some(5));
-        // Sin nada que usar se apaga.
-        equipo[0] = Item::default();
-        assert_eq!(c(&inv, &equipo, None, None), None);
-        assert_eq!(c(&inv, &equipo, Some(0), None), None);
-        // Sin ranuras (servidor viejo), la elegida.
-        inv[6] = piquete;
-        assert_eq!(c(&inv, &[], Some(6), None), Some(7));
-        assert_eq!(c(&inv, &[], None, None), None);
     }
 
     #[test]

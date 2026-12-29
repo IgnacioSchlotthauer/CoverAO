@@ -129,17 +129,11 @@ const MACROS_X: [f32; MAX_MACROS] = [
 ];
 
 const BLANCO: Color = WHITE;
-/// Intervalo del macro de trabajo (`INT_MACRO_TRABAJO`).
-const INT_MACRO_TRABAJO: f64 = 0.9;
 /// `UseItemWithDblClick`.
 const INT_USAR_DOBLE: f64 = 0.125;
 /// ObjType de los mapas (`otMapas`): al usarlo se abre el mapa del lugar. En el VB6 valía
 /// 38, igual que `otRuna`; el servidor Rust lo pasó a 37 (D-081). El 36 es `otPasajes`.
 const OT_MAPAS: u8 = 37;
-
-/// Skills de trabajo que el macro repite con click (`Pesca`, `Mineria`, `Talar`, `Herreria`,
-/// `FundirMetal`).
-const SKILLS_MACRO: [u8; 6] = [18, 19, 20, 21, 22, 88];
 
 pub fn rgb(r: u8, g: u8, b: u8) -> Color {
     Color::from_rgba(r, g, b, 255)
@@ -414,84 +408,13 @@ impl App {
                 self.ui.foco = Some(ui::id("chat"));
             }
         }
-        // `Label6` (el ícono de la pluma): menú con los prefijos del chat (`Shermie`).
-        if self.boton_fondo(r(520.0, 115.0, 36.0, 17.0)) {
-            self.v.menu_chat = !self.v.menu_chat;
-        }
-        if self.v.menu_chat {
-            // En la mejorada, con los colores y el bisel plateado de los marcos de `Main.jpg`
-            // (y un poco más ancho para que "Familiar" no toque el borde).
-            let a = if self.ui.mejorado {
-                r(500.0, 134.0, 57.0, 130.0)
-            } else {
-                r(508.0, 134.0, 49.0, 130.0)
-            };
-            self.zonas.push(a);
-            if self.ui.mejorado {
-                self.ui.rect(
-                    r(a.x + 3.0, a.y + 3.0, a.w, a.h),
-                    Color::new(0.0, 0.0, 0.0, 0.45),
-                );
-                self.ui.rect_degradado(
-                    a,
-                    Color::new(0.16, 0.16, 0.18, 0.97),
-                    Color::new(0.05, 0.05, 0.06, 0.97),
-                );
-                self.ui.bisel(a, true);
-            } else {
-                self.ui.rect(a, BLACK);
-                self.ui.borde(a, rgb(110, 110, 110));
-            }
-            // D-205: "Amigos" abre la ventana de amigos.
-            let items = [
-                ("Global", ";"),
-                ("Gritar", "-"),
-                ("Mp", "\\nick "),
-                ("Msj gm", "/denunciar "),
-                ("Rápidos", "/MENSAJES"),
-                ("Amigos", "/AMIGOS"),
-                ("Familiar", "/FAMILIAR"),
-                // C-238: volumen de cada uno en el chat de voz.
-                ("Voz", "/VOZ"),
-            ];
-            for (i, (t, pre)) in items.iter().enumerate() {
-                let f = r(a.x + 1.0, a.y + 1.0 + i as f32 * 16.0, a.w - 2.0, 16.0);
-                let encima = f.contiene(self.ui.mouse);
-                if self.ui.mejorado {
-                    if encima {
-                        self.ui.rect(f, ui::M_SELEC);
-                    }
-                    let c = if encima { ui::M_TITULO } else { ui::M_TEXTO };
-                    self.ui.texto_caja(
-                        t,
-                        r(f.x + 5.0, f.y, f.w - 6.0, f.h),
-                        ui::Alin::Izq,
-                        11.0,
-                        c,
-                        false,
-                        ui::Trazo::Sombra,
-                    );
-                } else {
-                    if encima {
-                        self.ui.rect(f, rgb(0, 0, 128));
-                    }
-                    self.ui.texto(t, f.x + 3.0, f.y + 2.0, 11.0, BLANCO);
-                }
-                if self.boton_fondo(f) {
-                    self.v.menu_chat = false;
-                    if ["/MENSAJES", "/AMIGOS", "/FAMILIAR", "/VOZ"].contains(pre) {
-                        // `frmMessageTxt`: los mensajes predefinidos.
-                        self.comando(pre);
-                        continue;
-                    }
-                    self.escribiendo = true;
-                    self.texto_chat = pre.to_string();
-                    self.ui.foco = Some(ui::id("chat"));
-                }
-            }
-            if self.ui.click && !self.ui.click_usado {
-                self.v.menu_chat = false;
-            }
+        // `Label6` (el ícono de la pluma): escribir. En el VB6 abría un menú con los prefijos del chat; eso lo hace el selector
+        // de canal (C-291).
+        let pluma = r(520.0, 115.0, 36.0, 17.0);
+        self.ui.ayuda_si(pluma, "Escribir. El canal se elige en la lista de al lado.");
+        if self.boton_fondo(pluma) {
+            self.escribiendo = true;
+            self.ui.foco = Some(ui::id("chat"));
         }
     }
 
@@ -740,7 +663,7 @@ impl App {
         if it.tipo == OT_MAPAS {
             self.v.mapa_local = true;
         }
-        self.desactivar_macro_trabajo();
+        self.dejar_de_trabajar();
         if !self.user.muerto() {
             self.enviar(C::EquipItem {
                 item_slot: s as u8 + 1,
@@ -1368,6 +1291,7 @@ impl App {
             && !self.escribiendo
             && self.ui.foco.is_none()
             && !self.v.alguna_modal()
+            && !self.v.con_objetos()
         {
             activo = (0..MAX_MACROS).find(|&i| self.cfg.auto_usar(i) && self.macro_mantenido(i));
         }
@@ -1606,62 +1530,6 @@ impl App {
             self.son.wav_nombre("click", 0);
         }
         ok
-    }
-
-    // ------------------------------------------------------------------ Macro de trabajo
-
-    pub fn activar_macro_trabajo(&mut self) {
-        self.macro_trabajo = Some(get_time() + INT_MACRO_TRABAJO);
-        self.consola(
-            "Macro Trabajo ACTIVADO",
-            rgb(0, 200, 200),
-            true,
-            false,
-            Canal::Chat,
-        );
-    }
-
-    pub fn desactivar_macro_trabajo(&mut self) {
-        if self.macro_trabajo.take().is_some() {
-            self.usando_skill = 0;
-            self.consola(
-                "Macro Trabajo DESACTIVADO",
-                rgb(0, 200, 200),
-                true,
-                false,
-                Canal::Chat,
-            );
-        }
-    }
-
-    /// `macrotrabajo_Timer`.
-    pub fn atender_macro_trabajo(&mut self) {
-        let Some(t) = self.macro_trabajo else { return };
-        if get_time() < t {
-            return;
-        }
-        self.macro_trabajo = Some(get_time() + INT_MACRO_TRABAJO);
-        let casilla = crate::equipo::casilla_de_trabajo(
-            &self.inv,
-            if self.con_equipo { self.equipo.as_slice() } else { &[] },
-            self.inv_sel,
-            self.ranura_sel,
-        );
-        let Some(casilla) = casilla.filter(|_| !self.user.muerto()) else {
-            self.desactivar_macro_trabajo();
-            return;
-        };
-        if SKILLS_MACRO.contains(&self.usando_skill)
-            && !(self.usando_skill == 22 && self.v.herrero.is_some())
-        {
-            let (x, y) = self.ultimo_click_mundo;
-            let skill = self.usando_skill;
-            self.enviar(C::WorkLeftClick { x, y, skill });
-            self.usando_skill = 0;
-        }
-        if self.v.carpintero.is_none() && self.v.oficio.is_none() {
-            self.enviar(C::UseItem { slot: casilla });
-        }
     }
 
     // ------------------------------------------------------------------ Clima
@@ -2406,6 +2274,7 @@ impl App {
         // C-248: las pestañas compradas en la tienda, si tiene. Arrastrar algo hasta una la abre.
         let pestanias = self.beneficios.pestanias();
         v.pestania = v.pestania.min(pestanias - 1);
+        let antes = v.pestania;
         if pestanias > 1 {
             let w = g_banco.w / pestanias as f32;
             for i in 0..pestanias {
@@ -2423,6 +2292,10 @@ impl App {
             }
         } else if osc {
             self.texto_madera("Lo guardado", m.titulos[0], 12.0, crate::oscuro::O_TITULO, ui::Alin::Centro);
+        }
+        if v.pestania != antes {
+            // C-290: lo que se deposita va a la que se está mirando.
+            self.avisar_pestania(v.pestania as u8);
         }
         let desde = v.pestania * MAX_BANCO;
         let hasta = (desde + MAX_BANCO).min(self.banco.len());
@@ -2460,9 +2333,9 @@ impl App {
         let fondo_inv = celdas_inv.last().map(|c| c.y + c.h).unwrap_or(g_inv.y);
         if g_inv.y + g_inv.h - fondo_inv >= if osc { 36.0 } else { 40.0 } {
             let t = if osc {
-                "Doble clic guarda o saca esa cantidad. También podés arrastrar: con Shift va toda la pila."
+                "Doble clic guarda o saca esa cantidad; con Shift, toda la pila. También podés arrastrar."
             } else {
-                "Arrastrá entre la bóveda y el inventario para guardar o sacar (Shift: todo), o dentro de cada uno para acomodar."
+                "Doble clic guarda o saca esa cantidad (con Shift, toda la pila). También podés arrastrar entre los dos."
             };
             // Sobre la madera de `boveda.jpg`: letra oscura como sus tallas.
             let (col, trazo) = if osc { (crate::oscuro::O_APAGADO, ui::Trazo::Sombra) } else { (TIRA_LETRA, ui::Trazo::Plano) };
@@ -2523,13 +2396,16 @@ impl App {
             .parse::<i32>()
             .unwrap_or(1)
             .clamp(1, 10000) as i16;
+        // Con Shift, el doble clic mueve la pila entera.
+        let shift = is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift);
+        let n = if shift && (doble.0 || doble.1) { max.unwrap_or(1).clamp(1, 10000) as i16 } else { n };
         let it = match (v.sel_banco, v.sel_inv) {
             (Some(i), _) => self.banco.get(i).cloned(),
             (_, Some(i)) => self.inv.get(i).cloned(),
             _ => None,
         };
         if osc {
-            self.detalle_madera(m.detalle, it.as_ref(), None, "Elegí algo para guardar o sacar. Con doble clic va directo.");
+            self.detalle_madera(m.detalle, it.as_ref(), None, "Elegí algo para guardar o sacar. Doble clic, esa cantidad; Shift y doble clic, todo.");
         } else if let Some(it) = &it {
             self.detalle_clasico(a, it, None, true);
         }

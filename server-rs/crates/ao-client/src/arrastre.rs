@@ -292,6 +292,11 @@ impl App {
         self.son.wav_nombre("click", 0);
     }
 
+    /// C-290: qué pestaña de la bóveda se está mirando (`u8::MAX`: todas juntas). Ahí van los depósitos.
+    pub(crate) fn avisar_pestania(&mut self, p: u8) {
+        self.enviar_extra(PaqueteExtraCliente::MoverObjeto { lugar: lugar_objeto::PESTANIA_BOVEDA, desde: p, hasta: u8::MAX });
+    }
+
     /// Depositar o retirar lo arrastrado: uno solo (o con `todo`, la pila) va directo; de una
     /// pila se pregunta cuántos (empieza en la pila entera).
     pub fn pedir_cantidad_boveda(&mut self, que: Cantidad, todo: bool) {

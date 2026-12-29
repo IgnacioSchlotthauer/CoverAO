@@ -7,7 +7,7 @@ Del nivel 1 al 12 sin perderte: cómo moverte, cómo pegar, qué comprar y dónd
 ## Moverte y pegar
 
 - Caminás con las **flechas**. En Opciones (`F5`), solapa Controles, podés sumar W A S D.
-- Para atacar apretá `C`: entrás en **modo combate**. Después mirá a la criatura y pegale con `Control`.
+- Para atacar apretá `C`: entrás en **modo combate**. Después mirá a la criatura y pegale con `Control`, o hacele un clic derecho cuando la tengas al lado: le seguís pegando solo.
 - Si tu clase usa magia: elegí el hechizo en Conjuros, tocá Lanzar y hacé clic en la criatura.
 - Con el **clic izquierdo** mirás qué es cada cosa. Con el **clic derecho** le hablás a un comerciante, al banquero o al sacerdote.
 - Las pociones se usan desde el inventario o, más rápido, desde un macro: clic derecho en un cuadro de abajo (`F1` a `F11`).

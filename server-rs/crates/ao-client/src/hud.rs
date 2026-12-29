@@ -358,9 +358,13 @@ impl App {
         let py = self.ui.mouse.y - vista.y;
         let (tx, ty) = self.mundo.baldosa_en(px, py);
         let (x, y) = (tx as u8, ty as u8);
-        self.ultimo_click_mundo = (x, y);
         if !izquierdo {
+            // C-289: un clic en el yacimiento y sigue solo; en una criatura, le sigue pegando.
+            if self.trabajar_en(tx, ty, true) {
+                return;
+            }
             self.enviar(C::DoubleClick { x, y });
+            self.atacar_a(tx, ty);
             return;
         }
         // D-422: Shift + click sobre el propio personaje (su baldosa o la de la cabeza, arriba)
@@ -385,7 +389,15 @@ impl App {
             self.iv.objetivo_guardado = Some(((x, y), self.iv.pidio_hechizo));
             return;
         }
-        if self.tirar_en(x, y) {
+        // C-289: la herramienta usada con la tecla y el clic, y también el clic solo, siguen solos.
+        if App::se_repite(self.usando_skill) {
+            let skill = std::mem::take(&mut self.usando_skill);
+            if self.trabajar_en(tx, ty, true) {
+                return;
+            }
+            self.usando_skill = skill;
+        }
+        if self.tirar_en(x, y) || self.trabajar_en(tx, ty, false) {
             return;
         }
         self.enviar(C::LeftClick { x, y });
@@ -430,7 +442,7 @@ impl App {
 
     /// Con un hechizo, una flecha u otra cosa esperando el objetivo, la tira en esa baldosa.
     /// `false` si no había nada esperando.
-    fn tirar_en(&mut self, x: u8, y: u8) -> bool {
+    pub(crate) fn tirar_en(&mut self, x: u8, y: u8) -> bool {
         if self.usando_skill != 0 {
             let t = get_time();
             let skill = self.usando_skill;
@@ -485,11 +497,13 @@ impl App {
         // con Shift, salvo que Shift sea la tecla de un macro.
         let shift = self.shift_libre();
         if self.apretada(&t.atacar) && !shift {
-            self.desactivar_macro_trabajo();
+            self.dejar_de_trabajar();
             self.atacar();
         }
         // Teclas de los macros (F1..F11 por defecto) con acción asignada (`frmBindKey.Bind_Accion`).
-        for i in 0..crate::config::MAX_MACROS {
+        // C-290: con la bóveda o un comercio abiertos no, que Shift ahí es para mover la pila entera.
+        let con_objetos = self.v.con_objetos();
+        for i in (0..crate::config::MAX_MACROS).filter(|_| !con_objetos) {
             if let Some(k) = self.tecla_de_macro(i) {
                 let apretada = match k {
                     KeyCode::LeftControl => {
@@ -508,13 +522,11 @@ impl App {
             }
         }
         // Barra de atajos (1..0; Shift + número asigna).
-        self.teclado_atajos();
+        if !con_objetos {
+            self.teclado_atajos();
+        }
         if self.apretada(&t.macro_trabajo) {
-            if self.macro_trabajo.is_some() {
-                self.desactivar_macro_trabajo();
-            } else {
-                self.activar_macro_trabajo();
-            }
+            self.tecla_de_trabajo();
         }
         let con_wasd = |n: &str, alt: &str| -> String {
             if t.wasd && nombre_a_tecla(n).is_some_and(es_wasd) {
@@ -777,7 +789,7 @@ impl App {
                 }
             }
         }
-        self.atender_macro_trabajo();
+        self.atender_continuo();
         self.atender_fabricacion();
         if self.cfg.clasica() {
             self.atender_auto_usar();
@@ -1046,10 +1058,23 @@ impl App {
         }
     }
 
+    /// ¿El personaje es del staff?
+    pub fn soy_gm(&self) -> bool {
+        self.mundo.personajes.get(&self.mundo.user_char).is_some_and(|p| mundo::es_staff(p.privilegios))
+    }
+
+    /// Dónde se escribe. El de los GM, con un personaje común, es hablar normal.
+    pub fn canal_elegido(&self) -> crate::mensajes::Destino {
+        use crate::mensajes::Destino;
+        let d = self.cfg.consola.escribir;
+        if d == Destino::Gm && !self.soy_gm() { Destino::Normal } else { d }
+    }
+
     /// C-239: el canal donde se escribe. Un clic abre la lista (para arriba o para abajo).
     pub fn selector_de_canal(&mut self, a: R, para_arriba: bool) {
         use crate::mensajes::Destino;
-        let d = self.cfg.consola.escribir;
+        let gm = self.soy_gm();
+        let d = self.canal_elegido();
         let mut elegido = None;
         let fondo = |app: &mut App, b: R, encima: bool| {
             app.ui.rect(b, if encima { Color::new(0.30, 0.25, 0.14, 0.98) } else { Color::new(0.08, 0.07, 0.05, 0.96) });
@@ -1072,11 +1097,15 @@ impl App {
         }
         if self.v.menu_destino {
             const ALTO: f32 = 17.0;
-            let alto = ALTO * Destino::TODOS.len() as f32 + 2.0;
+            let canales = Destino::lista(gm);
+            let alto = ALTO * canales.len() as f32 + 2.0;
             let l = r(a.x, if para_arriba { a.y - alto - 1.0 } else { a.y + a.h + 1.0 }, a.w.max(74.0), alto);
-            self.zonas.push(l);
+            // No va a `zonas`: es parte del HUD y se taparía a sí misma, así que nunca le llegaba el clic (C-291).
+            if l.contiene(self.ui.mouse) {
+                (self.ui.click_der, self.ui.rueda) = (false, 0.0);
+            }
             self.ui.rect(l, Color::new(0.08, 0.07, 0.05, 0.98));
-            for (i, x) in Destino::TODOS.into_iter().enumerate() {
+            for (i, &x) in canales.iter().enumerate() {
                 let f = r(l.x + 1.0, l.y + 1.0 + i as f32 * ALTO, l.w - 2.0, ALTO);
                 if f.contiene(self.ui.mouse) || x == d {
                     fondo(self, f, true);
@@ -1097,7 +1126,7 @@ impl App {
         if self.escribiendo && self.ui.tab {
             self.ui.tab = false;
             let atras = is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift);
-            elegido = Some(d.otro(atras));
+            elegido = Some(d.otro(atras, gm));
         }
         if let Some(x) = elegido {
             self.v.menu_destino = false;

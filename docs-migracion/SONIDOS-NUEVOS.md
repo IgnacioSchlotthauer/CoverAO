@@ -273,3 +273,31 @@ Las bebidas (agua, vino…) siguen con el 46.
 | 533 | Materializar: Bebida — hechizo 60 (D-597) | 130 | 0,50 | Fantasy RPG conjure drink spell: a soft magical twinkle and water pouring into a goblet |
 | 534 | Mirada penetrante — hechizo 81 (D-597) | 203 | 1,28 | Fantasy RPG petrifying gaze spell: an eerie rising glare tone and stone cracking frozen still |
 | 535 | Bomba mágica — hechizo 97 (D-597) | 75 | 1,48 | Fantasy RPG magic bomb spell: a violet orb sucking air inwards and bursting in a round magical explosion |
+| 536 | Momia (golpe) — `Snd1` de NPC 576 (D-603) | 10 | 0,49 | Mummy melee attack in a fantasy RPG: dry bandaged arm swipes and lands a dull heavy cloth thud with a faint dusty rasp |
+| 537 | Golem de bronce (golpe) — `Snd1` de NPC 577 (D-603) | 10 | 0,88 | Bronze golem melee attack in a fantasy RPG: massive metal fist slams down, one deep hollow bronze clang with a heavy low thud |
+| 538 | Golem de piedra (golpe) — `Snd1` de NPC 552 (D-603) | 10 | 0,55 | Stone golem melee attack in a fantasy RPG: huge rock fist slams into the ground, one deep stone impact with small falling pebbles |
+| 539 | Golem de plata (golpe) — `Snd1` de NPC 579 (D-603) | 10 | 0,40 | Silver golem melee attack in a fantasy RPG: heavy polished metal fist hits armor, one solid bright metallic slam with a low thud |
+| 540 | Golem de oro (golpe) — `Snd1` de NPC 575 (D-603) | 10 | 0,59 | Gold golem melee attack in a fantasy RPG: very heavy dense metal fist crashes down, one thick muffled metal boom |
+| 541 | Golem infernal (golpe) — `Snd1` de NPC 581 (D-603) | 10 | 0,77 | Infernal golem melee attack in a fantasy RPG: burning rock fist smashes down, deep impact with a short burst of fire and embers |
+| 542 | Golem de hielo (golpe) — `Snd1` de NPC 587 (D-603) | 10 | 0,88 | Ice golem melee attack in a fantasy RPG: giant ice fist slams down, one heavy impact with cracking ice |
+| 543 | Golem protector del Fuego (golpe) — `Snd1` de NPC 600 (D-603) | 10 | 0,50 | Fire guardian golem melee attack in a fantasy RPG: flaming stone arm whooshes low and hits with a hot heavy thump |
+| 544 | Golem protector del Aire (golpe) — `Snd1` de NPC 601 (D-603) | 10 | 0,88 | Air guardian golem melee attack in a fantasy RPG: a dense gust of wind compresses and hits with one deep pressure thump |
+| 545 | Golem de Escarcha (golpe) — `Snd1` de NPC 657 (D-603) | 10 | 0,46 | Frost golem melee attack in a fantasy RPG: big frozen fist smashes down, one deep heavy thud with crunching packed snow |
+| 546 | Zombi (golpe) — `Snd1` de 6 criaturas (D-603) | 10 | 0,41 | Zombie melee attack in a fantasy RPG: rotten hand slaps and claws flesh, one wet dull thud |
+| 547 | Esqueleto (golpe) — `Snd1` de 9 criaturas (D-603) | 10 | 0,68 | Skeleton warrior melee attack in a fantasy RPG: rattling bones and one rusty blade hit, short dry impact |
+| 548 | Espectro (golpe) — `Snd1` de 3 criaturas (D-603) | 10 | 0,80 | Ghost melee attack in a fantasy RPG: cold airy swipe with a hollow breath and one soft low impact |
+| 549 | Vampiro (golpe) — `Snd1` de 5 criaturas (D-603) | 10 | 0,68 | Vampire melee attack in a fantasy RPG: fast claw slash tearing cloth, one sharp hit |
+| 550 | Goblin (golpe) — `Snd1` de 4 criaturas (D-603) | 10 | 0,60 | Small goblin melee attack in a fantasy RPG: quick little club smack, one short wooden hit |
+| 551 | Orco (golpe) — `Snd1` de 5 criaturas (D-603) | 10 | 0,43 | Orc melee attack in a fantasy RPG: heavy axe chop landing on leather armor, one thick meaty impact |
+| 552 | Ogro (golpe) — `Snd1` de 7 criaturas (D-603) | 10 | 0,88 | Ogre melee attack in a fantasy RPG: giant wooden club smashes down, one deep heavy thud |
+| 553 | Árbol viviente (golpe) — `Snd1` de 1 criaturas (D-603) | 10 | 0,66 | Living tree melee attack in a fantasy RPG: creaking branch whips and slams, one heavy wooden crack with rustling leaves |
+| 554 | Ave (golpe) — `Snd1` de 4 criaturas (D-603) | 10 | 0,41 | Bird of prey melee attack in a fantasy RPG: quick wing flap and talons scratch, one short hit |
+| 555 | Insecto (golpe) — `Snd1` de 6 criaturas (D-603) | 10 | 0,36 | Giant insect melee attack in a fantasy RPG: chitin pincers snap shut and stab, one short crunchy hit |
+| 556 | Bestia (golpe) — `Snd1` de 8 criaturas (D-603) | 10 | 0,60 | Wild beast bite in a fantasy RPG: jaws snap shut on flesh, one short bite impact, no growl |
+| 557 | Fuego (golpe) — `Snd1` de 5 criaturas (D-603) | 10 | 0,54 | Fire creature melee attack in a fantasy RPG: a small flame lash whooshes and sears, one hot short hit |
+| 558 | Agua y barro (golpe) — `Snd1` de 4 criaturas (D-603) | 10 | 0,37 | Water and slime creature melee attack in a fantasy RPG: wet tentacle slaps hard, one heavy splat |
+| 559 | Reptil (golpe) — `Snd1` de 6 criaturas (D-603) | 10 | 0,40 | Lizard creature melee attack in a fantasy RPG: scaly tail whips and hits, one sharp leathery smack |
+| 560 | Demonio (golpe) — `Snd1` de 6 criaturas (D-603) | 10 | 0,88 | Demon melee attack in a fantasy RPG: huge claws rip through armor, one deep brutal impact with a dark low rumble |
+| 561 | Dragón (golpe) — `Snd1` de 3 criaturas (D-603) | 10 | 0,59 | Dragon claw melee attack in a fantasy RPG: enormous claw slams and scrapes stone, one massive deep impact |
+| 562 | Humano con arma (golpe) — `Snd1` de 9 criaturas (D-603) | 10 | 0,68 | Sword melee attack in a fantasy RPG: steel blade cuts and hits armor, one short metallic hit |
+| 563 | Hechicero (golpe) — `Snd1` de 9 criaturas (D-603) | 10 | 0,17 | Wizard staff melee attack in a fantasy RPG: wooden staff strikes, one solid hit with a faint magic shimmer |

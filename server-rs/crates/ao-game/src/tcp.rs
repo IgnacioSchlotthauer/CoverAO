@@ -517,6 +517,7 @@ impl World {
                 // D-350: el familiar en `[FAMILIAR]`.
                 self.guardar_familiar(ui, &path);
                 self.guardar_premium(ui, &path);
+                self.guardar_modos(ui, &path);
                 self.battle_guardar(ui, &path);
                 if !account.is_empty() {
                     if let Err(e) = add_user_in_account(&self.paths, name, account) {
@@ -1159,6 +1160,7 @@ impl World {
             self.users[ui as usize].flags.seguro = true;
             self.write(ui, &ServerPacket::SafeModeOn);
         }
+        self.modos_al_entrar(ui);
         let gi = self.users[ui as usize].guild_index;
         if gi > 0 && !self.m_conectar_miembro_a_clan(ui, gi)? {
             self.write_console_msg(

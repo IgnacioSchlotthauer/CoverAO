@@ -88,6 +88,10 @@ const EXCEPCIONES: &[(&str, &[Uso])] = &[
     ("Demonios", &[Npc(572), Npc(596)]),
 ];
 
+/// D-603: el golpe de cada tipo de criatura (`tools/sonidos/golpes.py`). Las de un mismo tipo lo comparten: antes las 110
+/// sonaban todas con el mismo.
+const GOLPES_POR_TIPO: std::ops::RangeInclusive<i32> = 546..=563;
+
 /// El archivo que oye el cliente nuevo para el sonido `n`.
 fn archivo(n: i32) -> Option<Vec<u8>> {
     let r = raiz();
@@ -148,7 +152,8 @@ fn ningun_sonido_repetido_salvo_las_excepciones() {
         if quienes.len() < 2 {
             continue;
         }
-        let ok = EXCEPCIONES.iter().any(|(_, g)| quienes.iter().all(|q| g.contains(q)));
+        let ok = EXCEPCIONES.iter().any(|(_, g)| quienes.iter().all(|q| g.contains(q)))
+            || us.iter().all(|u| matches!(u.0, Npc(_)) && u.1 == "SND1" && GOLPES_POR_TIPO.contains(&u.2));
         if !ok {
             malos.push(us.clone());
         }

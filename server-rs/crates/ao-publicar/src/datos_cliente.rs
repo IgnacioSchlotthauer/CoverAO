@@ -396,6 +396,8 @@ pub fn efecto(
             }
             if o.proyectil == 1 {
                 partes.push("a distancia".into());
+            } else if o.obj_type == OT_WEAPON && o.sub_tipo == 5 {
+                partes.push("se lanza".into());
             }
             if o.dos_manos == 1 {
                 partes.push("a dos manos (sólo con un escudo para dos manos)".into());

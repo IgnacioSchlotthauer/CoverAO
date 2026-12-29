@@ -328,6 +328,11 @@ impl World {
         puestos.iter().filter_map(|&p| self.data.tienda.producto(p)).find(|p| p.efecto == efecto).map_or(0, |p| p.cuanto)
     }
 
+    /// ¿Lleva puesto un colgante de la tienda que da `efecto`?
+    pub(crate) fn lleva_colgante(&self, ui: i16, efecto: Efecto) -> bool {
+        self.colgante(ui, efecto) > 0
+    }
+
     /// El `por` % de `n`. Lo que no llega a un punto se guarda para la próxima.
     fn parte_del_colgante(&mut self, ui: i16, n: i32, por: i32) -> i32 {
         let resto = &mut self.users[ui as usize].premium.resto;

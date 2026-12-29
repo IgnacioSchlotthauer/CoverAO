@@ -926,9 +926,9 @@ impl World {
     /// `HanldeCombatModeToggle` (Protocol.bas:1787).
     fn handle_combat_mode_toggle(&mut self, ui: i16) {
         let msg = if self.users[ui as usize].flags.modo_combate {
-            "Has salido del modo combate."
+            crate::modos::SALE_COMBATE
         } else {
-            "Has pasado al modo combate."
+            crate::modos::ENTRA_COMBATE
         };
         self.write_console_msg(1, ui, msg, crate::send::font::INFO);
         let f = &mut self.users[ui as usize].flags;

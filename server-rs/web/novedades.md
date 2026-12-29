@@ -4,6 +4,21 @@ Lo último que cambió en el juego.
 
 ## 29 de diciembre de 2026
 
+- Un clic y sigue solo. Con la herramienta equipada, un clic en el yacimiento, el árbol o el agua y seguís trabajando hasta quedarte sin energía; en la fragua, un clic funde todo. Ya no hace falta `F8`.
+- En modo combate, un clic derecho sobre una criatura que tenés al lado y le seguís pegando hasta que alguno de los dos se mueva. Las dos cosas se apagan en Opciones, solapa Mouse.
+- Los lingotes llevan 12 minerales de hierro, 24 de plata y 36 de oro. Con poca Minería se saca bastante más que antes, y lo mismo al talar, pescar y juntar raíces.
+- Que te peguen mientras trabajás ya no te devuelve la energía.
+- Más de 190 ropas y armaduras se ven puestas como dicen su nombre y su ícono. El Ropaje del Merodeador ya no es un torso desnudo, y las armaduras de cuero no son todas la misma.
+- Los uniformes de facción y los conjuntos Glacial, Silvestre, Volcánico, Celestial y Abisal se ven igual en altos y en bajos.
+- Corregido: armaduras con la cabeza despegada del cuerpo, colores que titilaban al caminar y el escudo que a los enanos y gnomos les tapaba el pecho.
+- Lo que depositás va a la pestaña de la bóveda que tenés abierta, y Shift y doble clic guarda la pila entera.
+- Con la bóveda, una tienda o un intercambio abierto, los macros y los atajos no usan nada: ya no te tomás una poción por apretar Shift.
+- El modo combate y el seguro quedan como los dejaste la última vez.
+- El efecto de tu arma se ve también arriba de la montura y de la barca. Los colgantes, anillos, amuletos y orbes tienen el suyo, y se ve a la vez que el del arma.
+- Al equipar algo que tenés repetido va uno solo a su lugar y el resto queda en el inventario.
+- 110 criaturas tienen sonido de ataque según lo que son. El Golem de bronce y la Momia ya no suenan a flechazo.
+- El menú de la pluma, al lado del chat, no hacía nada y se sacó. La lista de canales ahora se puede cliquear.
+- En la consola, el chat global y los mensajes de los GM se leen mejor: tienen colores más claros.
 - Los íconos de 273 objetos nuevos se parecen ahora a los de siempre: sin el contorno negro ni los colores tan duros. En el inventario, la bóveda y las tiendas ya no se nota cuál es viejo y cuál es nuevo.
 - 47 de ellos tienen dibujo nuevo, sobre todo ropa que mostraba un muñeco o no se entendía, como la [[Armadura de Placas Celestiales]], la [[Túnica del Archimago]] o el [[Bacinete]].
 - Casi todos los hechizos tienen ahora su propio efecto: los de ataque salen del que los lanza y llegan al objetivo, otros caen del cielo, y las curas, mejoras e invocaciones tienen su símbolo o su círculo en el piso. El daño y los tiempos no cambian.

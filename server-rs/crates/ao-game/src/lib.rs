@@ -61,6 +61,7 @@ pub mod mercado_reclamos;
 pub mod mercado_web;
 pub mod equipo;
 pub mod estado_npc;
+pub mod modos;
 pub mod mover_objetos;
 pub mod muerte;
 pub mod navegacion;

@@ -190,18 +190,24 @@ impl Recursos {
         if let Ok(b) = leer(dir, "Init/minimap.dat") {
             graficos.leer_minimapa(&b);
         }
-        let cuerpos = indices::leer_cuerpos(&leer(dir, "Init/personajes.ind")?);
+        let mut cuerpos = indices::leer_cuerpos(&leer(dir, "Init/personajes.ind")?);
         let cabezas = indices::leer_cabezas(&leer(dir, "Init/cabezas.ind")?);
         let cascos = indices::leer_cabezas(&leer(dir, "Init/cascos.ind").unwrap_or_default());
         let fxs = indices::leer_fxs(&leer(dir, "Init/fxs.ind").unwrap_or_default());
         let texto = |rel: &str| ao_recursos::recursos::leer_texto(&ao_recursos::buscar(dir, rel));
         let armas = indices::leer_anims_dat(&texto("Init/armas.dat"), "ARMA", "NumArmas");
         let mut armas: Vec<[i32; 4]> = armas.into_iter().map(|d| d.map(i32::from)).collect();
-        // Sin este archivo se juega igual: los aspectos de armas no se ven.
-        let aspectos = ao_recursos::aspectos::leer(&texto(ao_recursos::aspectos::EN_EL_CLIENTE))
-            .map_err(|e| crate::registro::error(&e))
-            .unwrap_or_default();
-        aspectos.sumar(&mut graficos, &mut armas);
+        // Sin estos archivos se juega igual: no se ven los aspectos de armas, y la ropa es la de `personajes.ind`.
+        let mut brillos_arma = HashMap::new();
+        for (lista, en_el_cliente) in ao_recursos::aspectos::LISTAS {
+            match ao_recursos::aspectos::leer(lista, &texto(en_el_cliente)) {
+                Ok(a) => {
+                    a.sumar(&mut graficos, &mut armas, &mut cuerpos);
+                    brillos_arma.extend(a.brillos);
+                }
+                Err(e) => crate::registro::error(&e),
+            }
+        }
         let escudos = indices::leer_anims_dat(&texto("Init/escudos.dat"), "ESC", "NumEscudos");
         let streams = indices::leer_streams(&texto("Init/particulas.ini"));
         let fuente = load_ttf_font_from_bytes(include_bytes!("../assets/DejaVuSans.ttf"))
@@ -228,7 +234,7 @@ impl Recursos {
             cabezas,
             cascos,
             armas,
-            brillos_arma: aspectos.brillos,
+            brillos_arma,
             escudos,
             fxs,
             streams,

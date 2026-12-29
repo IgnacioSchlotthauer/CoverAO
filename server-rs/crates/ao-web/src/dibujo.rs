@@ -167,10 +167,14 @@ impl Recursos {
         }
         let mut graficos = Graficos::leer(&abrir("graficos.ind")?);
         let mut armas: Vec<[i32; 4]> = anims("armas.dat", "ARMA", "NumArmas")?.into_iter().map(|d| d.map(i32::from)).collect();
-        // D-596: los de los aspectos de armas. Sin esto se ven los personajes igual, con el arma de siempre.
-        match abrir("coverao-aspectos.txt").and_then(|b| ao_recursos::aspectos::leer(&encoding_rs::WINDOWS_1252.decode(&b).0)) {
-            Ok(a) => a.sumar(&mut graficos, &mut armas),
-            Err(e) => tracing::warn!("Los aspectos de armas no se van a ver: {e}"),
+        let mut cuerpos = leer_cuerpos(&abrir("personajes.ind")?);
+        // D-596 y D-599: los aspectos de armas y la ropa. Sin esto se ven los personajes igual, con lo de siempre.
+        for (lista, en_el_cliente) in ao_recursos::aspectos::LISTAS {
+            let f = en_el_cliente.trim_start_matches("Init/");
+            match abrir(f).and_then(|b| ao_recursos::aspectos::leer(lista, &encoding_rs::WINDOWS_1252.decode(&b).0)) {
+                Ok(a) => a.sumar(&mut graficos, &mut armas, &mut cuerpos),
+                Err(e) => tracing::warn!("Los gráficos de {f} no se van a ver: {e}"),
+            }
         }
         // Sin esto se ven los personajes igual.
         let datos = abrir("coverao-datos.json").and_then(|b| serde_json::from_slice::<Datos>(&b).map_err(|e| format!("coverao-datos.json: {e}")));
@@ -183,7 +187,7 @@ impl Recursos {
             datos: datos.objetos,
             iconos: Default::default(),
             graficos,
-            cuerpos: leer_cuerpos(&abrir("personajes.ind")?),
+            cuerpos,
             cabezas: leer_cabezas(&abrir("cabezas.ind")?),
             cascos: leer_cabezas(&abrir("cascos.ind")?),
             armas,
@@ -229,7 +233,7 @@ impl Recursos {
         let mut l = Lienzo::new();
         let de = |t: &[[i16; 4]], i: i16| t.get(i.max(0) as usize).map_or(0, |g| g[SUR] as u16 as i32);
         let (hx, hy) = (c.cabeza_x as i32, c.cabeza_y as i32);
-        self.pegar(&mut l, c.caminar[SUR] as u16 as i32, 0, 0);
+        self.pegar(&mut l, c.caminar[SUR], 0, 0);
         let con_cabeza = v.cabeza > 0 && v.cabeza != CABEZA_FANTASMA;
         let cara = de_hexa(&v.cara).filter(|_| con_cabeza).and_then(|b| Dibujo::de_bytes(CABEZA, &b));
         match cara {

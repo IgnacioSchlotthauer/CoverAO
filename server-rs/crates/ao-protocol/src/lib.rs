@@ -143,7 +143,9 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// 36: `Compras`, el Proveedor y las listas de compras (D-585). 37: `Brillo`, el efecto de fondo de las armas (D-591).
 /// 38: en `Tienda`, en qué arma se ve cada aspecto (D-596).
 /// 39: entiende `Conjuro` (los efectos de los hechizos, D-597).
-pub const VERSION_CLIENTE_NUEVO: u8 = 39;
+/// 40: entiende `BrilloColgante` (D-604), avisa qué pestaña de la bóveda está abierta (D-602) y deja de trabajar solo al
+/// quedarse sin energía (C-289).
+pub const VERSION_CLIENTE_NUEVO: u8 = 40;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

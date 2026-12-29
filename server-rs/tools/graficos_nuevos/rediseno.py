@@ -48,7 +48,7 @@ def leer_lineas(nombre):
 
 def graficos():
     g = {}
-    for ln in leer_lineas('graficos-nuevos.txt'):
+    for ln in leer_lineas('graficos-nuevos.txt') + leer_lineas('cuerpos-cliente.txt'):
         m = re.match(r'\s*(\d+)=anim,(\d+),([\d,]+)', ln)
         if m:
             g[int(m.group(1))] = {'frames': [int(x) for x in m.group(3).split(',') if x], 'speed': int(m.group(2))}

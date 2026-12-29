@@ -127,6 +127,8 @@ pub struct Personaje {
     pub cara: i32,
     /// D-591: el efecto de fondo de su arma. `None` (las criaturas): el del dibujo ([`poner_aura`]).
     pub brillo: Option<ao_protocol::brillo::Brillo>,
+    /// D-604: el del colgante, que se ve a la vez que el del arma.
+    pub brillo_colgante: ao_protocol::brillo::Brillo,
 }
 
 /// Un texto a dibujar encima del mundo (nombres, diálogos), en píxeles de la vista.
@@ -379,6 +381,13 @@ pub const COLORES_NOMBRE: [(u8, &str, u8, u8, u8); 9] = [
 pub const NPC_REAL: u8 = 12;
 pub const NPC_CAOS: u8 = 13;
 pub const NPC_MILICIA: u8 = 14;
+
+/// Código de los GM en `privileges`.
+pub const PRIV_STAFF: u8 = 5;
+
+pub fn es_staff(p: u8) -> bool {
+    p == PRIV_STAFF
+}
 
 /// ¿El código de `privileges` es de un NPC (0 o uno de los colores de NPC de ciudad)?
 pub fn es_codigo_npc(p: u8) -> bool {
@@ -1308,7 +1317,7 @@ impl Mundo {
         }
         let d = (p.rumbo - 1) as usize;
         let vista = p.vista(es_user || ver_aspectos);
-        let g_cuerpo = r.cuerpos.get(vista.cuerpo.max(0) as usize).map_or(0, |c| c.caminar[d] as i32);
+        let g_cuerpo = r.cuerpos.get(vista.cuerpo.max(0) as usize).map_or(0, |c| c.caminar[d]);
         if movio {
             let n = r.cuadros(g_cuerpo).max(1) as f32;
             p.cuadro_caminar += ms * VELOCIDAD_BASE * 0.5 * velocidad;
@@ -1339,6 +1348,7 @@ impl Mundo {
             if let Some(b) = &p.brillo {
                 crate::brillos::dibujar(r, b, x, y, get_time(), ci as f64);
             }
+            crate::brillos::dibujar_colgante(r, &p.brillo_colgante, x, y, get_time(), ci as f64 * 0.37, false);
             for (g, c) in [insignia_aura(p.insignia, get_time()), aura_battle(p.aura_battle, get_time())].into_iter().flatten() {
                 r.dibujar_grh_aditivo(g, 0, x, y + 32.0, c, true);
             }
@@ -1373,6 +1383,9 @@ impl Mundo {
         let paso = if movio { cuadro } else { 0 };
         let brillo = r.brillos_arma.get(&vista.arma).filter(|_| !p.invisible && !p.muerto).map(|&b| (b, ci as f64 * 0.7));
         dibujar_partes(r, &partes(r, &vista, p.rumbo, cuadro, paso), x, y, color, brillo);
+        if !p.invisible && !p.muerto {
+            crate::brillos::dibujar_colgante(r, &p.brillo_colgante, x, y, get_time(), ci as f64 * 0.37, true);
+        }
         if es_user {
             self.silueta = Some((x, y, cuadro, paso));
             self.orden_propio = orden;
@@ -1645,7 +1658,7 @@ pub fn partes(r: &Recursos, v: &Vista, rumbo: u8, cuadro: usize, paso: usize) ->
     let de = |lista: &[[i16; 4]], i: i16| lista.get(i.max(0) as usize).map_or(0, |g| g[d] as i32);
     let arma = r.armas.get(v.arma.max(0) as usize).map_or(0, |g| g[d]);
     let cuerpo = r.cuerpos.get(v.cuerpo.max(0) as usize).cloned().unwrap_or_default();
-    let g_cuerpo = cuerpo.caminar[d] as i32;
+    let g_cuerpo = cuerpo.caminar[d];
     let escudo = de(&r.escudos, v.escudo);
     let (n_esc, n_arma) = (r.cuadros(escudo).max(1), r.cuadros(arma).max(1));
     let (hx, hy) = (cuerpo.cabeza_x as f32, cuerpo.cabeza_y as f32);
@@ -1830,7 +1843,7 @@ fn escudo_sube(r: &Recursos, cuerpo: i16) -> i32 {
         381 | 383 => 24,
         _ => 0,
     };
-    let bajo = r.cuerpos.get(cuerpo.max(0) as usize).is_some_and(|c| c.cabeza_y == -28);
+    let bajo = r.cuerpos.get(cuerpo.max(0) as usize).is_some_and(|c| (-32..=-24).contains(&c.cabeza_y));
     if bajo { n - 5 } else { n }
 }
 

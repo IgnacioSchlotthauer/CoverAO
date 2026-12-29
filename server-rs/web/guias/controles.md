@@ -17,7 +17,6 @@ Las teclas se cambian en Opciones (`F5`), solapa Controles, y el mouse en la sol
 | `R` | Robar |
 | `D` | Domar |
 | `F6` | Meditar, para recuperar maná |
-| `F8` | Trabajar sin parar |
 | `1` a `0` | La barra de atajos |
 | `F1` a `F11` | Los macros |
 | `*` del teclado numérico | Seguro: no te deja atacar a los de tu bando |
@@ -33,7 +32,7 @@ Cada botón puede hacer una de estas cosas. De fábrica, el izquierdo lanza o in
 | Acción | Qué hace |
 |---|---|
 | Lanzar o inspeccionar | Tira el hechizo que preparaste o te dice qué hay ahí |
-| Interactuar | Habla con comerciantes, sacerdotes, banqueros y el Proveedor, y abre puertas |
+| Interactuar | Habla con comerciantes, sacerdotes, banqueros y el Proveedor, abre puertas y le pega a la criatura que toques |
 | Atacar | Pega, sin usar el teclado |
 | Mensaje directo | Empieza un mensaje privado al jugador que tocaste |
 | Usar objeto elegido | Como la tecla U |
@@ -43,11 +42,24 @@ Con la ruedita, cada paso cuenta como apretar una vez. Ahí se puede poner ataca
 
 En la misma solapa se elige el tamaño del puntero: normal, grande o enorme.
 
+## Un clic y sigue solo
+
+- **Pegar:** en modo combate, un clic del botón de interactuar sobre una criatura que tenés al lado y le seguís pegando hasta que alguno de los dos se mueva. Con otro jugador es igual.
+- **Trabajar:** con la herramienta equipada, un clic en el yacimiento, el árbol o el agua y seguís hasta quedarte sin energía. En la fragua, un clic funde todo el mineral que llevás.
+- Se corta al caminar, y se apaga en Opciones, solapa Mouse.
+
 ## Macros y auto-usar
 
 - Clic derecho sobre un cuadro de abajo: elegís un comando, un hechizo o un objeto.
 - Con **Auto-usar**, se repite mientras mantenés la tecla. Es lo más cómodo para las pociones.
 - Un macro también se puede poner en cualquier botón del mouse.
+
+Con la bóveda, una tienda o un intercambio abierto, los macros y los atajos no usan nada: podés apretar Shift sin tomarte una poción.
+
+## Bóveda
+
+- Lo que depositás va a la pestaña que tenés abierta.
+- `Shift` y doble clic guarda o saca la pila entera.
 
 ## Atajos
 

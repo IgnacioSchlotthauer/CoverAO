@@ -6,6 +6,8 @@
 En el VB6 el efecto dependía del dibujo del arma (`PonerAura`): el Báculo de Larzüll, de nivel 24, brillaba, y la Espada
 Astral no. Acá sale de lo que rinde: el golpe promedio o, en los báculos, el daño mágico. Se compara cada arma con las de su
 tipo, así que una mejor nunca tiene menos efecto que una peor. Las cazadoras (`MataFamilia`) llevan al menos el nivel 1.
+Los anillos, colgantes, amuletos y orbes (P-272, D-604) tienen el suyo, que se ve junto con el del arma: va por el nivel que
+piden y es del color de lo que hacen.
 La figura es un `Grh` de los del juego (`Graficos/10093.bmp` a `10097.bmp`) y el nivel dice cuánto brilla y si se mueve
 (`ao-client/src/brillos.rs`). Correrlo dos veces da lo mismo.
 """
@@ -87,8 +89,26 @@ def nivel(o):
     return max(n, 1) if o.get('MATAFAMILIA') else n
 
 
+# Lo que va en el lugar del anillo: desde qué nivel de personaje tiene cada nivel de efecto, y el color según `EfectoMagico`.
+JOYA_ESCALA = (15, 25, 38, 48, 55)
+JOYA_COLOR = {
+    2: ORO, 3: ACERO, 4: BOSQUE, 5: CELESTIAL, 6: 'D89050', 7: ARCANO, 9: ABISMO, 10: FUEGO, 11: HIELO, 13: ABISMO, 15: CAOS,
+    16: ARCANO, 17: CELESTIAL, 18: ORO, 19: BOSQUE, 20: 'D8F0FF', 21: 'FF4646', 22: '4C8CFF', 23: 'C8B89A', 24: 'FF3C1E', 25: 'FF8C14',
+}
+NO_SON_JOYAS = {752, 653, 880}  # botas, vara y carro
+
+
+def joya(i, o):
+    if num(o, 'OBJTYPE') != 18 or i in NO_SON_JOYAS:
+        return None
+    # El Pendiente del Sacrificio no pide nivel: que se note que se lo lleva puesto.
+    n = 2 if i == 1081 else sum(num(o, 'MINELV') >= x for x in JOYA_ESCALA)
+    return (n, RESPLANDOR, JOYA_COLOR[num(o, 'EFECTOMAGICO')]) if n else None
+
+
 def brillos():
-    return {i: (nivel(o), *FIGURA.get(i, (RESPLANDOR, ACERO))) for i, o in D.OBJ.items() if nivel(o)}
+    t = {i: (nivel(o), *FIGURA.get(i, (RESPLANDOR, ACERO))) for i, o in D.OBJ.items() if nivel(o)}
+    return t | {i: j for i, o in D.OBJ.items() if (j := joya(i, o))}
 
 
 def poner(s, tabla):
@@ -115,8 +135,8 @@ def main():
     nuevo = poner(s, t)
     if '--revisar' in sys.argv:
         if nuevo != s:
-            sys.exit('obj.dat: el efecto de alguna arma no corresponde a lo que rinde; corré tools/brillo_armas.py')
-        print(f'{len(t)} armas con efecto')
+            sys.exit('obj.dat: el efecto de algún objeto no corresponde a lo que rinde; corré tools/brillo_armas.py')
+        print(f'{len(t)} objetos con efecto')
         return
     with open(OBJ, 'wb') as f:
         f.write(b'\xff\xfe' + nuevo.encode('utf-16-le'))

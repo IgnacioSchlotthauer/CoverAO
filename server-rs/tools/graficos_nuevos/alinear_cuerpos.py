@@ -32,6 +32,7 @@ import rediseno as R       # noqa: E402
 
 MARCA = '(P-248)'
 ARCH0, ARCH_FIN = 19860, 19929
+ARCH2, ARCH2_FIN = 20000, 20039   # los que se sumaron con P-265
 PROPIO = 483               # del 483 en adelante los cuerpos son nuestros
 # barcas y túnicas de criatura: no llevan el torso en el lugar de siempre. A las monturas (el jinete está
 # bien puesto en todos los cuadros) sólo se les sacan los puntitos sueltos.
@@ -44,6 +45,10 @@ N, CX, CY = 200, 84, 120   # lienzo de medida: la celda de 32x32 del personaje e
 def cuerpos():
     c = {n: list(v) for n, v in enumerate(a.CUERPOS) if v}
     c.update(R.lista_ind('cuerpos-nuevos.txt'))
+    # Los que sólo ve el cliente nuevo (D-599).
+    for ln in R.leer_lineas('cuerpos-cliente.txt'):
+        if m := re.match(r'cuerpo (\d+)=([-\d,]+)', ln):
+            c[int(m[1])] = [int(x) for x in m[2].split(',')]
     return c
 
 
@@ -150,7 +155,7 @@ def cortado(c, d):
     return peor
 
 
-def problemas(c, montura=False):
+def problemas(c, montura=False, lado=5):
     out = {}
     if montura:
         for d in range(4):
@@ -160,7 +165,7 @@ def problemas(c, montura=False):
         return out
     for d in range(4):
         dx = medir(c, d); corte = max(cortado(c, d), tiritas(c, d)); ran = max(dx) - min(dx)
-        if ran >= (3 if d in (0, 2) else 5) or corte >= 5:
+        if ran >= (3 if d in (0, 2) else lado) or corte >= 5:
             out[d] = (dx, corte)
     return out
 
@@ -248,11 +253,13 @@ def muestra(cue, vis, mal, sal, z=2):
 
 def aplicar(cue, vis, mal):
     from set_glacial import celdas, hoja
+    del_cliente = {n for n in mal if any(g > 32767 for g in cue[n][:4])}
+    assert not del_cliente, f'los cuerpos {sorted(del_cliente)} son de cuerpos-cliente.txt: se corrigen en ropa_puesta.py'
     lineas = R.leer_lineas('graficos-nuevos.txt')
     usados = set(a.G) | set(R.GN)
     libres = (n for n in range(29999, 0, -1) if n not in usados)
     ocupados = {v['archivo'] for v in R.GN.values() if 'archivo' in v}
-    archs = (n for n in range(ARCH0, ARCH_FIN + 1) if n not in ocupados)
+    archs = (n for r in (range(ARCH0, ARCH_FIN + 1), range(ARCH2, ARCH2_FIN + 1)) for n in r if n not in ocupados)
     reemplazo, nuevas, cuerpo = {}, [], {}
     for n, p in mal.items():
         c, ds = cue[n], sorted(p); filas = [corregir(c, d, p[d][0], n in MONTURAS) for d in ds]; ar = next(archs)

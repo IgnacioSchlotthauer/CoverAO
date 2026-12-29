@@ -236,8 +236,8 @@ Objetos 1615–1718, 1761–1763 y el set Glacial 1764–1766 (D-434; los de tie
 | 1694 | Báculo del Archimago (DM +12) | arma | Mago, Druida, Nigromante | 45 | 8–14 | $3.600 | Sacro: herrería 80 (650 LingH, 680 LingP, 120 LingO) |
 | 1695 | Coraza de Escamas de Sierpe | cuerpo | Asesino, Ladrón | 35 | 40–42 | $2.500 | Sacro: herrería 100 (320 LingH, 300 LingP) |
 | 1696 | Coraza de Escamas de Sierpe (Bajos) | cuerpo | Asesino, Ladrón | 35 | 40–42 | $2.500 | Sacro: herrería 100 (320 LingH, 300 LingP) |
-| 1697 | Armadura de Cuero de Wyvern | cuerpo | Asesino, Ladrón | 40 | 41–44 | $2.900 | Sacro: herrería 100 (300 LingH, 320 LingP, 40 LingO) |
-| 1698 | Armadura de Cuero de Wyvern (Bajos) | cuerpo | Asesino, Ladrón | 40 | 41–44 | $2.900 | Sacro: herrería 100 (300 LingH, 320 LingP, 40 LingO) |
+| 1697 | Armadura de Escamas de Wyvern | cuerpo | Asesino, Ladrón | 40 | 41–44 | $2.900 | Sacro: herrería 100 (300 LingH, 320 LingP, 40 LingO) |
+| 1698 | Armadura de Escamas de Wyvern (Bajos) | cuerpo | Asesino, Ladrón | 40 | 41–44 | $2.900 | Sacro: herrería 100 (300 LingH, 320 LingP, 40 LingO) |
 | 1699 | Armadura de Placas Consagrada | cuerpo | Clérigo, Guerrero, Gladiador, Paladín, Cazador, Mercenario | 38 | 45–49 | $2.800 | Sacro: herrería 92 (420 LingH, 380 LingP, 120 LingO) |
 | 1700 | Armadura de Placas Consagrada (Bajos) | cuerpo | Clérigo, Guerrero, Gladiador, Paladín, Cazador, Mercenario | 38 | 45–49 | $2.800 | Sacro: herrería 92 (420 LingH, 380 LingP, 120 LingO) |
 | 1701 | Armadura de Placas Consagrada +1 | cuerpo | Clérigo, Guerrero, Gladiador, Paladín, Cazador, Mercenario | 42 | 46–49 | $3.100 | Sacro: herrería 96 (440 LingH, 400 LingP, 200 LingO) |
@@ -287,7 +287,7 @@ intermedio de nivel 43**, sólo fabricado:
 
 - **Armadura de Escamas Glaciales** (1764, cuerpo 510) y su versión **(Bajos)** (1765, cuerpo 511,
   recoloreo del 254 con la paleta del 510: `graficos_nuevos/glacial_bajos.py`): Asesino y Ladrón,
-  defensa 42–45. Entre la Armadura de Cuero de Wyvern (40, 41–44) y la de Cuero Endurecido
+  defensa 42–45. Entre la Armadura de Escamas de Wyvern (40, 41–44) y la de Cuero Endurecido
   (RM +10) (45, 42–46, que además da resistencia mágica): un escalón más en la escalera fabricada
   (30 35 40 **43** 45). Se cose (sastrería 97) con mucha piel de oso polar.
 - **Espada Glacial** (1766, arma 33 en la mano): Guerrero, Gladiador, Paladín y Mercenario (y

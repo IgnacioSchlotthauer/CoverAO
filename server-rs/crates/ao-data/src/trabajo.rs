@@ -12,6 +12,13 @@
 //! Minutos=15
 //! [LIMITE]
 //! PersonajesPorConexion=1
+//! [LINGOTES]
+//! Hierro=12              ' minerales que lleva cada lingote (sin esto, los del VB6: 14, 20 y 35)
+//! Plata=24
+//! Oro=36
+//! [RENDIMIENTO]          ' de cada 100 intentos de minar, cuántos sacan algo (sin esto, la fórmula del VB6)
+//! Minima=12              ' con la habilidad en 0
+//! Maxima=83              ' con la habilidad en 100
 //! ```
 
 use crate::paths::DataPaths;
@@ -33,6 +40,25 @@ pub struct ReglasTrabajo {
     /// Cuántos personajes pueden trabajar a la vez desde una misma conexión (0: sin límite). De una
     /// misma cuenta trabaja siempre uno solo.
     pub por_conexion: usize,
+    /// D-601: minerales por lingote de hierro, plata y oro.
+    pub lingotes: [i16; 3],
+    pub rendimiento: Option<Rendimiento>,
+}
+
+/// D-601: qué parte de los intentos de minar saca algo, de 0 a 100 de habilidad.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Rendimiento {
+    pub minima: f64,
+    pub maxima: f64,
+}
+
+impl Rendimiento {
+    /// De cada 10.000 intentos con la habilidad `sk`. `aciertos`: los del dado del VB6; la mina tiene 5 y los demás
+    /// oficios 6, así que rinden un quinto más.
+    pub fn de_diez_mil(&self, sk: u8, aciertos: i32) -> i32 {
+        let p = self.minima + (self.maxima - self.minima) * sk.min(100) as f64 / 100.0;
+        (p * 100.0 * aciertos as f64 / 5.0).round().clamp(0.0, 10_000.0) as i32
+    }
 }
 
 impl Default for ReglasTrabajo {
@@ -45,6 +71,8 @@ impl Default for ReglasTrabajo {
             carga_con_nombre: 10000,
             minutos_aviso: 15,
             por_conexion: 1,
+            lingotes: [14, 20, 35],
+            rendimiento: None,
         }
     }
 }
@@ -70,6 +98,11 @@ pub fn load_trabajo_from(f: &ProfileFile) -> ReglasTrabajo {
         carga_con_nombre: num("AVISO", "CargaConNombre", d.carga_con_nombre as f64, 1.0, 1e9) as i32,
         minutos_aviso: num("AVISO", "Minutos", d.minutos_aviso as f64, 1.0, 1440.0) as i32,
         por_conexion: num("LIMITE", "PersonajesPorConexion", d.por_conexion as f64, 0.0, 100.0) as usize,
+        lingotes: [("Hierro", 0), ("Plata", 1), ("Oro", 2)].map(|(k, i)| num("LINGOTES", k, d.lingotes[i] as f64, 1.0, 10_000.0) as i16),
+        rendimiento: (!f.get("RENDIMIENTO", "Maxima").trim().is_empty()).then(|| Rendimiento {
+            minima: num("RENDIMIENTO", "Minima", 0.0, 0.0, 100.0),
+            maxima: num("RENDIMIENTO", "Maxima", 0.0, 0.0, 100.0),
+        }),
     }
 }
 
@@ -85,5 +118,15 @@ mod tests {
         assert_eq!((r.minutos_oficio, r.minutos_otros, r.minutos_descanso), (30.0, 8.0, 0.1));
         assert_eq!((r.carga, r.carga_con_nombre, r.minutos_aviso, r.por_conexion), (800, 10000, 15, 0));
         assert_eq!(load_trabajo_from(&ProfileFile::parse("")), ReglasTrabajo::default());
+        let r = load_trabajo_from(&ProfileFile::parse("[LINGOTES]\r\nHierro=12\r\nOro=36\r\n[RENDIMIENTO]\r\nMinima=12\r\nMaxima=83\r\n"));
+        assert_eq!((r.lingotes, r.rendimiento), ([12, 20, 36], Some(Rendimiento { minima: 12.0, maxima: 83.0 })));
+    }
+
+    /// Con 100 rinde lo mismo que en el VB6 (5 de 6 en la mina, siempre en los demás) y con menos, más.
+    #[test]
+    fn el_rendimiento_sube_parejo() {
+        let r = Rendimiento { minima: 12.0, maxima: 83.0 };
+        assert_eq!([0, 7, 50, 100].map(|sk| r.de_diez_mil(sk, 5)), [1200, 1697, 4750, 8300]);
+        assert_eq!([0, 50, 100, 200].map(|sk| r.de_diez_mil(sk, 6)), [1440, 5700, 9960, 9960]);
     }
 }

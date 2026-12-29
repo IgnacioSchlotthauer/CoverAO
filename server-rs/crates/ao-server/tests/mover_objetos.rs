@@ -384,3 +384,72 @@ fn acomodar_la_boveda_y_el_inventario_con_la_boveda_abierta() {
     assert_eq!(b.object[1].obj_index, 38);
     assert_eq!(b.object[1].amount, 107);
 }
+
+/// D-602 (P-271): lo que se deposita va a la pestaña de la bóveda que se está mirando.
+#[test]
+fn se_deposita_en_la_pestania_abierta() {
+    let mut s = Srv::nuevo("");
+    let (c, ui) = s.pj(1, "Guardador");
+    let una = MAX_BOVEDA as usize;
+    s.w.users[ui as usize].banco_invent.max_slots = MAX_BOVEDA * 2;
+    s.abrir_boveda(c, ui);
+    let cargar = |s: &mut Srv| {
+        preparar(s, ui);
+        s.w.users[ui as usize].invent.object[1].amount = 30;
+    };
+    let hay = |s: &Srv, p: usize| -> i32 {
+        s.w.users[ui as usize].banco_invent.object[p * una..(p + 1) * una].iter().filter(|o| o.obj_index == 38).map(|o| o.amount as i32).sum()
+    };
+    cargar(&mut s);
+    // Recién abierta, la primera.
+    s.enviar(c, &ClientPacket::BankDeposit { slot: 2, amount: 5 });
+    assert_eq!((hay(&s, 0), hay(&s, 1)), (5, 0));
+    // Mirando la segunda, ahí, aunque en la primera haya lugar y una pila igual.
+    s.mover(c, lugar_objeto::PESTANIA_BOVEDA, 1, 255);
+    s.enviar(c, &ClientPacket::BankDeposit { slot: 2, amount: 5 });
+    s.enviar(c, &ClientPacket::BankDeposit { slot: 2, amount: 5 });
+    assert_eq!((hay(&s, 0), hay(&s, 1)), (5, 10));
+    // Llena, lo dice y no lo manda a otra.
+    for o in &mut s.w.users[ui as usize].banco_invent.object[una..2 * una] {
+        (o.obj_index, o.amount) = (39, 1);
+    }
+    let out = s.enviar(c, &ClientPacket::BankDeposit { slot: 2, amount: 5 });
+    assert!(out.dice("No queda lugar en la Bóveda 2"), "{out:?}");
+    assert_eq!((hay(&s, 0), s.w.users[ui as usize].invent.object[1].amount), (5, 15));
+    // Todas juntas (la interfaz nueva), como siempre: la primera que sirva.
+    s.mover(c, lugar_objeto::PESTANIA_BOVEDA, 255, 255);
+    s.enviar(c, &ClientPacket::BankDeposit { slot: 2, amount: 5 });
+    assert_eq!(hay(&s, 0), 10);
+    // Una pestaña que no tiene no rompe nada.
+    s.mover(c, lugar_objeto::PESTANIA_BOVEDA, 200, 255);
+    s.enviar(c, &ClientPacket::BankDeposit { slot: 2, amount: 5 });
+    assert_eq!(hay(&s, 0), 15);
+}
+
+/// D-606 (P-278): el modo combate y el seguro quedan como se los dejó.
+#[test]
+fn el_modo_combate_y_el_seguro_quedan_como_los_dejo() {
+    let mut s = Srv::nuevo("");
+    let (c, ui) = s.pj(1, "Guerrero");
+    let modos = |s: &Srv, ui: i16| (s.w.users[ui as usize].flags.modo_combate, s.w.users[ui as usize].flags.seguro);
+    // Nace renegado: sin seguro.
+    assert_eq!(modos(&s, ui), (false, false));
+    s.enviar(c, &ClientPacket::CombatModeToggle);
+    s.enviar(c, &ClientPacket::SafeToggle);
+    assert_eq!(modos(&s, ui), (true, true));
+    s.salir(c);
+    s.w.accept(101, "10.11.1.1");
+    s.w.data(101, &ao_protocol::hola_cliente_nuevo());
+    s.enviar(101, &ClientPacket::ConnectAccount { user_name: "cta1".into(), user_password: "clave".into() });
+    let out = s.enviar(101, &ClientPacket::LoginExistingChar { user_name: "Guerrero".into(), cuenta: "cta1".into() });
+    let ui = s.w.sock_slots[&101];
+    assert_eq!(modos(&s, ui), (true, true));
+    assert!(out.dice("Has pasado al modo combate."), "{out:?}");
+    // Y de vuelta.
+    s.enviar(101, &ClientPacket::CombatModeToggle);
+    s.enviar(101, &ClientPacket::SafeToggle);
+    assert_eq!(modos(&s, ui), (false, false));
+    s.salir(101);
+    let (_, ui) = s.reentrar(1, "Guerrero");
+    assert_eq!(modos(&s, ui), (false, false));
+}

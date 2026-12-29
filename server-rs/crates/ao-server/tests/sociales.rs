@@ -293,6 +293,13 @@ fn chat_global_y_de_faccion() {
     s.cmd(cc, "MUTEGLOBAL Uno 0");
     let m = s.cmd(ca, "GLOBAL volví");
     assert!(m.dice("[Global] Uno: volví"), "{m:?}");
+    // D-607: el aviso de un GM les llega a todos con su nombre; un jugador no puede.
+    s.drain(cb);
+    s.cmd(cc, "AVISO El torneo empieza en 10 minutos");
+    let m = s.drain(cb);
+    assert!(m.dice("[GM] Tres: El torneo empieza en 10 minutos"), "{m:?}");
+    let m = s.cmd(ca, "AVISO soy GM");
+    assert!(m.dice("Sólo un GM") && !s.drain(cb).dice("soy GM"), "{m:?}");
     // Un usuario común no puede silenciar.
     let m = s.cmd(ca, "MUTEGLOBAL Tres 5");
     assert!(m.dice("Comando desconocido."), "{m:?}");

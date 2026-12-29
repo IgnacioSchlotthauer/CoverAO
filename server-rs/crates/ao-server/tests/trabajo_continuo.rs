@@ -388,7 +388,7 @@ fn el_macro_del_cliente_descansa_y_sigue() {
 }
 
 #[test]
-fn si_corta_o_lo_atacan_la_energia_vuelve_como_siempre() {
+fn si_corta_la_energia_vuelve_como_siempre() {
     let mut s = Srv::nuevo("");
     s.crear_cuenta(900, "minera");
     let (_, ui) = s.pj(1, "10.8.1.1", "minera", "Minera");
@@ -404,15 +404,73 @@ fn si_corta_o_lo_atacan_la_energia_vuelve_como_siempre() {
     }
     assert_eq!(s.sta(ui), 1000);
     assert!(!s.w.users[ui as usize].counters.trabajo_descansa);
-    // Atacado en pleno descanso, la recupera aunque siga el macro.
-    s.w.users[ui as usize].stats.min_sta = 0;
-    s.w.do_mineria(ui);
-    assert!(s.w.users[ui as usize].counters.trabajo_descansa);
-    for _ in 0..5 {
+}
+
+/// D-600 (P-268): antes, dejándose pegar por una criatura mientras minaba, la energía volvía y se minaba sin fin.
+#[test]
+fn que_le_peguen_no_devuelve_la_energia() {
+    let mut s = Srv::nuevo("");
+    s.crear_cuenta(900, "minera");
+    let (_, ui) = s.pj(1, "10.8.1.1", "minera", "Minera");
+    s.a_la_mina(ui);
+    s.w.users[ui as usize].stats.min_sta = 500;
+    for _ in 0..60 {
         s.w.marcar_combate(ui);
+        s.w.do_mineria(ui);
         s.segundo(ui);
     }
-    assert!(s.sta(ui) > 100, "{}", s.sta(ui));
+    assert!(s.sta(ui) < 500, "{}", s.sta(ui));
+    // Tampoco sin energía, mientras insista.
+    s.w.users[ui as usize].stats.min_sta = 1;
+    for _ in 0..8 {
+        s.w.marcar_combate(ui);
+        s.w.do_mineria(ui);
+        s.segundo(ui);
+    }
+    assert!(s.sta(ui) < 100, "{}", s.sta(ui));
+}
+
+/// D-601 (P-270): 12 de hierro, 24 de plata o 36 de oro por lingote, y con más habilidad sale más seguido.
+#[test]
+fn doce_veinticuatro_y_treinta_y_seis_por_lingote() {
+    let mut s = Srv::nuevo("");
+    s.crear_cuenta(900, "minera");
+    let (_, ui) = s.pj(1, "10.8.1.1", "minera", "Minera");
+    let lingotes = [HIERRO, 193, 194].map(|m| s.w.minerales_por_lingote(m));
+    assert_eq!(lingotes, [12, 24, 36]);
+    s.a_la_mina(ui);
+    let mut por_habilidad = Vec::new();
+    for sk in [0, 50, 100] {
+        s.w.users[ui as usize].stats.user_skills[skill::MINERIA as usize - 1] = sk;
+        let antes = s.cantidad(ui, HIERRO);
+        for _ in 0..600 {
+            s.w.users[ui as usize].stats.min_sta = 1000;
+            s.w.users[ui as usize].stats.user_skills[skill::MINERIA as usize - 1] = sk;
+            s.w.do_mineria(ui);
+        }
+        por_habilidad.push(s.cantidad(ui, HIERRO) - antes);
+    }
+    assert!(por_habilidad[0] > 100 && por_habilidad[1] > por_habilidad[0] * 2 && por_habilidad[2] * 2 > por_habilidad[1] * 3, "{por_habilidad:?}");
+}
+
+/// C-289: el cliente nuevo para solo al quedarse sin energía; con el macro del `.exe` viejo, descansa.
+#[test]
+fn sin_energia_cada_cliente_lo_suyo() {
+    let mut s = Srv::nuevo("");
+    s.crear_cuenta(900, "minera");
+    let (c, ui) = s.pj(1, "10.8.1.1", "minera", "Minera");
+    s.a_la_mina(ui);
+    for (version, dice) in [(ao_protocol::VERSION_CLIENTE_NUEVO, "hacé otro clic para seguir"), (39, "seguís trabajando solo")] {
+        let u = &mut s.w.users[ui as usize];
+        u.cliente_nuevo_version = version;
+        (u.stats.min_sta, u.counters.trabajo_descansa) = (1, false);
+        s.mandar(c, &[]);
+        for _ in 0..4 {
+            s.w.do_mineria(ui);
+        }
+        let m = s.mandar(c, &[]);
+        assert!(m.iter().any(|m| m.contains(dice)), "{version}: {m:?}");
+    }
 }
 
 #[test]
@@ -477,7 +535,7 @@ fn se_corre_la_voz_de_las_cargas_grandes() {
     let (ca, a) = s.cargado(1, "Liviana", HIERRO, 900);
     s.mandar(ca, &[]);
     assert_eq!(s.cmd(ca, "TRABAJADORES"), ["Ahora no hay nadie trabajando con una carga grande encima."]);
-    // 160 lingotes de oro son 5.600 de mineral; 300, 10.500 y ya se sabe quién es.
+    // 160 lingotes de oro son 5.760 de mineral; 300, 10.800 y ya se sabe quién es.
     let (_, b) = s.cargado(2, "Mediana", LINGOTE_ORO, 160);
     let (_, c) = s.cargado(3, "Pesada", LINGOTE_ORO, 300);
     s.mandar(ca, &[]);

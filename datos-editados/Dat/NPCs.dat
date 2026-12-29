@@ -6245,7 +6245,7 @@ Name=Guerrero del Caos
 NpcType=8
 Desc=Soy guerrero del Caos: ¡que las sombras reinen en estas tierras!
 Head=509
-Body=322
+Body=319
 Arma=10
 Escudo=17
 Casco=6
@@ -6280,7 +6280,7 @@ Name=Clérigo del Caos
 NpcType=8
 Desc=Soy clérigo del Caos: ¡que las sombras reinen en estas tierras!
 Head=203
-Body=155
+Body=322
 Arma=1
 Escudo=17
 Casco=6
@@ -7367,6 +7367,7 @@ PoderEvasion=26
 SND2=33
 miedo=3
 LocaleID=164
+Snd1=546
 
 [NPC503] 'Esqueleto
 Name=Esqueleto
@@ -7394,6 +7395,7 @@ PoderAtaque=45
 PoderEvasion=-14
 miedo=2
 LocaleID=165
+Snd1=547
 
 [NPC504] 'Serpiente cobra
 Name=Serpiente
@@ -7448,6 +7450,7 @@ PoderAtaque=50
 PoderEvasion=-8
 miedo=2
 LocaleID=167
+Snd1=550
 
 [NPC506] 'Gallo
 Name=Gallo Salvaje
@@ -7508,6 +7511,7 @@ PoderEvasion=50
 SND2=33
 miedo=3
 LocaleID=169
+Snd1=546
 
 [NPC508] 'Esqueleto
 Name=Esqueleto Guerrero
@@ -7539,6 +7543,7 @@ Obj4=975-1-1
 Obj5=123-1-2
 Obj6=1657-1-2
 Obj7=1645-1-2
+Snd1=547
 
 [NPC509] 'dragon
 Name=Draco
@@ -7571,6 +7576,7 @@ Obj3=1903-1-12
 Obj4=868-1-4
 Obj5=403-1-3
 Obj6=995-1-3
+Snd1=561
 
 [NPC510] 'Araña gigante
 Name=Araña Gigante
@@ -7688,6 +7694,7 @@ Obj4=868-1-3
 Obj5=1611-1-3
 Obj6=1693-1-2
 Obj7=2002-1-3
+Snd1=563
 
 [NPC513] 'Zombie
 Name=Zombie
@@ -7716,6 +7723,7 @@ PoderEvasion=20
 SND2=33
 miedo=3
 LocaleID=175
+Snd1=546
 
 [NPC514] 'Esqueleto
 Name=Esqueleto
@@ -7742,6 +7750,7 @@ PoderAtaque=50
 PoderEvasion=50
 miedo=2
 LocaleID=176
+Snd1=547
 
 [NPC515] 'Serpiente cobra
 Name=Serpiente
@@ -7794,6 +7803,7 @@ PoderAtaque=50
 PoderEvasion=40
 miedo=2
 LocaleID=178
+Snd1=550
 
 [NPC517] 'Gallo
 Name=Gallo Salvaje
@@ -7850,6 +7860,7 @@ PoderEvasion=35
 SND2=33
 miedo=3
 LocaleID=180
+Snd1=546
 
 [NPC519] 'Esqueleto
 Name=Esqueleto Guerrero
@@ -7882,6 +7893,7 @@ NROITEMS=3
 Obj1=192-5-20
 Obj2=386-1-5
 Obj3=1905-1-2
+Snd1=547
 
 [NPC520] 'dragon
 Name=Dragon Rojo
@@ -7915,6 +7927,7 @@ Obj3=39-1-10
 Obj4=1903-1-12
 Obj5=1667-1-3
 Obj6=1661-1-3
+Snd1=561
 
 [NPC521] 'Araña gigante
 Name=Araña Gigante
@@ -7974,6 +7987,7 @@ Obj1=38-2-15
 Obj2=192-3-15
 Obj3=27-1-15
 Obj4=159-1-3
+Snd1=551
 
 [NPC523] 'Orco
 Name=Orco
@@ -8005,6 +8019,7 @@ Obj3=27-1-15
 Obj4=858-1-1
 Obj5=126-1-2
 Obj6=129-1-2
+Snd1=551
 
 [NPC524] 'Orco
 Name=Jefe Orco
@@ -8035,6 +8050,7 @@ Obj2=37-2-15
 Obj3=386-1-10
 Obj4=1094-1-5
 Obj5=1277-1-3
+Snd1=551
 
 
 [NPC525] 'Aguila
@@ -8061,6 +8077,7 @@ NROITEMS=1
 Obj1=26-1-15
 miedo=2
 LocaleID=187
+Snd1=554
 
 
 [NPC526] 'Araña gigante
@@ -8124,6 +8141,7 @@ Obj3=39-1-10
 Obj4=1903-1-12
 Obj5=1667-1-3
 Obj6=1661-1-3
+Snd1=561
 
 [NPC528] 'Araña gigante
 Name=Araña Gigante
@@ -8180,6 +8198,7 @@ miedo=1
 LocaleID=191
 NROITEMS=1
 Obj1=166-1-8
+Snd1=555
 
 [NPC530] 'Bandido
 Name=Bandido
@@ -8272,6 +8291,7 @@ miedo=2
 LocaleID=194
 NROITEMS=1
 Obj1=26-1-15
+Snd1=554
 
 [NPC533] 'Cuervo
 Name=Cuervo
@@ -8293,6 +8313,7 @@ PoderEvasion=-14
 Domable=50
 miedo=2
 LocaleID=195
+Snd1=554
 
 [NPC534] 'Señor de las sombras
 Name=Señor de las sombras
@@ -8321,6 +8342,7 @@ Obj2=735-1-2
 Obj3=1910-1-2
 Obj4=400-1-2
 Obj5=1238-1-2
+Snd1=560
 
 [NPC535] 'Hormiga
 Name=Hormiga
@@ -8345,6 +8367,7 @@ ReSpawn=1
 LocaleID=197
 NROITEMS=1
 Obj1=1-1-10
+Snd1=555
 
 [NPC536] 'Rata
 Name=Rata Gigante
@@ -8368,6 +8391,7 @@ miedo=2
 LocaleID=198
 NROITEMS=1
 Obj1=28-1-10
+Snd1=556
 
 [NPC537] 'Beholder
 Name=Beholder
@@ -8397,6 +8421,7 @@ Obj2=38-3-15
 Obj3=1252-1-2
 Obj4=491-1-2
 Obj5=1363-1-2
+Snd1=558
 
 [NPC538] 'Oso pardo
 Name=Oso Pardo
@@ -8423,6 +8448,7 @@ Obj3=738-1-2
 miedo=5
 SND3=121
 LocaleID=200
+Snd1=556
 
 [NPC539] 'Torguga gigante
 Name=Tortuga Gigante
@@ -8449,6 +8475,7 @@ Obj2=27-1-20
 Obj3=1149-1-1
 DEF=10
 LocaleID=201
+Snd1=556
 
 [NPC540] 'Duende
 Name=Duende
@@ -8479,6 +8506,7 @@ PoderAtaque=60
 PoderEvasion=31
 miedo=3
 LocaleID=202
+Snd1=550
 
 [NPC541] ' Ogro
 Name=Ogro
@@ -8514,6 +8542,7 @@ Obj6=734-1-3
 Obj7=569-1-2
 Obj8=195-1-1
 Obj9=243-1-1
+Snd1=552
 
 [NPC542]
 Name=Gran Dragón Negro
@@ -8600,6 +8629,7 @@ Obj4=1904-1-25
 Obj5=1668-1-2
 Obj6=1650-1-2
 Obj7=2001-1-3
+Snd1=560
 
 [NPC544] 'Lobo
 Name=Lobo
@@ -8657,6 +8687,7 @@ PoderEvasion=55
 SND2=9
 miedo=3
 LocaleID=207
+Snd1=556
 
 [NPC546] ' Zombie magico (NO DEJA ORO)
 Name=Zombie
@@ -8686,6 +8717,7 @@ PoderEvasion=80
 SND2=33
 miedo=3
 LocaleID=208
+Snd1=546
 
 [NPC547]
 Name=Draco
@@ -8764,6 +8796,7 @@ Obj1=546-5-30
 Obj2=37-5-20
 Obj3=869-1-3
 Obj4=1915-1-3
+Snd1=558
 
 [NPC549] 'Orco
 Name=Orco brujo
@@ -8798,6 +8831,7 @@ Obj3=706-1-2
 Obj4=653-1-3
 Obj5=1252-1-2
 Obj6=1654-1-2
+Snd1=551
 
 [NPC550] 
 Name=Bruja
@@ -8833,6 +8867,7 @@ Obj3=36-1-10
 Obj4=1089-1-2
 Obj5=1240-1-2
 Obj6=2002-1-1
+Snd1=563
 
 [NPC551] 
 Name=Mago protector
@@ -8867,6 +8902,7 @@ Obj4=706-1-2
 Obj5=1678-1-2
 Obj6=1639-1-2
 Obj7=1640-1-2
+Snd1=563
 
 [NPC552]
 Name=Golem de piedra
@@ -8895,6 +8931,7 @@ Obj2=386-3-25
 Obj3=984-1-2
 Obj4=1906-1-60
 Obj5=2000-1-2
+Snd1=538
 
 [NPC553] 
 Name=Medusa
@@ -8928,6 +8965,7 @@ Obj3=1143-1-2
 Obj4=1679-1-2
 Obj5=1684-1-2
 Obj6=1999-1-1
+Snd1=559
 
 [NPC554] 
 Name=Liche
@@ -8963,6 +9001,7 @@ Obj5=651-1-3
 Obj6=1609-1-2
 Obj7=1089-1-2
 Obj8=1240-1-2
+Snd1=549
 
 [NPC555] 
 Name=Lord Orco
@@ -8994,6 +9033,7 @@ Obj6=1094-1-2
 Obj7=1144-1-2
 Obj8=1621-1-1
 Obj9=1622-1-1
+Snd1=551
 
 [NPC556] 
 Name=Quark
@@ -9018,6 +9058,7 @@ miedo=2
 LocaleID=218
 NROITEMS=1
 Obj1=38-1-10
+Snd1=552
 
 [NPC557] 'Jabalí Salvaje
 Name=Jabalí Salvaje
@@ -9073,6 +9114,7 @@ Obj5=1810-1-1
 Obj6=1811-1-1
 Obj7=1803-1-1
 Obj8=1804-1-1
+Snd1=562
 
 [NPC559] ' Dark XoGo
 Name=Dark XoGo
@@ -9102,6 +9144,7 @@ Obj3=388-3-20
 Obj4=739-1-2
 Obj5=1608-1-1
 Obj6=1690-1-1
+Snd1=562
 
 [NPC560] ' Dark Barrin
 Name=Dark Barrin
@@ -9151,6 +9194,7 @@ Obj1=194-30-50
 Obj2=388-5-30
 Obj3=974-1-3
 Obj4=1994-1-2
+Snd1=562
 
 [NPC562] ' Dark Ruthnar
 Name=Dark Ruthnar
@@ -9200,6 +9244,7 @@ PoderAtaque=60
 PoderEvasion=45
 miedo=2
 LocaleID=225
+Snd1=550
 
 [NPC564] 'Escorpion NO RESPAWN
 ReSpawn=1
@@ -9224,6 +9269,7 @@ miedo=1
 LocaleID=226
 NROITEMS=1
 Obj1=166-1-8
+Snd1=555
 
 [NPC565] 'Serpiente cobra NO RESPAWN
 ReSpawn=1
@@ -9341,6 +9387,7 @@ weaponanim=1
 miedo=7
 DEF=30
 LocaleID=230
+Snd1=562
 
 [NPC569] 'NPC
 Name=Fuego Fatuo
@@ -9438,6 +9485,7 @@ miedo=7
 LocaleID=233
 NROITEMS=1
 Obj1=37-2-15
+Snd1=558
 
 [NPC572]
 Name=Demonio Abisal
@@ -9473,6 +9521,7 @@ Obj4=1006-1-2
 Obj5=1904-1-60
 Obj6=1608-1-3
 Obj7=1690-1-2
+Snd1=560
 
 [NPC573] 'Basilisco
 Name=Basilisco
@@ -9497,6 +9546,7 @@ NROITEMS=3
 Obj1=166-3-25
 Obj2=38-3-15
 Obj3=57-1-3
+Snd1=559
 
 [NPC574] ' Ogro
 Name=Ogro Guerrero
@@ -9532,6 +9582,7 @@ Obj6=1246-1-2
 Obj7=1604-1-2
 Obj8=135-1-1
 Obj9=1998-1-1
+Snd1=552
 
 [NPC575]
 Name=Golem de oro
@@ -9562,6 +9613,7 @@ Obj2=388-5-25
 Obj3=1259-1-2
 Obj4=1906-3-60
 Obj5=2004-1-3
+Snd1=540
 
 [NPC576] 
 Name=Momia
@@ -9592,6 +9644,7 @@ Obj3=388-1-10
 Obj4=1905-1-25
 Obj5=1231-1-2
 Obj6=1610-1-2
+Snd1=536
 
 [NPC577]
 Name=Golem de bronce
@@ -9624,6 +9677,7 @@ Obj4=1627-1-3
 Obj5=1628-1-3
 Obj6=1994-1-3
 Obj7=2004-1-3
+Snd1=537
 
 [NPC578] 
 Name=Medusa Matriarch
@@ -9661,6 +9715,7 @@ Obj4=976-1-3
 Obj5=1680-1-2
 Obj6=1656-1-2
 Obj7=2002-1-2
+Snd1=559
 
 [NPC579]
 Name=Golem de plata 
@@ -9691,6 +9746,7 @@ Obj5=2000-1-2
 miedo=9
 TiraItem=6
 LocaleID=241
+Snd1=539
 
 [NPC580] 'Lobo
 Name=Lobo Invernal
@@ -9754,6 +9810,7 @@ Obj3=706-1-2
 Obj4=1906-3-60
 Obj5=1691-1-3
 Obj6=2009-1-3
+Snd1=541
 
 [NPC582]
 Name=Gran Dragón Azul
@@ -9830,6 +9887,7 @@ Obj1=192-5-20
 Obj2=386-1-8
 Obj3=38-2-15
 Obj4=1905-1-5
+Snd1=547
 
 [NPC584] 'Ciclope
 Name=Cíclope
@@ -9891,6 +9949,7 @@ Obj3=388-3-20
 Obj4=707-1-3
 Obj5=1906-1-60
 Obj6=1266-1-3
+Snd1=552
 
 [NPC586] 'Aparicion
 Name=Aparición
@@ -9928,6 +9987,7 @@ PoderAtaque=200
 PoderEvasion=70
 miedo=5
 LocaleID=248
+Snd1=548
 
 [NPC587]'Ruthnar cambio EXP a 260 k, evasion a 60, ORO a 80000
 Name=Golem de hielo
@@ -9957,6 +10017,7 @@ Obj3=670-1-2
 Obj4=905-1-2
 Obj5=1906-3-60
 Obj6=2009-1-2
+Snd1=542
 
 [NPC588] 'Beholder nieve (update Tiama)
 Name=Crako
@@ -9982,6 +10043,7 @@ NROITEMS=3
 Obj1=38-5-20
 Obj2=37-3-15
 Obj3=657-1-2
+Snd1=554
 
 [NPC589] 'MINI GOLEM?!?!?! (Update Tiama)
 Name=Protector
@@ -10009,6 +10071,7 @@ Obj3=706-1-3
 Obj4=1664-1-2
 Obj5=1000-1-2
 Obj6=405-1-2
+Snd1=562
 
 [NPC590]
 Name=Rey Dragón
@@ -10101,6 +10164,7 @@ Obj4=735-1-2
 Obj5=1808-1-1
 Obj6=1712-1-1
 Obj7=2007-1-1
+Snd1=562
 
 [NPC592] 'Ent
 Name=Ent
@@ -10132,6 +10196,7 @@ Obj5=1911-1-2
 Obj6=1676-1-2
 Obj7=1681-1-2
 LocaleID=254
+Snd1=553
 
 [NPC593] ' Gladiador
 Name=Gladiador
@@ -10165,6 +10230,7 @@ Obj6=1666-1-2
 Obj7=1649-1-2
 Obj8=1993-1-2
 Obj9=1998-1-1
+Snd1=562
 
 [NPC594] 'Gallo
 Name=Gallina Salvaje
@@ -10225,6 +10291,7 @@ Obj3=737-1-3
 Obj4=1643-1-2
 Obj5=1644-1-2
 Obj6=1999-1-3
+Snd1=558
 
 [NPC596]'Aika
 Name=Demonio Ryghar
@@ -10262,6 +10329,7 @@ Obj4=1904-1-60
 Obj5=398-1-1
 Obj6=1257-1-1
 Obj7=2001-1-1
+Snd1=560
 
 [NPC597]
 Name=Rey Dragón
@@ -10402,6 +10470,7 @@ Obj5=1789-1-1
 Obj6=1794-1-1
 Obj7=2009-1-1
 LocaleID=260
+Snd1=543
 
 [NPC601]
 Name=Golem protector del Aire
@@ -10430,6 +10499,7 @@ Obj3=1906-1-60
 Obj4=1267-1-1
 Obj5=2000-1-1
 LocaleID=261
+Snd1=544
 
 [NPC602] ' Dark PleXus jajaj
 Name=Dark PleXus
@@ -10488,6 +10558,7 @@ Obj3=869-1-2
 Obj4=670-1-3
 Obj5=1914-1-2
 Obj6=1609-1-2
+Snd1=563
 
 [NPC604]
 Name=Yuan Ti
@@ -10519,6 +10590,7 @@ Obj2=37-3-15
 Obj3=1143-1-3
 Obj4=1672-1-2
 Obj5=899-1-2
+Snd1=559
 
 [NPC605]
 Name=Huargo de Nieve
@@ -10545,6 +10617,7 @@ NROITEMS=3
 Obj1=1145-1-45
 Obj2=27-2-30
 Obj3=976-1-2
+Snd1=556
 
 [NPC606]
 Name=Hombre Lagarto
@@ -10575,6 +10648,7 @@ Obj3=1612-1-2
 Obj4=1633-1-1
 Obj5=1634-1-1
 Obj6=2000-1-1
+Snd1=559
 
 [NPC610] 'Hechicero
 Name=Hechicero de Agua
@@ -10613,6 +10687,7 @@ Obj5=1611-1-1
 Obj6=1091-1-1
 Obj7=1907-1-1
 Obj8=2005-1-1
+Snd1=563
 
 [NPC611] 'Hechicero
 Name=Hechicero de Viento
@@ -10650,6 +10725,7 @@ Obj4=651-1-2
 Obj5=991-1-1
 Obj6=1693-1-1
 Obj7=2005-1-1
+Snd1=563
 
 [NPC612] 'Hechicero
 Name=Hechicero de Tierra
@@ -10688,6 +10764,7 @@ Obj5=357-1-1
 Obj6=1210-1-1
 Obj7=1709-1-1
 Obj8=1710-1-1
+Snd1=563
 
 [NPC613] 'Profeta Arcano
 Name=Profeta Arcano
@@ -10728,6 +10805,7 @@ Obj5=1809-1-1
 Obj6=1801-1-1
 Obj7=1802-1-1
 Obj8=2003-1-1
+Snd1=563
 
 [NPC614] 'Gran Hechicero Garveloth 
 Name=Gran Hechicero Garveloth 
@@ -10786,6 +10864,7 @@ Obj9=1770-1-4
 Obj10=2008-1-3
 Obj11=2010-1-2
 Obj12=410-1-1
+Snd1=563
 
 [NPC615] 'Guardian
 Name=Guardian
@@ -10826,6 +10905,7 @@ Obj7=1800-1-1
 Obj8=1701-1-1
 Obj9=1702-1-1
 Obj10=2004-1-1
+Snd1=562
 
 [NPC616] 'Guardian
 Name=Hombre lobo
@@ -10891,6 +10971,7 @@ Obj3=388-5-25
 Obj4=1766-1-2
 Obj5=1771-1-2
 Obj6=2007-1-2
+Snd1=562
 
 [NPC618] 'Guardian
 Name=Asolador de la Muerte
@@ -10927,6 +11008,7 @@ Obj3=388-5-25
 Obj4=1904-1-60
 Obj5=1805-1-2
 Obj6=1257-1-2
+Snd1=560
 
 [NPC619] 'Guardian
 Name=Asolador de la Muerte
@@ -10964,6 +11046,7 @@ Obj4=1904-1-25
 Obj5=497-1-1
 Obj6=601-1-1
 Obj7=1691-1-1
+Snd1=560
 
 [NPC620] 'Guardian
 Name=Vampiro Trasformado
@@ -11003,6 +11086,7 @@ Obj5=1697-1-1
 Obj6=1698-1-1
 Obj7=1806-1-1
 Obj8=2008-1-1
+Snd1=549
 
 '**************************** INTENDENTES DE FACCIÓN (D-268) ****************************
 ' Venden las armaduras de facción a los miembros del ejército ([compat] armaduras_faccion_venta).
@@ -11447,7 +11531,7 @@ Name=Paladín del Caos
 NpcType=8
 Desc=Soy paladín del Caos: ¡que las sombras reinen en estas tierras!
 Head=15
-Body=322
+Body=319
 Arma=27
 Escudo=17
 Casco=6
@@ -11483,7 +11567,7 @@ Name=Cazador del Caos
 NpcType=8
 Desc=Soy cazador del Caos: ¡que las sombras reinen en estas tierras!
 Head=207
-Body=322
+Body=319
 Arma=7
 Casco=6
 Heading=3
@@ -11518,7 +11602,7 @@ Name=Asesino del Caos
 NpcType=8
 Desc=Soy asesino del Caos: ¡que las sombras reinen en estas tierras!
 Head=205
-Body=322
+Body=319
 Arma=25
 Heading=3
 Movement=11
@@ -11552,7 +11636,7 @@ Name=Druida del Caos
 NpcType=8
 Desc=Soy druida del Caos: ¡que las sombras reinen en estas tierras!
 Head=206
-Body=155
+Body=322
 Arma=6
 Casco=32
 Heading=3
@@ -11587,7 +11671,7 @@ Name=Bardo del Caos
 NpcType=8
 Desc=Soy bardo del Caos: ¡que las sombras reinen en estas tierras!
 Head=208
-Body=155
+Body=322
 Arma=1
 Heading=3
 Movement=11
@@ -11934,6 +12018,7 @@ Obj3=1905-1-8
 Obj4=1625-1-1
 Obj5=1626-1-1
 Obj6=1661-1-1
+Snd1=547
 
 [NPC628]
 Name=Zombi Putrefacto
@@ -11963,6 +12048,7 @@ Obj2=38-5-20
 Obj3=1905-1-10
 Obj4=1649-1-1
 Obj5=1673-1-1
+Snd1=546
 
 [NPC629]
 Name=Fuego Fatuo
@@ -11995,6 +12081,7 @@ Obj2=39-1-10
 Obj3=1655-1-2
 Obj4=1641-1-1
 Obj5=1642-1-1
+Snd1=557
 
 [NPC630]
 Name=Fantasma
@@ -12028,6 +12115,7 @@ Obj3=1905-1-15
 Obj4=1643-1-1
 Obj5=1644-1-1
 Obj6=993-1-1
+Snd1=548
 
 [NPC631]
 Name=Espectro Encadenado
@@ -12060,6 +12148,7 @@ Obj3=1905-1-15
 Obj4=1635-1-1
 Obj5=1636-1-1
 Obj6=1692-1-1
+Snd1=548
 
 [NPC632]
 Name=Vampiresa
@@ -12096,6 +12185,7 @@ Obj4=1905-1-20
 Obj5=1693-1-1
 Obj6=1206-1-1
 Obj7=1713-1-1
+Snd1=549
 
 [NPC633]
 Name=Conde Varkhul
@@ -12179,6 +12269,7 @@ Obj2=38-5-20
 Obj3=1667-1-1
 Obj4=1633-1-1
 Obj5=1634-1-1
+Snd1=556
 
 [NPC635]
 Name=Viuda Negra
@@ -12235,6 +12326,7 @@ Obj2=387-1-10
 Obj3=1662-1-1
 Obj4=1244-1-2
 Obj5=1685-1-1
+Snd1=559
 
 [NPC637]
 Name=Ogro Cavernario
@@ -12265,6 +12357,7 @@ Obj3=1906-1-12
 Obj4=1668-1-1
 Obj5=1266-1-1
 Obj6=1916-1-1
+Snd1=552
 
 [NPC638]
 Name=Gusano Gigante
@@ -12293,6 +12386,7 @@ Obj2=193-10-25
 Obj3=1697-1-1
 Obj4=1698-1-1
 Obj5=1003-1-1
+Snd1=555
 
 [NPC639]
 Name=Desgarrador
@@ -12350,6 +12444,7 @@ Obj3=1906-1-30
 Obj4=1078-1-1
 Obj5=1917-1-1
 Obj6=2004-1-1
+Snd1=552
 
 [NPC641]
 Name=Coloso de Zafiro
@@ -12430,6 +12525,7 @@ Obj3=388-2-15
 Obj4=1203-1-1
 Obj5=1797-1-1
 Obj6=2002-1-1
+Snd1=557
 
 [NPC643]
 Name=Clanes
@@ -12488,6 +12584,7 @@ Obj5=1669-1-4
 Obj6=1675-1-4
 Obj7=858-1-3
 Obj8=737-1-3
+Snd1=556
 
 [NPC645]
 Name=Cría de Rata
@@ -12509,6 +12606,7 @@ PoderAtaque=45
 PoderEvasion=20
 miedo=5
 NROITEMS=0
+Snd1=556
 
 [NPC646]
 Name=Bruja de Huesos
@@ -12562,6 +12660,7 @@ Obj4=992-1-4
 Obj5=1248-1-4
 Obj6=653-1-4
 Obj7=739-1-3
+Snd1=549
 
 [NPC647]
 Name=Esqueleto Alzado
@@ -12584,6 +12683,7 @@ PoderAtaque=130
 PoderEvasion=50
 miedo=5
 NROITEMS=0
+Snd1=547
 
 [NPC648]
 Name=Tejedora
@@ -12633,6 +12733,7 @@ Obj5=1631-1-3
 Obj6=1632-1-3
 Obj7=1654-1-4
 Obj8=1660-1-4
+Snd1=555
 
 [NPC649]
 Name=Cría de Tejedora
@@ -12654,6 +12755,7 @@ PoderAtaque=130
 PoderEvasion=50
 miedo=5
 NROITEMS=0
+Snd1=555
 
 [NPC650]
 Name=Centurión Maldito
@@ -12703,6 +12805,7 @@ Obj5=657-1-4
 Obj6=1605-1-4
 Obj7=1998-1-3
 Obj8=1900-1-2
+Snd1=547
 
 [NPC651]
 Name=Legionario Caído
@@ -12725,6 +12828,7 @@ PoderAtaque=220
 PoderEvasion=90
 miedo=5
 NROITEMS=0
+Snd1=547
 
 [NPC652]
 Name=Heraldo de la Ceniza
@@ -12781,6 +12885,7 @@ Obj6=1206-1-3
 Obj7=1713-1-3
 Obj8=1078-1-3
 Obj9=2001-1-3
+Snd1=557
 
 [NPC653]
 Name=Llama Oscura
@@ -12805,6 +12910,7 @@ LanzaSpells=1
 Sp1=93
 miedo=5
 NROITEMS=0
+Snd1=557
 
 [NPC654]
 Name=Sierva del Conde
@@ -12827,6 +12933,7 @@ PoderAtaque=220
 PoderEvasion=130
 miedo=5
 NROITEMS=0
+Snd1=549
 
 [NPC655]
 Name=Fuego Arcano
@@ -12850,6 +12957,7 @@ LanzaSpells=1
 Sp1=93
 miedo=5
 NROITEMS=0
+Snd1=557
 
 '**************************** FONDO DEL DUNGEON CRISTAL (D-538) ****************************
 ' Las arma tools/cristal_fondo.py: cambiarlas ahí.
@@ -12880,6 +12988,7 @@ Obj3=27-5-40
 Obj4=388-2-15
 Obj5=38-10-25
 Obj6=1266-1-1
+Snd1=552
 
 [NPC657]
 Name=Golem de Escarcha
@@ -12907,6 +13016,7 @@ Obj2=1906-1-40
 Obj3=416-1-20
 Obj4=670-1-1
 Obj5=905-1-1
+Snd1=545
 
 '**************************** TIENDA LEGIÓN (D-550) ****************************
 [NPC658]

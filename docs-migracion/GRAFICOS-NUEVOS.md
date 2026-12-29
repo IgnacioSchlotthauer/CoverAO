@@ -703,3 +703,25 @@ aparecen los tonos intermedios y el contraste y el brillo bajan a los de un clá
 - Los aspectos de la Tienda Legión no pasan por acá: ahí el detalle es lo que se vende.
 - Después de sumar un objeto con ícono propio, o de volver a correr `rediseno.py`: `python3 emparejar.py --aplicar`. Control:
   `equipamiento::los_iconos_nuevos_tienen_los_tonos_de_un_clasico` y `emparejar.py --revisar`.
+
+## La ropa puesta coincide con su nombre y su ícono (D-599, P-265)
+
+`server-rs/tools/graficos_nuevos/ropa_puesta.py`: la tabla `ROPA` dice qué cuerpo e ícono lleva cada una (197 objetos). `--datos` escribe `obj.dat` y el
+cuerpo de los guardias del Caos, `--cuerpos` arma `50000.bmp` en adelante y `cuerpos-cliente.txt`, `--muestra F` dibuja el antes y el después.
+
+- **Primero los del juego:** los cuerpos originales que nadie vestía. Sólo dos se dibujaron con PixelLab, el Manto del Bosque Ancestral y la Coraza de
+  Escamas de Sierpe (`ropa_puesta_pl.py`, 36 generaciones).
+- **Altos y bajos, la misma prenda:** cuando el juego trae un cuerpo para una sola altura, la otra sale de ahí (`otra_altura.py`). 65 cuerpos nuevos.
+- **Corregidos sin cambiar de número** (47): cabeza despegada, cuadros corridos, restos de la figura de al lado, huecos. Los originales quedan anotados
+  en `ropa_puesta.json`, así que se puede volver a correr.
+- **Asesinos de facción:** el cuerpo 48 con una tabla de colores fija por facción (`FACCION`). Los de antes cambiaban de mancha en cada cuadro.
+- **Neutrales que parecían de la Armada:** el Archimago pasó de azul a violeta con dorado y la Seda Lunar a plateado con una luna.
+- **Íconos:** los 33 que no tenían uno original salen del cuerpo puesto, con el filtro de `emparejar.py` (`19999.bmp`).
+- **`cuerpos-cliente.txt`** (`Init/coverao-cuerpos.txt`): los cuerpos como los ve el cliente nuevo, con sus gráficos del 50000 al 65535. En `graficos.ind`
+  los números son `Integer` del VB6 y quedan unos 1.200 libres; cada cuerpo lleva 26. Mismo formato que `aspectos.txt`, con renglones
+  `cuerpo 557=norte,este,sur,oeste,cabezaX,cabezaY`. Las próximas ropas, monturas y barcas van ahí.
+- El `.exe` viejo no lo abre: ve lo que diga `cuerpos-nuevos.txt`, que para los nuevos apunta a la ropa de la que salen.
+- Los GrhIndex de los íconos sí tienen que ser de 32767 para abajo: `revisar_datos.py` lo controla.
+- Quedan para cuando haya generaciones: un dibujo propio para la Armadura de Cuero de Basilisco, que se ve como de placas, y para la Túnica del Archimago.
+
+Control: `ropa_puesta.py --revisar`, `alinear_cuerpos.py --revisar`.

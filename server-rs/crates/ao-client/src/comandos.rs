@@ -37,7 +37,9 @@ pub const TEXTO_RETIRAR: &str = "¿Seguro que querés retirarte? Si estás en un
 
 /// Comandos que se mandan tal cual al servidor nuevo (`PaqueteExtraCliente::Comando`, D-175):
 /// el servidor los separa y contesta por consola.
-pub const COMANDOS_EXTRA: [&str; 27] = [
+pub const COMANDOS_EXTRA: [&str; 28] = [
+    // D-607: el staff les habla a todos.
+    "AVISO",
     // D-530: la ventana del clan.
     "CLAN",
     "GLOBAL",
@@ -870,11 +872,12 @@ impl App {
         // C-239: sin prefijo va al canal elegido en el selector.
         use crate::mensajes::Destino;
         let chat = raw.to_string();
-        match self.cfg.consola.escribir {
+        match self.canal_elegido() {
             Destino::Normal => self.enviar(C::Talk { chat, talk_mode: 1 }),
             Destino::Gritar if muerto => self.aviso_muerto(),
             Destino::Gritar => self.enviar(C::Talk { chat, talk_mode: 2 }),
             Destino::Global => self.comando_extra(format!("GLOBAL {raw}")),
+            Destino::Gm => self.comando_extra(format!("AVISO {raw}")),
             Destino::Faccion => self.comando_extra(format!("FMSG {raw}")),
             Destino::Clan => self.enviar(C::GuildMessage { chat }),
             Destino::Grupo => self.enviar(C::PartyMessage { chat }),
@@ -1010,7 +1013,7 @@ impl App {
             "SOLICITUD" => self.v.solicitud_clan = Some(("Legion".into(), "Quiero entrar al clan.".into())),
             "MENSAJE" => self.mensaje("No tenés suficiente maná para lanzar el hechizo."),
             "CARTEL" => self.v.cartel = Some(("Sastrería de Illiandor. Acá se venden vestimentas, confeccionadas por los mejores sastres de la región, para todas las clases y razas. Entrá con respeto y con el oro en la mano.".into(), 501)),
-            "MENUCHAT" => self.v.menu_chat = true,
+            "MENUCANAL" => self.v.menu_destino = true,
             "CODIGO" => self.probar_codigo("2"),
             "TUTORIAL" => crate::tutorial::demo(self, ""),
             "CODIGO3" => self.probar_codigo("3"),
@@ -1035,7 +1038,7 @@ impl App {
             }
             "NOCHE" => self.mundo.noche = !self.mundo.noche,
             "MONTAR" => self.user.montando = !self.user.montando,
-            _ => self.aviso("HERRERO, CARPINTERO, COMERCIO, COMERCIONPC, LIDER, FUNDAR, ENTRENADOR, PAZ, INFO, PETICION, BOVEDA, ESTADISTICAS, PARTY, FORO, CORREO, PANELGM, MOTD, PREGUNTA, CONFIRMAR, CANTIDAD, OPCIONES, SALIR, AMIGOS, FAMILIAR, RANKING, COLA, TITULOS, MAPA, MAPALOCAL, MACRO, MENSAJES, CONSEJO, SOLICITUD, MENSAJE, CARTEL, MENUCHAT, QUESTS, OFICIO, NOCHE o MONTAR."),
+            _ => self.aviso("HERRERO, CARPINTERO, COMERCIO, COMERCIONPC, LIDER, FUNDAR, ENTRENADOR, PAZ, INFO, PETICION, BOVEDA, ESTADISTICAS, PARTY, FORO, CORREO, PANELGM, MOTD, PREGUNTA, CONFIRMAR, CANTIDAD, OPCIONES, SALIR, AMIGOS, FAMILIAR, RANKING, COLA, TITULOS, MAPA, MAPALOCAL, MACRO, MENSAJES, CONSEJO, SOLICITUD, MENSAJE, CARTEL, MENUCANAL, QUESTS, OFICIO, NOCHE o MONTAR."),
         }
     }
 }

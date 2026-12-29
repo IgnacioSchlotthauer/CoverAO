@@ -637,12 +637,17 @@ impl World {
             let n = &self.npcs[ni as usize];
             (n.flags.snd1, n.pos)
         };
-        if snd1 > 0 {
+        let golpe = crate::sonidos::GOLPES.contains(&(snd1 as i32));
+        if snd1 > 0 && !golpe {
             self.play_wave(SendTarget::ToNPCArea, ni, snd1 as i32, npos.x, npos.y);
         }
         if self.npc_impacto(ni, ui)? {
-            let p = self.users[ui as usize].pos;
-            self.play_wave_pc_area(ui, snd::IMPACTO, p.x, p.y);
+            if golpe {
+                self.play_wave(SendTarget::ToNPCArea, ni, snd1 as i32, npos.x, npos.y);
+            } else {
+                let p = self.users[ui as usize].pos;
+                self.play_wave_pc_area(ui, snd::IMPACTO, p.x, p.y);
+            }
             let f = &self.users[ui as usize].flags;
             if !f.meditando && f.navegando == 0 && f.montando == 0 {
                 let ci = self.users[ui as usize].ch.char_index;
@@ -755,7 +760,8 @@ impl World {
             let a = &self.npcs[atacante as usize];
             (a.flags.snd1, a.maestro_user)
         };
-        if snd1 > 0 {
+        let golpe = crate::sonidos::GOLPES.contains(&(snd1 as i32));
+        if snd1 > 0 && !golpe {
             self.npc_wave(atacante, snd1 as i32);
         }
         if self.npc_impacto_npc(atacante, victima)? {
@@ -765,7 +771,9 @@ impl World {
             } else {
                 self.npc_wave(victima, snd::IMPACTO2 as i32);
             }
-            if maestro > 0 {
+            if golpe {
+                self.npc_wave(atacante, snd1 as i32);
+            } else if maestro > 0 {
                 self.npc_wave(atacante, snd::IMPACTO as i32);
             } else {
                 self.npc_wave(victima, snd::IMPACTO as i32);

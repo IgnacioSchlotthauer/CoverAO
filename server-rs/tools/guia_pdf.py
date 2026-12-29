@@ -126,15 +126,10 @@ class Graficos:
         self.proc = None
         if not activo:
             return
-        exe = None
-        for cand in ('release', 'debug'):
-            for nom in ('ao-dateditor', 'ao-dateditor.exe'):
-                p = os.path.join(REPO, 'server-rs', 'target', cand, nom)
-                if os.path.exists(p):
-                    exe = p
-                    break
-            if exe:
-                break
+        # El que se compiló último: uno viejo puede no entender los gráficos nuevos.
+        hay = [p for cand in ('release', 'debug') for nom in ('ao-dateditor', 'ao-dateditor.exe')
+               if os.path.exists(p := os.path.join(REPO, 'server-rs', 'target', cand, nom))]
+        exe = max(hay, key=os.path.getmtime, default=None)
         if not exe:
             print('Aviso: no está el editor de datos (cd server-rs && cargo build --release -p '
                   'ao-dateditor); la guía sale sin imágenes.', file=sys.stderr)

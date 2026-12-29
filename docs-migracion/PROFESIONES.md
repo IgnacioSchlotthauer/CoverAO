@@ -11,10 +11,12 @@ Los números están en `datos-editados/Dat/Trabajo.dat` y se cambian desde el ed
 
 - **Vetas y árboles no se agotan** y están donde estaban. Hierro solo: Minas Thyr y el primer piso de Minas Dorck; plata sola, el tercero de Dorck. Hierro y plata: Minas
   Thôrdore, Mina Kirle y Fuerte Central. Oro: Dungeon Veriil, Dungeon Fârzhé y Cavernas del Coloso.
+- **Un clic (C-289).** Con la herramienta puesta, un clic en el yacimiento, el árbol o el agua y el personaje sigue solo hasta que camina, ataca o se
+  queda sin energía. En la fragua, un clic funde todo el mineral.
 - **La energía cuenta.** Antes volvía entera en menos de 20 segundos aunque siguieras trabajando, así que nunca se acababa. Ahora no vuelve mientras
-  trabajás: la barra llena dura 20 minutos en tu oficio (Minero, Leñador, Pescador; el Druida con las raíces) y 8 en uno ajeno.
-- **Descanso.** Al quedarse en cero, el personaje descansa 5 minutos y sigue solo, sin tocar nada. Si cortás el trabajo 10 segundos, o te atacan, la
-  energía vuelve rápido como siempre: el que está atento no pierde los 5 minutos.
+  trabajás, tampoco si te pegan (D-600): la barra llena dura 20 minutos en tu oficio (Minero, Leñador, Pescador; el Druida con las raíces) y 8 en uno ajeno.
+- **Al quedarse en cero** el personaje deja de trabajar. A los 10 segundos la energía empieza a volver rápido, y sigue con otro clic. Con el `.exe`
+  viejo, que repite el intento con su macro, descansa 5 minutos y sigue.
 - **Hambre y sed.** El que trabaja come y toma de lo que lleva encima. Sin comida ni bebida no recupera energía y queda parado.
 - **Un personaje por jugador.** De una cuenta trabaja uno solo; tampoco dos desde la misma conexión a internet
   (`PersonajesPorConexion`). Dos personas de la misma casa cuentan como una: si molesta, se sube a 2.
@@ -22,6 +24,9 @@ Los números están en `datos-editados/Dat/Trabajo.dat` y se cambian desde el ed
   10.000, también quién es. Un lingote cuenta por los minerales que lleva; la bóveda no cuenta. `/TRABAJADORES` muestra lo mismo cuando uno quiera.
 - **Fabricar con la bóveda (D-542).** En una ciudad que no sea enemiga, las ventanas de fabricar cuentan también los materiales de la bóveda: gastan
   primero lo de encima y completan con lo guardado. Afuera cuenta sólo lo que se lleva.
+- **Minerales por lingote (D-601):** 12 de hierro, 24 de plata y 36 de oro. Están en `[LINGOTES]` de `Trabajo.dat`.
+- **Lo que rinde.** De cada 100 intentos de minar sacan algo 12 con la habilidad en 0 y 83 con 100, y sube parejo (`[RENDIMIENTO]`). Con la fórmula del
+  VB6 eran 11 con 7 puntos, 17 con 50 y 83 con 100: casi no se notaba subir la habilidad hasta el final. Talar, pescar y juntar raíces, un quinto más.
 - **Zonas seguras.** No se pesca (con caña ni con red), tala ni juntan raíces en las ciudades.
 
 ## Pieles y equipo contra jefes (D-541, `server-rs/tools/pieles.py`)
@@ -36,36 +41,36 @@ Los números están en `datos-editados/Dat/Trabajo.dat` y se cambian desde el ed
 
 ## Cuánto cuesta el equipo
 
-Horas de un trabajador del oficio con la skill en 100 y el personaje solo (con los descansos), y las pieles cazando a nivel alto. Sale de
-`server-rs/tools/profesiones.py`. Atento, sin los descansos, los metales y la madera llevan un quinto menos.
+Horas de un trabajador del oficio con la skill en 100, con un minuto para recuperar la energía cada 20, y las pieles cazando a nivel alto. Sale de
+`server-rs/tools/profesiones.py`.
 
 | Por hora | Hierro | Plata | Oro | Madera | Piel de lobo | de oso | de lobo invernal |
 |---|---|---|---|---|---|---|---|
-| Lingotes, con extracción y fundición | 571 | 418 | 250 | 8.000 (leña) | 180 | 144 | 162 |
+| Lingotes, con extracción y fundición | 752 | 415 | 287 | 9.500 (leña) | 180 | 144 | 162 |
 
 | Equipo completo | Horas de trabajo (la mitad de las clases) | Lo mismo en oro, cazando a nivel 45 |
 |---|---|---|
-| Sacro I (30–36) | 4,6 | 3,4 millones |
-| Sacro II (37–42) | 6,0 | 4,5 millones |
-| Sacro III (43–49) | 7,6 | 5,8 millones |
-| Sacro IV (50) | 11,1 | 8,4 millones |
+| Sacro I (30–36) | 4,0 | 3,1 millones |
+| Sacro II (37–42) | 5,3 | 4,0 millones |
+| Sacro III (43–49) | 6,7 | 5,1 millones |
+| Sacro IV (50) | 9,8 | 7,5 millones |
 
 ## Horas por clase
 
 ```
 Horas del equipo               Sacro I              Sacro II             Sacro III              Sacro IV
-Clérigo          5.3 (Cu1.6 Ca1.3 Es0.7 Ar1.6) 8.0 (Cu2.5 Ca2.0 Es1.1 Ar2.4) 9.4 (Cu2.9 Ca2.4 Es1.3 Ar2.8)13.2 (Cu4.4 Ca3.9 Es1.5 Ar3.5)
-Mago                   3.3 (Cu0.6 Ca0.2 Ar2.5)       4.2 (Cu1.1 Ca0.3 Ar2.8)       4.8 (Cu1.3 Ca0.3 Ar3.2)       5.6 (Cu1.5 Ca0.4 Ar3.8)
-Guerrero         5.3 (Cu1.6 Ca1.3 Es0.7 Ar1.6) 8.6 (Cu3.2 Ca2.0 Es1.1 Ar2.4)10.3 (Cu3.7 Ca2.4 Es1.3 Ar2.8)13.1 (Cu4.3 Ca3.9 Es1.5 Ar3.5)
-Asesino          4.0 (Cu1.3 Ca1.3 Es0.7 Ar0.7) 4.8 (Cu1.0 Ca1.9 Es0.8 Ar1.0) 5.8 (Cu1.2 Ca2.2 Es1.2 Ar1.2) 8.5 (Cu1.6 Ca3.9 Es1.5 Ar1.6)
-Ladrón                 2.1 (Cu1.3 Ca0.2 Ar0.7)       2.3 (Cu1.0 Ca0.2 Ar1.0) 3.3 (Cu1.2 Ca0.3 Es0.6 Ar1.2) 4.2 (Cu1.6 Ca0.4 Es0.6 Ar1.6)
-Bardo                  1.5 (Cu0.6 Ca0.2 Ar0.7)       2.4 (Cu1.1 Ca0.3 Ar1.0) 3.3 (Cu1.2 Ca0.3 Es0.6 Ar1.2) 4.2 (Cu1.6 Ca0.4 Es0.6 Ar1.6)
-Druida                 3.4 (Cu0.8 Ca0.2 Ar2.5)       4.2 (Cu1.1 Ca0.3 Ar2.8) 5.4 (Cu1.3 Ca0.3 Es0.6 Ar3.2) 6.2 (Cu1.5 Ca0.4 Es0.6 Ar3.8)
-Gladiador        5.4 (Cu1.6 Ca1.3 Es0.7 Ar1.8) 8.6 (Cu3.2 Ca2.0 Es1.1 Ar2.4)10.3 (Cu3.7 Ca2.4 Es1.3 Ar2.8)13.1 (Cu4.3 Ca3.9 Es1.5 Ar3.5)
-Paladín          5.3 (Cu1.6 Ca1.3 Es0.7 Ar1.6) 8.6 (Cu3.2 Ca2.0 Es1.1 Ar2.4)10.3 (Cu3.7 Ca2.4 Es1.3 Ar2.8)13.1 (Cu4.3 Ca3.9 Es1.5 Ar3.5)
-Cazador                3.4 (Cu1.6 Ca1.3 Ar0.4)       5.7 (Cu3.2 Ca2.0 Ar0.5) 7.3 (Cu3.7 Ca2.4 Es0.6 Ar0.6) 9.5 (Cu4.3 Ca3.9 Es0.6 Ar0.7)
-Mercenario       5.4 (Cu1.6 Ca1.3 Es0.7 Ar1.8) 8.6 (Cu3.2 Ca2.0 Es1.1 Ar2.4)10.3 (Cu3.7 Ca2.4 Es1.3 Ar2.8)13.1 (Cu4.3 Ca3.9 Es1.5 Ar3.5)
-Nigromante       5.2 (Cu0.6 Ca1.3 Es0.7 Ar2.5) 6.3 (Cu1.1 Ca1.6 Es0.8 Ar2.8) 8.0 (Cu1.4 Ca2.2 Es1.2 Ar3.2)12.8 (Cu4.4 Ca2.9 Es1.8 Ar3.8)
+Clérigo          4.6 (Cu1.4 Ca1.2 Es0.6 Ar1.5) 7.0 (Cu2.2 Ca1.7 Es0.9 Ar2.1) 8.3 (Cu2.5 Ca2.1 Es1.1 Ar2.5)11.7 (Cu3.9 Ca3.4 Es1.2 Ar3.1)
+Mago                   3.1 (Cu0.6 Ca0.2 Ar2.2)       3.9 (Cu1.1 Ca0.3 Ar2.5)       4.5 (Cu1.3 Ca0.3 Ar2.9)       5.2 (Cu1.5 Ca0.4 Ar3.4)
+Guerrero         4.6 (Cu1.4 Ca1.2 Es0.6 Ar1.5) 7.6 (Cu2.8 Ca1.7 Es0.9 Ar2.1) 9.0 (Cu3.3 Ca2.1 Es1.1 Ar2.5)11.5 (Cu3.8 Ca3.4 Es1.2 Ar3.1)
+Asesino          3.4 (Cu1.1 Ca1.2 Es0.6 Ar0.5) 4.2 (Cu1.0 Ca1.7 Es0.7 Ar0.9) 5.2 (Cu1.2 Ca1.9 Es1.0 Ar1.0) 7.6 (Cu1.6 Ca3.4 Es1.2 Ar1.4)
+Ladrón                 1.9 (Cu1.1 Ca0.2 Ar0.5)       2.1 (Cu1.0 Ca0.2 Ar0.9) 3.0 (Cu1.2 Ca0.3 Es0.5 Ar1.0) 3.9 (Cu1.6 Ca0.4 Es0.5 Ar1.4)
+Bardo                  1.4 (Cu0.6 Ca0.2 Ar0.5)       2.3 (Cu1.1 Ca0.3 Ar0.9) 2.9 (Cu1.1 Ca0.3 Es0.5 Ar1.0) 3.9 (Cu1.6 Ca0.4 Es0.5 Ar1.4)
+Druida                 3.2 (Cu0.8 Ca0.2 Ar2.2)       3.9 (Cu1.1 Ca0.3 Ar2.5) 5.0 (Cu1.3 Ca0.3 Es0.5 Ar2.9) 5.8 (Cu1.5 Ca0.4 Es0.5 Ar3.4)
+Gladiador        4.7 (Cu1.4 Ca1.2 Es0.6 Ar1.5) 7.6 (Cu2.8 Ca1.7 Es0.9 Ar2.1) 9.0 (Cu3.3 Ca2.1 Es1.1 Ar2.5)11.5 (Cu3.8 Ca3.4 Es1.2 Ar3.1)
+Paladín          4.6 (Cu1.4 Ca1.2 Es0.6 Ar1.5) 7.6 (Cu2.8 Ca1.7 Es0.9 Ar2.1) 9.0 (Cu3.3 Ca2.1 Es1.1 Ar2.5)11.5 (Cu3.8 Ca3.4 Es1.2 Ar3.1)
+Cazador                3.0 (Cu1.4 Ca1.2 Ar0.4)       5.0 (Cu2.8 Ca1.7 Ar0.4) 6.4 (Cu3.3 Ca2.1 Es0.5 Ar0.5) 8.3 (Cu3.8 Ca3.4 Es0.5 Ar0.6)
+Mercenario       4.7 (Cu1.4 Ca1.2 Es0.6 Ar1.5) 7.6 (Cu2.8 Ca1.7 Es0.9 Ar2.1) 9.0 (Cu3.3 Ca2.1 Es1.1 Ar2.5)11.5 (Cu3.8 Ca3.4 Es1.2 Ar3.1)
+Nigromante       4.6 (Cu0.6 Ca1.2 Es0.6 Ar2.2) 5.7 (Cu1.1 Ca1.4 Es0.7 Ar2.5) 7.1 (Cu1.3 Ca1.9 Es1.0 Ar2.9)11.3 (Cu3.9 Ca2.5 Es1.5 Ar3.4)
 ```
 
 Cu = cuerpo, Ca = cabeza, Es = escudo, Ar = arma.

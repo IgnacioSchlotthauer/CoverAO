@@ -554,8 +554,10 @@ pub struct User {
     pub premium: crate::premium::EstadoPremium,
     /// D-553: la cara propia.
     pub cara: crate::caras::EstadoCara,
-    /// D-591: el último efecto de fondo del arma que se avisó.
-    pub brillo_enviado: ao_protocol::brillo::Brillo,
+    /// D-602: la pestaña de la bóveda que está viendo (desde 0). `None`: el cliente no la dice y se deposita donde haya lugar.
+    pub boveda_pestania: Option<u8>,
+    /// D-591 y D-604: los últimos efectos de fondo que se avisaron, el del arma y el del colgante.
+    pub brillo_enviado: [ao_protocol::brillo::Brillo; 2],
     /// D-554: la foto con la que la está haciendo.
     pub foto: crate::fotos::EstadoFoto,
     /// D-430: invocación en curso, esperas y criaturas invocadas (no se guarda).
@@ -626,6 +628,7 @@ impl Default for User {
             familiar: Default::default(),
             premium: Default::default(),
             cara: Default::default(),
+            boveda_pestania: None,
             brillo_enviado: Default::default(),
             foto: Default::default(),
             invocacion: Default::default(),

@@ -169,6 +169,7 @@ impl World {
         };
         match cmd.as_str() {
             "GLOBAL" => self.chat_global(ui, args),
+            "AVISO" => self.aviso_del_staff(ui, args),
             "GRUPO" => self.comando_grupo(ui, args)?, // D-584
             "COMPRAS" => self.comando_compras(ui, args)?, // D-585
             "FMSG" => self.chat_faccion(ui, args),
@@ -334,6 +335,24 @@ impl World {
         let fuente = if self.es_gm_mute(ui) { font::GM } else { font::GLOBAL };
         let linea = format!("[Global] {nombre}: {t}");
         self.send_data(SendTarget::ToAll, 0, &console_msg(CONSOLA_GLOBAL, &linea, fuente));
+        self.append_log("Global.log", &[format!("{} {linea}", self.fecha_hora())]);
+    }
+
+    /// D-607 (P-279): `/AVISO texto`: un GM les habla a todos los conectados, con su nombre. `/RMSG` del VB6 sale sin decir de
+    /// quién es. Los mismos rangos que `/RMSG`.
+    pub fn aviso_del_staff(&mut self, ui: i16, texto: &str) {
+        use ao_data::consts::player_type as pt;
+        let (t, u) = (texto.trim(), &self.users[ui as usize]);
+        if u.flags.privilegios & (pt::ADMIN | pt::DIOS | pt::SEMI_DIOS) == 0 {
+            self.info(ui, "Sólo un GM puede mandar avisos.");
+            return;
+        }
+        if t.is_empty() {
+            self.info(ui, "Va así: /AVISO texto. Lo leen todos los conectados.");
+            return;
+        }
+        let linea = format!("[GM] {}: {t}", u.name);
+        self.send_data(SendTarget::ToAll, 0, &console_msg(1, &linea, font::GMMSG));
         self.append_log("Global.log", &[format!("{} {linea}", self.fecha_hora())]);
     }
 

@@ -94,7 +94,8 @@ pub fn suerte_tabla(sk: i16) -> i16 {
     }
 }
 
-/// `MineralesParaLingote` (Trabajo.bas:482).
+/// `MineralesParaLingote` (Trabajo.bas:482). Con el trabajo continuo valen los de `Dat/Trabajo.dat`
+/// ([`World::minerales_por_lingote`]).
 pub fn minerales_para_lingote(lingote: i16) -> i16 {
     match lingote {
         items::HIERRO_CRUDO => 14,
@@ -105,6 +106,28 @@ pub fn minerales_para_lingote(lingote: i16) -> i16 {
 }
 
 impl World {
+    /// D-601: los minerales que lleva un lingote de `mineral`.
+    pub fn minerales_por_lingote(&self, mineral: i16) -> i16 {
+        let [hierro, plata, oro] = self.data.trabajo.lingotes;
+        match mineral {
+            _ if !self.opts.trabajo_continuo => minerales_para_lingote(mineral),
+            items::HIERRO_CRUDO => hierro,
+            items::PLATA_CRUDA => plata,
+            items::ORO_CRUDO => oro,
+            _ => minerales_para_lingote(mineral),
+        }
+    }
+
+    /// ¿Saca algo este intento? En el VB6 gana con `aciertos` de los [`suerte_trabajo`] números del dado, que con la
+    /// habilidad baja rinde muy poco y recién sube al final (minando: 11 % con 7, 17 % con 50, 83 % con 100). D-601: con
+    /// `[RENDIMIENTO]` en `Dat/Trabajo.dat` sube parejo con la habilidad hasta el mismo máximo.
+    pub(crate) fn sale_el_trabajo(&mut self, sk: u8, aciertos: i32) -> bool {
+        match self.data.trabajo.rendimiento.filter(|_| self.opts.trabajo_continuo) {
+            Some(r) => self.rng.random_number(1, 10_000) <= r.de_diez_mil(sk, aciertos),
+            None => self.rng.random_number(1, suerte_trabajo(sk) as i32) <= aciertos,
+        }
+    }
+
     fn skill_de(&self, ui: i16, sk: u8) -> u8 {
         self.skill_efectiva(ui, sk)
     }
@@ -277,7 +300,7 @@ impl World {
         let s = slot as usize - 1;
         let o = self.users[ui as usize].invent.object[s];
         let obji = o.obj_index;
-        let necesarios = minerales_para_lingote(obji);
+        let necesarios = self.minerales_por_lingote(obji);
         // `A Or B` de VB evalúa ambos lados: con el slot vacío `ObjData(0)` da error 9.
         let no_es_mineral = self.obj(obji)?.obj_type != ot::OT_MINERALES;
         if o.amount < necesarios || no_es_mineral {
@@ -542,9 +565,7 @@ impl World {
         if !self.intento_de_trabajo(ui, pescador, if pescador { ESFUERZO_PESCAR_PESCADOR } else { ESFUERZO_PESCAR_GENERAL })? {
             return Ok(());
         }
-        let suerte = suerte_trabajo(self.skill_de(ui, skill::PESCA));
-        let res = self.rng.random_number(1, suerte as i32);
-        if res <= 6 {
+        if self.sale_el_trabajo(self.skill_de(ui, skill::PESCA), 6) {
             let amount = if pescador {
                 self.rng.random_number(1, 4) as i16
             } else {
@@ -584,24 +605,22 @@ impl World {
         if !self.intento_de_trabajo(ui, pescador, if pescador { ESFUERZO_PESCAR_PESCADOR } else { ESFUERZO_PESCAR_GENERAL })? {
             return Ok(());
         }
-        let suerte = suerte_trabajo(self.skill_de(ui, skill::PESCA));
-        if suerte > 0 {
-            let res = self.rng.random_number(1, suerte as i32);
-            if res < 6 {
-                let amount = if pescador {
-                    self.rng.random_number(1, 5) as i16
-                } else {
-                    1
-                };
-                let i = self.rng.random_number(1, 4);
-                let obj_index = items::PESCADOS[(i - 1) as usize];
-                self.meter_o_tirar(ui, Obj { amount, obj_index });
-                self.write_console_msg(1, ui, "¡Has pescado algunos peces!", font::INFO);
+        if self.sale_el_trabajo(self.skill_de(ui, skill::PESCA), 5) {
+            let amount = if pescador {
+                self.rng.random_number(1, 5) as i16
             } else {
-                self.write_console_msg(1, ui, "¡No has pescado nada!", font::INFO);
-            }
-            self.subir_skill(ui, skill::PESCA)?;
+                1
+            };
+            let i = self.rng.random_number(1, 4);
+            let obj_index = items::PESCADOS[(i - 1) as usize];
+            self.meter_o_tirar(ui, Obj { amount, obj_index });
+            self.write_console_msg(1, ui, "¡Has pescado algunos peces!", font::INFO);
+        } else if self.opts.avisos_trabajo {
+            self.mensaje_trabajo(ui, 6, "¡No has pescado nada!");
+        } else {
+            self.write_console_msg(1, ui, "¡No has pescado nada!", font::INFO);
         }
+        self.subir_skill(ui, skill::PESCA)?;
         Ok(())
     }
 
@@ -627,9 +646,7 @@ impl World {
         if !self.intento_de_trabajo(ui, lenador, if lenador { ESFUERZO_TALAR_LENADOR } else { ESFUERZO_TALAR_GENERAL })? {
             return Ok(());
         }
-        let suerte = suerte_trabajo(self.skill_de(ui, skill::TALAR));
-        let res = self.rng.random_number(1, suerte as i32);
-        if res <= 6 {
+        if self.sale_el_trabajo(self.skill_de(ui, skill::TALAR), 6) {
             let amount = if lenador {
                 self.rng.random_number(1, 4) as i16
             } else {
@@ -664,9 +681,7 @@ impl World {
         if !self.intento_de_trabajo(ui, minero, if minero { ESFUERZO_EXCAVAR_MINERO } else { ESFUERZO_EXCAVAR_GENERAL })? {
             return Ok(());
         }
-        let suerte = suerte_trabajo(self.skill_de(ui, skill::MINERIA));
-        let res = self.rng.random_number(1, suerte as i32);
-        if res <= 5 {
+        if self.sale_el_trabajo(self.skill_de(ui, skill::MINERIA), 5) {
             let to = self.users[ui as usize].flags.target_obj;
             if to == 0 {
                 return Ok(());

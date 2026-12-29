@@ -207,6 +207,11 @@ impl App {
                     p.brillo = Some(brillo);
                 }
             }
+            ao_protocol::PaqueteExtra::BrilloColgante { char_index, brillo } => {
+                if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
+                    p.brillo_colgante = brillo;
+                }
+            }
             ao_protocol::PaqueteExtra::CodigoCuenta { paso, para, correo, confirmado, activo, disponible, aviso } => {
                 self.recibir_codigo(paso, para, crate::codigo::Estado { correo, confirmado, activo, disponible }, aviso);
             }
@@ -509,6 +514,10 @@ impl App {
                     cantidad: "1".into(),
                     ..Default::default()
                 });
+                // La interfaz nueva muestra todas las pestañas juntas.
+                if !self.cfg.clasica() {
+                    self.avisar_pestania(u8::MAX);
+                }
             }
             S::UserCommerceInit => {
                 self.v.comercio_usu = Some(VComercioUsu {
@@ -682,6 +691,13 @@ impl App {
                 font_index,
             } => {
                 self.al_mensaje_servidor(&chat);
+                self.continuo_al_mensaje(&chat);
+                // D-606: al entrar puede venir ya en modo combate.
+                match chat.as_str() {
+                    "Has pasado al modo combate." => self.user.combate = true,
+                    "Has salido del modo combate." => self.user.combate = false,
+                    _ => {}
+                }
                 // Sin el modo combate el golpe no sale y el aviso se perdía entre los diálogos
                 // de las criaturas: va a la pestaña Combate (y a Todo) y queda sobre la vista.
                 let sin_modo = chat.starts_with("No estás en modo de combate")
@@ -906,6 +922,8 @@ impl App {
                 u.elu = elu;
                 u.exp = exp;
             }
+            // C-289: el mineral de una fundición en marcha: el clic ya se hizo.
+            S::WorkRequestTarget { skill } if self.continuo_espera(skill) => {}
             S::WorkRequestTarget { skill } => {
                 self.usando_skill = skill;
                 let m = match skill {

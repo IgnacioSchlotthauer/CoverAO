@@ -547,7 +547,6 @@ pub struct Ventanas {
     /// Asignar un macro (`frmBindKey`).
     pub macro_editar: Option<VMacro>,
     /// Menú del ícono al lado de las pestañas del chat (`Shermie`).
-    pub menu_chat: bool,
     /// Lista del selector de canal del chat abierta (C-239).
     pub menu_destino: bool,
     pub party: bool,
@@ -680,6 +679,12 @@ impl Ventanas {
             || self.mensajes_rapidos.is_some()
             || self.motd.is_some()
             || self.confirmar_salir
+    }
+
+    /// C-290: abierta una ventana donde se guardan, compran o cambian objetos. Mientras tanto las teclas de los macros y los
+    /// atajos no usan nada.
+    pub fn con_objetos(&self) -> bool {
+        self.comercio.is_some() || self.banco.is_some() || self.comercio_usu.is_some() || self.clan_mundo.is_some()
     }
 
     /// Ventanas no modales abiertas ahora, en un orden fijo. Con la interfaz clásica los skills
@@ -929,10 +934,8 @@ pub struct App {
     /// clic, ver [`Ventanas::orden`]).
     pub zonas_vid: Vec<(Vid, crate::ui::R)>,
     pub zonas_vid_prev: Vec<(Vid, crate::ui::R)>,
-    /// Última baldosa en la que se hizo click (`tX`, `tY`), para el macro de trabajo.
-    pub ultimo_click_mundo: (u8, u8),
-    /// Macro de trabajo prendido: momento del próximo uso.
-    pub macro_trabajo: Option<f64>,
+    /// C-289: el trabajo o el ataque que sigue solo.
+    pub continuo: crate::continuo::Continuo,
     /// Auto-usar (macros F10/F11 con acción 5): casilla, hora del último `UseItem` y si ya llegó
     /// el `ChangeInventorySlot` de esa casilla después de mandarlo.
     pub auto_uso: Option<(u8, f64, bool)>,
@@ -1103,8 +1106,7 @@ impl App {
             zonas_prev: Vec::new(),
             zonas_vid: Vec::new(),
             zonas_vid_prev: Vec::new(),
-            ultimo_click_mundo: (50, 50),
-            macro_trabajo: None,
+            continuo: Default::default(),
             auto_uso: None,
             auto_otro: None,
             auto_activo: None,
@@ -1324,7 +1326,7 @@ impl App {
         self.inv_sel = None;
         self.hech_sel = None;
         self.v = Ventanas::default();
-        self.macro_trabajo = None;
+        self.continuo = Default::default();
         self.arrastre = None;
         self.fabricacion = None;
         self.clave_pedida = None;
@@ -1383,7 +1385,8 @@ impl App {
     }
 }
 
-/// `FontTypes` del cliente viejo: (color, negrita, itálica).
+/// `FontTypes` del cliente viejo: (color, negrita, itálica). Los de los GM (18) y del chat global (22) eran (0, 0, 230) y
+/// (122, 0, 0), que sobre el negro de la consola no se leen: van más claros.
 pub fn fuente_color(i: u8) -> (Color, bool, bool) {
     let (r, g, b, n, it) = match i {
         0 => (128, 128, 128, true, false),
@@ -1404,11 +1407,11 @@ pub fn fuente_color(i: u8) -> (Color, bool, bool) {
         15 => (0, 255, 0, false, false),
         16 => (0, 255, 0, false, true),
         17 => (30, 255, 30, true, true),
-        18 => (0, 0, 230, true, false),
+        18 => (96, 140, 255, true, false),
         19 => (30, 150, 30, true, false),
         20 => (0, 128, 0, true, false),
         21 => (0, 255, 255, false, true),
-        22 => (122, 0, 0, true, false),
+        22 => (214, 84, 72, true, false),
         _ => (255, 255, 255, false, false),
     };
     (Color::from_rgba(r, g, b, 255), n, it)

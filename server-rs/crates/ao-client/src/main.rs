@@ -26,6 +26,7 @@ mod codigo;
 mod comandos;
 mod compras;
 mod config;
+mod continuo;
 mod cuenta;
 mod cursores;
 mod datos_juego;

@@ -4,8 +4,8 @@
 //!
 //! - **Energía.** En el VB6 cada intento cuesta de 1 a 5 y la energía vuelve sola (hasta un 5% de la
 //!   barra cada 0,4 s), así que nunca se acaba. Con esto no vuelve mientras se trabaja: la barra llena
-//!   dura `MinutosOficio`. Al agotarse, el personaje descansa solo `MinutosDescanso` y sigue; si el
-//!   jugador corta el trabajo 10 s, vuelve al ritmo de siempre.
+//!   dura `MinutosOficio`. Al agotarse, el cliente nuevo deja de trabajar (C-289); con el macro del viejo el
+//!   personaje descansa `MinutosDescanso` y sigue. Tras 10 s sin trabajar vuelve al ritmo de siempre.
 //! - **Hambre y sed.** El que trabaja come y toma de lo que lleva encima.
 //! - **Uno por jugador.** De una cuenta o de una conexión no trabajan dos personajes a la vez.
 //! - **Se corre la voz.** Cada `Minutos`, por la consola de todos, dónde trabajan los que llevan mucha
@@ -17,7 +17,7 @@ use ao_data::accounts::normalize_name;
 use ao_data::consts::{obj_type as ot, trigger};
 use vb6compat::error::VbResult;
 
-use crate::oficios::{items, minerales_para_lingote};
+use crate::oficios::items;
 use crate::oficios_v09::items as items_v09;
 use crate::send::{console_msg, font, SendTarget};
 use crate::world::World;
@@ -28,6 +28,8 @@ const SEGUNDOS_POR_INTENTO: f32 = 0.9;
 const CORTA_MS: u32 = 10_000;
 /// Hasta cuándo después del último intento cuenta como "está trabajando".
 const TRABAJANDO_MS: u32 = 60_000;
+/// Desde esta versión el cliente nuevo deja de trabajar al quedarse sin energía (C-289).
+const VERSION_CLIC_CONTINUO: u8 = 40;
 /// Cuántos lugares entran en el aviso y en `/TRABAJADORES`.
 const MAX_AVISO: usize = 6;
 const MAX_LISTA: usize = 20;
@@ -42,9 +44,9 @@ struct Carga {
     recurso: &'static str,
 }
 
-/// Materia prima que costó juntar una unidad de `obj` (un lingote, los minerales que lleva) y su nombre.
-fn materia_prima(obj: i16) -> Option<(i32, &'static str)> {
-    let lingote = |crudo| minerales_para_lingote(crudo) as i32;
+/// Materia prima que costó juntar una unidad de `obj` (un lingote, los minerales que lleva: `por_lingote`) y su nombre.
+fn materia_prima(obj: i16, por_lingote: impl Fn(i16) -> i16) -> Option<(i32, &'static str)> {
+    let lingote = |crudo| por_lingote(crudo) as i32;
     Some(match obj {
         items::HIERRO_CRUDO => (1, "hierro"),
         items::LINGOTE_HIERRO => (lingote(items::HIERRO_CRUDO), "hierro"),
@@ -65,12 +67,10 @@ impl World {
         self.users[ui as usize].counters.trabajo.is_some_and(|t| self.get_tick_count().wrapping_sub(t) < ms)
     }
 
-    /// La energía no vuelve sola: está trabajando (o descansando para seguir) y nadie lo atacó desde
-    /// el último intento.
+    /// La energía no vuelve sola: está trabajando (o descansando para seguir). Que le peguen no cambia nada (D-600):
+    /// antes el golpe se la devolvía y, con pociones de vida, dejándose pegar se minaba sin fin.
     pub(crate) fn energia_en_el_trabajo(&self, ui: i16) -> bool {
-        self.opts.trabajo_continuo
-            && self.trabajo_hace_menos(ui, CORTA_MS)
-            && self.espera_combate_runa(ui) == 0
+        self.opts.trabajo_continuo && self.trabajo_hace_menos(ui, CORTA_MS)
     }
 
     /// Mapa sin peleas, zona segura marcada o ciudad: ahí no se pesca, tala ni juntan raíces.
@@ -114,12 +114,14 @@ impl World {
         if u.stats.min_sta <= 0 {
             u.counters.trabajo_descansa = true;
             u.counters.trabajo_resto = 0;
-            self.write_console_msg(
-                1,
-                ui,
-                &format!("Te quedaste sin energía. Si lo dejás así descansás unos {descanso:.0} minutos y seguís trabajando solo."),
-                font::INFO,
-            );
+            // C-289: el cliente nuevo para solo. El macro del `.exe` viejo sigue insistiendo, y descansa.
+            let para_solo = u.cliente_nuevo && u.cliente_nuevo_version >= VERSION_CLIC_CONTINUO;
+            let msg = if para_solo {
+                "Te quedaste sin energía y dejás de trabajar. En unos segundos la recuperás: hacé otro clic para seguir.".to_string()
+            } else {
+                format!("Te quedaste sin energía. Si lo dejás así descansás unos {descanso:.0} minutos y seguís trabajando solo.")
+            };
+            self.write_console_msg(1, ui, &msg, font::INFO);
         }
         Ok(true)
     }
@@ -207,7 +209,7 @@ impl World {
             return;
         }
         if !self.energia_en_el_trabajo(ui) {
-            // Dejó de trabajar o lo atacaron: la energía vuelve como siempre.
+            // Dejó de trabajar: la energía vuelve como siempre.
             self.users[ui as usize].counters.trabajo_descansa = false;
             return;
         }
@@ -287,7 +289,7 @@ impl World {
                 }
                 let mut por_recurso: Vec<(&'static str, i32)> = Vec::new();
                 for o in u.invent.object.iter().filter(|o| o.amount > 0) {
-                    let Some((peso, r)) = materia_prima(o.obj_index) else { continue };
+                    let Some((peso, r)) = materia_prima(o.obj_index, |m| self.minerales_por_lingote(m)) else { continue };
                     let n = peso * o.amount as i32;
                     match por_recurso.iter_mut().find(|x| x.0 == r) {
                         Some(x) => x.1 += n,

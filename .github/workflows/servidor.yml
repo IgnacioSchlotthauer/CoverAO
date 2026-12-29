@@ -210,6 +210,7 @@ jobs:
         run: |
           python3 server-rs/tools/revisar_datos.py
           python3 server-rs/tools/brillo_armas.py --revisar
+          python3 server-rs/tools/sonidos/golpes.py --revisar
 
       - name: Wiki, guías y novedades al día
         # La cláusula de CLAUDE.md: un cambio del juego no sale si la guía o las novedades quedaron viejas.

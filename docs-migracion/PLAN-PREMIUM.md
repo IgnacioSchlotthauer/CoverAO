@@ -294,6 +294,31 @@ ya existen (Conde, Duque, Marqués, Novio) siguen en el juego como están, pero 
 Primera tanda: 4 conjuntos, 3 monturas, 4 auras, 3 mascotas y 2 barcas. Los cinco sets temáticos **no** se venden: son equipo que
 se gana. El costo en generaciones lo mido con el primer conjunto antes de seguir con el resto.
 
+### 8.1 Próxima tanda (P-274, P-275 y P-276)
+
+Pedido del 29/12: más barcas y monturas con mejores diseños, un dibujo propio para cada báculo, y skins de cascos, escudos y armaduras en varios
+colores. Lo que cuesta en PixelLab, con lo medido en las tandas anteriores (una hoja de diseños, 10; un cuerpo que camina, 13; una barca, 1):
+
+| Qué | Cuántos | Generaciones |
+|---|---|---|
+| Dibujo propio en la mano para cada arma que hoy comparte (92 armas usan 9 dibujos) | 83 | 0: sale del ícono |
+| Cada skin en cuatro colores | todas | 0: se tiñen |
+| Barcas | 6 | 20 |
+| Monturas, para altos y bajos | 6 | 98 |
+| Skins de escudo | 8 | 20 |
+| Skins de casco y gorro | 8 | 20 |
+| Skins de armadura y túnica, para altos y bajos | 8 | 114 |
+| Armadura de Cuero de Basilisco y Túnica del Archimago (P-280) | 2 | 36 |
+| **Total** | | **308**; con lo que haya que repetir, unas 350 |
+
+Entra en las 2.000 de un mes: no hace falta subir el plan. A fines de diciembre quedan 21, así que lo que gasta espera a que se renueve.
+
+- **Mitad y mitad:** tres barcas y tres monturas se consiguen jugando, con su nivel y su precio; las otras tres de cada una son skins.
+- **El de fábrica y el comprado:** el de fábrica sale del ícono del arma, sin brillo propio; la skin tiene más detalle, brillo y colores a elegir.
+  Es el incentivo a comprarlas (P-245).
+- **Colores:** se elige al ponerse la skin y se cambia cuando se quiera, sin volver a pagar. Así se combinan piezas de conjuntos distintos.
+- Los cuerpos van en `cliente-editado/cuerpos-cliente.txt`, que tiene lugar de sobra (D-599).
+
 ---
 
 ## 9. Lo legal (para hablarlo con un contador o un abogado)

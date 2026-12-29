@@ -345,7 +345,7 @@ impl App {
     /// Personaje de frente (cuerpo, cabeza y casco) con la baldosa en (`tx`, `ty`).
     pub fn dibujar_pj_ui(&mut self, cuerpo: i16, cabeza: i16, casco: i16, cara: i32, tx: f32, ty: f32) {
         let (g_cuerpo, hx, hy) = match self.r.cuerpos.get(cuerpo.max(0) as usize) {
-            Some(c) => (c.caminar[2] as i32, c.cabeza_x as f32, c.cabeza_y as f32),
+            Some(c) => (c.caminar[2], c.cabeza_x as f32, c.cabeza_y as f32),
             None => (0, 0.0, 0.0),
         };
         let g_cuerpo = self
@@ -400,7 +400,7 @@ impl App {
         // (gráfico, x, y, ancho, alto) con la baldosa en (0, 0).
         let mut partes: Vec<(i32, f32, f32, f32, f32)> = Vec::new();
         for (g, dx, dy) in [
-            (c.caminar[SUR] as i32, 0.0, 0.0),
+            (c.caminar[SUR], 0.0, 0.0),
             (g_cabeza, c.cabeza_x as f32, c.cabeza_y as f32),
         ] {
             if g <= 0 {

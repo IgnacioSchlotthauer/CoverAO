@@ -388,6 +388,9 @@ fn los_bajos_tambien_mejoran_la_ropa_cada_5_niveles_hasta_40() {
     assert!(mal.is_empty(), "ropa para bajos con huecos de más de 5 niveles:\n{}", mal.join("\n"));
 }
 
+/// Del 483 en adelante los cuerpos son de `cliente-editado/`; los de antes, del juego original.
+const PRIMER_CUERPO_PROPIO: i16 = 483;
+
 /// Lugar del equipo para la escalera de tienda (D-413).
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Ranura {
@@ -870,7 +873,8 @@ fn el_set_glacial_completo_existe_se_fabrica_y_usa_sus_graficos() {
     // Gráficos: cuerpo / casco / escudo / arma e ícono, registrados en las listas del parche.
     let lista = |f: &str| String::from_utf8_lossy(&std::fs::read(raiz().join("cliente-editado").join(f)).unwrap_or_default()).into_owned();
     let tiene = |f: &str, n: i32| lista(f).lines().any(|l| l.trim_start().starts_with(&format!("{n}=")));
-    for (i, ropaje, enano) in [(1767, 512, 0), (1768, 513, 1), (1769, 514, 0), (1770, 515, 1)] {
+    // Las de los bajos son las mismas de los altos (D-599).
+    for (i, ropaje, enano) in [(1767, 512, 0), (1768, 587, 1), (1769, 514, 0), (1770, 588, 1)] {
         assert_eq!((o(i).ropaje, o(i).raza_enana), (ropaje, enano), "{}", o(i).name);
         assert!(tiene("cuerpos-nuevos.txt", ropaje as i32), "falta el cuerpo {ropaje}");
     }
@@ -1210,7 +1214,9 @@ fn los_sets_tematicos_existen_se_fabrican_y_mejoran_la_escalera() {
                 Ranura::Escudo => ("escudos-nuevos.txt", x.shield_anim),
                 _ => ("armas-nuevas.txt", x.weapon_anim),
             };
-            if num <= 0 || !tiene(f, num as i32) {
+            // Desde D-599 una ropa puede llevar un cuerpo del juego original que no usaba nadie.
+            let del_original = r == Ranura::Cuerpo && num < PRIMER_CUERPO_PROPIO;
+            if num <= 0 || !(del_original || tiene(f, num as i32)) {
                 mal.push(format!("{n}: {num} no está en {f}"));
             }
             // Fabricado, no vendido, nivel y descripción.
@@ -1379,8 +1385,8 @@ fn sin_tildes(s: &str) -> String {
 /// o lo deja caer un NPC del mundo): no hay dos objetos con el mismo nombre (sin contar tildes ni
 /// mayúsculas; la versión para bajos se llama igual más " (Bajos)" y es `RazaEnana=1`), y no hay
 /// dos armas, cuerpos, cascos, escudos o flechas que compartan ícono (`GrhIndex`), salvo los
-/// gemelos "X" / "X (Bajos)" y las armaduras de facción (la misma armadura de rango para varias
-/// clases, como en el VB6).
+/// gemelos "X" / "X (Bajos)" / "X (Drow)" y las armaduras de facción (la misma armadura de rango para
+/// varias clases, como en el VB6).
 #[test]
 fn nombres_e_iconos_unicos() {
     let w = mundo();
@@ -1410,7 +1416,7 @@ fn nombres_e_iconos_unicos() {
         if faccion(o) {
             continue;
         }
-        let unidad = n.trim_end_matches("(bajos)").trim().to_string();
+        let unidad = n.trim_end_matches("(bajos)").trim_end_matches("(drow)").trim().to_string();
         iconos.entry((tipo, o.grh_index)).or_default().entry(unidad).or_default().push(i);
     }
     for (n, v) in &nombres {

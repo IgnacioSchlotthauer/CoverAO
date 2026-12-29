@@ -50,6 +50,34 @@ pub fn dibujar(r: &mut Recursos, b: &Brillo, x: f32, y: f32, t: f64, fase: f64) 
     r.dibujar_aditivos(capas(b, t, fase).map(|c| (c.grh, x + 16.0, y, c.escala, c.giro, c.color)));
 }
 
+/// D-604: el de un colgante o un anillo son luces que le dan la vuelta a la altura del pecho, así se ve junto con el del
+/// arma, que va detrás, y también montado o en barca. Más nivel, más luces.
+const LUCES: [(u32, f32, f32); NIVEL_MAXIMO as usize] = [(1, 0.20, 0.75), (1, 0.25, 0.9), (2, 0.25, 0.9), (2, 0.30, 1.0), (3, 0.32, 1.0)];
+/// Lo que tarda una vuelta (segundos), lo ancho y lo alto del recorrido y a qué altura va.
+const VUELTA: (f64, f32, f32, f32) = (3.2, 19.0, 6.0, -2.0);
+
+/// Una luz del colgante: corrimiento desde el medio de la baldosa, si pasa por delante, tamaño y color.
+fn luces_del_colgante(b: &Brillo, t: f64, fase: f64) -> impl Iterator<Item = (Vec2, bool, f32, Color)> {
+    let (n, tam, k) = LUCES[b.nivel.clamp(1, NIVEL_MAXIMO) as usize - 1];
+    let rgb = b.rgb;
+    (0..if b.nivel == 0 { 0 } else { n }).map(move |i| {
+        let a = (t / VUELTA.0 + fase + i as f64 / n as f64).fract() * std::f64::consts::TAU;
+        let (s, c) = (a.sin() as f32, a.cos() as f32);
+        // Atrás se ve un poco más chica.
+        (vec2(c * VUELTA.1, s * VUELTA.2 + VUELTA.3), s >= 0.0, tam * (0.88 + 0.12 * s), luz(rgb, k))
+    })
+}
+
+/// Las que van por detrás del personaje (`delante` = false) o por delante, con el personaje en la baldosa que empieza en
+/// (`x`, `y`). El centro de cada una, blanco, para que se lea sobre cualquier ropa.
+pub fn dibujar_colgante(r: &mut Recursos, b: &Brillo, x: f32, y: f32, t: f64, fase: f64, delante: bool) {
+    let figura = b.figura as i32;
+    r.dibujar_aditivos(luces_del_colgante(b, t, fase).filter(|l| l.1 == delante).flat_map(|(v, _, e, c)| {
+        let en = |e: f32, c: Color| (figura, x + 16.0 + v.x, y + v.y, e, 0.0, c);
+        [en(e, c), en(e * 0.45, Color::new(0.8, 0.8, 0.8, 1.0))]
+    }));
+}
+
 /// D-596: el brillo de un aspecto es del arma misma, aparte del efecto de fondo, que dice cómo es de verdad la que
 /// se lleva. Nivel 1, un contorno que late; 2, un contorno más ancho y un reflejo que la recorre; 3, además chispas.
 ///
@@ -153,6 +181,17 @@ mod tests {
             let (a, b) = (medir(n), medir(n + 1));
             assert!(a.0 <= b.0 && a.1 * 1.15 < b.1, "{n}: {a:?} {b:?}");
         }
+    }
+
+    /// D-604: las luces del colgante pasan por delante y por detrás, y con más nivel son más.
+    #[test]
+    fn las_luces_del_colgante() {
+        let b = |nivel| Brillo { nivel, figura: 20152, rgb: [255, 80, 80] };
+        let cuantas: Vec<usize> = (0..=NIVEL_MAXIMO).map(|n| luces_del_colgante(&b(n), 0.4, 0.0).count()).collect();
+        assert_eq!(cuantas, [0, 1, 1, 2, 2, 3]);
+        let v: Vec<_> = (0..32).flat_map(|i| luces_del_colgante(&b(1), i as f64 / 10.0, 0.0)).collect();
+        assert!(v.iter().any(|l| l.1) && v.iter().any(|l| !l.1));
+        assert!(v.iter().all(|l| l.0.x.abs() <= VUELTA.1 && l.0.y.abs() <= VUELTA.2 - VUELTA.3));
     }
 
     /// D-596: el brillo de los aspectos.

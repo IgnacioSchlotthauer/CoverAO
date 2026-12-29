@@ -379,6 +379,12 @@ def nivel_para(puntos):
 
 
 hechizos_ini = ini(efectivo('Dat/Hechizos.dat'))
+# Los números de obj.dat son `Integer` del VB6: con uno más grande el servidor corta la carga ahí y se pierden todos los objetos que siguen.
+for s, kv in ini(efectivo('Dat/obj.dat')).items():
+    for k in ('GRHINDEX', 'NUMROPAJE', 'ANIM', 'GRHSECUNDARIO'):
+        if ival(kv.get(k)) > 32767:
+            error(f'obj.dat [{s}] {kv.get("NAME")}: {k}={kv[k]} pasa de 32767 (Integer del VB6)')
+
 for s, kv in ini(efectivo('Dat/obj.dat')).items():
     if not re.fullmatch(r'OBJ\d+', s):
         continue

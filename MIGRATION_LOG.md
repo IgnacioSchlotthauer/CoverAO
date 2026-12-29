@@ -8230,3 +8230,88 @@ Pedido P-246: "no sé si mejorar un poco los gráficos de todos los ítems para 
   aflojar la prueba.
 - Quedan afuera a propósito los aspectos de la Tienda Legión.
 - Visto al comparar, sin tocar: hay ropa cuyo cuerpo no coincide con su nombre (P-265).
+
+## D-599 — Cada ropa se ve puesta como dice su nombre
+
+Pedido P-265: "Arreglar la ropa". Una revisión de toda la ropa que se consigue dio 66 defectos, 55 confirmados.
+
+- `tools/graficos_nuevos/ropa_puesta.py` reparte los cuerpos de 197 objetos. Cambian sólo `NumRopaje` y `GrhIndex` de `obj.dat`: ni la defensa, ni el
+  nivel, ni el precio, ni quién la usa. Detalle en `docs-migracion/GRAFICOS-NUEVOS.md`.
+- Una misma prenda es la misma en altos y en bajos. Los uniformes de facción y los conjuntos nuevos tenían un dibujo distinto para cada altura.
+- Las túnicas del Caos eran armaduras y sus guerreros de 2ª llevaban túnica: se cambiaron entre sí, y los guardias del Caos visten lo mismo que los
+  jugadores de su clase.
+- La "Armadura de Cuero de Wyvern" (nuestra) se llama Armadura de Escamas de Wyvern: el cuerpo que le va es de placas y escamas.
+- Los cuerpos nuevos y los corregidos van en `cliente-editado/cuerpos-cliente.txt` (`Init/coverao-cuerpos.txt`), que sólo lee el cliente nuevo: en
+  `graficos.ind` los números son `Integer` del VB6 y no quedaban libres. El `.exe` viejo ve la ropa como antes, con `cuerpos-nuevos.txt`.
+- `revisar_datos.py` avisa si un `GrhIndex`, `NumRopaje` o `Anim` pasa de 32767. Con uno más grande, la carga de `obj.dat` se corta en ese objeto (error 6
+  del VB6) y se pierden todos los que siguen.
+
+## D-600 — Que te peguen no devuelve la energía
+
+Pedido P-268. Un golpe cortaba el descanso y la energía volvía al ritmo normal: dejándose pegar y con pociones de vida se minaba sin fin. Ahora no vuelve
+mientras el último intento de trabajo tenga menos de 10 segundos, pase lo que pase. Vale para todos los oficios.
+
+## D-601 — 12, 24 y 36 minerales por lingote, y rinde más con poca habilidad
+
+Pedido P-270. **Se aparta del original**, que pide 14, 20 y 35. Los números están en `Dat/Trabajo.dat`, `[LINGOTES]` y `[RENDIMIENTO]`; sin esas secciones, o con
+`trabajo_continuo = false`, valen los del VB6.
+
+- `SuerteTrabajo` del VB6 acierta 11 de cada 100 intentos con Minería 7, 17 con 50 y 83 con 100. Ahora va parejo de 12 a 83. Con la habilidad en 100 rinde
+  lo mismo que antes. Pesca, tala y raíces usan la misma cuenta y sacan un quinto más.
+
+## D-602 — Se deposita en la pestaña de la bóveda que está abierta
+
+Pedido P-271. `MoverObjeto` con `PESTANIA_BOVEDA` avisa qué pestaña se ve, y `BankDeposit` pone ahí lo que entra: primero completa una pila de esa pestaña,
+después usa un lugar libre de ella. Si está llena, avisa que pruebes en otra. El `.exe` viejo no manda nada y deposita como siempre.
+
+## D-603 — El golpe de cada criatura
+
+Pedido P-269. 111 criaturas no tenían sonido de ataque y usaban `10.wav`, que en un golem o una momia parecía un flechazo. Los golems y la momia tienen el suyo
+y las demás el de su tipo: 28 sonidos (536 a 563) para 110 criaturas. Sólo el Arquero Pirata conserva el de antes. Suenan cuando el golpe acierta. El `.exe`
+viejo sigue oyendo el 10 (`RESPALDO`). `tools/sonidos/golpes.py --revisar` corre en el pipeline.
+
+## D-604 — El brillo del arma y el del colgante, a la vez y arriba de la montura
+
+Pedido P-272. `PaqueteExtra::BrilloColgante` (ID 192) manda el del colgante, anillo, amuleto u orbe aparte del del arma, y ninguno de los dos se apaga al montar o
+navegar. `brillo_armas.py` le da efecto también a esas joyas, más fuerte cuanto más nivel. `VERSION_CLIENTE_NUEVO` es 40.
+
+## D-605 — Una sola unidad por ranura de equipo
+
+Pedido P-273: "no quiero que cuando se equipa 1 arma y tengo 2 se guarden las 2, sino es un buff muy grande". Equipar algo repetido pone uno en la ranura y deja el
+resto en el inventario. Al que ya tenía varios en una ranura se le devuelven al entrar, si tiene lugar. Las flechas y lo que se lanza van por pila, como antes.
+
+## D-606 — Modo combate y seguro, como quedaron
+
+Pedido P-278. Se guardan en el `.chr` (`[MODOS] Combate=` y `Seguro=`) y se reponen al entrar. El VB6 ignora esa sección. Sólo con el cliente nuevo.
+
+## D-607 — `/AVISO`: hablarles a todos como GM
+
+Pedido P-279. `/AVISO texto` le muestra a todos `[GM] Nombre: texto`, en el verde de los mensajes de GM. Lo pueden usar administradores, dioses y semidioses, y queda en
+`Global.log`. Siguen `/RMSG` (a todos, sin nombre), `/SMSG` (un cartel a todos) y `/GMSG` (sólo entre GM).
+
+## C-289 — Un clic y sigue solo
+
+Pedidos P-266 y P-267: "yo debería hacer 1 click y que ya quede cargando... lo del f8 para trabajar no me gustó" (`continuo.rs`).
+
+- **Trabajar:** con la herramienta puesta, un clic en el yacimiento, el árbol o el agua y sigue hasta que camina, ataca o se queda sin energía. En la fragua, un
+  clic funde todo.
+- **Atacar:** en modo combate, el botón de interactuar sobre una criatura o un jugador le pega hasta que alguno de los dos se mueva, al ritmo de la tecla.
+- Una veta son varias casillas y su dibujo sube bastante: si la del clic queda lejos, vale otra de las suyas que esté a mano.
+- El puntero ya no queda con el pico ni se repite "Haz click sobre el yacimiento": el trabajo no pasa por `UseItem`.
+- Las dos se apagan en Opciones → Mouse. F8 sigue andando para el que lo use.
+
+## C-290 — Con la bóveda o una tienda abierta no se usa nada
+
+Pedido P-271. Los macros, los atajos y el auto-usar no actúan con la bóveda, un comercio o un intercambio abiertos: Shift tomaba pociones mientras se guardaba.
+Shift y doble clic mueve la pila entera.
+
+## C-291 — El menú de la pluma del chat, afuera
+
+Pedido P-277: "Hay un desplegable acá que no hace nada". Se sacó. La lista de canales que está al lado de donde se escribe sí se puede cliquear (otra zona le
+ganaba el clic) y a los GM les suma el canal GM, que es `/AVISO`. En la consola, el azul de los GM y el rojo del chat global van más
+claros: sobre negro no se leían.
+
+## C-292 — El escudo de los bajos
+
+`escudo_sube` bajaba el escudo sólo con la cabeza en -28 exacto. Los cuerpos de enanos y gnomos van de -24 a -32: en diez ropas el escudo quedaba 5 píxeles más
+arriba y tapaba el pecho.

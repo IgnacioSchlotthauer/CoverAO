@@ -7,7 +7,9 @@
 //! ahí, así que el combate, la defensa, la navegación y la montura leen lo mismo que siempre.
 //!
 //! * Equipar algo del inventario lo intercambia con lo que haya en su ranura: lo anterior se
-//!   desequipa y queda en la casilla de donde salió lo nuevo (nunca hace falta lugar).
+//!   desequipa y queda en la casilla de donde salió lo nuevo.
+//! * En la ranura va una sola unidad (D-605): si era una pila, el resto queda en su casilla y lo que estaba
+//!   puesto pasa a otra. Las armas que se lanzan van todas, porque se gastan de a una.
 //! * Desequipar desde la ranura (doble clic o arrastrar al inventario) lo pasa a una casilla
 //!   libre; si el inventario está lleno, no se desequipa y se avisa.
 //! * Usar (o equipar) una barca, montura o runa del inventario la pasa primero a su ranura.
@@ -147,6 +149,7 @@ impl World {
         acomodar_ocultas(inv);
         if equipo {
             pasar_a_ranuras(inv, &ranura);
+            self.sacar_sobrantes(ui);
         }
         // Los `*EqpObjIndex` siguen siendo los mismos objetos (sólo cambiaron de casilla).
         if nuevo {
@@ -172,7 +175,7 @@ impl World {
         let u = &self.users[ui as usize];
         let ocupada_en_uso = (u.flags.navegando == 1 && (inv.barco_slot == r || inv.barco_slot == s))
             || (u.flags.montando == 1 && (inv.montura_slot == r || inv.montura_slot == s));
-        if ocupada_en_uso {
+        if ocupada_en_uso || !self.hay_lugar_para_cambiar(ui, s, r) {
             return false;
         }
         let u = &mut self.users[ui as usize];
@@ -185,11 +188,98 @@ impl World {
         }
         self.write_change_inventory_slot(ui, s);
         self.write_change_inventory_slot(ui, r);
+        self.dejar_uno_en_ranura(ui, s, r);
         true
+    }
+
+    /// D-605: en la ranura va una sola unidad, salvo las armas que se lanzan, que se gastan de a una. ¿Cuántas de la pila
+    /// `o` sobran?
+    fn sobran_en_ranura(&self, o: crate::user::UserObj) -> i16 {
+        if o.obj_index <= 0 || o.amount <= 1 || self.arrojadiza(o.obj_index) { 0 } else { o.amount - 1 }
+    }
+
+    /// Lo de la casilla `s`, ¿puede pasar a la ranura `r`? Si es una pila, lo que sobra se queda en `s` y lo que había en
+    /// la ranura necesita otro lugar. Si no lo hay, lo dice.
+    fn hay_lugar_para_cambiar(&mut self, ui: i16, s: u8, r: u8) -> bool {
+        let inv = &self.users[ui as usize].invent;
+        let (o, antes) = (inv.object[s as usize - 1], inv.object[r as usize - 1]);
+        if self.sobran_en_ranura(o) == 0
+            || antes.obj_index <= 0
+            || antes.obj_index == o.obj_index
+            || self.casilla_para_sin(ui, antes.obj_index, antes.amount, s).is_some()
+        {
+            return true;
+        }
+        self.write_console_msg(1, ui, "Hacé un lugar en el inventario para lo que tenés puesto.", font::INFO);
+        false
+    }
+
+    /// Después de poner la pila de `s` en la ranura `r`: deja una y devuelve el resto a `s` (lo que quedó ahí, que es lo que
+    /// estaba en la ranura, pasa a otra casilla). Sin lugar, como estaba.
+    fn dejar_uno_en_ranura(&mut self, ui: i16, s: u8, r: u8) {
+        let inv = &self.users[ui as usize].invent;
+        let (o, antes) = (inv.object[r as usize - 1], inv.object[s as usize - 1]);
+        let sobran = self.sobran_en_ranura(o);
+        if sobran == 0 {
+            return;
+        }
+        // Era lo mismo que ya estaba puesto: la pila vuelve entera a su casilla.
+        if antes.obj_index == o.obj_index {
+            let inv = &mut self.users[ui as usize].invent;
+            inv.object[r as usize - 1].amount = 1;
+            let junta = &mut inv.object[s as usize - 1].amount;
+            *junta = junta.saturating_add(sobran).min(crate::consts::MAX_INVENTORY_OBJS);
+            self.write_change_inventory_slot(ui, s);
+            self.write_change_inventory_slot(ui, r);
+            return;
+        }
+        if antes.obj_index > 0 {
+            let Some(d) = self.casilla_para_sin(ui, antes.obj_index, antes.amount, s) else { return };
+            let inv = &mut self.users[ui as usize].invent;
+            if inv.object[d as usize - 1].obj_index == antes.obj_index {
+                inv.object[d as usize - 1].amount += antes.amount;
+                inv.object[s as usize - 1] = Default::default();
+                inv.nro_items -= 1;
+            } else {
+                crate::mover_objetos::intercambiar_inventario(inv, s, d);
+            }
+            self.write_change_inventory_slot(ui, d);
+        }
+        let inv = &mut self.users[ui as usize].invent;
+        inv.object[r as usize - 1].amount = 1;
+        inv.object[s as usize - 1] = crate::user::UserObj { amount: sobran, equipped: 0, ..o };
+        inv.nro_items += 1;
+        self.write_change_inventory_slot(ui, s);
+        self.write_change_inventory_slot(ui, r);
+    }
+
+    /// D-605: al entrar, lo que sobra en las ranuras (de antes de la regla) vuelve al inventario, si entra.
+    fn sacar_sobrantes(&mut self, ui: i16) {
+        for r in ranura_equipo::PRIMERA..=ranura_equipo::ULTIMA {
+            let o = self.users[ui as usize].invent.object[r as usize - 1];
+            let sobran = self.sobran_en_ranura(o);
+            if sobran == 0 {
+                continue;
+            }
+            let Some(d) = self.casilla_para(ui, o.obj_index, sobran) else { continue };
+            let inv = &mut self.users[ui as usize].invent;
+            inv.object[r as usize - 1].amount = 1;
+            if inv.object[d as usize - 1].obj_index == o.obj_index {
+                inv.object[d as usize - 1].amount += sobran;
+            } else {
+                inv.object[d as usize - 1] = crate::user::UserObj { amount: sobran, equipped: 0, ..o };
+                inv.nro_items += 1;
+            }
+        }
     }
 
     /// Primera casilla del inventario donde puede ir `oi` (la misma pila si entra, o una vacía).
     pub(crate) fn casilla_para(&self, ui: i16, oi: i16, cant: i16) -> Option<u8> {
+        self.casilla_para_sin(ui, oi, cant, 0)
+    }
+
+    /// `casilla_para` sin contar la casilla `menos` (0: todas).
+    fn casilla_para_sin(&self, ui: i16, oi: i16, cant: i16, menos: u8) -> Option<u8> {
         let inv = &self.users[ui as usize].invent;
         let max = inv.max_slots;
         let sirve = |s: &u8| {
@@ -197,7 +287,8 @@ impl World {
             o.obj_index == oi && o.amount as i32 + cant as i32 <= crate::consts::MAX_INVENTORY_OBJS as i32
         };
         // Las armas arrojadizas se apilan; el resto va a una casilla vacía.
-        (1..=max).find(sirve).or_else(|| (1..=max).find(|&s| inv.object[s as usize - 1].obj_index <= 0))
+        let mut casillas = (1..=max).filter(|&s| s != menos);
+        casillas.clone().find(sirve).or_else(|| casillas.find(|&s| inv.object[s as usize - 1].obj_index <= 0))
     }
 
     /// Saca lo de la ranura `r` al inventario: a `destino` si se da (vacía), si no a la primera
@@ -396,6 +487,9 @@ impl World {
         }
         // Del inventario a su ranura.
         if ranura_equipable(r) {
+            if !self.hay_lugar_para_cambiar(ui, slot, r) {
+                return Ok(());
+            }
             self.equipar_inv_item(ui, slot);
             // Si no se pudo equipar (clase, nivel, facción...), queda donde estaba.
             if self.users[ui as usize].invent.object[slot as usize - 1].equipped != 1 {
@@ -407,6 +501,7 @@ impl World {
             u.redir_uso = Some((slot, r, t));
             self.write_change_inventory_slot(ui, slot);
             self.write_change_inventory_slot(ui, r);
+            self.dejar_uno_en_ranura(ui, slot, r);
         } else if self.mover_a_ranura(ui, slot, r) {
             self.users[ui as usize].redir_uso = Some((slot, r, self.get_tick_count()));
             if r == ranura_equipo::RUNA {

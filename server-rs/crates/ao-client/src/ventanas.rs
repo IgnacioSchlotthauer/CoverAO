@@ -341,7 +341,7 @@ impl App {
                 self.v.al_frente(arriba);
             }
         }
-        let hay_modal = self.v.alguna_modal() || self.v.menu_chat;
+        let hay_modal = self.v.alguna_modal();
         let esc_juego = self.ui.escape && !self.escribiendo && self.mensajes.is_empty();
         let tope = if esc_juego && !hay_modal {
             self.v.orden.last().copied()
@@ -422,7 +422,7 @@ impl App {
                     .inspect(|o| self.opciones_descartadas(o))
                     .is_some()
                 || self.v.macro_editar.take().is_some()
-                || std::mem::take(&mut self.v.menu_chat)
+                || std::mem::take(&mut self.v.menu_destino)
                 || std::mem::take(&mut self.v.confirmar_salir)
             {
                 return;
@@ -1612,7 +1612,7 @@ pub fn teclas_editables(t: &mut crate::config::Teclas) -> Vec<(&'static str, &mu
         ("Pantalla completa", &mut t.pantalla_completa),
         ("Música", &mut t.musica),
         ("Salir", &mut t.salir),
-        ("Macro de trabajo", &mut t.macro_trabajo),
+        ("Trabajar / parar", &mut t.macro_trabajo),
         ("Hablar por voz", &mut t.voz),
         ("Voz al clan", &mut t.voz_clan),
         ("Voz al grupo", &mut t.voz_grupo),

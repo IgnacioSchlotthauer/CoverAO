@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Los sonidos de P-257: `plan_p257.json` = [número, tipo, a qué se aplica, nombre, respaldo, segundos, prompt].
+"""Los sonidos de un plan (`plan_p257.json`, `plan_p269.json`) = [número, tipo, a qué se aplica, nombre, respaldo, segundos, prompt].
 
-Uso: python3 generar_p257.py CARPETA_PARA_LOS_CRUDOS   (sólo los que faltan en cliente-editado/WAV)
+Uso: python3 generar_p257.py CARPETA_PARA_LOS_CRUDOS [PLAN]   (sólo los que faltan en cliente-editado/WAV)
 """
 import json
 import sys
@@ -23,7 +23,8 @@ def uno(p):
 
 
 if __name__ == '__main__':
-    plan = json.loads((g.AQUI / 'plan_p257.json').read_text(encoding='utf-8'))
+    nombre = sys.argv[2] if len(sys.argv) > 2 else 'plan_p257.json'
+    plan = json.loads((g.AQUI / nombre).read_text(encoding='utf-8'))
     with ThreadPoolExecutor(4) as e:
         for r in e.map(uno, plan):
             print(r, flush=True)

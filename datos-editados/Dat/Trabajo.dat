@@ -1,7 +1,7 @@
 'D-540: el trabajo de mineros, leñadores, pescadores y el que junta raíces. No existe en el VB6.
 'Se apaga entero con trabajo_continuo = false en server.toml.
 
-'La energía no vuelve mientras se trabaja. Cuando se acaba, el personaje descansa y sigue solo.
+'La energía no vuelve mientras se trabaja. Cuando se acaba, el personaje deja de trabajar.
 [ENERGIA]
 'Minutos que dura la barra llena en el oficio propio (Minero, Leñador, Pescador o Druida con las raíces).
 MinutosOficio=20
@@ -23,3 +23,15 @@ CargaConNombre=10000
 'Personajes que pueden trabajar a la vez desde una misma conexión a internet (0: sin límite). De una misma
 'cuenta trabaja siempre uno solo.
 PersonajesPorConexion=1
+
+'Minerales que lleva cada lingote. En el VB6 son 14, 20 y 35.
+[LINGOTES]
+Hierro=12
+Plata=24
+Oro=36
+
+'De cada 100 intentos de minar, cuántos sacan algo con la habilidad en 0 y en 100. En el medio sube parejo.
+'Pescar, talar y juntar raíces rinden un quinto más. Sin esta sección vale la fórmula del VB6.
+[RENDIMIENTO]
+Minima=12
+Maxima=83

@@ -9,7 +9,6 @@
 //! (`ObjType=2`), así que se usan equipadas como el serrucho.
 
 use crate::inv::Obj;
-use crate::oficios::suerte_trabajo;
 use crate::send::font;
 use crate::world::World;
 use ao_data::consts::{class, obj_type as ot, skill};
@@ -320,9 +319,7 @@ impl World {
             return Ok(());
         }
         let sk = self.users[ui as usize].stats.user_skills[skill::BOTANICA as usize - 1];
-        let suerte = suerte_trabajo(sk);
-        let res = self.rng.random_number(1, suerte as i32);
-        if res <= 6 {
+        if self.sale_el_trabajo(sk, 6) {
             let amount = if druida { self.rng.random_number(1, 6) } else { self.rng.random_number(1, 2) } as i16;
             let o = Obj { amount, obj_index: items::RAIZ };
             if !self.meter_item_en_inventario(ui, o) {

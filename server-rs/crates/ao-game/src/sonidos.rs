@@ -159,7 +159,39 @@ pub const RESPALDO: &[(u16, u8)] = &[
     (533, 130), // Materializar: Bebida (D-597)
     (534, 203), // Mirada penetrante (D-597)
     (535, 75),  // Bomba mágica (D-597)
+    (536, 10),  // Golpe: Momia (D-603)
+    (537, 10),  // Golpe: Golem de bronce (D-603)
+    (538, 10),  // Golpe: Golem de piedra (D-603)
+    (539, 10),  // Golpe: Golem de plata (D-603)
+    (540, 10),  // Golpe: Golem de oro (D-603)
+    (541, 10),  // Golpe: Golem infernal (D-603)
+    (542, 10),  // Golpe: Golem de hielo (D-603)
+    (543, 10),  // Golpe: Golem protector del Fuego (D-603)
+    (544, 10),  // Golpe: Golem protector del Aire (D-603)
+    (545, 10),  // Golpe: Golem de Escarcha (D-603)
+    (546, 10),  // Golpe: zombis (D-603)
+    (547, 10),  // Golpe: esqueletos (D-603)
+    (548, 10),  // Golpe: fantasmas (D-603)
+    (549, 10),  // Golpe: vampiros y liches (D-603)
+    (550, 10),  // Golpe: goblins y duendes (D-603)
+    (551, 10),  // Golpe: orcos (D-603)
+    (552, 10),  // Golpe: ogros y gigantes (D-603)
+    (553, 10),  // Golpe: Ent (D-603)
+    (554, 10),  // Golpe: aves (D-603)
+    (555, 10),  // Golpe: insectos (D-603)
+    (556, 10),  // Golpe: mordidas (D-603)
+    (557, 10),  // Golpe: fuego (D-603)
+    (558, 10),  // Golpe: agua y barro (D-603)
+    (559, 10),  // Golpe: reptiles (D-603)
+    (560, 10),  // Golpe: demonios (D-603)
+    (561, 10),  // Golpe: dragones (D-603)
+    (562, 10),  // Golpe: gente con espada (D-603)
+    (563, 10),  // Golpe: hechiceros (D-603)
 ];
+
+/// D-603: los golpes propios (`Snd1` de las criaturas que pegan cuerpo a cuerpo, `tools/sonidos/golpes.py`). Suenan cuando el golpe da y en lugar de
+/// `snd::IMPACTO`, el golpe seco de siempre, que en un golem parecía un flechazo.
+pub const GOLPES: std::ops::RangeInclusive<i32> = 536..=563;
 
 /// Boleadoras en el aire (D-523).
 pub const BOLEADORAS: i32 = 494;

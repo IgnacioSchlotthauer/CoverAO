@@ -459,7 +459,7 @@ fn demo_brillos(app: &mut App) {
             let ci = 910 + (f * 5 + c) as i16;
             app.paquete(S::CharacterCreate {
                 char_index: ci,
-                body: 169,
+                body: if f == 3 { 416 } else { 169 },
                 head: 1,
                 heading: 3,
                 x: (x - 6 + 3 * c as i32) as u8,
@@ -475,6 +475,12 @@ fn demo_brillos(app: &mut App) {
             });
             let brillo = ao_protocol::brillo::Brillo::desde_texto(brillo);
             app.paquete_extra(ao_protocol::PaqueteExtra::Brillo { char_index: ci, brillo });
+            // Abajo, con el colgante además (D-604); la última fila, montados.
+            if f >= 2 {
+                let rgb = [[0xFF, 0x46, 0x46], [0x4C, 0x8C, 0xFF], [0xFF, 0xC2, 0x2E], [0x5C, 0xD6, 0x5C], [0xC0, 0x60, 0xFF]][c];
+                let brillo = ao_protocol::brillo::Brillo { nivel: c as u8 + 1, figura: 20152, rgb };
+                app.paquete_extra(ao_protocol::PaqueteExtra::BrilloColgante { char_index: ci, brillo });
+            }
         }
     }
 }

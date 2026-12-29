@@ -95,7 +95,7 @@ para construirlo) y el texto del objeto.
 | Actualizar posición | L |
 | Mostrar FPS | F4 |
 | Opciones | F5 |
-| Macro de trabajo (pesca, tala, minería...) | F8 |
+| Trabajar o parar, sin el mouse | F8 |
 | Macros | F1 a F11 (ver abajo) |
 | Captura de pantalla | F12 (se guarda en la carpeta `Capturas`) |
 | Pantalla completa | Alt+Enter (o F11 si no le pusiste un macro) |
@@ -130,9 +130,10 @@ se repite sola. Viene marcada en los dos últimos cuadros (F10 y F11), y el cuad
 Se corta al soltar, si se acaba el objeto, si morís o si abrís el chat o una ventana. El cuadro
 se marca en verde mientras se está repitiendo.
 
-**Macro de trabajo (F8)**: hacé clic una vez en el agua, el árbol o la mina con la herramienta y
-apretá F8: el juego repite el trabajo solo hasta que lo vuelvas a apretar, ataques o hagas doble
-clic en el inventario.
+**Trabajar y pegar con un clic (C-289)**: con la herramienta equipada, un clic en el agua, el árbol o
+la mina y el personaje sigue solo hasta que camina, ataca o se queda sin energía. En modo combate, un
+clic derecho sobre una criatura que está al lado le pega hasta que alguno se mueva. Las dos se apagan
+en Opciones → Mouse. F8 empieza o corta el trabajo sin usar el mouse.
 
 ## En el juego
 

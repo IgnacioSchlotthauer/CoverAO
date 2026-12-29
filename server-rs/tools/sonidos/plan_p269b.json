@@ -1,0 +1,164 @@
+[
+[
+546,
+"golpe",
+0,
+"Zombi",
+10,
+0.8,
+"Zombie melee attack in a fantasy RPG: rotten hand slaps and claws flesh, one wet dull thud"
+],
+[
+547,
+"golpe",
+0,
+"Esqueleto",
+10,
+0.7,
+"Skeleton warrior melee attack in a fantasy RPG: rattling bones and one rusty blade hit, short dry impact"
+],
+[
+548,
+"golpe",
+0,
+"Espectro",
+10,
+0.8,
+"Ghost melee attack in a fantasy RPG: cold airy swipe with a hollow breath and one soft low impact"
+],
+[
+549,
+"golpe",
+0,
+"Vampiro",
+10,
+0.7,
+"Vampire melee attack in a fantasy RPG: fast claw slash tearing cloth, one sharp hit"
+],
+[
+550,
+"golpe",
+0,
+"Goblin",
+10,
+0.6,
+"Small goblin melee attack in a fantasy RPG: quick little club smack, one short wooden hit"
+],
+[
+551,
+"golpe",
+0,
+"Orco",
+10,
+0.8,
+"Orc melee attack in a fantasy RPG: heavy axe chop landing on leather armor, one thick meaty impact"
+],
+[
+552,
+"golpe",
+0,
+"Ogro",
+10,
+0.9,
+"Ogre melee attack in a fantasy RPG: giant wooden club smashes down, one deep heavy thud"
+],
+[
+553,
+"golpe",
+0,
+"Árbol viviente",
+10,
+0.9,
+"Living tree melee attack in a fantasy RPG: creaking branch whips and slams, one heavy wooden crack with rustling leaves"
+],
+[
+554,
+"golpe",
+0,
+"Ave",
+10,
+0.6,
+"Bird of prey melee attack in a fantasy RPG: quick wing flap and talons scratch, one short hit"
+],
+[
+555,
+"golpe",
+0,
+"Insecto",
+10,
+0.6,
+"Giant insect melee attack in a fantasy RPG: chitin pincers snap shut and stab, one short crunchy hit"
+],
+[
+556,
+"golpe",
+0,
+"Bestia",
+10,
+0.6,
+"Wild beast bite in a fantasy RPG: jaws snap shut on flesh, one short bite impact, no growl"
+],
+[
+557,
+"golpe",
+0,
+"Fuego",
+10,
+0.8,
+"Fire creature melee attack in a fantasy RPG: a small flame lash whooshes and sears, one hot short hit"
+],
+[
+558,
+"golpe",
+0,
+"Agua y barro",
+10,
+0.8,
+"Water and slime creature melee attack in a fantasy RPG: wet tentacle slaps hard, one heavy splat"
+],
+[
+559,
+"golpe",
+0,
+"Reptil",
+10,
+0.7,
+"Lizard creature melee attack in a fantasy RPG: scaly tail whips and hits, one sharp leathery smack"
+],
+[
+560,
+"golpe",
+0,
+"Demonio",
+10,
+0.9,
+"Demon melee attack in a fantasy RPG: huge claws rip through armor, one deep brutal impact with a dark low rumble"
+],
+[
+561,
+"golpe",
+0,
+"Dragón",
+10,
+1.0,
+"Dragon claw melee attack in a fantasy RPG: enormous claw slams and scrapes stone, one massive deep impact"
+],
+[
+562,
+"golpe",
+0,
+"Humano con arma",
+10,
+0.7,
+"Sword melee attack in a fantasy RPG: steel blade cuts and hits armor, one short metallic hit"
+],
+[
+563,
+"golpe",
+0,
+"Hechicero",
+10,
+0.7,
+"Wizard staff melee attack in a fantasy RPG: wooden staff strikes, one solid hit with a faint magic shimmer"
+]
+]

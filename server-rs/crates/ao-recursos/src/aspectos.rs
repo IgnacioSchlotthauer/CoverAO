@@ -1,28 +1,29 @@
-//! D-596: los gráficos de los aspectos de la Tienda Legión, que sólo ve el cliente nuevo.
+//! D-596 y D-599: los gráficos que sólo ve el cliente nuevo, los aspectos de la Tienda Legión y la ropa puesta.
 //!
-//! Van aparte de `graficos.ind` y de `armas.dat` porque ahí los números son `Integer` de VB6 y casi no quedan
-//! libres; el `.exe` viejo no muestra aspectos y no abre este archivo. Es texto, `cliente-editado/aspectos.txt`, y se
-//! publica como `Init/coverao-aspectos.txt`:
+//! Van aparte de `graficos.ind`, `armas.dat` y `personajes.ind` porque ahí los números son `Integer` de VB6 y casi no
+//! quedan libres. El `.exe` viejo no abre estos archivos: no muestra aspectos y ve cada cuerpo como dice
+//! `personajes.ind`. Son de texto, `cliente-editado/aspectos.txt` y `cuerpos-cliente.txt`, y se publican como
+//! `Init/coverao-aspectos.txt` y `Init/coverao-cuerpos.txt` ([`LISTAS`]):
 //!
 //! ```text
 //! 40001=40000,0,0,40,52,0 ; un cuadro, como en graficos-nuevos.txt
 //! 40009=anim,1,40001,40002 ; una animación
 //! arma 1001=40009,40010,40011,40012 ; Espada Larga del Heraldo (norte, este, sur, oeste)
 //! brillo 1001=2,7FB4FF ; cuánto brilla (1 a 3) y de qué color
+//! cuerpo 557=40009,40010,40011,40012,0,-28 ; una ropa: norte, este, sur, oeste y dónde va la cabeza
 //! ```
 //!
 //! Los números de gráfico y de `Graficos/<n>.bmp` van de [`DESDE`] a [`HASTA`]; los de arma son el `Arma=` de
-//! `Dat/Tienda.dat`. `brillo` sirve también para una animación de `armas.dat`.
+//! `Dat/Tienda.dat` y los de cuerpo, el `NumRopaje` de `obj.dat`. `brillo` sirve también para una animación de `armas.dat`.
 
-use crate::indices::{Graficos, GrhData};
+use crate::indices::{Cuerpo, Graficos, GrhData};
 use crate::nuevos::{leer_lista_entre, GrhNuevo};
 use std::collections::HashMap;
 use std::path::Path;
 
-/// En `cliente-editado/`.
-pub const LISTA: &str = "aspectos.txt";
-/// En la carpeta del cliente.
-pub const EN_EL_CLIENTE: &str = "Init/coverao-aspectos.txt";
+/// En `cliente-editado/` y en la carpeta del cliente. Los números de gráfico no se repiten entre las dos.
+pub const LISTAS: [(&str, &str); 2] =
+    [("aspectos.txt", "Init/coverao-aspectos.txt"), ("cuerpos-cliente.txt", "Init/coverao-cuerpos.txt")];
 pub const DESDE: i32 = 40000;
 /// Los cuadros de una animación se guardan en 16 bits.
 pub const HASTA: i32 = 65535;
@@ -44,14 +45,16 @@ pub struct Aspectos {
     /// La animación de cada arma: norte, este, sur, oeste.
     pub armas: HashMap<i16, [i32; 4]>,
     pub brillos: HashMap<i16, Brillo>,
+    pub cuerpos: HashMap<i16, Cuerpo>,
 }
 
-pub fn leer(texto: &str) -> Result<Aspectos, String> {
+/// Lee el `texto` de una de las [`LISTAS`]; `de` es su nombre, para los avisos.
+pub fn leer(de: &str, texto: &str) -> Result<Aspectos, String> {
     let mut a = Aspectos::default();
     let mut graficos = String::new();
     for (i, l) in texto.lines().enumerate() {
         let datos = l.split(';').next().unwrap_or("").trim();
-        let mal = || format!("{LISTA} línea {}: «{}» no se entiende", i + 1, l.trim());
+        let mal = || format!("{de} línea {}: «{}» no se entiende", i + 1, l.trim());
         let partir = |r: &str| -> Option<(i16, Vec<String>)> {
             let (n, v) = r.split_once('=')?;
             Some((n.trim().parse().ok().filter(|&n| n > 0)?, v.split(',').map(|x| x.trim().to_string()).collect()))
@@ -61,7 +64,7 @@ pub fn leer(texto: &str) -> Result<Aspectos, String> {
             let v: Vec<i32> = v.iter().map(|x| x.parse()).collect::<Result<_, _>>().map_err(|_| mal())?;
             let dirs: [i32; 4] = v.try_into().map_err(|_| mal())?;
             if n < PRIMERA_ARMA || a.armas.insert(n, dirs).is_some() {
-                return Err(format!("{LISTA} línea {}: el arma {n} está repetida o es menor que {PRIMERA_ARMA}", i + 1));
+                return Err(format!("{de} línea {}: el arma {n} está repetida o es menor que {PRIMERA_ARMA}", i + 1));
             }
         } else if let Some(r) = datos.strip_prefix("brillo ") {
             let (n, v) = partir(r).ok_or_else(mal)?;
@@ -69,28 +72,51 @@ pub fn leer(texto: &str) -> Result<Aspectos, String> {
             let nivel = nivel.parse().ok().filter(|n| (1..=NIVEL_MAXIMO).contains(n)).ok_or_else(mal)?;
             let c = u32::from_str_radix(color, 16).ok().filter(|_| color.len() == 6).ok_or_else(mal)?;
             a.brillos.insert(n, Brillo { nivel, rgb: [(c >> 16) as u8, (c >> 8) as u8, c as u8] });
+        } else if let Some(r) = datos.strip_prefix("cuerpo ") {
+            let (n, v) = partir(r).ok_or_else(mal)?;
+            let v: Vec<i32> = v.iter().map(|x| x.parse()).collect::<Result<_, _>>().map_err(|_| mal())?;
+            let [norte, este, sur, oeste, x, y] = v[..] else { return Err(mal()) };
+            let (Ok(cabeza_x), Ok(cabeza_y)) = (x.try_into(), y.try_into()) else { return Err(mal()) };
+            if a.cuerpos.insert(n, Cuerpo { caminar: [norte, este, sur, oeste], cabeza_x, cabeza_y }).is_some() {
+                return Err(format!("{de} línea {}: el cuerpo {n} está repetido", i + 1));
+            }
         } else {
             graficos.push_str(l);
         }
         // Un renglón por renglón, para que los avisos digan bien la línea.
         graficos.push('\n');
     }
-    a.graficos = leer_lista_entre(&graficos, LISTA, DESDE, HASTA)?;
+    a.graficos = leer_lista_entre(&graficos, de, DESDE, HASTA)?;
     let hay: HashMap<i32, bool> = a.graficos.iter().map(|g| (g.grh, g.es_animacion())).collect();
     for g in a.graficos.iter().filter(|g| g.es_animacion()) {
         if let Some(c) = g.cuadros.iter().find(|c| hay.get(c) != Some(&false)) {
-            return Err(format!("{LISTA}: la animación {} ({}) usa el cuadro {c}, que no existe", g.grh, g.nombre));
+            return Err(format!("{de}: la animación {} ({}) usa el cuadro {c}, que no existe", g.grh, g.nombre));
         }
     }
     if let Some((n, d)) = a.armas.iter().find(|(_, d)| d.iter().any(|g| !hay.contains_key(g))) {
-        return Err(format!("{LISTA}: el arma {n} usa un gráfico que no existe ({d:?})"));
+        return Err(format!("{de}: el arma {n} usa un gráfico que no existe ({d:?})"));
+    }
+    // Un cuerpo corregido en una sola dirección sigue usando las animaciones del cliente en las otras.
+    if let Some((n, c)) = a.cuerpos.iter().find(|(_, c)| c.caminar.iter().any(|g| *g <= 0 || *g >= DESDE && !hay.contains_key(g))) {
+        return Err(format!("{de}: el cuerpo {n} usa un gráfico que no existe ({:?})", c.caminar));
     }
     Ok(a)
 }
 
 impl Aspectos {
-    /// Suma los gráficos a los del cliente y las armas a las de `armas.dat`.
-    pub fn sumar(&self, graficos: &mut Graficos, armas: &mut Vec<[i32; 4]>) {
+    /// Suma los gráficos a los del cliente, las armas a las de `armas.dat` y los cuerpos a los de `personajes.ind`.
+    pub fn sumar(&self, graficos: &mut Graficos, armas: &mut Vec<[i32; 4]>, cuerpos: &mut Vec<Cuerpo>) {
+        self.sumar_cuerpos(graficos, cuerpos);
+        for (&n, dirs) in &self.armas {
+            if armas.len() <= n as usize {
+                armas.resize(n as usize + 1, [0; 4]);
+            }
+            armas[n as usize] = *dirs;
+        }
+    }
+
+    /// Los gráficos y los cuerpos, sin las armas.
+    pub fn sumar_cuerpos(&self, graficos: &mut Graficos, cuerpos: &mut Vec<Cuerpo>) {
         let tope = self.graficos.last().map_or(0, |g| g.grh as usize + 1);
         if graficos.grh.len() < tope {
             graficos.grh.resize(tope, None);
@@ -110,35 +136,39 @@ impl Aspectos {
             graficos.grh[g.grh as usize] =
                 Some(GrhData { frames: g.cuadros.iter().map(|&c| c as u16).collect(), ancho, alto, ..Default::default() });
         }
-        for (&n, dirs) in &self.armas {
-            if armas.len() <= n as usize {
-                armas.resize(n as usize + 1, [0; 4]);
+        for (&n, c) in &self.cuerpos {
+            if cuerpos.len() <= n as usize {
+                cuerpos.resize(n as usize + 1, Cuerpo::default());
             }
-            armas[n as usize] = *dirs;
+            cuerpos[n as usize] = c.clone();
         }
     }
 }
 
-/// Copia la lista y sus imágenes a la carpeta del cliente que se publica. Devuelve cuántos gráficos hay.
+/// Copia las listas y sus imágenes a la carpeta del cliente que se publica. Devuelve cuántos gráficos hay.
 pub fn aplicar(cliente: &Path, nuevos: &Path) -> Result<usize, String> {
-    let Ok(b) = std::fs::read(nuevos.join(LISTA)) else { return Ok(0) };
-    let a = leer(&vb6compat::encoding::decode_text_file(&b))?;
     let dir = crate::buscar(cliente, "Graficos");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let mut archivos: Vec<i32> = a.graficos.iter().filter(|g| !g.es_animacion()).map(|g| g.archivo).collect();
-    archivos.sort_unstable();
-    archivos.dedup();
-    for n in archivos {
-        let (de, hasta) = (nuevos.join(format!("Graficos/{n}.bmp")), dir.join(format!("{n}.bmp")));
-        let img = std::fs::read(&de).map_err(|e| format!("{}: {e}", de.display()))?;
-        if std::fs::read(&hasta).is_ok_and(|x| x != img) {
-            return Err(format!("el cliente ya tiene otra imagen {n}"));
+    let mut total = 0;
+    for (lista, en_el_cliente) in LISTAS {
+        let Ok(b) = std::fs::read(nuevos.join(lista)) else { continue };
+        let a = leer(lista, &vb6compat::encoding::decode_text_file(&b))?;
+        let mut archivos: Vec<i32> = a.graficos.iter().filter(|g| !g.es_animacion()).map(|g| g.archivo).collect();
+        archivos.sort_unstable();
+        archivos.dedup();
+        for n in archivos {
+            let (de, hasta) = (nuevos.join(format!("Graficos/{n}.bmp")), dir.join(format!("{n}.bmp")));
+            let img = std::fs::read(&de).map_err(|e| format!("{}: {e}", de.display()))?;
+            if std::fs::read(&hasta).is_ok_and(|x| x != img) {
+                return Err(format!("el cliente ya tiene otra imagen {n}"));
+            }
+            std::fs::write(&hasta, img).map_err(|e| format!("{}: {e}", hasta.display()))?;
         }
-        std::fs::write(&hasta, img).map_err(|e| format!("{}: {e}", hasta.display()))?;
+        let p = crate::buscar(cliente, en_el_cliente);
+        std::fs::write(&p, b).map_err(|e| format!("{}: {e}", p.display()))?;
+        total += a.graficos.len();
     }
-    let p = crate::buscar(cliente, EN_EL_CLIENTE);
-    std::fs::write(&p, b).map_err(|e| format!("{}: {e}", p.display()))?;
-    Ok(a.graficos.len())
+    Ok(total)
 }
 
 #[cfg(test)]
@@ -146,15 +176,18 @@ mod tests {
     use super::*;
 
     const BIEN: &str = "; comentario\r\n40001=40000,0,0,40,52,0 ; a\r\n40002=40000,40,0,40,52,0 ; b\r\n\
-                        40003=anim,1,40001,40002 ; a caminar\r\narma 1001=40003,40003,40003,40001 ; Filo\r\nbrillo 1001=2,7FB4FF ; Filo\r\nbrillo 82=3,FFA030\r\n";
+                        40003=anim,1,40001,40002 ; a caminar\r\narma 1001=40003,40003,40003,40001 ; Filo\r\nbrillo 1001=2,7FB4FF ; Filo\r\nbrillo 82=3,FFA030\r\n\
+                        cuerpo 3=40003,7,40003,40003,0,-28 ; Cota\r\n";
 
     #[test]
     fn se_suman_a_los_del_cliente() {
-        let a = leer(BIEN).unwrap();
+        let a = leer("x", BIEN).unwrap();
         assert_eq!(a.brillos[&1001], Brillo { nivel: 2, rgb: [0x7F, 0xB4, 0xFF] });
         assert_eq!(a.brillos[&82].nivel, 3);
         let (mut g, mut armas) = (Graficos { grh: vec![None; 11], minimapa: vec![] }, vec![[0; 4], [1, 2, 3, 4]]);
-        a.sumar(&mut g, &mut armas);
+        let mut cuerpos = vec![Cuerpo::default(), Cuerpo { caminar: [1; 4], ..Default::default() }];
+        a.sumar(&mut g, &mut armas, &mut cuerpos);
+        assert_eq!((cuerpos.len(), cuerpos[1].caminar, cuerpos[3].caminar, cuerpos[3].cabeza_y), (4, [1; 4], [40003, 7, 40003, 40003], -28));
         assert_eq!((armas.len(), armas[1], armas[1001]), (1002, [1, 2, 3, 4], [40003, 40003, 40003, 40001]));
         let c = g.cuadro(40003, 1).unwrap();
         assert_eq!((c.archivo, c.sx, g.get(40003).unwrap().ancho), (40000, 40, 40));
@@ -171,20 +204,29 @@ mod tests {
             ("arma 1001=1,2,3,4\n", "1001"),
             ("brillo 82=4,FFFFFF\n", "no se entiende"),
             ("brillo 82=1,FFF\n", "no se entiende"),
+            ("cuerpo 5=1,2,3,4,0\n", "no se entiende"),
+            ("cuerpo 5=1,2,3,40001,0,-38\n", "cuerpo 5"),
+            ("cuerpo 5=1,2,3,4,0,-38\ncuerpo 5=1,2,3,4,0,-38\n", "repetido"),
         ] {
-            let e = leer(mal).unwrap_err();
+            let e = leer("x", mal).unwrap_err();
             assert!(e.contains(dice), "{mal}: {e}");
         }
     }
 
-    /// La lista del repositorio, entera, y sus imágenes: BMP de 8 bits que se pueden leer y donde entra cada cuadro.
+    /// Las listas del repositorio, enteras, y sus imágenes: BMP que se pueden leer y donde entra cada cuadro.
     #[test]
-    fn la_del_repositorio() {
+    fn las_del_repositorio() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../cliente-editado");
-        let a = leer(&vb6compat::encoding::decode_text_file(&std::fs::read(dir.join(LISTA)).unwrap())).unwrap();
+        let [a, ropa] = LISTAS.map(|(l, _)| leer(l, &vb6compat::encoding::decode_text_file(&std::fs::read(dir.join(l)).unwrap())).unwrap());
         assert!(a.armas.len() >= 128 && a.armas.keys().all(|n| a.brillos.contains_key(n)));
+        assert!(ropa.cuerpos.len() > 100, "{}", ropa.cuerpos.len());
+        let mut vistos = std::collections::HashSet::new();
         let mut medidas = HashMap::new();
-        for g in a.graficos.iter().filter(|g| !g.es_animacion()) {
+        for g in a.graficos.iter().chain(&ropa.graficos) {
+            assert!(vistos.insert(g.grh), "{} está en las dos", g.grh);
+            if g.es_animacion() {
+                continue;
+            }
             let (w, h) = *medidas.entry(g.archivo).or_insert_with(|| {
                 let b = std::fs::read(dir.join(format!("Graficos/{}.bmp", g.archivo))).unwrap();
                 let i = crate::imagen::decodificar(&b).unwrap();

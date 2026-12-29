@@ -5,11 +5,14 @@ use crate::inv::distancia;
 use crate::send::font;
 use crate::usuarios::{chat_over_head, VB_WHITE};
 use crate::world::World;
-use ao_data::consts::{npc_type, BOVEDA_SLOTS_TOTAL};
+use ao_data::consts::{npc_type, BOVEDA_SLOTS_TOTAL, MAX_BANCOINVENTORY_SLOTS};
 use ao_data::objs::ObjData;
 use ao_protocol::ServerPacket;
 use vb6compat::num::long_to_byte;
 use vb6compat::{VbError, VbResult};
+
+/// Desde esta versión el cliente nuevo avisa qué pestaña de la bóveda está abierta (D-602).
+const VERSION_PESTANIA: u8 = 40;
 
 /// Chequeo de rango de `BancoInvent.Object(1 To MAX_BANCOINVENTORY_SLOTS)` (D-550: con las pestañas
 /// compradas; lo que cada uno puede usar es `max_slots`).
@@ -20,7 +23,6 @@ fn banco_idx(slot: i32) -> VbResult<usize> {
         Err(VbError::SubscriptOutOfRange)
     }
 }
-
 
 impl World {
     /// D-210: el oro depositado, para la ventana de la bóveda del cliente nuevo.
@@ -39,7 +41,9 @@ impl World {
             self.update_ban_user_inv(true, ui, 0)?;
             self.write_update_user_stats(ui)?;
             self.write(ui, &ServerPacket::BankInit);
-            self.users[ui as usize].flags.comerciando = true;
+            let u = &mut self.users[ui as usize];
+            u.flags.comerciando = true;
+            u.boveda_pestania = (u.cliente_nuevo && u.cliente_nuevo_version >= VERSION_PESTANIA).then_some(0);
             self.enviar_oro_banco(ui);
             Ok(())
         })();
@@ -202,15 +206,25 @@ impl World {
         Ok(())
     }
 
+    /// D-602: las casillas donde se deposita, las de la pestaña abierta si el cliente la dijo.
+    fn casillas_para_depositar(&self, ui: i16) -> std::ops::RangeInclusive<usize> {
+        let (max, una) = (self.users[ui as usize].banco_invent.max_slots as usize, MAX_BANCOINVENTORY_SLOTS as usize);
+        match self.users[ui as usize].boveda_pestania.map(|p| p as usize * una) {
+            Some(antes) if antes < max => antes + 1..=(antes + una).min(max),
+            _ => 1..=max,
+        }
+    }
+
     /// `UserDejaObj` (modBanco.bas:219). `inv_slot` es el parámetro `ObjIndex` original.
     fn user_deja_obj(&mut self, ui: i16, inv_slot: i32, cantidad: i16) -> VbResult<()> {
         if cantidad < 1 {
             return Ok(());
         }
         let obji = self.users[ui as usize].invent.slot(inv_slot)?.obj_index;
+        let casillas = self.casillas_para_depositar(ui);
+        let (primera, max) = (*casillas.start(), *casillas.end());
         let banco = &self.users[ui as usize].banco_invent;
-        let max = banco.max_slots as usize;
-        let mut slot = 1usize;
+        let mut slot = primera;
         loop {
             let o = banco.object[slot - 1];
             if o.obj_index == obji && o.amount as i32 + cantidad as i32 <= MAX_INVENTORY_OBJS as i32
@@ -223,16 +237,16 @@ impl World {
             }
         }
         if slot > max {
-            slot = 1;
+            slot = primera;
             while banco.object[slot - 1].obj_index != 0 {
                 slot += 1;
                 if slot > max {
-                    self.write_console_msg(
-                        1,
-                        ui,
-                        "No tienes mas espacio en el banco!!",
-                        font::INFO,
-                    );
+                    let msg = if max - primera + 1 < banco.max_slots as usize {
+                        format!("No queda lugar en la Bóveda {}. Probá en otra.", max.div_ceil(MAX_BANCOINVENTORY_SLOTS as usize))
+                    } else {
+                        "No tienes mas espacio en el banco!!".to_string()
+                    };
+                    self.write_console_msg(1, ui, &msg, font::INFO);
                     return Ok(());
                 }
             }

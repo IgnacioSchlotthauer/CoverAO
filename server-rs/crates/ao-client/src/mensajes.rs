@@ -158,11 +158,19 @@ pub enum Destino {
     Clan,
     Grupo,
     Faccion,
+    /// C-291: los avisos del staff (`/AVISO`). Sólo lo tienen los GM.
+    Gm,
 }
 
 impl Destino {
-    pub const TODOS: [Destino; 6] =
-        [Self::Normal, Self::Gritar, Self::Global, Self::Clan, Self::Grupo, Self::Faccion];
+    pub const TODOS: [Destino; 7] =
+        [Self::Normal, Self::Gritar, Self::Global, Self::Clan, Self::Grupo, Self::Faccion, Self::Gm];
+
+    /// Los que puede elegir.
+    pub fn lista(gm: bool) -> &'static [Destino] {
+        const TODOS: &[Destino] = &Destino::TODOS;
+        if gm { TODOS } else { &TODOS[..TODOS.len() - 1] }
+    }
 
     pub fn nombre(self) -> &'static str {
         match self {
@@ -172,6 +180,7 @@ impl Destino {
             Self::Clan => "Clan",
             Self::Grupo => "Grupo",
             Self::Faccion => "Facción",
+            Self::Gm => "GM",
         }
     }
 
@@ -184,6 +193,7 @@ impl Destino {
             Self::Clan => "Lo lee tu clan, esté donde esté.",
             Self::Grupo => "Lo lee tu grupo, esté donde esté.",
             Self::Faccion => "Lo leen los alistados en tu mismo ejército.",
+            Self::Gm => "Lo leen todos los conectados, como aviso del staff con tu nombre.",
         }
     }
 
@@ -195,13 +205,14 @@ impl Destino {
             Self::Clan => Color::from_rgba(228, 199, 27, 255),
             Self::Grupo => Color::from_rgba(255, 180, 250, 255),
             Self::Faccion => Color::from_rgba(130, 170, 255, 255),
+            Self::Gm => Color::from_rgba(90, 230, 120, 255),
         }
     }
 
     /// El que sigue (o el anterior) en la lista.
-    pub fn otro(self, atras: bool) -> Self {
-        let n = Self::TODOS.len();
-        Self::TODOS[(self as usize + if atras { n - 1 } else { 1 }) % n]
+    pub fn otro(self, atras: bool, gm: bool) -> Self {
+        let l = Self::lista(gm);
+        l[(self as usize + if atras { l.len() - 1 } else { 1 }) % l.len()]
     }
 
     fn de_solapa(c: Canal) -> Option<Self> {
@@ -401,9 +412,12 @@ mod tests {
     fn los_canales_dan_la_vuelta() {
         for (i, d) in Destino::TODOS.into_iter().enumerate() {
             assert_eq!(d as usize, i);
-            assert_eq!(d.otro(false).otro(true), d);
+            assert_eq!(d.otro(false, true).otro(true, true), d);
         }
-        assert_eq!(Destino::Faccion.otro(false), Destino::Normal);
+        // El de los GM no lo ve nadie más.
+        assert_eq!(Destino::Faccion.otro(false, false), Destino::Normal);
+        assert_eq!(Destino::Faccion.otro(false, true), Destino::Gm);
+        assert!(!Destino::lista(false).contains(&Destino::Gm));
     }
 
     #[test]

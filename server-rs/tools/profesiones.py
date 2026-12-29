@@ -4,7 +4,7 @@
     python3 tools/profesiones.py caza.csv      # caza.csv: lo escribe `caza_seguida` (ver economia.py)
 
 Horas de un trabajador del oficio con la skill en 100, con las reglas de `oficios.rs`: un intento cada
-0,9 s (el macro de trabajo del cliente), los descansos de `Dat/Trabajo.dat` con el personaje solo (D-540), un
+0,9 s (el trabajo continuo del cliente), una pausa de un minuto cada barra de energía (D-540, C-289), un
 lingote por intento al fundir y las pieles cazando con un personaje de nivel alto (D-541: no se venden). Para
 comparar, cuánto oro junta cazando en ese tiempo un personaje de nivel 45.
 Caminar hasta la mina y vender se suma aparte.
@@ -19,14 +19,14 @@ import guia_datos as D  # noqa: E402
 
 INTENTO = 0.9
 SUERTE = int(-0.00125 * 100 * 100 - 0.3 * 100 + 49)       # `suerte_trabajo(100)`
-TRABAJA = 20 / 25                                         # 20 minutos de energía y 5 de descanso
+TRABAJA = 20 / 21                                         # 20 minutos de energía, recuperarla y otro clic
 MINERAL = min(1, 5 / SUERTE) * 3.5 / INTENTO * TRABAJA    # por segundo: el Minero saca de 1 a 6
 LENA = min(1, 6 / SUERTE) * 2.5 / INTENTO * TRABAJA       # el Leñador, de 1 a 4
 # Segundos entre una presa y la siguiente (encontrarla y matarla), según cuántas hay por mapa: 31 lobos en el
 # mejor, 12 lobos invernales, 8 huargos y 9 osos pardos. El Hombre Lobo suelta de a tres.
 PRESAS = {501: 6, 616: 25 / 3, 538: 10, 580: 8, 605: 10}
 S = {}                                                    # segundos por unidad
-for clave, cruda in (('LINGH', 14), ('LINGP', 20), ('LINGO', 35)):
+for clave, cruda in (('LINGH', 12), ('LINGP', 24), ('LINGO', 36)):  # `[LINGOTES]` de `Dat/Trabajo.dat`
     S[clave] = cruda / MINERAL + INTENTO
 S['MADERA'] = 1 / LENA
 PIELES = {'PIELLOBO': 414, 'PIELOSOPARDO': 415, 'PIELOSOPOLAR': 1145}

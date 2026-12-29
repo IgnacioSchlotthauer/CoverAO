@@ -150,7 +150,7 @@ impl Graficos {
             for r in regs {
                 let v = &r.valores;
                 if ancho == 6 {
-                    let c = Cuerpo { caminar: [v[0], v[1], v[2], v[3]], cabeza_x: v[4], cabeza_y: v[5] };
+                    let c = Cuerpo { caminar: [v[0], v[1], v[2], v[3]].map(i32::from), cabeza_x: v[4], cabeza_y: v[5] };
                     let n = r.num as usize;
                     if n < cuerpos.len() {
                         cuerpos[n] = c; // reemplaza el original (D-466)
@@ -161,6 +161,12 @@ impl Graficos {
                     cascos.push([v[0], v[1], v[2], v[3]]);
                 }
             }
+        }
+        // D-599: la ropa como la ve el cliente nuevo.
+        for (lista, _) in ao_recursos::aspectos::LISTAS {
+            let Ok(b) = std::fs::read(salida.join(lista)) else { continue };
+            let a = ao_recursos::aspectos::leer(lista, &vb6compat::encoding::decode_text_file(&b)).map_err(anyhow::Error::msg)?;
+            a.sumar_cuerpos(&mut g, &mut cuerpos);
         }
         // Armas y escudos en la mano nuevos (prueba de PixelLab, D-437), para el buscador de Anim.
         let (mut armas, mut escudos) = (armas, escudos);
@@ -260,13 +266,13 @@ impl Graficos {
         let i = n as usize;
         // Direcciones: 1 norte, 2 este, 3 sur, 4 oeste ⇒ sur = índice 2.
         let g = match tipo {
-            "arma" => self.armas.get(i)?[2],
-            "escudo" => self.escudos.get(i)?[2],
-            "casco" => self.cascos.get(i)?[2],
+            "arma" => self.armas.get(i)?[2].into(),
+            "escudo" => self.escudos.get(i)?[2].into(),
+            "casco" => self.cascos.get(i)?[2].into(),
             "ropaje" => self.cuerpos.get(i)?.caminar[2],
             _ => return None,
         };
-        (g > 0).then_some(g as i32)
+        (g > 0).then_some(g)
     }
 
     pub fn png_equipado(&mut self, tipo: &str, n: i32) -> Option<Vec<u8>> {

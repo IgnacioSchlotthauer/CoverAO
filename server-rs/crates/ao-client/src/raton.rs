@@ -70,7 +70,7 @@ pub enum Accion {
 /// Las que no son un macro: cómo se guardan, cómo se leen y qué dice la ayuda.
 const FIJAS: [(Accion, &str, &str, &str); 6] = [
     (Accion::Lanzar, "lanzar", "Lanzar / Inspeccionar", "Lanza el hechizo o la flecha preparados. Si no hay ninguno, mira lo que hay."),
-    (Accion::Interactuar, "interactuar", "Interactuar", "Habla con los personajes, comercia, abre puertas y revive con el sacerdote."),
+    (Accion::Interactuar, "interactuar", "Interactuar", "Habla, comercia, abre puertas y revive con el sacerdote. Sobre una criatura o un yacimiento, ataca o trabaja."),
     (Accion::Atacar, "atacar", "Atacar", "Pega para donde estás mirando, como la tecla de atacar."),
     (Accion::Mensaje, "mensaje", "Mensaje directo", "Empieza a escribirle en privado al jugador que clickeaste."),
     (Accion::Usar, "usar", "Usar objeto elegido", "Usa el objeto que tenés elegido en el inventario."),
@@ -112,6 +112,8 @@ fn sirve(b: usize, a: Accion) -> bool {
 /// El cuadro de los botones en Opciones.
 const ANCHO_BOTONES: f32 = 356.0;
 const ALTO_BOTONES: f32 = 214.0;
+/// Y el de las casillas de abajo.
+const ALTO_SOLO: f32 = 46.0;
 
 /// Lo elegido para cada botón, como va en `coverao.toml`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -124,6 +126,9 @@ pub struct Raton {
     pub rueda_abajo: String,
     pub costado_atras: String,
     pub costado_adelante: String,
+    /// C-289: un clic y sigue solo, al trabajar y al atacar ([`crate::continuo`]).
+    pub trabajar_solo: bool,
+    pub atacar_solo: bool,
 }
 
 impl Default for Raton {
@@ -136,6 +141,8 @@ impl Default for Raton {
             rueda_abajo: Accion::Nada.guardar(),
             costado_atras: Accion::Nada.guardar(),
             costado_adelante: Accion::Nada.guardar(),
+            trabajar_solo: true,
+            atacar_solo: true,
         }
     }
 }
@@ -265,7 +272,7 @@ impl App {
             // Como la tecla de atacar, con Shift no (`MainViewPic_MouseUp` de la V0.9).
             Accion::Atacar if shift => {}
             Accion::Atacar => {
-                self.desactivar_macro_trabajo();
+                self.dejar_de_trabajar();
                 self.atacar();
             }
             Accion::Mensaje => self.mensaje_al_del_mapa(),
@@ -382,6 +389,18 @@ impl App {
         if propio {
             self.muestra_de_punteros(m, o.cfg.video.cursor_tam);
         }
+        let y = c.y + ALTO_BOTONES + 8.0;
+        let solo = r(c.x, y, c.w, ALTO_SOLO);
+        self.ui.marco(solo, "Un clic y sigue solo");
+        let casillas = [
+            (&mut o.cfg.raton.trabajar_solo, "Trabajar", "Con la herramienta puesta, un clic en el yacimiento, el árbol o el agua y seguís hasta que camines o te quedes sin energía."),
+            (&mut o.cfg.raton.atacar_solo, "Atacar", "Con el botón de interactuar, un clic en el que querés atacar y le seguís pegando mientras ninguno de los dos se mueva."),
+        ];
+        for (i, (valor, nombre, ayuda)) in casillas.into_iter().enumerate() {
+            let k = r(solo.x + 12.0 + i as f32 * solo.w / 2.0, solo.y + 20.0, solo.w / 2.0 - 24.0, 18.0);
+            self.ui.casilla(k.x, k.y, nombre, valor);
+            self.ui.ayuda_si(k, ayuda);
+        }
         let yb = c.y + c.h - 28.0;
         if self.ui.boton(r(c.x, yb, 170.0, 26.0), "Mouse por defecto") {
             o.cfg.raton = Default::default();
@@ -391,7 +410,7 @@ impl App {
             "Para tomar pociones, lanzar un hechizo o usar un objeto con un botón, armá un macro en la solapa Macros y elegilo acá.",
             "Con la ruedita, cada paso cuenta como apretar una vez. Los botones del costado funcionan en Windows.",
         ];
-        let mut y = c.y + ALTO_BOTONES + 12.0;
+        let mut y = solo.y + solo.h + 8.0;
         for n in notas {
             for l in self.ui.envolver(n, c.w - 8.0, 12.0) {
                 self.ui.texto(&l, c.x + 4.0, y, 12.0, ui::M_APAGADO);

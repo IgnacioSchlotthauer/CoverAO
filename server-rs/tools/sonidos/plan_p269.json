@@ -1,0 +1,12 @@
+[
+[536, "golpe", 576, "Momia", 10, 0.8, "Mummy melee attack in a fantasy RPG: dry bandaged arm swipes and lands a dull heavy cloth thud with a faint dusty rasp"],
+[537, "golpe", 577, "Golem de bronce", 10, 0.9, "Bronze golem melee attack in a fantasy RPG: massive metal fist slams down, one deep hollow bronze clang with a heavy low thud"],
+[538, "golpe", 552, "Golem de piedra", 10, 0.9, "Stone golem melee attack in a fantasy RPG: huge rock fist slams into the ground, one deep stone impact with small falling pebbles"],
+[539, "golpe", 579, "Golem de plata", 10, 0.8, "Silver golem melee attack in a fantasy RPG: heavy polished metal fist hits armor, one solid bright metallic slam with a low thud"],
+[540, "golpe", 575, "Golem de oro", 10, 0.9, "Gold golem melee attack in a fantasy RPG: very heavy dense metal fist crashes down, one thick muffled metal boom"],
+[541, "golpe", 581, "Golem infernal", 10, 1.0, "Infernal golem melee attack in a fantasy RPG: burning rock fist smashes down, deep impact with a short burst of fire and embers"],
+[542, "golpe", 587, "Golem de hielo", 10, 0.9, "Ice golem melee attack in a fantasy RPG: giant ice fist slams down, one heavy impact with cracking ice"],
+[543, "golpe", 600, "Golem protector del Fuego", 10, 0.9, "Fire guardian golem melee attack in a fantasy RPG: flaming stone arm whooshes low and hits with a hot heavy thump"],
+[544, "golpe", 601, "Golem protector del Aire", 10, 0.9, "Air guardian golem melee attack in a fantasy RPG: a dense gust of wind compresses and hits with one deep pressure thump"],
+[545, "golpe", 657, "Golem de Escarcha", 10, 0.8, "Frost golem melee attack in a fantasy RPG: big frozen fist smashes down, one deep heavy thud with crunching packed snow"]
+]
