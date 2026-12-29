@@ -191,9 +191,26 @@ pub fn objetivo(h: &Hechizo) -> &'static str {
     }
 }
 
-/// Lo que cuesta y lo que pide.
-pub fn costo(h: &Hechizo) -> String {
-    let mut s = format!("Gasta {} de maná y {} de energía. Pide {} de Magia", h.mana_requerido, h.sta_requerido, h.min_skill);
+/// Lo que cuesta, a esa clase o a cada una (D-615), y lo que pide.
+pub fn costo(h: &Hechizo, clase: Option<i32>) -> String {
+    let mana = match clase {
+        None if !h.mana_clase.is_empty() => {
+            // Las que gastan lo mismo van juntas, de más a menos.
+            let mut v: Vec<(i16, Vec<&str>)> = Vec::new();
+            for &(c, m) in &h.mana_clase {
+                let n = crate::consts::clase_con_acento(c);
+                match v.iter_mut().find(|x| x.0 == m) {
+                    Some(x) => x.1.push(n),
+                    None => v.push((m, vec![n])),
+                }
+            }
+            v.sort_by_key(|x| std::cmp::Reverse(x.0));
+            let v: Vec<String> = v.iter().map(|(m, c)| format!("{} {m}", c.join(" y "))).collect();
+            format!("maná según la clase ({})", v.join(", "))
+        }
+        _ => format!("{} de maná", h.mana_de(clase.unwrap_or(0))),
+    };
+    let mut s = format!("Gasta {mana} y {} de energía. Pide {} de Magia", h.sta_requerido, h.min_skill);
     if h.nivel_maximo > 0 {
         s += &format!(" y se puede usar hasta el nivel {}", h.nivel_maximo);
     }
@@ -210,6 +227,16 @@ mod tests {
 
     fn txt(h: &Hechizo, nivel: u8) -> String {
         efectos(h, &d(), nivel, &|n| Some(format!("npc{n}")), &|n| Some(format!("obj{n}"))).join(". ")
+    }
+
+    #[test]
+    fn dice_cuanto_gasta_cada_clase() {
+        let mut h = Hechizo { mana_requerido: 450, sta_requerido: 45, min_skill: 100, ..Default::default() };
+        assert_eq!(costo(&h, None), "Gasta 450 de maná y 45 de energía. Pide 100 de Magia");
+        h.mana_clase = vec![(1, 330), (6, 330), (9, 160)];
+        assert_eq!(costo(&h, None), "Gasta maná según la clase (Clérigo y Bardo 330, Paladín 160) y 45 de energía. Pide 100 de Magia");
+        assert_eq!(costo(&h, Some(9)), "Gasta 160 de maná y 45 de energía. Pide 100 de Magia");
+        assert_eq!(costo(&h, Some(2)), "Gasta 450 de maná y 45 de energía. Pide 100 de Magia");
     }
 
     #[test]

@@ -95,7 +95,7 @@ impl World {
         if atributos::validos(&atributos::sin_raza(&u.stats.user_atributos, &de_raza)) {
             return Ok(false);
         }
-        self.battle_poner_atributos(ui, &atributos::con_raza(&atributos::repartir(clase), &de_raza));
+        self.battle_poner_atributos(ui, &atributos::con_raza(&atributos::repartir_para(clase, &de_raza), &de_raza));
         Ok(true)
     }
 
@@ -212,8 +212,9 @@ impl World {
             return Ok(());
         }
         // Un cliente sin actualizar manda 18 en todo: le tocan los recomendados.
-        let elegidos = if atributos::validos(&elegidos) { elegidos } else { atributos::repartir(clase) };
-        let atributos = atributos::con_raza(&elegidos, &self.atributos_de_raza(raza));
+        let de_raza = self.atributos_de_raza(raza);
+        let elegidos = if atributos::validos(&elegidos) { elegidos } else { atributos::repartir_para(clase, &de_raza) };
+        let atributos = atributos::con_raza(&elegidos, &de_raza);
         {
             let u = &mut self.users[ui as usize];
             u.flags.muerto = 0;

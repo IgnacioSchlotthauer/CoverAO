@@ -366,6 +366,11 @@ pub struct GameOptions {
     /// (`clanes_mundo.rs`; números en `Dat/Clanes.dat`), con ventana en el cliente nuevo y un
     /// Maestre de Clanes (`NpcType=17`). Sin la opción, los clanes del VB6.
     pub clanes_con_roles: bool,
+    /// D-612 (P-286): a un clan sólo lo funda y sólo entra el que está en un ejército (Armada Real,
+    /// Milicia o Caos), y todos tienen que ser del mismo. Los que ya existían sin ejército siguen con
+    /// su gente y sus cosas, pero no suman a nadie hasta que el líder los pasa (`CLAN EJERCITO`).
+    /// Necesita `clanes_con_roles`.
+    pub clanes_de_faccion: bool,
     /// D-448: sonidos con número de más de 255 (`cliente-editado/WAV/<n>.wav`, `WAV=` de
     /// `Hechizos.dat` y `SND` de `NPCs.dat`): al cliente nuevo (saludo 12 o más) se le mandan
     /// con `PaqueteExtra::SonidoExt`; al VB6 y a clientes nuevos más viejos, el sonido original
@@ -422,6 +427,11 @@ pub struct GameOptions {
     /// D-236: arma inicial por clase como CoverAO V0.9 (`Dat/NACIMIENTO.ini`). El VB6 le da a
     /// todos el "Martillo de Piedra (Newbies)" (574).
     pub arma_inicial_por_clase: bool,
+    /// D-618: el personaje nuevo empieza con más pociones, el Paladín con maná y su primer hechizo, y la barca se gana
+    /// con la tarea que enseña a trabajar. El VB6 da 100 pociones de cada una, al Paladín nada y la barca de regalo.
+    pub comienzo_con_mas: bool,
+    /// D-619: el chat dice en dorado cuánto oro se agarró del piso. El VB6 sólo cambia el número.
+    pub aviso_oro: bool,
     /// D-260 (REFERENCIA-IMPERIUM #6, `PuedeAyudar` de V0.9 e InmortalAO): con `alineacion`, los
     /// hechizos de ayuda (curar, remover parálisis, resucitar, subir atributos...) sólo se tiran
     /// sobre el propio bando fuera de las zonas de pelea: ciudadano o Armada ayuda sólo a
@@ -743,6 +753,7 @@ impl Default for GameOptions {
             subastas: false,
             casa_subastas: false,
             clanes_con_roles: false,
+            clanes_de_faccion: false,
             sonidos_ext: false,
             conjuros: false,
             timers_paralisis: false,
@@ -759,6 +770,8 @@ impl Default for GameOptions {
             entrada_sin_expulsar: false,
             party_aviso_rechazo: false,
             arma_inicial_por_clase: false,
+            comienzo_con_mas: false,
+            aviso_oro: false,
             ayuda_por_bando: false,
             hechizo_defensa: false,
             buscados: false,

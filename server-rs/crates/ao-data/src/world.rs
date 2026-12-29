@@ -31,6 +31,8 @@ pub fn string_to_alineacion(s: &str) -> i32 {
         "Game Masters" => 6,
         "Legal" => 4,
         "Criminal" => 2,
+        // D-612: no está en el VB6.
+        "Milicia" => 7,
         _ => 0,
     }
 }

@@ -125,6 +125,9 @@ pub struct Hechizo {
     pub min_skill: i16,
     /// `ManaRequerido As Integer`
     pub mana_requerido: i16,
+    /// D-615 `ManaClase` ("2:450,18:395"): lo que le cuesta a cada clase, si no es [`Self::mana_requerido`]. Los hechizos
+    /// que comparten varias clases gastan según la reserva de cada una. El VB6 no la lee.
+    pub mana_clase: Vec<(u8, i16)>,
     /// `StaRequerido As Integer`
     pub sta_requerido: i16,
     /// `Target As TargetType`
@@ -181,6 +184,11 @@ pub struct Hechizo {
 }
 
 impl Hechizo {
+    /// D-615: el maná que le cuesta a la clase.
+    pub fn mana_de(&self, clase: i32) -> i16 {
+        self.mana_clase.iter().find(|x| x.0 as i32 == clase).map_or(self.mana_requerido, |x| x.1)
+    }
+
     /// D-503: el hechizo le hace mal al que lo recibe.
     pub fn ofensivo(&self) -> bool {
         self.sube_h_p == 2
@@ -339,6 +347,15 @@ fn load_one(leer: &IniReader, i: i32, h: &mut Hechizo) -> VbResult<()> {
     h.duracion_ms = val(&leer.get_value(&sec, "DuracionMs")).clamp(0.0, 600_000.0) as i32;
     h.duracion_npc_ms = val(&leer.get_value(&sec, "DuracionNpcMs")).clamp(0.0, 600_000.0) as i32;
     h.nivel_maximo = byte("NivelMaximo");
+    h.mana_clase = leer
+        .get_value(&sec, "ManaClase")
+        .split('\'')
+        .next()
+        .unwrap_or("")
+        .split(',')
+        .filter_map(|x| x.split_once(':'))
+        .filter_map(|(c, m)| Some((c.trim().parse().ok()?, m.trim().parse::<i16>().ok().filter(|&m| m > 0)?)))
+        .collect();
     h.reemplaza = leer
         .get_value(&sec, "Reemplaza")
         .split(',')

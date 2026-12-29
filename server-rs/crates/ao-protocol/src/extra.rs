@@ -141,6 +141,8 @@ pub const ID_CARA_MIA: u8 = 201;
 /// ID de [`PaqueteExtra::CaraFoto`] (D-554) y la versión del cliente nuevo desde la que se manda.
 pub const ID_CARA_FOTO: u8 = 200;
 pub const VERSION_FOTO: u8 = 31;
+/// D-611: desde esta versión se sabe que la compra ya elegida sigue abierta.
+pub const VERSION_FOTO_ELEGIDA: u8 = 42;
 pub const VERSION_CARA: u8 = 30;
 /// ID de [`PaqueteExtra::CodigoCuenta`] (D-561) y la versión del cliente nuevo desde la que se manda.
 pub const ID_CODIGO_CUENTA: u8 = 199;

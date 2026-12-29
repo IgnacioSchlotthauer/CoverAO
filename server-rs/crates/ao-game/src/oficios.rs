@@ -137,6 +137,7 @@ impl World {
     }
 
     fn meter_o_tirar(&mut self, ui: i16, obj: Obj) {
+        self.tutorial_hizo(ui, crate::tutorial::Hizo::Junto(obj.obj_index, obj.amount));
         if !self.meter_item_en_inventario(ui, obj) {
             let pos = self.users[ui as usize].pos;
             self.tirar_item_al_piso(pos, obj, true);
@@ -681,19 +682,32 @@ impl World {
         if !self.intento_de_trabajo(ui, minero, if minero { ESFUERZO_EXCAVAR_MINERO } else { ESFUERZO_EXCAVAR_GENERAL })? {
             return Ok(());
         }
-        if self.sale_el_trabajo(self.skill_de(ui, skill::MINERIA), 5) {
+        let sk = self.skill_de(ui, skill::MINERIA);
+        let oficio = minero || self.es_clase(ui, class::HERRERO);
+        // D-616: los del oficio casi no fallan.
+        let del_oficio = self.data.trabajo.rendimiento.filter(|_| oficio && self.opts.trabajo_continuo);
+        let sale = match del_oficio {
+            Some(r) => self.rng.random_number(1, 10_000) <= r.del_oficio(sk),
+            None => self.sale_el_trabajo(sk, 5),
+        };
+        if sale {
             let to = self.users[ui as usize].flags.target_obj;
             if to == 0 {
                 return Ok(());
             }
             let obj_index = self.obj(to)?.mineral_index;
-            let amount = if minero {
+            // D-616: con más habilidad salen más, a todas las clases.
+            let amount = if let Some(m) = self.data.trabajo.minerales.filter(|_| self.opts.trabajo_continuo) {
+                let (desde, hasta) = ao_data::trabajo::minerales_por_golpe(&m, sk);
+                self.rng.random_number(desde, hasta) as i16
+            } else if minero {
                 self.rng.random_number(1, 6) as i16
             } else {
                 1
             };
             self.meter_o_tirar(ui, Obj { amount, obj_index });
-            self.write_console_msg(1, ui, "¡Has extraido algunos minerales!", font::INFO);
+            let t = if self.opts.trabajo_continuo && amount > 1 { format!("¡Has extraido {amount} minerales!") } else { "¡Has extraido algunos minerales!".into() };
+            self.write_console_msg(1, ui, &t, font::INFO);
         } else {
             self.mensaje_trabajo(ui, 9, "¡No has conseguido nada!");
         }

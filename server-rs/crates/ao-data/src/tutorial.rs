@@ -16,6 +16,8 @@ pub enum Tipo {
     Habilidades,
     Boveda,
     Mapa,
+    /// D-618: sacar `cantidad` de `objeto` trabajando con `herramienta`.
+    Juntar,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,6 +33,10 @@ pub struct Paso {
     pub cantidad: i16,
     pub npcs: Vec<i16>,
     pub mapas: Vec<i16>,
+    /// Sólo en [`Tipo::Juntar`]: qué juntar, con qué y lo que se lee mientras no tiene la herramienta.
+    pub objeto: i16,
+    pub herramienta: i16,
+    pub sin_herramienta: String,
     pub oro: i32,
     pub exp: i32,
     /// (objeto, cantidad).
@@ -93,6 +99,9 @@ pub fn load_tutorial_from(f: &ProfileFile) -> Tutorial {
             cantidad: entero(&s, "Cantidad", 1000) as i16,
             npcs: vec![],
             mapas: vec![],
+            objeto: entero(&s, "Objeto", 10_000) as i16,
+            herramienta: entero(&s, "Herramienta", 10_000) as i16,
+            sin_herramienta: texto(&s, "TextoHerramienta"),
             oro: entero(&s, "Oro", 1_000_000) as i32,
             exp: entero(&s, "Exp", 10_000_000) as i32,
             objs: vec![],
@@ -109,6 +118,7 @@ pub fn load_tutorial_from(f: &ProfileFile) -> Tutorial {
             "HABILIDADES" => Tipo::Habilidades,
             "BOVEDA" => Tipo::Boveda,
             "MAPA" => Tipo::Mapa,
+            "JUNTAR" => Tipo::Juntar,
             otro => {
                 t.problemas.push(format!("[{s}] Tipo={otro}: no existe"));
                 continue;
@@ -137,7 +147,10 @@ pub fn load_tutorial_from(f: &ProfileFile) -> Tutorial {
         if p.titulo.is_empty() || p.texto.is_empty() {
             t.problemas.push(format!("[{s}]: falta Titulo o Texto"));
         }
-        if matches!(p.tipo, Tipo::Matar | Tipo::Habilidades) && p.cantidad == 0 {
+        if p.tipo == Tipo::Juntar && (p.objeto == 0 || p.herramienta == 0 || p.sin_herramienta.is_empty()) {
+            t.problemas.push(format!("[{s}]: falta Objeto, Herramienta o TextoHerramienta"));
+        }
+        if matches!(p.tipo, Tipo::Matar | Tipo::Habilidades | Tipo::Juntar) && p.cantidad == 0 {
             t.problemas.push(format!("[{s}]: falta Cantidad"));
         }
         if p.tipo == Tipo::Mapa && p.mapas.is_empty() {
@@ -161,6 +174,8 @@ impl Tutorial {
             let s = format!("[PASO{}]", i + 1);
             self.problemas.extend(p.npcs.iter().filter(|n| !existe_npc(**n)).map(|n| format!("{s}: no existe el NPC {n}")));
             self.problemas.extend(p.objs.iter().filter(|o| !existe_obj(o.0)).map(|o| format!("{s}: no existe el objeto {}", o.0)));
+            let sueltos = [p.objeto, p.herramienta];
+            self.problemas.extend(sueltos.iter().filter(|o| **o > 0 && !existe_obj(**o)).map(|o| format!("{s}: no existe el objeto {o}")));
             self.problemas.extend(p.mapas.iter().filter(|m| **m > mapas).map(|m| format!("{s}: no existe el mapa {m}")));
         }
         if !self.problemas.is_empty() {

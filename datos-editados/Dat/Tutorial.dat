@@ -14,11 +14,13 @@
 '                  HABILIDADES  llegar al nivel Cantidad y repartir los puntos
 '                  BOVEDA       guardar oro o un objeto en la boveda
 '                  MAPA         llegar a alguno de los mapas de Mapas=
+'                  JUNTAR       sacar Cantidad de Objeto= trabajando con Herramienta= (la huella lleva a comprarla y despues a un arbol)
 '   Titulo=      lo que se lee en grande (corto)
 '   Texto=       que hacer, en una o dos oraciones
 '   TextoCerca=  opcional: lo reemplaza al llegar al lado del personaje buscado (o al nivel, en HABILIDADES)
 '   TextoMagia=  opcional: lo reemplaza para las clases que nacen con mana
 '   TextoArco=   opcional: lo reemplaza para el que tiene un arco en la mano
+'   TextoHerramienta=  en JUNTAR: lo que se lee mientras no tiene la herramienta
 '   Nivel=       desde que nivel aparece (vacio = enseguida)
 '   Oro=, Exp=, Obj1..3=objeto-cantidad   el premio
 '
@@ -26,7 +28,7 @@
 ' cada jugador. Despues de tocarlo: python3 tools/revisar_datos.py
 
 [INIT]
-NumPasos=11
+NumPasos=12
 Basicos=7
 Bienvenida=Te acompaño en siete pasos cortos: comprar tu primera armadura, encontrar el Newbie Dungeon y cazar tus primeras criaturas. Cada paso tiene su premio.
 Listo=Ya sabés lo básico. Seguí cazando: cuando haya algo nuevo para tu nivel te lo marco acá.
@@ -96,6 +98,20 @@ Oro=500
 Exp=8000
 
 [PASO9]
+Tipo=JUNTAR
+Nivel=4
+Titulo=Aprendé a trabajar: tu primera barca
+TextoHerramienta=Todos pueden trabajar, y la madera se saca con un hacha. Seguí la huella hasta {npc} y comprá {objeto}: sale {precio} de oro.
+Texto=En la ciudad no se tala. Seguí la huella hasta un árbol: con 5 leñas te ganás la barca.
+TextoCerca=Equipá {objeto} con doble clic y hacé un clic en el árbol. Seguís solo hasta que te movés o te quedás sin energía.
+Cantidad=5
+Objeto=58
+Herramienta=127
+Oro=500
+Exp=15000
+Obj1=879-1
+
+[PASO10]
 Tipo=MATAR
 Nivel=5
 Titulo=Cazá 8 lobos
@@ -105,7 +121,7 @@ Npcs=501
 Oro=1500
 Exp=30000
 
-[PASO10]
+[PASO11]
 Tipo=MAPA
 Nivel=8
 Titulo=Conocé las minas
@@ -114,7 +130,7 @@ Mapas=50-33-51-52
 Oro=2500
 Exp=100000
 
-[PASO11]
+[PASO12]
 Tipo=MAPA
 Nivel=13
 Titulo=Tu próximo dungeon

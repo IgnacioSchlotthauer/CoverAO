@@ -236,7 +236,7 @@ fn pregunta(p: &Producto, dato: &str, saldo: i64) -> String {
     let despues = match p.tipo {
         tipo::NOMBRE => "Tu personaje sale un momento del juego y volvés a entrar con el nombre nuevo. No se puede devolver.",
         tipo::CABEZA | tipo::GENERO => "Se aplica ahora y no se puede devolver.",
-        tipo::FOTO => "Incluye dos dibujos, para que elijas. Mientras no mandes ninguna foto, la podés devolver durante 24 horas.",
+        tipo::FOTO => "Incluye tres dibujos. Si no te ponés ninguno, durante 24 horas la devolvés y te vuelven los créditos (una vez cada 30 días).",
         t if es_aspecto(t) || t == tipo::COLGANTE => "Si no te lo ponés, lo podés devolver durante 24 horas.",
         _ => "Es para toda la cuenta y no se puede devolver.",
     };
@@ -262,6 +262,7 @@ fn girar(rumbo: u8, a_la_derecha: bool) -> u8 {
 enum Pregunta {
     Comprar { producto: i16, dato: String },
     Devolver { compra: i32 },
+    BorrarCara,
 }
 
 /// La ventana abierta.
@@ -781,12 +782,16 @@ impl App {
                 }
                 y += 40.0;
                 if mia.id > 0 {
-                    if self.cm_boton(r(a.x, y, 130.0, 24.0), if mia.puesta { "Sacármela" } else { "Ponérmela" }, true) {
+                    let w = (a.w - 12.0) / 3.0;
+                    if self.cm_boton(r(a.x, y, w, 24.0), if mia.puesta { "Sacármela" } else { "Ponérmela" }, true) {
                         self.comando_extra(format!("CARA USAR {}", if mia.puesta { "NO" } else { "SI" }));
                     }
                     // El casco la tapa: se puede no dibujar.
-                    if mia.puesta && self.cm_boton(r(a.x + 138.0, y, 130.0, 24.0), if mia.sin_casco { "Mostrar casco" } else { "Ocultar casco" }, true) {
+                    if mia.puesta && self.cm_boton(r(a.x + w + 6.0, y, w, 24.0), if mia.sin_casco { "Mostrar casco" } else { "Ocultar casco" }, true) {
                         self.comando_extra(format!("CARA CASCO {}", if mia.sin_casco { "SI" } else { "NO" }));
+                    }
+                    if self.cm_boton(r(a.x + 2.0 * (w + 6.0), y, w, 24.0), "Borrar", true) {
+                        v.pregunta = Some(Pregunta::BorrarCara);
                     }
                     y += 32.0;
                 }
@@ -902,6 +907,15 @@ impl App {
                 Some(c) => ("Devolver", format!("¿Devolver {}? Vuelven {} créditos a tu cuenta.", c.nombre, miles(c.precio as i64)), "Devolver"),
                 None => return v.pregunta = None,
             },
+            Some(Pregunta::BorrarCara) => {
+                let quedan = if self.foto.estado == ao_protocol::foto::estado::ELEGIDA { self.foto.quedan } else { 0 };
+                let mut t = "¿Borrar tu cara? Se borra con todos sus dibujos y volvés a la cabeza del juego. No se puede deshacer ni devolver.".to_string();
+                if quedan > 0 {
+                    let n = if quedan == 1 { "la foto que te queda, ya pagada" } else { "las dos fotos que te quedan, ya pagadas" };
+                    t += &format!("\nTambién perdés {n}: si no te gusta, primero probá con otra.");
+                }
+                ("Borrar tu cara", t, "Borrar")
+            }
             None => return,
         };
         self.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.45));
@@ -911,6 +925,7 @@ impl App {
             match v.pregunta.take() {
                 Some(Pregunta::Comprar { producto, dato }) => self.tl_comprar(v, producto, &dato),
                 Some(Pregunta::Devolver { compra }) => self.comando_extra(format!("TIENDA DEVOLVER {compra}")),
+                Some(Pregunta::BorrarCara) => self.comando_extra("CARA BORRAR".to_string()),
                 None => {}
             }
         } else if toco.is_some() || cancela {

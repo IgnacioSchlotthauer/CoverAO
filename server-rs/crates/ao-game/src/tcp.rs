@@ -35,6 +35,12 @@ pub const I_BARCA_CIUDA: i16 = 84;
 pub const I_GALERA_CIUDA: i16 = 397;
 pub const I_GALEON_CIUDA: i16 = 399;
 pub const I_FRAGATA_FANTASMAL: i16 = 87;
+/// D-618: con cuánto maná nace el Paladín: lo mismo que el Clérigo o el Asesino.
+const MANA_INICIAL_PALADIN: i16 = 50;
+/// D-618: con qué hechizos nace el que tiene maná: Proyectil mágico y Curar veneno.
+const HECHIZOS_INICIALES: [i16; 2] = [2, 1];
+/// D-618: manzanas y botellas de agua para novatos.
+const COMIDA_INICIAL: [(i16, i16); 2] = [(573, 100), (572, 50)];
 /// `REDUCTOR_PRECIOVENTA` (Comercio.bas:31).
 pub const REDUCTOR_PRECIOVENTA: f64 = 3.0;
 
@@ -373,8 +379,27 @@ impl World {
         self.anillo_al_cargar(ui, c.anillo_bonus);
         self.reparar_vida_maxima(ui);
         self.recalcular_vida_por_constitucion(ui);
+        self.reparar_mana_del_paladin(ui);
         self.reparar_elu(ui);
         Ok(())
+    }
+
+    /// D-618: los Paladines de antes nacieron sin maná; pasan a tener el inicial y lo que suma cada nivel, si es más.
+    fn reparar_mana_del_paladin(&mut self, ui: i16) {
+        if !self.opts.comienzo_con_mas || self.users[ui as usize].clase != class::PALADIN as i32 || self.en_battle() {
+            return;
+        }
+        let niveles = (self.nivel_formulas(ui) as i32 - 1).max(0);
+        let int = ao_data::consts::attr::INTELIGENCIA;
+        let (efecto, cual, cant) = self.users[ui as usize].invent.anillo_bonus;
+        let del_anillo = if efecto == ao_data::objs::efecto_magico::MODIFICA_ATRIBUTO && cual == int { cant } else { 0 };
+        let s = &mut self.users[ui as usize].stats;
+        let int = s.user_atributos[(int - 1) as usize].saturating_sub(del_anillo) as i32;
+        let piso = (MANA_INICIAL_PALADIN as i32 + niveles * int).min(crate::consts::STAT_MAXMAN as i32) as i16;
+        s.max_man = s.max_man.max(piso);
+        if s.user_hechizos.iter().all(|&h| h == 0) {
+            s.user_hechizos[..2].copy_from_slice(&HECHIZOS_INICIALES);
+        }
     }
 
     /// D-076: con `[compat] constitucion_minima_vida`, los personajes que subieron de nivel con
@@ -744,6 +769,10 @@ impl World {
             u.stats.min_man = 0;
             u.stats.max_man = 0;
         }
+        let con_mas = self.opts.comienzo_con_mas;
+        if con_mas && user_clase == class::PALADIN {
+            (u.stats.max_man, u.stats.min_man) = (MANA_INICIAL_PALADIN, MANA_INICIAL_PALADIN);
+        }
         if [
             class::MAGO,
             class::CLERIGO,
@@ -755,6 +784,9 @@ impl World {
         .contains(&user_clase)
         {
             u.stats.user_hechizos[0] = 2;
+        }
+        if con_mas && u.stats.max_man > 0 {
+            u.stats.user_hechizos[..2].copy_from_slice(&HECHIZOS_INICIALES);
         }
         u.stats.max_hit = 2;
         u.stats.min_hit = 1;
@@ -792,6 +824,21 @@ impl World {
         inv.armour_eqp_obj_index = inv.object[3].obj_index;
         inv.weapon_eqp_obj_index = inv.object[2].obj_index;
         inv.weapon_eqp_slot = 3;
+        if con_mas {
+            // D-618: rojas para todos; azules sólo al que tiene maná y, al que no, amarillas (agilidad).
+            inv.object[5].amount = 300;
+            let (oi, n) = if u.stats.max_man > 0 { (37, 300) } else { (36, 50) };
+            (inv.object[4].obj_index, inv.object[4].amount) = (oi, n);
+            // La barca es el premio de la tarea que enseña a trabajar. El `.exe` viejo no ve las tareas: le viene.
+            if u.tutorial.is_some() {
+                inv.object[1] = UserObj::default();
+                inv.nro_items -= 1;
+            }
+            for (o, (oi, n)) in inv.object[7..].iter_mut().zip(COMIDA_INICIAL) {
+                (o.obj_index, o.amount) = (oi, n);
+                inv.nro_items += 1;
+            }
+        }
         if self.opts.arma_inicial_por_clase {
             self.arma_inicial_v09(ui, user_clase);
             // D-501: el VB6 la pone en la mano sin marcarla en el inventario (`Equipped = 0`):
@@ -1312,7 +1359,7 @@ impl World {
             inv.object[6].equipped = 1;
             inv.municion_eqp_slot = 7;
             inv.municion_eqp_obj_index = flechas;
-            inv.nro_items = 7;
+            inv.nro_items += 1;
         }
     }
 

@@ -9,6 +9,7 @@
 //! mayúsculas). Las funciones que devuelven `refError` reciben un `&mut String`.
 
 use ao_protocol::clan::{puede, rol};
+use crate::armaduras_faccion::Ejercito;
 use crate::clan::{cstr_date, date_add_days, wv, Clan};
 use crate::protocol::VB_YELLOW;
 use crate::send::{font, SendTarget};
@@ -57,6 +58,8 @@ pub mod alineacion {
     pub const CIUDA: i32 = 4;
     pub const ARMADA: i32 = 5;
     pub const MASTER: i32 = 6;
+    /// D-612: no está en el VB6.
+    pub const MILICIA: i32 = 7;
 }
 
 /// `RELACIONES_GUILD`.
@@ -82,6 +85,7 @@ pub fn alineacion_to_string(a: i32) -> &'static str {
         alineacion::MASTER => "Game Masters",
         alineacion::CIUDA => "Legal",
         alineacion::CRIMINAL => "Criminal",
+        alineacion::MILICIA => "Milicia",
         _ => "",
     }
 }
@@ -253,7 +257,7 @@ impl World {
         if gi > self.cantidad_de_clanes() || gi <= 0 {
             return Ok(false);
         }
-        if self.m_estado_permite_entrar(ui, gi)? {
+        if self.clan_permite_quedarse(ui, gi)? {
             self.clan_mut(gi)?.conectar_miembro(ui);
             self.users[ui as usize].guild_index = gi;
             Ok(true)
@@ -661,6 +665,20 @@ impl World {
             *ref_error = "Ya perteneces a un clan, no puedes fundar otro".to_string();
             return false;
         }
+        // D-612: sólo los que están en un ejército, y el clan es de ese ejército.
+        if self.opts.clanes_de_faccion && alin != alineacion::MASTER {
+            match self.alineacion_de_su_ejercito(ui) {
+                None => {
+                    *ref_error = "Los clanes son de los ejércitos: para fundar uno tenés que estar en la Armada Real, la Milicia o el Caos.".to_string();
+                    return false;
+                }
+                Some(a) if a != alin => {
+                    *ref_error = format!("Tu clan sólo puede ser de tu ejército: {}.", alineacion_to_string(a));
+                    return false;
+                }
+                _ => {}
+            }
+        }
         // D-528: los requisitos de `Dat/Clanes.dat`, todos los que faltan en un mensaje.
         if let Some(r) = &self.data.fundar_clan {
             let falta = self.falta_para_fundar(ui, r);
@@ -710,13 +728,23 @@ impl World {
     }
 
     /// `m_EstadoPermiteEntrarChar` (modGuilds.bas:519): lee el charfile de un PJ offline.
-    fn m_estado_permite_entrar_char(&self, personaje: &str, gi: i16) -> VbResult<bool> {
+    pub(crate) fn m_estado_permite_entrar_char(&self, personaje: &str, gi: i16) -> VbResult<bool> {
         let p = sanitize_char_name(personaje);
         let path = self.paths.charfile(&p);
         if !path.exists() {
             return Ok(false);
         }
         let g = |s: &str, k: &str| get_var(&path, s, k);
+        // D-612: cuenta sólo el ejército, no la reputación.
+        if self.opts.clanes_de_faccion {
+            return Ok(match self.clan(gi)?.alineacion {
+                alineacion::ARMADA => cbyte_str(&g("Facciones", "EjercitoReal"))? == 1,
+                alineacion::LEGION => cbyte_str(&g("Facciones", "EjercitoCaos"))? == 1,
+                alineacion::MILICIA => cbyte_str(&g("Facciones", "EjercitoMili"))? == 1,
+                alineacion::MASTER => true,
+                _ => false,
+            });
+        }
         let promedio = clng_str(&g("REP", "Promedio"))?;
         Ok(match self.clan(gi)?.alineacion {
             alineacion::ARMADA | alineacion::LEGION => {
@@ -754,6 +782,9 @@ impl World {
     /// `m_EstadoPermiteEntrar` (modGuilds.bas:568). Para la Legión pide `esArmada` (R-054).
     pub(crate) fn m_estado_permite_entrar(&self, ui: i16, gi: i16) -> VbResult<bool> {
         let al = self.clan(gi)?.alineacion;
+        if self.opts.clanes_de_faccion {
+            return Ok(al == alineacion::MASTER || self.alineacion_de_su_ejercito(ui) == Some(al));
+        }
         let u = &self.users[ui as usize];
         let f = &u.faccion;
         Ok(match al {
@@ -766,6 +797,29 @@ impl World {
             alineacion::CRIMINAL => f.renegado != 0,
             _ => true,
         })
+    }
+
+    /// D-612: el ejército en el que está `ui`, como alineación de clan.
+    pub(crate) fn alineacion_de_su_ejercito(&self, ui: i16) -> Option<i32> {
+        self.ejercito_de(ui).map(|e| match e {
+            Ejercito::Armada => alineacion::ARMADA,
+            Ejercito::Caos => alineacion::LEGION,
+            Ejercito::Milicia => alineacion::MILICIA,
+        })
+    }
+
+    /// D-612: el clan `gi` es de antes de que fueran sólo de los ejércitos.
+    pub fn clan_sin_ejercito(&self, gi: i16) -> VbResult<bool> {
+        Ok(self.opts.clanes_de_faccion
+            && !matches!(
+                self.clan(gi)?.alineacion,
+                alineacion::ARMADA | alineacion::LEGION | alineacion::MILICIA | alineacion::MASTER
+            ))
+    }
+
+    /// Si `ui` puede seguir en `gi`: en los que no tienen ejército se queda cualquiera (D-612).
+    pub(crate) fn clan_permite_quedarse(&self, ui: i16, gi: i16) -> VbResult<bool> {
+        Ok(self.clan_sin_ejercito(gi)? || self.m_estado_permite_entrar(ui, gi)?)
     }
 
     /// `v_AbrirElecciones` (modGuilds.bas:685).
@@ -1469,10 +1523,14 @@ impl World {
             }
         }
         if !self.m_estado_permite_entrar(ui, nuevo)? {
-            *ref_error = format!(
-                "Tu no puedes entrar a un clan de alineación {}",
-                alineacion_to_string(self.clan(nuevo)?.alineacion)
-            );
+            let al = alineacion_to_string(self.clan(nuevo)?.alineacion);
+            *ref_error = if self.clan_sin_ejercito(nuevo)? {
+                "Ese clan no es de ningún ejército y no puede sumar gente.".to_string()
+            } else if self.opts.clanes_de_faccion {
+                format!("Ese clan es sólo para los de su ejército: {al}.")
+            } else {
+                format!("Tu no puedes entrar a un clan de alineación {al}")
+            };
             return Ok(false);
         }
         if self.clan(nuevo)?.cantidad_aspirantes()? >= MAXASPIRANTES {
@@ -1543,17 +1601,30 @@ impl World {
             return Ok(false);
         }
         let al = alineacion_to_string(self.clan(gi)?.alineacion);
+        // D-612: al que quedó esperando de antes no se le borra el pedido.
+        if self.clan_sin_ejercito(gi)? {
+            *ref_error = "Tu clan no es de ningún ejército: para sumar gente, el líder tiene que pasarlo al suyo.".to_string();
+            return Ok(false);
+        }
+        let de_ejercito = self.opts.clanes_de_faccion;
+        let no_puede = |quien: &str| {
+            if de_ejercito {
+                format!("{quien} no está en el ejército de tu clan: {al}.")
+            } else {
+                format!("{quien} no puede entrar a un clan {al}")
+            }
+        };
         let aui = self.name_index(aspirante);
         let rechazo = if aui > 0 {
             if !self.m_estado_permite_entrar(aui, gi)? {
-                Some(format!("{aspirante} no puede entrar a un clan {al}"))
+                Some(no_puede(aspirante))
             } else if self.users[aui as usize].guild_index != 0 {
                 Some(format!("{aspirante} ya es parte de otro clan."))
             } else {
                 None
             }
         } else if !self.m_estado_permite_entrar_char(aspirante, gi)? {
-            Some(format!("{aspirante} no puede entrar a un clan {al}"))
+            Some(no_puede(aspirante))
         } else if self.get_guild_index_from_char(aspirante)? != 0 {
             Some(format!("{aspirante} ya es parte de otro clan."))
         } else {
@@ -1991,6 +2062,8 @@ impl World {
                     3 => alineacion::MASTER,
                     4 => alineacion::CIUDA,
                     5 => alineacion::CRIMINAL,
+                    // D-612: el cliente nuevo no lo pregunta, el clan es del ejército del que lo funda.
+                    ao_protocol::clan::FUNDAR_DE_MI_EJERCITO => self.alineacion_de_su_ejercito(ui).unwrap_or(alineacion::NEUTRO),
                     _ => {
                         self.guild_msg(ui, "Alineación inválida.");
                         return Ok(None);
@@ -2061,7 +2134,7 @@ mod tests {
     #[test]
     fn alineaciones_string() {
         // modGuilds.bas:588/605: ida y vuelta.
-        for a in 1..=6 {
+        for a in 1..=7 {
             assert_eq!(string_to_alineacion(alineacion_to_string(a)), a);
         }
         assert_eq!(alineacion_to_string(0), "");

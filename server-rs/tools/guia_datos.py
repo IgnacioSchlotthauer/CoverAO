@@ -211,7 +211,7 @@ def _cint(x):
 
 # `aumentos_clase` (ao-game/src/niveles.rs) y el maná inicial de la creación del personaje.
 MANA_FACTOR = {2: 2.7, 1: 2.0, 6: 2.0, 7: 2.2, 18: 2.4, 4: 0.95, 9: 1.0}
-MANA_INICIAL = {2: 3 * INT_TIPO, 1: 50, 6: 50, 7: 50, 18: 50, 4: 50, 9: 0}
+MANA_INICIAL = {2: 3 * INT_TIPO, 1: 50, 6: 50, 7: 50, 18: 50, 4: 50, 9: 50}
 
 
 def mana_por_nivel(c):
@@ -770,6 +770,17 @@ def efecto_hechizo(h):
     return ', '.join(partes)
 
 
+def mana_por_clase(h):
+    """D-615: {clase: maná} de `ManaClase=2:450,18:395` (vacío si les cuesta lo mismo a todas)."""
+    t = HZ.get(h, {}).get('MANACLASE', '').split("'")[0]
+    return {int(c): int(m) for c, m in re.findall(r'(\d+)\s*:\s*(\d+)', t)}
+
+
+def mana_hechizo(h, c):
+    """El maná que le cuesta el hechizo a la clase."""
+    return mana_por_clase(h).get(c, hz(h, 'MANAREQUERIDO'))
+
+
 def hechizos_de_clase(c):
     """[(nivel en que se puede usar, pergamino, hechizo)] para las clases con maná."""
     if mana(c, 50) <= 0:
@@ -781,7 +792,7 @@ def hechizos_de_clase(c):
             continue
         L0 = None
         for L in range(1, 51):
-            if nivel_min(i) > L or skill_tope(L) < hz(h, 'MINSKILL') or mana(c, L) < hz(h, 'MANAREQUERIDO'):
+            if nivel_min(i) > L or skill_tope(L) < hz(h, 'MINSKILL') or mana(c, L) < mana_hechizo(h, c):
                 continue
             L0 = L
             break
@@ -791,7 +802,7 @@ def hechizos_de_clase(c):
         i = alt[0]
         vistos.add(h)
         out.append((L0, i, h))
-    out.sort(key=lambda x: (x[0] or 99, hz(x[2], 'MANAREQUERIDO')))
+    out.sort(key=lambda x: (x[0] or 99, mana_hechizo(x[2], c)))
     return out
 
 
@@ -1187,7 +1198,7 @@ def guia_json():
             objetos[i] = None
             hechizos[h] = None
             if L:
-                nuevos_hz.setdefault(L, []).append({'hechizo': h, 'obj': i})
+                nuevos_hz.setdefault(L, []).append({'hechizo': h, 'obj': i, **({'mana': mana_hechizo(h, c)} if mana_por_clase(h) else {})})
             else:
                 sin_nivel.append({'hechizo': h, 'obj': i})
         niveles = []

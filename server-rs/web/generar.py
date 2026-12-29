@@ -448,7 +448,7 @@ class Wiki:
             desc = (d.get('DESC') or '').strip()
             cuerpo = (f'<article><header class="titulo">{casilla(ic, nom)}<h1>{esc(nom)}</h1></header>'
                       + (f'<p>{esc(desc)}</p>' if desc else '')
-                      + ficha([('Efecto', esc(ef[:1].upper() + ef[1:])), ('Maná', miles(D.hz(h, 'MANAREQUERIDO'))),
+                      + ficha([('Efecto', esc(ef[:1].upper() + ef[1:])), ('Maná', texto_mana(h)),
                                ('Habilidad de Magia', str(D.hz(h, 'MINSKILL')) if D.hz(h, 'MINSKILL') else '')])
                       + '<h2>Quién lo aprende</h2>' + ('<ul class="columnas">' + ''.join(
                           f'<li><a href="@/{self.url_clase[c]}">{D.CLASES[c]}</a>: nivel {L}</li>' for c, L in sorted(cl, key=lambda x: x[1])) + '</ul>'
@@ -770,6 +770,16 @@ def efectos(h):
                            ('mejora', 1 in (D.hz(h, 'SUBEAG'), D.hz(h, 'SUBEFU')) or v('SUBETIPO') and D.hz(h, 'MINDEF') > 0), ('debilita', 2 in (D.hz(h, 'SUBEAG'), D.hz(h, 'SUBEFU')) or D.hz(h, 'MINDEF') < 0),
                            ('forma', v('METAMORFOSIS', 'MIMETIZA')), ('area', v('HECHIZODEAREA'))) if si]
     return out or ['otro']
+
+
+def texto_mana(h):
+    """El maná que gasta, o el de cada clase (D-615), de más a menos."""
+    por = {}
+    for c, m in D.mana_por_clase(h).items():
+        por.setdefault(m, []).append(D.CLASES[c])
+    if not por:
+        return miles(D.hz(h, 'MANAREQUERIDO'))
+    return ', '.join(f"{' y '.join(cs)} {miles(m)}" for m, cs in sorted(por.items(), reverse=True))
 
 
 def texto_efecto(h):

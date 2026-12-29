@@ -20,12 +20,14 @@ Los números están en `datos-editados/Dat/Trabajo.dat` y se cambian desde el ed
 - **Hambre y sed.** El que trabaja come y toma de lo que lleva encima. Sin comida ni bebida no recupera energía y queda parado.
 - **Un personaje por jugador.** De una cuenta trabaja uno solo; tampoco dos desde la misma conexión a internet
   (`PersonajesPorConexion`). Dos personas de la misma casa cuentan como una: si molesta, se sube a 2.
-- **Aviso.** Cada 15 minutos, por el chat global, dónde trabajan los que llevan 5.000 o más de materia prima encima (unos 25 minutos de trabajo); desde
+- **Aviso.** Cada 15 minutos, por el chat global, dónde trabajan los que llevan 5.000 o más de materia prima encima (unos 18 minutos de trabajo de un Minero con 100); desde
   10.000, también quién es. Un lingote cuenta por los minerales que lleva; la bóveda no cuenta. `/TRABAJADORES` muestra lo mismo cuando uno quiera.
 - **Fabricar con la bóveda (D-542).** En una ciudad que no sea enemiga, las ventanas de fabricar cuentan también los materiales de la bóveda: gastan
   primero lo de encima y completan con lo guardado. Afuera cuenta sólo lo que se lleva.
 - **Minerales por lingote (D-601):** 12 de hierro, 24 de plata y 36 de oro. Están en `[LINGOTES]` de `Trabajo.dat`.
-- **Lo que rinde.** De cada 100 intentos de minar sacan algo 12 con la habilidad en 0 y 83 con 100, y sube parejo (`[RENDIMIENTO]`). Con la fórmula del
+- **Minerales por golpe (D-616).** De 1 a 3 con la habilidad en 0 y de 3 a 6 con 100, en todas las clases (`[MINERALES]`).
+- **Lo que rinde.** De cada 100 intentos de minar sacan algo 12 con la habilidad en 0 y 83 con 100, y sube parejo (`[RENDIMIENTO]`); el Minero y
+  el Herrero, 70 y 98. Con la fórmula del
   VB6 eran 11 con 7 puntos, 17 con 50 y 83 con 100: casi no se notaba subir la habilidad hasta el final. Talar, pescar y juntar raíces, un quinto más.
 - **Zonas seguras.** No se pesca (con caña ni con red), tala ni juntan raíces en las ciudades.
 
@@ -46,31 +48,31 @@ Horas de un trabajador del oficio con la skill en 100, con un minuto para recupe
 
 | Por hora | Hierro | Plata | Oro | Madera | Piel de lobo | de oso | de lobo invernal |
 |---|---|---|---|---|---|---|---|
-| Lingotes, con extracción y fundición | 752 | 415 | 287 | 9.500 (leña) | 180 | 144 | 162 |
+| Lingotes, con extracción y fundición | 1.037 | 596 | 418 | 9.500 (leña) | 180 | 144 | 162 |
 
 | Equipo completo | Horas de trabajo (la mitad de las clases) | Lo mismo en oro, cazando a nivel 45 |
 |---|---|---|
-| Sacro I (30–36) | 4,0 | 3,1 millones |
-| Sacro II (37–42) | 5,3 | 4,0 millones |
-| Sacro III (43–49) | 6,7 | 5,1 millones |
-| Sacro IV (50) | 9,8 | 7,5 millones |
+| Sacro I (30–36) | 2,9 | 2,2 millones |
+| Sacro II (37–42) | 4,0 | 3,0 millones |
+| Sacro III (43–49) | 4,9 | 3,7 millones |
+| Sacro IV (50) | 7,1 | 5,4 millones |
 
 ## Horas por clase
 
 ```
 Horas del equipo               Sacro I              Sacro II             Sacro III              Sacro IV
-Clérigo          4.6 (Cu1.4 Ca1.2 Es0.6 Ar1.5) 7.0 (Cu2.2 Ca1.7 Es0.9 Ar2.1) 8.3 (Cu2.5 Ca2.1 Es1.1 Ar2.5)11.7 (Cu3.9 Ca3.4 Es1.2 Ar3.1)
-Mago                   3.1 (Cu0.6 Ca0.2 Ar2.2)       3.9 (Cu1.1 Ca0.3 Ar2.5)       4.5 (Cu1.3 Ca0.3 Ar2.9)       5.2 (Cu1.5 Ca0.4 Ar3.4)
-Guerrero         4.6 (Cu1.4 Ca1.2 Es0.6 Ar1.5) 7.6 (Cu2.8 Ca1.7 Es0.9 Ar2.1) 9.0 (Cu3.3 Ca2.1 Es1.1 Ar2.5)11.5 (Cu3.8 Ca3.4 Es1.2 Ar3.1)
-Asesino          3.4 (Cu1.1 Ca1.2 Es0.6 Ar0.5) 4.2 (Cu1.0 Ca1.7 Es0.7 Ar0.9) 5.2 (Cu1.2 Ca1.9 Es1.0 Ar1.0) 7.6 (Cu1.6 Ca3.4 Es1.2 Ar1.4)
-Ladrón                 1.9 (Cu1.1 Ca0.2 Ar0.5)       2.1 (Cu1.0 Ca0.2 Ar0.9) 3.0 (Cu1.2 Ca0.3 Es0.5 Ar1.0) 3.9 (Cu1.6 Ca0.4 Es0.5 Ar1.4)
-Bardo                  1.4 (Cu0.6 Ca0.2 Ar0.5)       2.3 (Cu1.1 Ca0.3 Ar0.9) 2.9 (Cu1.1 Ca0.3 Es0.5 Ar1.0) 3.9 (Cu1.6 Ca0.4 Es0.5 Ar1.4)
-Druida                 3.2 (Cu0.8 Ca0.2 Ar2.2)       3.9 (Cu1.1 Ca0.3 Ar2.5) 5.0 (Cu1.3 Ca0.3 Es0.5 Ar2.9) 5.8 (Cu1.5 Ca0.4 Es0.5 Ar3.4)
-Gladiador        4.7 (Cu1.4 Ca1.2 Es0.6 Ar1.5) 7.6 (Cu2.8 Ca1.7 Es0.9 Ar2.1) 9.0 (Cu3.3 Ca2.1 Es1.1 Ar2.5)11.5 (Cu3.8 Ca3.4 Es1.2 Ar3.1)
-Paladín          4.6 (Cu1.4 Ca1.2 Es0.6 Ar1.5) 7.6 (Cu2.8 Ca1.7 Es0.9 Ar2.1) 9.0 (Cu3.3 Ca2.1 Es1.1 Ar2.5)11.5 (Cu3.8 Ca3.4 Es1.2 Ar3.1)
-Cazador                3.0 (Cu1.4 Ca1.2 Ar0.4)       5.0 (Cu2.8 Ca1.7 Ar0.4) 6.4 (Cu3.3 Ca2.1 Es0.5 Ar0.5) 8.3 (Cu3.8 Ca3.4 Es0.5 Ar0.6)
-Mercenario       4.7 (Cu1.4 Ca1.2 Es0.6 Ar1.5) 7.6 (Cu2.8 Ca1.7 Es0.9 Ar2.1) 9.0 (Cu3.3 Ca2.1 Es1.1 Ar2.5)11.5 (Cu3.8 Ca3.4 Es1.2 Ar3.1)
-Nigromante       4.6 (Cu0.6 Ca1.2 Es0.6 Ar2.2) 5.7 (Cu1.1 Ca1.4 Es0.7 Ar2.5) 7.1 (Cu1.3 Ca1.9 Es1.0 Ar2.9)11.3 (Cu3.9 Ca2.5 Es1.5 Ar3.4)
+Clérigo          3.3 (Cu1.0 Ca0.8 Es0.4 Ar1.0) 4.9 (Cu1.6 Ca1.2 Es0.7 Ar1.5) 5.8 (Cu1.8 Ca1.5 Es0.8 Ar1.8) 8.2 (Cu2.7 Ca2.4 Es0.9 Ar2.2)
+Mago                   2.4 (Cu0.6 Ca0.2 Ar1.6)       3.2 (Cu1.1 Ca0.3 Ar1.8)       3.7 (Cu1.3 Ca0.3 Ar2.0)       4.2 (Cu1.5 Ca0.4 Ar2.4)
+Guerrero         3.3 (Cu1.0 Ca0.8 Es0.4 Ar1.0) 5.3 (Cu1.9 Ca1.2 Es0.7 Ar1.5) 6.3 (Cu2.3 Ca1.5 Es0.8 Ar1.8) 8.1 (Cu2.6 Ca2.4 Es0.9 Ar2.2)
+Asesino          2.4 (Cu0.8 Ca0.8 Es0.4 Ar0.4) 3.3 (Cu1.0 Ca1.2 Es0.5 Ar0.6) 4.0 (Cu1.2 Ca1.3 Es0.7 Ar0.7) 5.8 (Cu1.6 Ca2.4 Es0.9 Ar1.0)
+Ladrón                 1.4 (Cu0.8 Ca0.2 Ar0.4)       1.9 (Cu1.0 Ca0.2 Ar0.6) 2.7 (Cu1.2 Ca0.3 Es0.5 Ar0.7) 3.5 (Cu1.6 Ca0.4 Es0.5 Ar1.0)
+Bardo                  1.2 (Cu0.6 Ca0.2 Ar0.4)       2.0 (Cu1.1 Ca0.3 Ar0.6) 2.3 (Cu0.7 Ca0.3 Es0.5 Ar0.7) 3.5 (Cu1.6 Ca0.4 Es0.5 Ar1.0)
+Druida                 2.5 (Cu0.8 Ca0.2 Ar1.6)       3.2 (Cu1.1 Ca0.3 Ar1.8) 4.1 (Cu1.3 Ca0.3 Es0.5 Ar2.0) 4.8 (Cu1.5 Ca0.4 Es0.5 Ar2.4)
+Gladiador        3.3 (Cu1.0 Ca0.8 Es0.4 Ar1.1) 5.3 (Cu1.9 Ca1.2 Es0.7 Ar1.5) 6.3 (Cu2.3 Ca1.5 Es0.8 Ar1.8) 8.1 (Cu2.6 Ca2.4 Es0.9 Ar2.2)
+Paladín          3.3 (Cu1.0 Ca0.8 Es0.4 Ar1.0) 5.3 (Cu1.9 Ca1.2 Es0.7 Ar1.5) 6.3 (Cu2.3 Ca1.5 Es0.8 Ar1.8) 8.1 (Cu2.6 Ca2.4 Es0.9 Ar2.2)
+Cazador                2.2 (Cu1.0 Ca0.8 Ar0.4)       3.6 (Cu1.9 Ca1.2 Ar0.4) 4.8 (Cu2.3 Ca1.5 Es0.5 Ar0.5) 6.1 (Cu2.6 Ca2.4 Es0.5 Ar0.6)
+Mercenario       3.3 (Cu1.0 Ca0.8 Es0.4 Ar1.1) 5.3 (Cu1.9 Ca1.2 Es0.7 Ar1.5) 6.3 (Cu2.3 Ca1.5 Es0.8 Ar1.8) 8.1 (Cu2.6 Ca2.4 Es0.9 Ar2.2)
+Nigromante       3.4 (Cu0.6 Ca0.8 Es0.4 Ar1.6) 4.3 (Cu1.1 Ca1.0 Es0.5 Ar1.8) 5.0 (Cu0.9 Ca1.3 Es0.7 Ar2.0) 8.0 (Cu2.7 Ca1.8 Es1.1 Ar2.4)
 ```
 
 Cu = cuerpo, Ca = cabeza, Es = escudo, Ar = arma.

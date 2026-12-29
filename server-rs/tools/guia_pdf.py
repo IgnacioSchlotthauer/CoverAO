@@ -638,7 +638,7 @@ def capitulo_clase(c):
             filas.append([P(f'<b>{L0}</b>' if L0 else '<font color="#b00000">no llega</font>', 'celdac'), icono(i, 0.55 * cm),
                           P(f'<b>{esc(nom)}</b>' + (f' <font size="6">(pide nivel {D.nivel_min(i)})</font>' if D.nivel_min(i) else '')),
                           P(esc(D.efecto_hechizo(h)), 'chico'),
-                          P(f"{D.hz(h, 'MANAREQUERIDO')} · {D.hz(h, 'MINSKILL')}", 'celdac'),
+                          P(f"{D.mana_hechizo(h, c)} · {D.hz(h, 'MINSKILL')}", 'celdac'),
                           P(donde(i), 'chico'), P(precio(i), 'celdac')])
         L.append(tabla(filas, [1.0 * cm, 1.0 * cm, 3.6 * cm, 3.2 * cm, 1.8 * cm, 5.4 * cm, 2.0 * cm]))
 

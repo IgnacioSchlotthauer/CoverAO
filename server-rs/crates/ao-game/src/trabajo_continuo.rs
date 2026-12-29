@@ -75,7 +75,10 @@ impl World {
 
     /// Mapa sin peleas, zona segura marcada o ciudad: ahí no se pesca, tala ni juntan raíces.
     pub(crate) fn zona_segura_trabajo(&self, ui: i16) -> VbResult<bool> {
-        let p = self.users[ui as usize].pos;
+        self.no_se_trabaja_en(self.users[ui as usize].pos)
+    }
+
+    pub(crate) fn no_se_trabaja_en(&self, p: ao_data::maps::WorldPos) -> VbResult<bool> {
         if !self.map_info(p.map)?.pk {
             return Ok(true);
         }

@@ -340,16 +340,17 @@ impl World {
         // Está solo: se queda y el clan toma la alineación que le va.
         let ui = self.name_index(nombre);
         if ui > 0 {
-            let al = if self.es_armada(ui) {
-                alineacion::ARMADA
-            } else if self.es_caos(ui) {
-                alineacion::LEGION
-            } else {
-                alineacion::NEUTRO
+            let al = match self.alineacion_de_su_ejercito(ui) {
+                Some(a) if a != alineacion::MILICIA || self.opts.clanes_de_faccion => a,
+                _ => alineacion::NEUTRO,
             };
             if self.clan(gi)?.alineacion != al {
                 self.clan_mut(gi)?.cambiar_alineacion(al);
-                self.info(ui, &format!("Tu clan pasó a tener alineación {}.", crate::guilds::alineacion_to_string(al)));
+                if self.clan_sin_ejercito(gi)? {
+                    self.info(ui, "Tu clan quedó sin ejército: no puede sumar gente hasta que entres en uno y lo pases.");
+                } else {
+                    self.info(ui, &format!("Tu clan pasó a tener alineación {}.", crate::guilds::alineacion_to_string(al)));
+                }
             }
         }
         Ok(false)
@@ -358,7 +359,7 @@ impl World {
     /// `m_ValidarPermanencia` con los roles: sale el que no va con la alineación.
     pub fn clan_validar_permanencia(&mut self, ui: i16) -> VbResult<(bool, bool, bool)> {
         let gi = self.users[ui as usize].guild_index;
-        if gi <= 0 || gi > self.cantidad_de_clanes() || self.m_estado_permite_entrar(ui, gi)? {
+        if gi <= 0 || gi > self.cantidad_de_clanes() || self.clan_permite_quedarse(ui, gi)? {
             return Ok((true, false, false));
         }
         let nombre = self.users[ui as usize].name.clone();
@@ -468,7 +469,7 @@ impl World {
             let c = self.clan(i)?;
             v.clanes.push(OtroClan {
                 nombre: c.guild_name.clone(),
-                alineacion: crate::guilds::alineacion_to_string(c.alineacion).into(),
+                alineacion: self.clan_alineacion(i)?,
                 miembros: c.cantidad_de_miembros().unwrap_or(0).clamp(0, 255) as u8,
                 cupo,
                 relacion,
@@ -480,7 +481,7 @@ impl World {
         }
         let (ahora, dia, yo) = (self.clan_ahora(), self.clan_dia(), ucase(&self.users[ui as usize].name));
         v.nombre = self.guild_name(gi);
-        v.alineacion = self.guild_alignment(gi);
+        v.alineacion = self.clan_alineacion(gi)?;
         v.cupo = self.clan_cupo(gi)?;
         v.lugares = self.clan_lugares(gi)?;
         let reglas = self.data.reglas_clan.clone();
@@ -528,6 +529,55 @@ impl World {
         Ok(v)
     }
 
+    /// La alineación como la nombra la ventana.
+    fn clan_alineacion(&self, gi: i16) -> VbResult<String> {
+        Ok(if self.clan_sin_ejercito(gi)? { ao_protocol::clan::SIN_EJERCITO.into() } else { self.guild_alignment(gi) })
+    }
+
+    /// D-612: el líder pasa un clan de los de antes a su ejército. Tienen que estar todos en el mismo: nadie
+    /// queda afuera sin que lo decida el líder.
+    fn clan_pasar_a_ejercito(&mut self, ui: i16, gi: i16) -> VbResult<()> {
+        if self.clan_rol(ui)? != rol::LIDER {
+            self.info(ui, "Sólo el líder puede pasar el clan a un ejército.");
+            return Ok(());
+        }
+        if !self.clan_sin_ejercito(gi)? {
+            self.info(ui, &format!("Tu clan ya es de un ejército: {}.", self.guild_alignment(gi)));
+            return Ok(());
+        }
+        let Some(al) = self.alineacion_de_su_ejercito(ui) else {
+            self.info(ui, "Primero tenés que estar vos en un ejército: la Armada Real, la Milicia o el Caos.");
+            return Ok(());
+        };
+        let nombre = crate::guilds::alineacion_to_string(al);
+        let miembros: Vec<String> = self.bienes(gi)?.fichas.values().map(|f| f.nombre.clone()).collect();
+        let antes = self.clan(gi)?.alineacion;
+        // Con la alineación nueva puesta, los que no podrían entrar.
+        self.clan_mut(gi)?.alineacion = al;
+        let mut faltan = Vec::new();
+        for m in miembros {
+            let mi = self.name_index(&m);
+            let va = if mi > 0 { self.m_estado_permite_entrar(mi, gi) } else { self.m_estado_permite_entrar_char(&m, gi) };
+            if !va.unwrap_or(false) {
+                faltan.push(m);
+            }
+        }
+        self.clan_mut(gi)?.alineacion = antes;
+        if !faltan.is_empty() {
+            let mas = if faltan.len() > 8 { format!(" y {} más", faltan.len() - 8) } else { String::new() };
+            faltan.truncate(8);
+            self.info(
+                ui,
+                &format!("Todos tienen que estar en tu ejército ({nombre}). Faltan: {}{mas}. Que se enlisten, o sacalos del clan.", faltan.join(", ")),
+            );
+            return Ok(());
+        }
+        self.clan_mut(gi)?.cambiar_alineacion(al);
+        self.clan_avisar(gi, format!("¡El clan ahora es de un ejército: {nombre}!"));
+        self.log_clanes(&format!("{} pasó a ser de {nombre}", self.guild_name(gi)));
+        self.clan_cambio(gi)
+    }
+
     /// Lo que hace falta para fundar un clan, y si `ui` lo cumple.
     fn clan_requisitos(&self, ui: i16) -> Vec<Requisito> {
         let Some(r) = &self.data.fundar_clan else { return Vec::new() };
@@ -538,6 +588,13 @@ impl World {
             Requisito { texto: format!("{} skills en Liderazgo (tenés {skill})", r.liderazgo), grh: 0, cumple: skill >= r.liderazgo as i32 },
             Requisito { texto: format!("{} de oro encima", miles(r.oro)), grh: 0, cumple: st.gld >= r.oro },
         ];
+        if self.opts.clanes_de_faccion {
+            let texto = match self.alineacion_de_su_ejercito(ui) {
+                Some(a) => format!("Estar en un ejército: {}", crate::guilds::alineacion_to_string(a)),
+                None => "Estar en la Armada, la Milicia o el Caos".into(),
+            };
+            v.insert(0, Requisito { texto, grh: 0, cumple: self.alineacion_de_su_ejercito(ui).is_some() });
+        }
         for &(obj, cant) in &r.objetos {
             let (nombre, grh) = self.obj(obj).map_or_else(|_| (format!("objeto {obj}"), 0), |o| (o.name.clone(), o.grh_index as i32));
             v.push(Requisito { texto: format!("{cant} {nombre}"), grh, cumple: self.tiene_objetos(obj, cant, ui) });
@@ -672,6 +729,7 @@ impl World {
             "PERMISO" if nums.len() == 4 => self.clan_permiso(ui, gi, nums[0], nums[1], nums[2], nums[3])?,
             "MEJORAR" if nums.len() == 1 => self.clan_mejorar(ui, gi, nums[0])?,
             "SEDE" => self.clan_ir_a_la_sede(ui, gi)?,
+            "EJERCITO" => self.clan_pasar_a_ejercito(ui, gi)?,
             "SALIRSEDE" => self.sede_salir(ui)?,
             _ => self.info(ui, "No se entendió el pedido del clan."),
         }

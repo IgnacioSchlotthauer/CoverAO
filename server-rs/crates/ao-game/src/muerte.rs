@@ -195,6 +195,9 @@ impl World {
             }
             let st = &mut self.users[ui as usize].stats;
             st.gld = st.gld.checked_add(g).ok_or(VbError::Overflow)?;
+            if self.opts.aviso_oro {
+                self.aviso_dorado(2, ui, &format!("¡Ganaste {} monedas de oro!", crate::mercado_web::miles(g as i64)));
+            }
         }
         Ok(())
     }

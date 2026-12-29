@@ -313,14 +313,15 @@ impl World {
         let gi = u.guild_index;
         // D-530: con los roles el que no puede dejarlo es el líder.
         let suyo = if self.opts.clanes_con_roles { self.guild_leader(gi) } else { self.guild_founder(gi) };
-        gi > 0 && suyo == u.name && self.guild_alignment(gi) == "Neutro"
+        // D-612: el líder se enlista y después pasa el clan a su ejército.
+        gi > 0 && !self.opts.clanes_de_faccion && suyo == u.name && self.guild_alignment(gi) == "Neutro"
     }
 
     /// `If GuildAlignment(GuildIndex) = "Neutro" Then m_EcharMiembroDeClan(-1, name)`
     /// + mensaje (ModFacciones.bas:146-151).
     fn echar_de_clan_neutro(&mut self, ui: i16) -> VbResult<()> {
         let gi = self.users[ui as usize].guild_index;
-        if gi > 0 && self.guild_alignment(gi) == "Neutro" {
+        if gi > 0 && !self.opts.clanes_de_faccion && self.guild_alignment(gi) == "Neutro" {
             let name = self.users[ui as usize].name.clone();
             self.m_echar_miembro_de_clan(-1, &name)?;
             self.write_console_msg(

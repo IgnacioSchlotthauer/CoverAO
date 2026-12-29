@@ -1589,7 +1589,7 @@ impl World {
                         }
                         if self.users[t as usize].stats.elv >= 25 {
                             let gi = self.users[t as usize].guild_index;
-                            if gi > 0 {
+                            if gi > 0 && !self.opts.clanes_de_faccion {
                                 let al = self.guild_alignment(gi);
                                 if al == "Legión oscura" || al == "Armada Real" {
                                     let tn = self.users[t as usize].name.clone();

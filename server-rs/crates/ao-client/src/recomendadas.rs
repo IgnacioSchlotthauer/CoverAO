@@ -123,15 +123,16 @@ pub fn skills(clase: usize, raza: usize) -> Vec<Recomendada> {
     v
 }
 
-/// Los tres atributos que más rinden (posición en [`crate::app::ATRIBUTOS`]), primero el principal.
-pub fn atributos(clase: usize) -> [usize; 3] {
-    ao_protocol::atributos::recomendados(clase as u8 + 1)
+/// Los tres atributos que más rinden (posición en [`crate::app::ATRIBUTOS`]), primero el principal. `raza`: lo que suma.
+pub fn atributos(clase: usize, raza: &[i32; 5]) -> [usize; 3] {
+    ao_protocol::atributos::recomendados_para(clase as u8 + 1, raza)
 }
 
 /// Para qué le sirve el atributo `i` a la clase (la ayuda al repartir).
-pub fn para_que_atributo(i: usize, clase: usize) -> &'static str {
+pub fn para_que_atributo(i: usize, clase: usize, raza: &[i32; 5]) -> &'static str {
     use ao_protocol::atributos as a;
     match i {
+        a::FUERZA if a::MAXIMO as i32 + raza[a::FUERZA] <= 15 => "Con tu raza no llega a 16, así que sin pociones no suma daño.",
         a::FUERZA => "Más daño por golpe, a partir de 16 con tu raza sumada.",
         a::AGILIDAD => "Acertás y esquivás más, y tenés más energía.",
         // Las que ganan maná al subir de nivel.
@@ -156,8 +157,8 @@ pub fn repartir_skills(clase: usize, raza: usize, puntos: u8, d: &mut [u8]) {
 }
 
 /// Reparte los 40 puntos: los tres recomendados a 18 y lo que queda al cuarto.
-pub fn repartir_atributos(clase: usize) -> [u8; 5] {
-    ao_protocol::atributos::repartir(clase as u8 + 1)
+pub fn repartir_atributos(clase: usize, raza: &[i32; 5]) -> [u8; 5] {
+    ao_protocol::atributos::repartir_para(clase as u8 + 1, raza)
 }
 
 #[cfg(test)]
@@ -180,9 +181,11 @@ mod tests {
                 assert_eq!(d.iter().map(|&x| x as u32).sum::<u32>(), 10);
                 assert!(d[r[0].skill] >= 4, "{clase}: {d:?}");
             }
-            let a = repartir_atributos(c);
-            assert_eq!(a.iter().map(|&x| x as u32).sum::<u32>(), 30 + 40);
-            assert!(a.iter().all(|x| (6..=18).contains(x)));
+            for raza in &crate::pantallas::MOD_RAZA {
+                let a = repartir_atributos(c, raza);
+                assert_eq!(a.iter().map(|&x| x as u32).sum::<u32>(), 30 + 40);
+                assert!(a.iter().all(|x| (6..=18).contains(x)));
+            }
         }
     }
 

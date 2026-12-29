@@ -648,7 +648,7 @@ fn marinero(s: &mut Srv, con_barca: bool) -> (Arc<AtomicU32>, i32, i16, WorldPos
     let r = reloj(s);
     let (c, ui) = s.pj(1, "Marinero", 3, 30);
     s.w.users[ui as usize].stats.user_skills[(skill::NAVEGACION - 1) as usize] = 100;
-    // El personaje nuevo trae la barca newbie (879) en el slot 2.
+    // Con el `.exe` viejo el personaje nuevo trae la barca newbie (879) en el slot 2.
     for o in s.w.users[ui as usize].invent.object.iter_mut() {
         if o.obj_index == 879 {
             *o = Default::default();
@@ -1179,4 +1179,19 @@ fn los_guardias_de_la_milicia_defienden_y_se_los_mata() {
         }
         assert!(dice(&m, "mató a un guardia de Suramei"), "NPC{numero}: {m:?}");
     }
+}
+
+/// D-619: al agarrar oro el chat lo dice en dorado y en negrita, con la cantidad.
+#[test]
+fn agarrar_oro_se_avisa_en_dorado() {
+    let mut s = Srv::nuevo("");
+    let (c, ui) = s.pj(1, "Dorado", 3, 1);
+    let p = s.w.users[ui as usize].pos;
+    s.w.tile_mut(p.map, p.x, p.y).unwrap().obj_info = ao_game::inv::Obj { obj_index: 12, amount: 1250 };
+    let antes = s.w.users[ui as usize].stats.gld;
+    s.drain(c);
+    s.w.get_obj(ui).unwrap();
+    let m = s.drain(c);
+    assert_eq!(s.w.users[ui as usize].stats.gld, antes + 1250);
+    assert!(m.iter().any(|m| m == "¡Agarraste 1.250 monedas de oro!~255~215~0~1~0"), "{m:?}");
 }

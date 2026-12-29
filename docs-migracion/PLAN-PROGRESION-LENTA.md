@@ -23,12 +23,11 @@ la tienda y el Sacro en [PLAN-EQUIPAMIENTO.md](PLAN-EQUIPAMIENTO.md) y el de los
 3. **Sacro desde el 30, nunca a la venta.** El Sacro barato apenas supera a la tienda del mismo
    nivel; el Sacro sigue la escalera después del 40 y el equipo máximo de cada clase llega al 50.
    Ninguna pieza de tienda supera al Sacro del mismo nivel.
-4. **Hechizos de caza** (sólo criaturas, `Target=2`): cada escalón hace más daño y rinde igual o
-   más por punto de maná que el anterior, y a su nivel alcanza para **15 lanzamientos o más con
-   el maná lleno** en las clases de magia (8 o más en las híbridas), con la energía que pide
-   recuperada entre lanzamiento y lanzamiento. Con 15 lanzamientos un mago caza un grupo de
-   criaturas de su nivel (3–5 lanzamientos por criatura) y descansa una vez por grupo: no se
-   queda sin maná cazando. Las híbridas pelean también con el arma, por eso les alcanza con 8.
+4. **Hechizos de caza** (sólo criaturas, `Target=2`): cada escalón hace más daño que el anterior y
+   gasta una parte más grande del maná: 6 % de la reserva de la clase al 16, 12 % al 30 y 19 % al
+   47 (D-615; antes 3 %, y se cazaba horas sin gastar una poción). El maná baja de a poco: con la
+   reserva llena alcanza para 15 lanzamientos al 16 y 5 al 50, y el resto sale de las pociones
+   azules o de meditar. La energía que pide se recupera entre lanzamiento y lanzamiento.
 5. **Hechizos de pelea** (también a usuarios, `Target=3`): llegan más despacio (uno por clase,
    25–34), hacen más daño por lanzamiento que Descarga eléctrica pero **vacían el maná** (5
    lanzamientos con el maná lleno o menos): son para rematar en un duelo, no para cazar. Con la
@@ -60,12 +59,12 @@ Lanzamientos con el maná lleno (Int 18) al nivel del pergamino:
 
 | clase | 16 | 24/25 | 27 | 34/35 | 38/40 | 43 | 47 |
 |---|---|---|---|---|---|---|---|
-| Mago | 20 | 25 | 27 | 28 | 30 | 33 | 34 |
-| Nigromante | 18 | 22 | 23 | 25 | 26 | 29 | 30 |
-| Druida | 17 | 21 | 22 | 23 | 25 | 27 | 28 |
-| Clérigo / Bardo | 15 | 19 | 20 | 21 | 22 | 24 | 25 |
-| Asesino | 9 | 10 | — | 11 | 12 | 12 | 12 |
-| Paladín | 8 | 10 | — | 10 | 11 | 12 | 12 |
+| Mago | 15 | 10 | 9 | 7 | 6 | 6 | 5 |
+| Nigromante | 15 | 10 | 9 | 7 | 6 | 5 | 5 |
+| Druida | 16 | 10 | 9 | 7 | 6 | 6 | 5 |
+| Clérigo / Bardo | 15 | 10 | 9 | 7 | 6 | 6 | 5 |
+| Asesino | 9 | 10 | — | 7 | 6 | 6 | 5 |
+| Paladín | 8 | 10 | — | 7 | 6 | 6 | 5 |
 
 ## Escalera de equipo por arquetipo
 
@@ -106,40 +105,40 @@ clase, `MinELV` = nivel) cuesta lo mismo que dice la tabla.
 | ID | Hechizo | Clases | Nivel (skill) | Maná / energía | Daño | Precio | Reemplaza | Vendedor |
 |---|---|---|---|---|---|---|---|---|
 | 150 | Aguijón sombrío | Asesino | 16 | 32 / 16 | 28–36 | $35.000 | — | Hechizos Generales |
-| 140 | Daga espectral | Asesino | 25 | 43 / 26 | 40–52 | $450.000 | 150 | Hechizos Generales |
-| 141 | Corte umbrío | Asesino | 35 | 56 / 36 | 55–69 | $1.000.000 | 94 | Hechizos Generales |
-| 152 | Hoja del vacío | Asesino | 40 | 59 / 38 | 59–75 | $1.400.000 | 141 | Hechizos Generales |
+| 140 | Daga espectral | Asesino | 25 | 45 / 26 | 40–52 | $450.000 | 150 | Hechizos Generales |
+| 141 | Corte umbrío | Asesino | 35 | 85 / 36 | 55–69 | $1.000.000 | 94 | Hechizos Generales |
+| 152 | Hoja del vacío | Asesino | 40 | 110 / 38 | 59–75 | $1.400.000 | 141 | Hechizos Generales |
 | 131 | Nota hiriente | Bardo | 16 | 38 / 18 | 33–43 | $40.000 | — | Hechizos de Bardo |
-| 132 | Acorde disonante | Bardo | 24 | 46 / 28 | 42–54 | $600.000 | 131 | Hechizos de Bardo |
-| 133 | Balada cortante | Bardo | 27 | 49 / 30 | 46–60 | $800.000 | 132 | Hechizos de Bardo |
-| 134 | Canto del trueno | Bardo | 34 | 58 / 36 | 57–73 | $1.250.000 | 94 | Hechizos de Bardo |
-| 135 | Réquiem atronador | Bardo | 38 | 61 / 40 | 61–79 | $1.700.000 | 134 | Hechizos de Bardo |
+| 132 | Acorde disonante | Bardo | 24 | 80 / 28 | 42–54 | $600.000 | 131 | Hechizos de Bardo |
+| 133 | Balada cortante | Bardo | 27 | 105 / 30 | 46–60 | $800.000 | 132 | Hechizos de Bardo |
+| 134 | Canto del trueno | Bardo | 34 | 165 / 36 | 57–73 | $1.250.000 | 94 | Hechizos de Bardo |
+| 135 | Réquiem atronador | Bardo | 38 | 205 / 40 | 61–79 | $1.700.000 | 134 | Hechizos de Bardo |
 | 118 | Luz punitiva | Clérigo | 16 | 38 / 18 | 33–43 | $40.000 | — | Hechizos de Clérigo |
-| 119 | Llama bendita | Clérigo | 24 | 46 / 28 | 42–54 | $600.000 | 118 | Hechizos de Clérigo |
-| 120 | Destello divino | Clérigo | 27 | 49 / 30 | 46–60 | $800.000 | 119 | Hechizos de Clérigo |
-| 129 | Rayo de fe | Clérigo | 34 | 58 / 36 | 57–73 | $1.250.000 | 94 | Hechizos de Clérigo |
-| 130 | Sol purificador | Clérigo | 38 | 61 / 40 | 61–79 | $1.700.000 | 129 | Hechizos de Clérigo |
-| 113 | Espinas punzantes | Druida | 16 | 38 / 18 | 33–43 | $40.000 | — | Hechizos de Druida |
-| 114 | Enjambre de avispas | Druida | 24 | 46 / 28 | 42–54 | $600.000 | 113 | Hechizos de Druida |
-| 115 | Raíces asfixiantes | Druida | 27 | 49 / 30 | 46–60 | $800.000 | 114 | Hechizos de Druida |
-| 116 | Furia del bosque | Druida | 34 | 58 / 36 | 57–73 | $1.250.000 | 94 | Hechizos de Druida |
-| 117 | Ira de Gaia | Druida | 38 | 61 / 40 | 61–79 | $1.700.000 | 116 | Hechizos de Druida |
-| 103 | Dardo de escarcha | Mago | 16 | 38 / 18 | 33–43 | $40.000 | — | Hechizos de Mago |
-| 104 | Esfera de relámpagos | Mago | 24 | 46 / 28 | 42–54 | $600.000 | 103 | Hechizos de Mago |
-| 105 | Llamarada arcana | Mago | 27 | 49 / 30 | 46–60 | $800.000 | 104 | Hechizos de Mago |
-| 106 | Cometa de hielo | Mago | 34 | 58 / 36 | 57–73 | $1.250.000 | 94 | Hechizos de Mago |
-| 107 | Haz arcano | Mago | 38 | 61 / 40 | 61–79 | $1.700.000 | 106 | Hechizos de Mago |
-| 108 | Toque sombrío | Nigromante | 16 | 38 / 18 | 33–43 | $40.000 | — | Hechizos de Nigromante |
-| 109 | Dardo de hueso | Nigromante | 24 | 46 / 28 | 42–54 | $600.000 | 108 | Hechizos de Nigromante |
-| 110 | Marchitar | Nigromante | 27 | 49 / 30 | 46–60 | $800.000 | 109 | Hechizos de Nigromante |
-| 111 | Lanza de sombras | Nigromante | 34 | 58 / 36 | 57–73 | $1.250.000 | 94 | Hechizos de Nigromante |
-| 112 | Tormento del abismo | Nigromante | 38 | 61 / 40 | 61–79 | $1.700.000 | 111 | Hechizos de Nigromante |
+| 119 | Llama bendita | Clérigo | 24 | 80 / 28 | 42–54 | $600.000 | 118 | Hechizos de Clérigo |
+| 120 | Destello divino | Clérigo | 27 | 105 / 30 | 46–60 | $800.000 | 119 | Hechizos de Clérigo |
+| 129 | Rayo de fe | Clérigo | 34 | 165 / 36 | 57–73 | $1.250.000 | 94 | Hechizos de Clérigo |
+| 130 | Sol purificador | Clérigo | 38 | 205 / 40 | 61–79 | $1.700.000 | 129 | Hechizos de Clérigo |
+| 113 | Espinas punzantes | Druida | 16 | 40 / 18 | 33–43 | $40.000 | — | Hechizos de Druida |
+| 114 | Enjambre de avispas | Druida | 24 | 90 / 28 | 42–54 | $600.000 | 113 | Hechizos de Druida |
+| 115 | Raíces asfixiantes | Druida | 27 | 115 / 30 | 46–60 | $800.000 | 114 | Hechizos de Druida |
+| 116 | Furia del bosque | Druida | 34 | 185 / 36 | 57–73 | $1.250.000 | 94 | Hechizos de Druida |
+| 117 | Ira de Gaia | Druida | 38 | 230 / 40 | 61–79 | $1.700.000 | 116 | Hechizos de Druida |
+| 103 | Dardo de escarcha | Mago | 16 | 50 / 18 | 33–43 | $40.000 | — | Hechizos de Mago |
+| 104 | Esfera de relámpagos | Mago | 24 | 110 / 28 | 42–54 | $600.000 | 103 | Hechizos de Mago |
+| 105 | Llamarada arcana | Mago | 27 | 140 / 30 | 46–60 | $800.000 | 104 | Hechizos de Mago |
+| 106 | Cometa de hielo | Mago | 34 | 225 / 36 | 57–73 | $1.250.000 | 94 | Hechizos de Mago |
+| 107 | Haz arcano | Mago | 38 | 280 / 40 | 61–79 | $1.700.000 | 106 | Hechizos de Mago |
+| 108 | Toque sombrío | Nigromante | 16 | 45 / 18 | 33–43 | $40.000 | — | Hechizos de Nigromante |
+| 109 | Dardo de hueso | Nigromante | 24 | 95 / 28 | 42–54 | $600.000 | 108 | Hechizos de Nigromante |
+| 110 | Marchitar | Nigromante | 27 | 125 / 30 | 46–60 | $800.000 | 109 | Hechizos de Nigromante |
+| 111 | Lanza de sombras | Nigromante | 34 | 200 / 36 | 57–73 | $1.250.000 | 94 | Hechizos de Nigromante |
+| 112 | Tormento del abismo | Nigromante | 38 | 245 / 40 | 61–79 | $1.700.000 | 111 | Hechizos de Nigromante |
 | 149 | Golpe de luz | Paladín | 16 | 32 / 16 | 28–36 | $35.000 | — | Hechizos de Paladín |
 | 138 | Luz justiciera | Paladín | 25 | 43 / 26 | 40–52 | $450.000 | 149 | Hechizos de Paladín |
-| 139 | Juicio del cruzado | Paladín | 35 | 56 / 36 | 55–69 | $1.000.000 | 94 | Hechizos de Paladín |
-| 151 | Espada de los cielos | Paladín | 40 | 59 / 38 | 59–75 | $1.400.000 | 139 | Hechizos de Paladín |
-| 136 | Estallido elemental | todas (Generales) | 43 | 63 / 42 | 66–84 | $2.300.000 | 107, 112, 117, 130, 135, 151, 152 | Hechizos Generales |
-| 137 | Furia de los elementos | todas (Generales) | 47 | 66 / 45 | 70–90 | $3.000.000 | 136 | Hechizos Generales |
+| 139 | Juicio del cruzado | Paladín | 35 | 85 / 36 | 55–69 | $1.000.000 | 94 | Hechizos de Paladín |
+| 151 | Espada de los cielos | Paladín | 40 | 110 / 38 | 59–75 | $1.400.000 | 139 | Hechizos de Paladín |
+| 136 | Estallido elemental | todas (Generales) | 43 | 125–350 según la clase / 42 | 66–84 | $2.300.000 | 107, 112, 117, 130, 135, 151, 152 | Hechizos Generales |
+| 137 | Furia de los elementos | todas (Generales) | 47 | 160–450 según la clase / 45 | 70–90 | $3.000.000 | 136 | Hechizos Generales |
 | 148 | Puñal de las sombras *(PvP)* | Asesino | 34 | 225 / 80 | 54–70 | $1.100.000 | — | Hechizos Generales |
 | 146 | Alarido de la sirena *(PvP)* | Bardo | 25 | 457 / 90 | 56–72 | $750.000 | — | Hechizos de Bardo |
 | 145 | Ira divina *(PvP)* | Clérigo | 25 | 457 / 90 | 56–72 | $750.000 | — | Hechizos de Clérigo |
@@ -509,6 +508,10 @@ Subir `MultiplicadorExperiencia` sin tocar el oro deja menos oro por nivel: conv
 
 Medido el 28/12 con lo de D-580 a D-582 (menos esquiva, más daño del Asesino).
 
+**Corrección del 29/12 (D-615)**: esta tabla se midió cazando con los hechizos de pelea. Con los de caza, las clases
+mágicas tardan menos: Mago 143 horas, Nigromante 167, Druida 179, Clérigo 203, Bardo 213, Asesino 215 y Paladín 222.
+Emparejarlas con las de golpe espera la decisión del dueño (P-293).
+
 Horas de caza seguida (sin contar caminar, comprar, viajar ni charlar: jugando se tarda bastante más):
 
 | Clase | 1 a 10 | 10 a 20 | 20 a 30 | 30 a 40 | 40 a 50 | **1 a 50** | Oro que gana | Equipo | Hechizos o manuales | Pociones | Le queda |
@@ -547,3 +550,41 @@ criaturas").
 **Manuales de caza** (D-512): a las clases que no usan magia les sobraba casi todo el oro. Ahora tienen diez
 manuales, uno cada 5 niveles, que son para ellas lo que los pergaminos para las mágicas. Los vende el Maestro
 de Caza en las casas de magia de Orac, Suramei, Banderbill y Rinkel.
+
+## Daño en área (P-281): qué hay y cuánto aceleraría
+
+Pregunta del 29/12: si conviene que las hachas (y las flechas eléctricas) peguen un 30–40 % a las criaturas de alrededor. **Es un análisis: no se aplicó nada.**
+
+**Lo que hay hoy**
+
+- Hachas, espadas y flechas: a una sola criatura. La Flecha Eléctrica sólo cambia el dibujo y el sonido. Lo más parecido es el golpe a 2 casillas de las lanzas y
+  alabardas de Guerrero y Mercenario.
+- Hechizos: ocho pegan en área, el daño entero a todos y sin enfriamiento propio (`hechizos_v09.rs`): Bomba mágica (dos), Tormenta de fuego, Corriente eléctrica,
+  Tormenta ácida, Lamento de la Banshee, Tornado y Terremoto. No apuran el nivel porque son caros: Tormenta de fuego saca 32 por 250 de maná y Descarga
+  eléctrica 45 por 45, así que hacen falta unas 8 criaturas juntas para empatar.
+
+**La medición** (`matriz_combate.rs`, `caza_en_area`): cada clase sola, con su mejor equipo de tienda, contra las 8 criaturas que más le rinden, de a 1 a 4 a la vez, con una
+onda del 35 % a las pegadas al objetivo. Horas de caza seguida hasta el nivel 50:
+
+| Clase | Hoy | Siempre de a 2 | Siempre de a 3 | Siempre de a 4 | De a 4, con la onda cada 6 s |
+|---|---|---|---|---|---|
+| Guerrero | 224 | 221 (−1 %) | 201 (−10 %) | 179 (−20 %) | 216 (−3 %) |
+| Mercenario | 237 | 233 (−2 %) | 216 (−9 %) | 200 (−16 %) | 228 (−4 %) |
+| Gladiador | 243 | 241 (−1 %) | 233 (−4 %) | 223 (−8 %) | 236 (−3 %) |
+| Paladín | 234 | 232 (−1 %) | 220 (−6 %) | 201 (−14 %) | 233 (0 %) |
+| Cazador | 253 | 238 (−6 %) | 230 (−9 %) | 209 (−17 %) | 248 (−2 %) |
+| Asesino | 235 | 232 (−1 %) | 227 (−3 %) | 225 (−4 %) | 235 (0 %) |
+| Clérigo | 243 | 242 (−1 %) | 219 (−10 %) | 195 (−20 %) | 239 (−2 %) |
+| Mago | 248 | 244 (−2 %) | 243 (−2 %) | 220 (−11 %) | 239 (−4 %) |
+
+- Son topes: suponen encontrar siempre ese grupo junto, y eso pasa poco. Lo esperable es entre −1 % y −10 %.
+- Ayuda sobre todo del 30 al 40 (hasta un 40 % más de experiencia por hora con 4 juntas). En el 50 no cambia nada, porque ahí conviene pelear de a una.
+- Sin la onda, juntar criaturas rinde igual o menos que ir de a una: hoy nadie tiene motivo para hacerlo.
+- No se midió en grupo ni contra jefes, y cada caso se simuló entre 3 y 12 minutos: diferencias de menos del 5 % pueden ser azar.
+
+**Recomendación: se puede hacer y no rompe la curva**, con estos límites:
+
+1. Sólo hachas de Guerrero, Mercenario y Gladiador, y la Flecha Eléctrica del Cazador. Así el hacha se elige para grupos, la lanza para dos en fila y la espada para una sola.
+2. El 35 % del golpe, a las criaturas pegadas al objetivo y hasta 3. Nunca a jugadores, mascotas, guardias ni jefes.
+3. Sin enfriamiento en las armas: con 6 segundos entre ondas casi no se nota.
+4. Magos y clérigos quedan como están. Si más adelante se abaratan sus hechizos zonales, ahí sí con enfriamiento.

@@ -8,7 +8,8 @@
 //! Comandos ([`crate::PaqueteExtraCliente::Comando`]), que contestan con [`crate::PaqueteExtra::CaraFoto`]:
 //!
 //! * `FOTO SUBIR <i> <n> <hexadecimal>`: el sobre, en pedazos ([`crate::cara::en_pedazos`]). El último la manda.
-//! * `FOTO ELEGIR <k>`: ponerse el dibujo `k` (1 o 2).
+//! * `FOTO ELEGIR <k>`: ponerse el dibujo `k` (de 1 a [`INTENTOS`]). Se puede cambiar de dibujo después.
+//! * `FOTO DEVOLVER`: ninguno le gusta. Devuelve la compra si todavía no se puso ninguno.
 //! * `FOTO ESTADO`: cómo va.
 
 /// Lado de la foto encuadrada.
@@ -19,7 +20,7 @@ pub const LARGO: usize = LADO * LADO + 2 * MITAD * MITAD;
 const SOBRE: usize = crate::sellado::LARGO_CLAVE + 16;
 pub const MAX_PEDAZOS: usize = (LARGO + SOBRE).div_ceil(crate::cara::PEDAZO);
 /// Dibujos que trae cada compra.
-pub const INTENTOS: u8 = 2;
+pub const INTENTOS: u8 = 3;
 
 /// Cómo va la foto de este personaje.
 pub mod estado {
@@ -28,6 +29,9 @@ pub mod estado {
     /// Comprada: se puede mandar una foto o elegir un dibujo.
     pub const COMPRADA: u8 = 1;
     pub const DIBUJANDO: u8 = 2;
+    /// Ya se puso uno de los dibujos, y puede cambiar por otro o usar los que le quedan. Sólo desde
+    /// [`crate::extra::VERSION_FOTO_ELEGIDA`]; a los de antes les llega [`NADA`].
+    pub const ELEGIDA: u8 = 3;
 }
 
 /// De `LADO`×`LADO` píxeles r, g, b a como viaja.

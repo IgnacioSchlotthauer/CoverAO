@@ -11,11 +11,12 @@ cd "$ORIGEN"
 partes=()
 # Dat/creditos-copia.db la hace el servidor cada 6 horas, y al minuto si se movió algo del mercado
 # (creditos.db no se puede copiar en uso). Mercado son los comprobantes de las ventas abiertas y recientes.
+# De Fotos van los dibujos comprados; las fotos de los jugadores, no.
 for p in Charfile Cuentas guilds Dat Server.ini clave-servidor.key Correo Amigos \
-  Casamientos.txt Subastas Buscados.dat MutesGlobal.dat MutesVoz.dat Borrados Caras Mercado; do
+  Casamientos.txt Subastas Buscados.dat MutesGlobal.dat MutesVoz.dat Borrados Caras Fotos Mercado; do
   [ -e "$p" ] && partes+=("$p")
 done
-tar -czf "$ARCHIVO.tmp" "${partes[@]}"
+tar -czf "$ARCHIVO.tmp" --exclude='Fotos/*.foto' --exclude='Fotos/*.llegando' --exclude='Fotos/*.error' --exclude=Fotos/servicio "${partes[@]}"
 mv "$ARCHIVO.tmp" "$ARCHIVO"
 chmod 0600 "$ARCHIVO"
 # El modo Battlemap (D-482), si está instalado: personajes de batalla y registros de monedas.

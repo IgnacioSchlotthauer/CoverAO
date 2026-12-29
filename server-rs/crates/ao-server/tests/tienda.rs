@@ -1262,7 +1262,7 @@ impl Srv {
 /// D-554: el jugador manda su foto, elige uno de los dibujos y se lo pone, sin el staff.
 #[test]
 fn la_cara_con_la_foto_del_jugador() {
-    use ao_protocol::foto::estado::{COMPRADA, DIBUJANDO, NADA};
+    use ao_protocol::foto::estado::{COMPRADA, DIBUJANDO, ELEGIDA, NADA};
     let mut s = Srv::nuevo();
     let (gm, ana, beto) = (s.gm(1, "Jefe"), s.pj(2, "Ana", true), s.pj(3, "Beto", true));
     s.regalar("CTA2", 1200);
@@ -1292,7 +1292,7 @@ fn la_cara_con_la_foto_del_jugador() {
     }
 
     // La primera no sirve: se le dice por qué y no pierde el intento.
-    assert_eq!(s.mandar_foto(ana).foto(), (true, DIBUJANDO, 2, 0, ""));
+    assert_eq!(s.mandar_foto(ana).foto(), (true, DIBUJANDO, 3, 0, ""));
     assert_eq!(s.fotos(), ["1-1.foto"]);
     let b = std::fs::read(s.save.join("Fotos/1-1.foto")).unwrap();
     assert_eq!((&b[..5], b[5] as i32, b.len()), (&b"FOTO1"[..], s.u(ana).raza, 6 + ao_protocol::foto::LARGO));
@@ -1300,39 +1300,180 @@ fn la_cara_con_la_foto_del_jugador() {
     s.dibujar("1-1", "error", "En la foto no se ve ninguna cara.".as_bytes());
     s.segundos(1);
     let o = s.drain(ana);
-    assert_eq!(o.foto(), (true, COMPRADA, 2, 0, "En la foto no se ve ninguna cara."));
+    assert_eq!(o.foto(), (true, COMPRADA, 3, 0, "En la foto no se ve ninguna cara."));
     assert!(o.dice("no se ve ninguna cara") && s.fotos().is_empty());
 
-    // La segunda sí. Ya no se devuelve, y todavía no cambió nada en el juego.
+    // La segunda sí. Mientras se dibuja no se devuelve, y todavía no cambió nada en el juego.
     s.mandar_foto(ana);
     let compra = s.cmd(ana, "TIENDA").tienda().compras[0].clone();
     assert_eq!(compra.horas, 0);
-    assert!(s.cmd(ana, &format!("TIENDA DEVOLVER {}", compra.id)).dice("Sólo se devuelve"));
+    assert!(s.cmd(ana, &format!("TIENDA DEVOLVER {}", compra.id)).dice("se está dibujando"));
     let c = ao_protocol::cara::de_prueba(true);
     s.dibujar("1-1", "cara", &c.bytes());
     s.segundos(1);
     let o = s.drain(ana);
-    assert_eq!(o.foto(), (true, COMPRADA, 1, 1, ""));
+    assert_eq!(o.foto(), (true, COMPRADA, 2, 1, ""));
+    assert_eq!(s.cmd(ana, "TIENDA").tienda().compras[0].horas, 24);
     assert!(o.dice("¡Tu cara está dibujada!") && o.caras(ci).is_empty());
     assert_eq!(o.dibujos().iter().map(|d| (d.0, d.1)).collect::<Vec<_>>(), [(-1, 0), (-1, 1)]);
-    // Prueba con otra, y no hay una tercera.
-    assert_eq!(s.mandar_foto(ana).foto(), (true, DIBUJANDO, 1, 1, ""));
-    s.dibujar("1-2", "cara", &ao_protocol::cara::de_prueba(false).bytes());
-    s.segundos(1);
-    assert_eq!(s.drain(ana).foto(), (true, COMPRADA, 0, 2, ""));
-    assert!(s.cmd(ana, "FOTO SUBIR 0 99 00").foto().4.contains("Ya usaste tus dos fotos"));
+    // Prueba con otras, y no hay una cuarta.
+    for (n, quedan) in [(2, 1), (3, 0)] {
+        assert_eq!(s.mandar_foto(ana).foto(), (true, DIBUJANDO, quedan + 1, n - 1, ""));
+        s.dibujar(&format!("1-{n}"), "cara", &ao_protocol::cara::de_prueba(n == 3).bytes());
+        s.segundos(1);
+        assert_eq!(s.drain(ana).foto(), (true, COMPRADA, quedan, n, ""));
+    }
+    assert!(s.cmd(ana, "FOTO SUBIR 0 99 00").foto().4.contains("Ya usaste tus tres fotos"));
 
-    assert!(s.cmd(ana, "FOTO ELEGIR 3").foto().4.contains("Ese dibujo no está"));
+    assert!(s.cmd(ana, "FOTO ELEGIR 4").foto().4.contains("Ese dibujo no está"));
     s.drain(gm);
     let o = s.cmd(ana, "FOTO ELEGIR 1");
-    assert_eq!((o.cara_mia(), o.caras(ci), o.foto()), (Some((1, true)), vec![1], (true, NADA, 0, 0, "")));
-    assert!(s.fotos().is_empty() && s.archivos_de_caras() == 1);
+    assert_eq!((o.cara_mia(), o.caras(ci), o.foto()), (Some((1, true)), vec![1], (true, ELEGIDA, 0, 3, "")));
+    assert!(s.fotos().len() == 3 && s.archivos_de_caras() == 1);
     assert_eq!(s.drain(beto).caras(ci), [1]);
     assert_eq!(s.cmd(beto, "CARA PEDIR 1 1").dibujos()[0].2, c.retrato.as_ref().unwrap().bytes().len());
     assert!(s.drain(gm).dice("Ana se puso una cara hecha con su foto") && s.cmd(gm, "CARA PENDIENTES").dice("No hay caras"));
     // Se puede comprar otra.
     assert_eq!(s.cmd(ana, "TIENDA").tienda().producto(17).unwrap().estado, estado::SE_PUEDE);
+
+    // D-611: se arrepiente y cambia de dibujo, sin pagar. No se devuelve lo que ya se puso.
+    assert!(s.cmd(ana, "FOTO ELEGIR 2").foto().4.contains("Esperá unos segundos"));
+    s.w.premium.desfase_s += 10;
+    assert_eq!(s.cmd(ana, "FOTO ELEGIR 2").cara_mia(), Some((2, true)));
+    assert!(s.archivos_de_caras() == 1 && s.saldo("CTA2") == 600);
+    assert!(s.cmd(ana, "FOTO DEVOLVER").foto().4.contains("Ya te pusiste uno"));
+    assert!(s.cmd(ana, "TIENDA DEVOLVER 1").dice("Sólo se devuelve"));
+    // El cliente de antes no conoce ese estado: para él no hay nada pendiente.
+    let v = std::mem::replace(&mut s.u(ana).cliente_nuevo_version, ao_protocol::extra::VERSION_FOTO_ELEGIDA - 1);
+    assert_eq!(s.cmd(ana, "FOTO ESTADO").foto(), (true, NADA, 0, 0, ""));
+    s.u(ana).cliente_nuevo_version = v;
+
+    // La borra: vuelve a la cabeza del juego y se van los dibujos.
+    let o = s.cmd(ana, "CARA BORRAR");
+    assert_eq!((o.cara_mia(), o.foto()), (Some((0, false)), (true, NADA, 0, 0, "")));
+    assert!(s.fotos().is_empty() && s.archivos_de_caras() == 0);
     assert!(s.cmd(ana, "FOTO ELEGIR 1").foto().4.contains("ya está puesta"));
+    assert!(s.cmd(ana, "CARA BORRAR").extras.is_empty());
+}
+
+/// D-611: el que no quedó conforme no pierde los créditos, con un tope porque cada dibujo cuesta.
+#[test]
+fn la_foto_que_no_gusta_se_devuelve() {
+    use ao_protocol::foto::estado::{COMPRADA, ELEGIDA, NADA};
+    let mut s = Srv::nuevo();
+    let (gm, ana) = (s.gm(1, "Jefe"), s.pj(2, "Ana", true));
+    s.regalar("CTA2", 1200);
+    s.servicio_de_fotos(true);
+    s.comprar(ana, 17, 600, "");
+    assert!(s.cmd(ana, "FOTO DEVOLVER").foto().4.contains("No tenés ningún dibujo"));
+    let cara = ao_protocol::cara::de_prueba(true).bytes();
+    let dibujada = |s: &mut Srv, foto: &str| {
+        s.mandar_foto(ana);
+        s.dibujar(foto, "cara", &cara);
+        s.segundos(1);
+        let o = s.drain(ana);
+        let (_, estado, quedan, dibujos, aviso) = o.foto();
+        assert_eq!(aviso, "");
+        (estado, quedan, dibujos)
+    };
+    assert_eq!(dibujada(&mut s, "1-1"), (COMPRADA, 2, 1));
+    let o = s.cmd(ana, "FOTO DEVOLVER");
+    assert!(o.foto().1 == NADA && o.dice("volvieron 600 créditos"), "{o:?}");
+    assert_eq!((s.saldo("CTA2"), s.fotos()), (1200, vec!["1.devuelta".to_string()]));
+    assert!(s.u(ana).cara.mia.id == 0 && s.archivos_de_caras() == 0);
+
+    // La segunda en el mes avisa antes de mandar la foto, y sin dibujar todavía se devuelve.
+    let o = s.comprar(ana, 17, 600, "");
+    assert!(o.foto().4.contains("ésta no se devuelve"), "{o:?}");
+    assert!(s.cmd(ana, "TIENDA DEVOLVER 2").dice("volvieron 600 créditos"));
+    s.comprar(ana, 17, 600, "");
+    dibujada(&mut s, "3-1");
+    assert!(s.cmd(ana, "FOTO DEVOLVER").foto().4.contains("hace menos de 30 días"));
+    assert_eq!((s.cmd(ana, "TIENDA").tienda().compras[0].horas, s.saldo("CTA2")), (0, 600));
+    // Pero el staff sí puede.
+    assert!(s.cmd(gm, "DEVOLVER 3").dice("Listo: volvieron 600"));
+    assert!(s.saldo("CTA2") == 1200 && s.cmd(ana, "FOTO ESTADO").foto().1 == NADA);
+
+    // Pasados los 30 días, de nuevo; y a las 24 horas de comprada ya no.
+    let f = std::fs::File::options().write(true).open(s.save.join("Fotos/1.devuelta")).unwrap();
+    f.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(31 * 86_400)).unwrap();
+    assert_eq!(s.comprar(ana, 17, 600, "").foto().4, "");
+    dibujada(&mut s, "4-1");
+    s.w.premium.desfase_s += 25 * 3600;
+    assert!(s.cmd(ana, "FOTO DEVOLVER").foto().4.contains("durante las 24 horas"));
+
+    // Elige y le quedan dos: las usa después, y hasta entonces no compra otra.
+    assert_eq!(s.cmd(ana, "FOTO ELEGIR 1").foto(), (true, ELEGIDA, 2, 1, ""));
+    s.regalar("CTA2", 600);
+    let p = s.cmd(ana, "TIENDA").tienda().producto(17).unwrap().clone();
+    assert!(p.estado == estado::NO && p.motivo.contains("te quedan dibujos"));
+    assert_eq!(dibujada(&mut s, "4-2"), (ELEGIDA, 1, 2));
+
+    // Si el staff se la saca, no se la puede volver a poner.
+    s.cmd(gm, "SACARCARA Ana no es su foto");
+    assert!(s.drain(ana).foto().1 == NADA && s.cmd(ana, "FOTO ELEGIR 2").foto().4.contains("ya está puesta"));
+    assert!(!s.fotos().iter().any(|f| f.ends_with(".cara")));
+}
+
+/// D-611: la compra de un personaje que se borró la usa otro de la cuenta, sin perder lo suyo.
+#[test]
+fn la_foto_de_un_personaje_borrado() {
+    use ao_protocol::foto::estado::{COMPRADA, ELEGIDA};
+    let mut s = Srv::nuevo();
+    let (gm, ana) = (s.gm(1, "Jefe"), s.pj(2, "Ana", true));
+    s.regalar("CTA2", 1800);
+    s.servicio_de_fotos(true);
+    let cara = ao_protocol::cara::de_prueba(true).bytes();
+    let dibujada = |s: &mut Srv, conn: i32, foto: &str| {
+        s.mandar_foto(conn);
+        s.dibujar(foto, "cara", &cara);
+        s.segundos(1);
+        let o = s.drain(conn);
+        (o.foto().1, o.foto().2, o.foto().3)
+    };
+    // Ana usa uno de sus tres dibujos.
+    s.comprar(ana, 17, 600, "");
+    assert_eq!(dibujada(&mut s, ana, "1-1"), (COMPRADA, 2, 1));
+    s.cmd(ana, "FOTO ELEGIR 1");
+    s.salir(ana);
+    // Beto, de la misma cuenta, compra y se borra sin usarla.
+    let beto = 20;
+    s.cuenta(beto, 2, true);
+    s.crear(beto, 2, "Beto");
+    s.comprar(beto, 17, 600, "");
+    s.salir(beto);
+    s.cuenta(21, 2, true);
+    s.cmd(21, "BORRARPJ Beto|clave");
+    assert_eq!(s.saldo("CTA2"), 600);
+    let ana = 22;
+    s.cuenta(ana, 2, true);
+    s.entrar(ana, 2, "Ana");
+
+    // Primero termina la suya: elegir un dibujo de la otra le borraría los que le quedan.
+    assert_eq!(s.cmd(ana, "FOTO ESTADO").foto(), (true, ELEGIDA, 2, 1, ""));
+    assert_eq!(dibujada(&mut s, ana, "1-2"), (ELEGIDA, 1, 2));
+    assert_eq!(dibujada(&mut s, ana, "1-3"), (COMPRADA, 3, 0), "le toca la de Beto");
+    // Al ponerse uno pasa a ser suya: puede cambiar y usar los que faltan.
+    assert_eq!(dibujada(&mut s, ana, "2-1"), (COMPRADA, 2, 1));
+    s.w.premium.desfase_s += 10;
+    s.drain(gm);
+    assert_eq!(s.cmd(ana, "FOTO ELEGIR 1").foto(), (true, ELEGIDA, 2, 1, ""));
+    assert!(s.drain(gm).dice("Ana se puso una cara"));
+    assert_eq!(dibujada(&mut s, ana, "2-2"), (ELEGIDA, 1, 2));
+    assert_eq!(s.fotos(), ["2-1.cara", "2-2.cara"]);
+    // Cambiar de uno a otro ya avisado no molesta al staff.
+    for k in [2, 1, 2] {
+        s.w.premium.desfase_s += 10;
+        s.cmd(ana, &format!("FOTO ELEGIR {k}"));
+    }
+    let o = s.drain(gm);
+    assert_eq!(o.msgs.iter().filter(|t| t.contains("se puso una cara")).count(), 1, "{o:?}");
+
+    // Compra otra y se la hace el staff: los dibujos viejos se van, que ponérselos la borraría.
+    dibujada(&mut s, ana, "2-3");
+    s.comprar(ana, 17, 600, "");
+    assert!(s.poner_cara(gm, "Ana", &ao_protocol::cara::de_prueba(false)).dice("ya tiene su cara (compra 3)"));
+    assert!(s.fotos().is_empty());
 }
 
 /// D-554: lo que pasa cuando el jugador se va, el servicio se cae o el staff la hace antes.
@@ -1351,14 +1492,14 @@ fn la_foto_que_queda_a_medias() {
     let ana = 20;
     s.cuenta(ana, 2, true);
     s.entrar(ana, 2, "Ana");
-    assert_eq!(s.cmd(ana, "FOTO ESTADO").foto(), (true, DIBUJANDO, 2, 0, ""));
+    assert_eq!(s.cmd(ana, "FOTO ESTADO").foto(), (true, DIBUJANDO, 3, 0, ""));
     // Falla sin que esté: se entera al entrar.
     s.salir(ana);
     s.dibujar("1-1", "error", "No salió.".as_bytes());
     let ana = 21;
     s.cuenta(ana, 2, true);
     let o = s.entrar(ana, 2, "Ana");
-    assert_eq!(o.foto(), (true, COMPRADA, 2, 0, "No salió."));
+    assert_eq!(o.foto(), (true, COMPRADA, 3, 0, "No salió."));
     assert!(s.fotos().is_empty());
 
     // El servicio se cayó con la foto: a los quince minutos se borra y puede probar de nuevo.
@@ -1369,7 +1510,7 @@ fn la_foto_que_queda_a_medias() {
     f.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(16 * 60)).unwrap();
     s.segundos(1);
     let o = s.drain(ana);
-    assert!(o.dice("No perdiste el intento") && o.foto().2 == 2 && s.fotos().is_empty(), "{o:?}");
+    assert!(o.dice("No perdiste el intento") && o.foto().2 == 3 && s.fotos().is_empty(), "{o:?}");
 
     // El staff se la hace a mano: la foto no queda dando vueltas.
     s.mandar_foto(ana);
@@ -1589,7 +1730,10 @@ fn lo_que_se_viste_queda_puesto_y_las_listas_se_guardan() {
     s.cmd(a, &format!("COMPRAS LISTA 1 {arma}-1"));
     let o = s.cmd(a, "COMPRAS COMPRAR 1");
     let u = s.u(a);
-    assert!(u.invent.object.iter().any(|x| x.obj_index == arma && x.equipped == 1), "{arma}: {:?}", o.msgs);
+    // D-617 (P-294): en la casilla de equipo del arma, no en el inventario.
+    let puesta = u.invent.object[ao_data::consts::ranura_equipo::ARMA as usize - 1];
+    assert_eq!((puesta.obj_index, puesta.amount, puesta.equipped), (arma, 1, 1), "{:?}", o.msgs);
+    assert_eq!(u.invent.object.iter().filter(|x| x.obj_index == arma).count(), 1);
     // Puesta también cuenta: no compra otra.
     assert!(s.cmd(a, "COMPRAS COMPRAR 1").dice("No te falta nada"));
 

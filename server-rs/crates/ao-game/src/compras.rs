@@ -257,13 +257,15 @@ impl World {
         Ok(())
     }
 
-    /// Se pone lo recién comprado si en esa ranura no lleva nada.
+    /// Se pone lo recién comprado si en esa casilla de equipo no lleva nada.
     fn vestir_si_no_tiene(&mut self, ui: i16, oi: i16) {
         let inv = &self.users[ui as usize].invent;
         let libre = self.ranura_de(oi).filter(|&r| crate::equipo::ranura_equipable(r)).is_some_and(|r| inv.object[r as usize - 1].obj_index == 0);
         let slot = inv.object.iter().take(inv.max_slots as usize).position(|o| o.obj_index == oi);
         if let Some(s) = slot.filter(|_| libre && self.clase_puede_usar_item(ui, oi)) {
-            self.equipar_inv_item(ui, s as u8 + 1);
+            // D-617: a su casilla de equipo, como con el doble clic.
+            self.equipar_con_ranuras(ui, s as u8 + 1);
+            self.users[ui as usize].redir_uso = None;
         }
     }
 }

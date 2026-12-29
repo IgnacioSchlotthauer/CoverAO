@@ -35,3 +35,14 @@ Oro=36
 [RENDIMIENTO]
 Minima=12
 Maxima=83
+'Lo mismo para el que es del oficio (Minero y Herrero en la mina): casi no falla.
+MinimaOficio=70
+MaximaOficio=98
+
+'Cuántos minerales salen cada vez que acierta: de Desde0 a Hasta0 con la habilidad en 0 y de Desde100 a Hasta100
+'con 100. En el medio sube parejo. Vale para todas las clases. Sin esta sección, de 1 a 6 el Minero y 1 los demás.
+[MINERALES]
+Desde0=1
+Hasta0=3
+Desde100=3
+Hasta100=6

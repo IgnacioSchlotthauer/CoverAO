@@ -753,7 +753,7 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
                 let mut l = vec![texto(&h.desc)];
                 l.extend(ficha::efectos(h, &d, 0, &npc, &obj).into_iter().map(|e| format!("{e}.")));
                 l.push(format!("Se lanza sobre {}.", ficha::objetivo(h)));
-                l.push(format!("{}.", ficha::costo(h)));
+                l.push(format!("{}.", ficha::costo(h, None)));
                 (n, l.into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n"))
             })
             .collect()

@@ -366,6 +366,11 @@ impl Libro {
         Ok(())
     }
 
+    /// La usó `personaje`, que puede no ser el que la compró (si aquél ya no está en la cuenta).
+    pub fn usar_en(&mut self, id: i64, personaje: &str) -> Res<bool> {
+        Ok(self.db.execute("UPDATE compras SET usada=1, personaje=?2 WHERE id=?1 AND devuelta=0", params![id, personaje])? > 0)
+    }
+
     /// Los últimos `n` movimientos de la cuenta, del más nuevo al más viejo.
     pub fn movimientos(&self, cuenta: &str, n: usize) -> Res<Vec<Movimiento>> {
         self.db

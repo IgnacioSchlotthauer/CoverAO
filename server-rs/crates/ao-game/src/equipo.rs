@@ -221,6 +221,7 @@ impl World {
         let (o, antes) = (inv.object[r as usize - 1], inv.object[s as usize - 1]);
         let sobran = self.sobran_en_ranura(o);
         if sobran == 0 {
+            self.juntar_lo_que_salio(ui, s);
             return;
         }
         // Era lo mismo que ya estaba puesto: la pila vuelve entera a su casilla.
@@ -251,6 +252,25 @@ impl World {
         inv.nro_items += 1;
         self.write_change_inventory_slot(ui, s);
         self.write_change_inventory_slot(ui, r);
+    }
+
+    /// D-614: lo que salió de la ranura a la casilla `s` se junta con los iguales que ya había en el inventario, como al
+    /// sacarlo con doble clic.
+    fn juntar_lo_que_salio(&mut self, ui: i16, s: u8) {
+        let o = self.users[ui as usize].invent.object[s as usize - 1];
+        if o.obj_index <= 0 || o.equipped == 1 {
+            return;
+        }
+        let Some(d) = self.casilla_para_sin(ui, o.obj_index, o.amount, s) else { return };
+        let inv = &mut self.users[ui as usize].invent;
+        if inv.object[d as usize - 1].obj_index != o.obj_index || inv.object[d as usize - 1].equipped == 1 {
+            return;
+        }
+        inv.object[d as usize - 1].amount += o.amount;
+        inv.object[s as usize - 1] = Default::default();
+        inv.nro_items -= 1;
+        self.write_change_inventory_slot(ui, s);
+        self.write_change_inventory_slot(ui, d);
     }
 
     /// D-605: al entrar, lo que sobra en las ranuras (de antes de la regla) vuelve al inventario, si entra.

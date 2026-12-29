@@ -175,10 +175,12 @@ impl App {
     }
 
     /// Los cinco atributos para repartir, un renglón debajo del otro (`f`: el primero, con el paso
-    /// en `f.h`), y los puntos que quedan en `pie`. Los recomendados para la clase, con el rombo.
+    /// en `f.h`), y los puntos que quedan en `pie`. Con cuánto conviene cada uno según la clase y la raza (C-296): el
+    /// número dorado al lado del que falta cambiar, y el rombo en los tres que más rinden.
     fn filas_atributos(&mut self, a: &mut [u8; 5], clase: usize, raza: usize, f: R, pie: f32) {
         let mods = mod_raza(self.datos_juego().as_deref(), raza);
-        let mejores = recomendadas::atributos(clase);
+        let mejores = recomendadas::atributos(clase, &mods);
+        let conviene = recomendadas::repartir_atributos(clase, &mods);
         for i in 0..5 {
             let libres = ao_protocol::atributos::libres(a);
             let f = r(f.x, f.y + i as f32 * f.h, f.w, 20.0);
@@ -186,7 +188,8 @@ impl App {
             if bueno {
                 self.ui.rombo(f.x + 5.0, f.y + 10.0, 3.5, O_DORADO);
             }
-            self.ui.ayuda_si(f, recomendadas::para_que_atributo(i, clase));
+            let para_que = recomendadas::para_que_atributo(i, clase, &mods);
+            self.ui.ayuda_si(f, &format!("Te conviene {}. {para_que}", conviene[i]));
             let col = if bueno { O_TITULO } else { O_TEXTO };
             self.letra(ATRIBUTOS[i], r(f.x + 12.0, f.y, 76.0, f.h), Alin::Izq, 11.5, col, false);
             if mods[i] != 0 {
@@ -197,6 +200,9 @@ impl App {
             self.casilla_numero(num, &a[i].to_string(), WHITE);
             let menos = r(num.x - 17.0, num.y, 15.0, 16.0);
             let mas = r(num.x + num.w + 2.0, num.y, 16.0, 16.0);
+            if a[i] != conviene[i] && !f.contiene(self.ui.mouse) {
+                self.letra(&conviene[i].to_string(), menos, Alin::Centro, 10.5, O_TITULO, false);
+            }
             let rueda = if f.contiene(self.ui.mouse) { std::mem::take(&mut self.ui.rueda) } else { 0.0 };
             if (self.ui.boton_oscuro(mas, "+", a[i] < 18 && libres > 0) || rueda > 0.0) && a[i] < 18 && libres > 0 {
                 a[i] += 1;
@@ -231,7 +237,7 @@ impl App {
         self.filas_atributos(&mut a, clase, raza, r(p.x + 60.0, p.y + 112.0, p.w - 120.0, 28.0), p.y + 262.0);
         let y = p.y + 287.0;
         self.ui.rombo(p.x + 65.0, y + 8.0, 3.5, O_DORADO);
-        let t = format!("Recomendados para {}", CLASES[clase]);
+        let t = format!("En dorado, lo que te conviene como {} {}", CLASES[clase], RAZAS[raza.min(RAZAS.len() - 1)]);
         self.letra(&t, r(p.x + 72.0, y, p.w - 84.0, 16.0), Alin::Izq, 11.5, O_TITULO, false);
         self.letra("Pasá el mouse para ver qué hace cada uno.", r(p.x + 60.0, y + 17.0, p.w - 72.0, 16.0), Alin::Izq, 11.5, O_APAGADO, false);
         let y = p.y + p.h - 35.0;
@@ -242,7 +248,8 @@ impl App {
             self.v.atributos = None;
         }
         if self.ui.boton_oscuro(b(1.0), "Repartir por mí", true) {
-            self.v.atributos = Some(recomendadas::repartir_atributos(clase));
+            let mods = mod_raza(self.datos_juego().as_deref(), raza);
+            self.v.atributos = Some(recomendadas::repartir_atributos(clase, &mods));
         }
         if !listo {
             self.ui.ayuda_si(b(2.0), "Todavía te quedan puntos por repartir.");
@@ -335,8 +342,15 @@ impl App {
         }
         let p = P_ATRIBUTOS;
         titulo(self, p, "Atributos");
-        let pie = if battle { p.y + 150.0 } else { p.y + 153.0 };
-        self.filas_atributos(&mut c.atributos, c.clase, c.raza, r(p.x + 12.0, p.y + 40.0, p.w - 24.0, 22.0), pie);
+        self.filas_atributos(&mut c.atributos, c.clase, c.raza, r(p.x + 12.0, p.y + 36.0, p.w - 24.0, 20.0), p.y + 137.0);
+        let mods = mod_raza(self.datos_juego().as_deref(), c.raza);
+        let conviene = recomendadas::repartir_atributos(c.clase, &mods);
+        let b = r(p.x + 12.0, p.y + 157.0, p.w - 24.0, 19.0);
+        self.ui.ayuda_si(b, &format!("Los números dorados son los que más le rinden a un {} {}. Podés armarlo distinto.", CLASES[c.clase], RAZAS[c.raza]));
+        if self.ui.boton_oscuro(b, "Usar los recomendados", c.atributos != conviene) {
+            c.atributos = conviene;
+            self.son.wav_nombre("click", 0);
+        }
 
         // Skills.
         let p = P_SKILLS;
@@ -346,7 +360,7 @@ impl App {
             let b = r(p.x + p.w - 172.0, p.y + 389.0, 158.0, 22.0);
             self.ui.ayuda_si(b, "Reparte los 40 puntos de atributos según tu clase. Después podés cambiarlos.");
             if self.ui.boton_oscuro(b, "Repartir por mí", true) {
-                c.atributos = recomendadas::repartir_atributos(c.clase);
+                c.atributos = conviene;
                 self.son.wav_nombre("click", 0);
             }
         } else {
@@ -375,7 +389,7 @@ impl App {
             self.ui.ayuda_si(b, "Reparte los puntos de habilidades y de atributos según tu clase y raza. Después podés cambiarlos.");
             if self.ui.boton_oscuro(b, "Repartir por mí", true) {
                 recomendadas::repartir_skills(c.clase, c.raza, 10, &mut c.skills);
-                c.atributos = recomendadas::repartir_atributos(c.clase);
+                c.atributos = conviene;
                 self.son.wav_nombre("click", 0);
             }
         }
@@ -537,7 +551,7 @@ impl App {
                 if self.ui.boton_oscuro(b, "Cambiar atributos", true) || std::mem::take(&mut self.v.pidio_atributos) {
                     let a = ao_protocol::atributos::sin_raza(&u.atributos, &mod_raza(self.datos_juego().as_deref(), raza));
                     let bien = ao_protocol::atributos::validos(&a);
-                    self.v.atributos = Some(if bien { a } else { recomendadas::repartir_atributos(clase) });
+                    self.v.atributos = Some(if bien { a } else { recomendadas::repartir_atributos(clase, &mod_raza(self.datos_juego().as_deref(), raza)) });
                 }
             } else {
                 self.ui.ayuda_si(b, "Los puntos repartidos valen recién cuando los guardás.");

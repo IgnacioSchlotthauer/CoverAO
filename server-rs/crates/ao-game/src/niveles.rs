@@ -525,7 +525,8 @@ impl World {
             self.actualizar_suma_niveles_elevados(ui)?;
             if self.users[ui as usize].stats.elv == 25 {
                 let gi = self.users[ui as usize].guild_index;
-                if gi > 0 {
+                // D-612: con los clanes de los ejércitos, el que está adentro ya es de ese ejército.
+                if gi > 0 && !self.opts.clanes_de_faccion {
                     let al = self.guild_alignment(gi);
                     if al == "Legión oscura" || al == "Armada Real" {
                         let name = self.users[ui as usize].name.clone();

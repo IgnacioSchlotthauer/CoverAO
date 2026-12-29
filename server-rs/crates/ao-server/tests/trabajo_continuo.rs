@@ -329,7 +329,7 @@ fn la_barra_dura_veinte_minutos_y_descansa_solo() {
     assert!(m.iter().any(|m| m.starts_with("Te quedaste sin energía")), "{m:?}");
     // Si el macro sigue prendido, no saca nada mientras descansa y vuelve solo.
     let antes = s.cantidad(ui, HIERRO);
-    assert!((3500..4300).contains(&antes), "{antes}");
+    assert!((5500..6300).contains(&antes), "{antes}");
     let mut segundos = 0;
     while s.w.users[ui as usize].counters.trabajo_descansa {
         s.w.do_mineria(ui);
@@ -450,7 +450,9 @@ fn doce_veinticuatro_y_treinta_y_seis_por_lingote() {
         }
         por_habilidad.push(s.cantidad(ui, HIERRO) - antes);
     }
-    assert!(por_habilidad[0] > 100 && por_habilidad[1] > por_habilidad[0] * 2 && por_habilidad[2] * 2 > por_habilidad[1] * 3, "{por_habilidad:?}");
+    // D-616: al Minero le salen 7 de cada 10 de entrada, de 1 a 3, y casi todos con 100, de 3 a 6.
+    let [a, b, c] = por_habilidad[..] else { unreachable!() };
+    assert!((750..950).contains(&a) && b * 10 > a * 17 && c * 10 > b * 13, "{por_habilidad:?}");
 }
 
 /// C-289: el cliente nuevo para solo al quedarse sin energía; con el macro del `.exe` viejo, descansa.

@@ -20,7 +20,6 @@ use vb6compat::VbResult;
 
 use crate::npc::Npc;
 use crate::party::PARTY_MAXDISTANCIA;
-use crate::send::font;
 use crate::world::World;
 
 /// Cuánto más pesa el daño hecho pegado al jefe para elegir a quién atacar.
@@ -235,7 +234,8 @@ impl World {
             let st = &mut self.users[u as usize].stats;
             st.gld = st.gld.saturating_add(parte);
             let entre = if cobran.len() > 1 { format!(", tu parte entre {}", cobran.len()) } else { String::new() };
-            self.write_console_msg(2, u, &format!("Ganaste {parte} monedas de oro de {}{entre}.", jefe.name), font::INFO);
+            let texto = format!("¡Ganaste {} monedas de oro de {}{entre}!", crate::mercado_web::miles(parte as i64), jefe.name);
+            self.aviso_dorado(2, u, &texto);
             self.write_update_user_stats(u)?;
         }
         Ok(true)

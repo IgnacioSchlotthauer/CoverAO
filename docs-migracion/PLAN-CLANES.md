@@ -6,6 +6,10 @@ del clan, roles de clan, las funciones que puede realizar cada uno"*.
 **Estado: hecho (26/12/2026, D-530 y C-237).** Aprobado por el dueño. Los números están en `Dat/Clanes.dat`.
 Los clanes del Battle (D-522) son otra cosa y no cambian.
 
+**Desde el 29/12/2026 (D-612)** los clanes son sólo de los ejércitos: para fundar o entrar hay que estar en la Armada
+Real, la Milicia o el Caos, y todos los de un clan están en el mismo. Los de antes conservan todo y no suman gente hasta
+que el líder los pasa a su ejército.
+
 ## Cómo es hoy
 
 - Hay un líder que hace todo (aceptar, echar, noticias, códex, web, guerra, paz y alianza) y miembros que

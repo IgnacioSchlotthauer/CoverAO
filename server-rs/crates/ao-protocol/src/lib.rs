@@ -146,7 +146,7 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// 40: entiende `BrilloColgante` (D-604), avisa qué pestaña de la bóveda está abierta (D-602) y deja de trabajar solo al
 /// quedarse sin energía (C-289).
 /// 41: los aspectos en varios colores: `Colores` y el color en `Aspecto` (D-609).
-pub const VERSION_CLIENTE_NUEVO: u8 = 41;
+pub const VERSION_CLIENTE_NUEVO: u8 = 42;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

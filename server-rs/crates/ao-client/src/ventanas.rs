@@ -183,7 +183,9 @@ impl App {
         let cl = self.cfg.clasica();
         match id {
             Vid::Comercio => {
-                if cl {
+                if self.es_un_pirata() {
+                    self.v_pirata()
+                } else if cl {
                     self.v_comercio_clasico()
                 } else {
                     self.v_comercio()
@@ -993,19 +995,6 @@ impl App {
                         self.enviar(C::GuildRejectPeace { guild: g });
                     }
                     cerrar = true;
-                }
-            }
-            TipoLista::Alineacion => {
-                if self
-                    .ui
-                    .boton_ex(r(a.x + 12.0, y, 140.0, 26.0), "Fundar", hay)
-                {
-                    if let Some(i) = v.sel {
-                        // Real, mal, neutral, legal, criminal (`eClanType`).
-                        let tipo = [0u8, 1, 2, 4, 5][i.min(4)];
-                        self.enviar(C::GuildFundate { clan_type: tipo });
-                        cerrar = true;
-                    }
                 }
             }
             TipoLista::Informativa => {}

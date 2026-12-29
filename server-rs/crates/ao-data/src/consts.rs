@@ -386,6 +386,17 @@ pub fn clase_nombre(i: u8) -> &'static str {
         .unwrap_or("")
 }
 
+/// El nombre como se lee: en `LISTA_CLASES` están sin acentos, porque son claves de los datos.
+pub fn clase_con_acento(i: u8) -> &'static str {
+    match clase_nombre(i) {
+        "Clerigo" => "Clérigo",
+        "Ladron" => "Ladrón",
+        "Paladin" => "Paladín",
+        "" => "?",
+        c => c,
+    }
+}
+
 /// `ClaseToEnum` (GameLogic.bas:31): última coincidencia (el For no sale al encontrar).
 pub fn clase_to_enum(clase: &str) -> u8 {
     let u = vb6compat::strings::ucase(clase);

@@ -247,6 +247,10 @@ impl Srv {
                 return g;
             }
             let t = self.w.tile(g.mapa, g.x as i16, g.y as i16).unwrap().tile_exit;
+            // Un árbol.
+            if g.mapa == g.destino && t.map == 0 {
+                return g;
+            }
             assert!(t.map > 0 && self.u(c).pos.map == g.mapa, "la marca no es una salida: {g:?}");
             let paso = g.numero;
             self.ir(c, t.map, t.x, t.y);
@@ -496,5 +500,95 @@ fn las_tareas_por_nivel_tienen_camino() {
         let g = s.guia(c, &GuiaTutorial::default());
         assert!(g.numero == i as u8 + 1 && g.mapa == 34, "{g:?}");
         s.seguir(c, g);
+    }
+}
+
+/// D-618: con qué nace cada clase. Con el cliente nuevo la barca no viene: es el premio de talar.
+#[test]
+fn con_que_empieza_cada_clase() {
+    let mut s = Srv::nuevo();
+    for clase in 1..=18u8 {
+        let c = s.pj(clase as i32, clase, 1, 1, true);
+        let u = s.u(c);
+        let cuantos = |oi: i16| u.invent.object.iter().filter(|o| o.obj_index == oi).map(|o| o.amount as i32).sum::<i32>();
+        let magia = u.stats.max_man > 0;
+        assert_eq!(magia, [1, 2, 4, 6, 7, 9, 18].contains(&clase), "clase {clase}");
+        assert_eq!((cuantos(38), cuantos(37), cuantos(36)), if magia { (300, 300, 0) } else { (300, 0, 50) }, "clase {clase}");
+        assert_eq!((cuantos(573), cuantos(572), cuantos(879), cuantos(854)), (100, 50, 0, 1), "clase {clase}");
+        // El tercero, en algunas clases, es el del familiar.
+        assert_eq!(u.stats.user_hechizos[..2] == [2, 1], magia, "clase {clase}");
+        assert_eq!(u.stats.max_man, u.stats.min_man, "clase {clase}");
+        let llenas = u.invent.object.iter().filter(|o| o.obj_index > 0).count();
+        assert_eq!(u.invent.nro_items as usize, llenas, "clase {clase}");
+        s.salir(c);
+    }
+    let c = s.pj(30, 3, 1, 1, false);
+    assert!(s.u(c).invent.object.iter().any(|o| o.obj_index == 879), "el .exe viejo no ve la tarea");
+
+    // Un Paladín de antes: sin maná ni hechizos.
+    let c = s.conectar(9, true);
+    s.enviar(c, &ClientPacket::LoginExistingChar { user_name: Srv::nombre(9), cuenta: "cta9".into() });
+    s.u(c).stats.elv = 5;
+    (s.u(c).stats.max_man, s.u(c).stats.min_man) = (72, 72);
+    s.u(c).stats.user_hechizos.fill(0);
+    let int = s.u(c).stats.user_atributos[2] as i16;
+    s.salir(c);
+    let c = s.conectar(9, true);
+    s.enviar(c, &ClientPacket::LoginExistingChar { user_name: Srv::nombre(9), cuenta: "cta9".into() });
+    assert_eq!((s.u(c).stats.max_man, s.u(c).stats.user_hechizos[0]), (50 + 4 * int, 2));
+}
+
+/// D-618: la huella lleva a comprar el hacha y después a un árbol donde se puede talar; con las leñas, la barca.
+#[test]
+fn la_barca_se_gana_talando() {
+    let mut s = Srv::nuevo();
+    for (k, ciudad) in [1u8, 7, 8].into_iter().enumerate() {
+        let c = s.pj(k as i32 + 1, GUERRERO, 1, ciudad, true);
+        s.u(c).flags.privilegios = player_type::USER;
+        s.cmd(c, "TUTORIAL EMPEZAR");
+        s.u(c).stats.elv = 4;
+        s.u(c).tutorial.as_mut().unwrap().paso = 9;
+        let g = s.guia(c, &GuiaTutorial::default());
+        assert!(g.numero == 9 && g.criatura && g.obj == 127 && g.meta == 0 && g.texto.contains("Hacha") && g.premio.contains("Barca"), "{g:?}");
+        let g = s.seguir(c, g);
+        s.ir_a_la_marca(c, &g);
+        s.comprar(c, 127);
+        let g = s.guia(c, &g);
+        assert!(!g.criatura && g.mapa > 0 && g.texto.contains("árbol") && (g.hecho, g.meta) == (0, 5), "{g:?}");
+        let g = s.seguir(c, g);
+        s.ir_a_la_marca(c, &g);
+        let g = s.guia(c, &g);
+        assert!(g.texto.contains("doble clic") && g.obj == 127, "{g:?}");
+        let slot = s.slot(c, 127);
+        s.enviar(c, &ClientPacket::EquipItem { item_slot: slot });
+        let g = s.guia(c, &g);
+        assert_eq!(g.obj, 0, "{g:?}");
+        let mut intentos = 0;
+        while s.u(c).tutorial.as_ref().unwrap().paso == 9 {
+            s.reloj.fetch_add(1500, Ordering::SeqCst);
+            s.u(c).stats.min_sta = s.u(c).stats.max_sta;
+            s.enviar(c, &ClientPacket::WorkLeftClick { x: g.x, y: g.y, skill: ao_data::consts::skill::TALAR });
+            s.segundo(c);
+            intentos += 1;
+            assert!(intentos < 400, "{:?}", s.u(c).tutorial);
+        }
+        println!("ciudad {ciudad}: {intentos} intentos, árbol en el mapa {}", g.mapa);
+        assert_eq!(s.u(c).invent.object.iter().filter(|o| o.obj_index == 879).count(), 1);
+        // Pedirlo de nuevo teniendo la barca: se saltea.
+        s.u(c).tutorial.as_mut().unwrap().paso = 9;
+        s.segundo(c);
+        assert_eq!(s.u(c).tutorial.as_ref().unwrap().paso, 10);
+        s.salir(c);
+    }
+}
+
+/// D-620: la primera arma que se compra es mejor que la de nacimiento, con todas las clases.
+#[test]
+fn el_arma_de_nacimiento_es_la_peor() {
+    let s = Srv::nuevo();
+    // Martillo y Espada Larga, báculo y Báculo Óseo, daga y Daga +1, nudillos, arcos y flechas.
+    for (nace, compra) in [(574, 2), (1356, 1251), (460, 165), (1354, 1331), (1355, 989), (1357, 480)] {
+        let (a, b) = (s.w.obj(nace).unwrap(), s.w.obj(compra).unwrap());
+        assert!(a.min_hit <= b.min_hit && a.max_hit < b.max_hit, "{} {}-{} y {} {}-{}", a.name, a.min_hit, a.max_hit, b.name, b.min_hit, b.max_hit);
     }
 }

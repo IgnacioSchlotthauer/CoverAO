@@ -373,7 +373,6 @@ pub enum TipoLista {
     Spawn,
     Sos,
     Propuestas { alianza: bool },
-    Alineacion,
     Informativa,
 }
 

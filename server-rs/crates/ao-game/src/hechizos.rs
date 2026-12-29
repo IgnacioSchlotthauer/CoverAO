@@ -483,7 +483,7 @@ impl World {
         } else {
             1.0
         };
-        if !mana_suficiente(u.stats.min_man, sp.mana_requerido, bonus) {
+        if !mana_suficiente(u.stats.min_man, sp.mana_de(u.clase), bonus) {
             self.write_console_msg(1, ui, "No tenes suficiente mana.", font::INFO);
             return Ok(false);
         }
@@ -616,8 +616,9 @@ impl World {
 
     /// Descuenta maná y stamina tras un lanzamiento exitoso.
     fn cobrar_hechizo(&mut self, ui: i16, sp: &Hechizo, factor: Option<f64>) -> VbResult<()> {
-        let st = &mut self.users[ui as usize].stats;
-        st.min_man = mana_tras_lanzar(st.min_man, sp.mana_requerido, factor)?;
+        let u = &mut self.users[ui as usize];
+        let st = &mut u.stats;
+        st.min_man = mana_tras_lanzar(st.min_man, sp.mana_de(u.clase), factor)?;
         st.min_sta = long_to_int(st.min_sta as i32 - sp.sta_requerido as i32)?;
         if st.min_sta < 0 {
             st.min_sta = 0;

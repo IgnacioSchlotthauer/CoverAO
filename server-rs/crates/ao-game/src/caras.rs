@@ -200,6 +200,15 @@ impl World {
                 self.aspecto_revisar(ui);
                 self.info(ui, if ver { "Listo: se ve tu casco." } else { "Listo: tu casco no se ve, pero te sigue defendiendo." });
             }
+            "BORRAR" if self.users[ui as usize].cara.mia.id > 0 => {
+                let (cuenta, nombre) = (self.cuenta_de_usuario(ui), self.users[ui as usize].name.clone());
+                self.foto_olvidar(&cuenta, &nombre, 0);
+                self.cambiar_cara(&nombre, CaraPropia::default());
+                self.premium_log(&format!("{nombre} (cuenta {cuenta}) borró su cara"));
+                self.write_foto(ui, "");
+                self.tienda_refrescar(ui);
+                self.info(ui, "Listo: se borró tu cara y volviste a la cabeza del juego.");
+            }
             "SUBIR" if self.premium_staff(ui) => {
                 let e = &mut self.users[ui as usize].cara;
                 match cara::pedazo(resto, cara::MAX_PEDAZOS) {
@@ -321,8 +330,10 @@ impl World {
         let compra = esperan.iter().find(|c| c.personaje.eq_ignore_ascii_case(&nombre)).or(esperan.first()).map(|c| c.id);
         let detalle = match compra {
             Some(n) => {
-                self.con_libro(|l| l.marcar_usada(n));
+                self.con_libro(|l| l.usar_en(n, &nombre));
                 self.foto_terminada(n);
+                // Los de antes ya no: ponerse uno borraría la que se acaba de hacer.
+                self.foto_olvidar(&cuenta, &nombre, n);
                 format!("compra {n}")
             }
             None => "sin compra: queda de regalo".into(),
@@ -358,7 +369,14 @@ impl World {
         if tiene.id == 0 {
             return self.info(ui, &format!("{nombre} no tiene una cara propia."));
         }
+        // Los dibujos también: si no, se la volvería a poner.
+        if let Some(cuenta) = self.cuenta_de_personaje(&nombre) {
+            self.foto_olvidar(&cuenta, &nombre, 0);
+        }
         self.cambiar_cara(&nombre, CaraPropia::default());
+        if t > 0 {
+            self.write_foto(t, "");
+        }
         let motivo = crate::sociales::limpiar_texto(&motivo, 120);
         let linea = format!("{quien} le sacó la cara {} a {nombre}: {motivo}", tiene.id);
         self.premium_log(&linea);

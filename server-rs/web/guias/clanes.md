@@ -2,17 +2,24 @@
 
 Un clan tiene bóveda, oro, sede propia y su canal de chat y de voz.
 
+Los clanes son de los ejércitos: la Armada Real, la Milicia o el Caos. Todos los de un clan están en el mismo. Cómo enlistarse está en [Facciones](../facciones/index.html).
+
 ## Entrar a uno
 
 Hablá con el **Maestre de Clanes** de tu ciudad, al lado del banquero. Ahí ves los clanes que hay y pedís ingreso.
 
 ## Fundar uno
 
+- Estar en un ejército. El clan es de ese ejército.
 - Nivel 25 y 90 de Liderazgo.
 - 5.000.000 de oro.
 - Cuatro gemas: [[Gema Lunar]], [[Gema Naranja]], [[Gema Dorada]] y [[Gema Gris]].
 
 Las gemas las sueltan los jefes. También puede soltarlas cualquier criatura, pero es rarísimo.
+
+## Si tu clan es de antes
+
+Los clanes que no eran de un ejército conservan todo: la gente, el oro, la bóveda y la sede. Para sumar gente, el líder tiene que apretar **Pasar a mi ejército** en la ventana del clan, con todos los miembros enlistados en el mismo.
 
 ## Los roles
 

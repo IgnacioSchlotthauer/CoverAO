@@ -42,6 +42,8 @@ pub enum Hizo {
     Mato(i16),
     Pocion,
     Boveda,
+    /// Sacó tantos de ese objeto trabajando.
+    Junto(i16, i16),
 }
 
 /// Por dónde ir.
@@ -67,8 +69,8 @@ pub struct EstadoTutorial {
     /// La armadura que se le dijo que compre.
     pub obj: i16,
     ruta: Option<Ruta>,
-    /// Para qué era la ruta: (paso, muerto).
-    ruta_para: (u8, bool),
+    /// Para qué era la ruta: (paso, muerto, le falta la herramienta).
+    ruta_para: (u8, bool, bool),
     /// Mapa y momento en que se buscó sin encontrar por dónde ir.
     sin_ruta: Option<(i16, i32)>,
     puertas: (i16, Vec<(u8, u8)>),
@@ -81,6 +83,8 @@ enum Meta {
     Npcs(Vec<i16>),
     Mapas(Vec<i16>),
     Newbie,
+    /// Un árbol donde se pueda talar.
+    Arbol,
 }
 
 fn mapa_newbie(restringir: &str) -> bool {
@@ -199,9 +203,11 @@ impl World {
                 Hizo::Mato(npc) => p.tipo == Tipo::Matar && (p.npcs.is_empty() || p.npcs.contains(&npc)),
                 Hizo::Pocion => p.tipo == Tipo::Pocion,
                 Hizo::Boveda => p.tipo == Tipo::Boveda,
+                Hizo::Junto(o, _) => p.tipo == Tipo::Juntar && p.objeto == o,
             };
+        let n = if let Hizo::Junto(_, n) = que { n } else { 1 };
         if let Some(t) = self.users[ui as usize].tutorial.as_mut().filter(|_| cuenta) {
-            t.hecho = t.hecho.saturating_add(1);
+            t.hecho = t.hecho.saturating_add(n);
         }
     }
 
@@ -267,6 +273,11 @@ impl World {
             Tipo::Mision => !self.tiene_mision(ui) && self.dan_mision(ui).is_empty(),
             Tipo::Newbie => !self.es_newbie(ui),
             Tipo::Pocion => self.users[ui as usize].tutorial.as_ref().is_some_and(|t| t.hecho == 0) && self.pocion_roja(ui) == 0,
+            // El premio es la barca: al que ya tiene una no le hace falta.
+            Tipo::Juntar => {
+                let barca = |oi: i16| oi > 0 && self.obj(oi).is_ok_and(|o| o.obj_type == ot::OT_BARCOS);
+                p.objs.iter().any(|o| barca(o.0)) && self.users[ui as usize].invent.object.iter().any(|s| barca(s.obj_index))
+            }
             _ => false,
         })
     }
@@ -301,7 +312,7 @@ impl World {
             Tipo::Equipar => ya,
             Tipo::Mision => self.tiene_mision(ui),
             Tipo::Newbie => self.map_info(u.pos.map).is_ok_and(|m| mapa_newbie(&m.restringir)),
-            Tipo::Matar => t.hecho >= p.cantidad,
+            Tipo::Matar | Tipo::Juntar => t.hecho >= p.cantidad,
             Tipo::Pocion | Tipo::Boveda => t.hecho > 0,
             Tipo::Habilidades => u.stats.elv as i16 >= p.cantidad && u.stats.skill_pts <= 0,
             Tipo::Mapa => p.mapas.contains(&u.pos.map),
@@ -393,6 +404,11 @@ impl World {
         mejor.2
     }
 
+    /// En [`Tipo::Juntar`], ¿todavía no lleva la herramienta?
+    fn falta_herramienta(&self, ui: i16, p: &Paso) -> bool {
+        p.tipo == Tipo::Juntar && !self.users[ui as usize].invent.object.iter().any(|s| s.obj_index == p.herramienta && s.amount > 0)
+    }
+
     // ------------------------------------------------------------------ camino
 
     /// ¿Se puede caminar por ahí? Las puertas sin llave cuentan como abiertas.
@@ -409,6 +425,19 @@ impl World {
         self.tile(m, x, y).is_ok_and(|t| {
             let oi = t.obj_info.obj_index;
             oi > 0 && self.obj(oi).is_ok_and(|o| o.obj_type == ot::OT_PUERTAS && o.cerrada == 1 && o.llave == 0)
+        })
+    }
+
+    /// Un árbol pegado a esa baldosa, donde está permitido talar.
+    fn arbol_al_lado(&self, p: WorldPos) -> Option<WorldPos> {
+        if self.no_se_trabaja_en(p).unwrap_or(true) {
+            return None;
+        }
+        [(0, -1), (1, 0), (0, 1), (-1, 0)].iter().map(|(dx, dy)| WorldPos { map: p.map, x: p.x + dx, y: p.y + dy }).find(|q| {
+            self.tile(q.map, q.x, q.y).is_ok_and(|t| {
+                let oi = t.obj_info.obj_index;
+                t.tile_exit.map == 0 && oi > 0 && self.obj(oi).is_ok_and(|o| o.obj_type == ot::OT_ARBOLES)
+            })
         })
     }
 
@@ -477,6 +506,11 @@ impl World {
                     }
                 }
             }
+            if matches!(meta, Meta::Arbol) {
+                if let Some(fin) = self.arbol_al_lado(p) {
+                    return Some(armar(cruce, &cruces, fin, 0));
+                }
+            }
             if mejor.is_some() {
                 sobra -= 1;
                 if sobra == 0 {
@@ -491,7 +525,7 @@ impl World {
                 let llega = match meta {
                     Meta::Mapas(v) => v.contains(&salida.map),
                     Meta::Newbie => es_newbie,
-                    Meta::Npcs(_) => false,
+                    Meta::Npcs(_) | Meta::Arbol => false,
                 };
                 if llega {
                     return Some(armar(cruce, &cruces, p, 0));
@@ -526,20 +560,21 @@ impl World {
     fn tutorial_marca(&mut self, ui: i16, p: &Paso) -> Option<(WorldPos, i16, i16)> {
         let muerto = self.users[ui as usize].flags.muerto == 1;
         let aca = self.users[ui as usize].pos;
+        let sin_herramienta = self.falta_herramienta(ui, p);
         let t = self.users[ui as usize].tutorial.as_ref()?;
         // Con puntos para repartir ya no hay que ir a cazar.
         if !muerto && (matches!(p.tipo, Tipo::Equipar | Tipo::Pocion) || p.tipo == Tipo::Habilidades && self.users[ui as usize].stats.elv as i16 >= p.cantidad) {
             return None;
         }
         let criaturas = !muerto && matches!(p.tipo, Tipo::Matar | Tipo::Habilidades);
-        let sirve = t.ruta_para == (t.paso, muerto)
+        let sirve = t.ruta_para == (t.paso, muerto, sin_herramienta)
             && t.ruta.as_ref().is_some_and(|r| {
                 let en_camino = r.fin.map == aca.map || r.salidas.iter().any(|s| s.map == aca.map);
                 let sigue = r.npc == 0 || self.npcs.get(r.npc as usize).is_some_and(|n| n.flags.npc_active && n.nacio == r.nacio && n.pos.map == r.fin.map);
                 en_camino && sigue && !(criaturas && r.fin.map == aca.map && self.tactual().wrapping_sub(r.cuando) > BUSCAR_CADA)
             });
         if !sirve {
-            let para = (t.paso, muerto);
+            let para = (t.paso, muerto, sin_herramienta);
             let espera = if criaturas { BUSCAR_CADA } else { REINTENTAR };
             if t.ruta_para == para && t.sin_ruta.is_some_and(|(m, c)| m == aca.map && self.tactual().wrapping_sub(c) < espera) {
                 return None;
@@ -551,6 +586,11 @@ impl World {
                     Tipo::Comprar => {
                         let (oi, mapas) = (t.obj, self.tutorial_mapas(ui));
                         Meta::Npcs(self.npcs_que(|n| mapas.contains(&n.pos.map) && Self::vende(n, oi)))
+                    }
+                    Tipo::Juntar if !sin_herramienta => Meta::Arbol,
+                    Tipo::Juntar => {
+                        let mapas = self.tutorial_mapas(ui);
+                        Meta::Npcs(self.npcs_que(|n| mapas.contains(&n.pos.map) && Self::vende(n, p.herramienta)))
                     }
                     Tipo::Mision => Meta::Npcs(self.dan_mision(ui)),
                     Tipo::Boveda => Meta::Npcs(self.npcs_que(|n| n.npc_type == npc_type::BANQUERO as i32)),
@@ -597,16 +637,19 @@ impl World {
         if let Some(p) = p {
             let muerto = self.users[ui as usize].flags.muerto == 1;
             let marca = self.tutorial_marca(ui, p);
+            let sin_herramienta = self.falta_herramienta(ui, p);
             let d = &self.data.tutorial;
             let u = &self.users[ui as usize];
             let Some(t) = &u.tutorial else { return Ok(()) };
             let npc = marca.map_or(0, |m| m.2);
-            let cerca = marca.is_some_and(|(m, _, ni)| ni > 0 && m.map == u.pos.map && (m.x - u.pos.x).abs().max((m.y - u.pos.y).abs()) as i32 <= ALCANCE);
+            let cerca = marca.is_some_and(|(m, _, ni)| (ni > 0 || p.tipo == Tipo::Juntar) && m.map == u.pos.map && (m.x - u.pos.x).abs().max((m.y - u.pos.y).abs()) as i32 <= ALCANCE);
             let listo = p.tipo == Tipo::Habilidades && u.stats.elv as i16 >= p.cantidad;
             let texto = if muerto {
                 &d.muerto
-            } else if marca.is_none() && matches!(p.tipo, Tipo::Comprar | Tipo::Newbie | Tipo::Boveda | Tipo::Mapa) {
+            } else if marca.is_none() && matches!(p.tipo, Tipo::Juntar | Tipo::Comprar | Tipo::Newbie | Tipo::Boveda | Tipo::Mapa) {
                 &d.sin_camino
+            } else if sin_herramienta {
+                &p.sin_herramienta
             } else if (cerca || listo) && p.tipo != Tipo::Matar && !p.cerca.is_empty() && (listo || p.tipo != Tipo::Habilidades) {
                 &p.cerca
             } else if !p.arco.is_empty() && self.obj(u.invent.weapon_eqp_obj_index).is_ok_and(|o| o.proyectil == 1) {
@@ -616,7 +659,7 @@ impl World {
             } else {
                 &p.texto
             };
-            let objeto = self.obj(t.obj).ok();
+            let objeto = self.obj(if p.tipo == Tipo::Juntar { p.herramienta } else { t.obj }).ok();
             let precio = objeto.map_or(0, |o| crate::comercio::precio_compra(o.valor, self.descuento_user(ui), 1).unwrap_or(o.valor));
             g.texto = texto
                 .replace("{objeto}", objeto.map_or("la armadura", |o| o.name.trim()))
@@ -625,7 +668,7 @@ impl World {
             g.titulo = if muerto { "Volvé a la vida".into() } else { p.titulo.clone() };
             g.numero = t.paso;
             g.total = if t.paso as usize <= d.basicos { d.basicos as u8 } else { 0 };
-            if p.tipo == Tipo::Matar && !muerto {
+            if (p.tipo == Tipo::Matar || p.tipo == Tipo::Juntar && !sin_herramienta) && !muerto {
                 (g.hecho, g.meta) = (t.hecho.min(p.cantidad), p.cantidad);
             }
             if t.cobrado < t.paso {
@@ -635,6 +678,7 @@ impl World {
                 _ if muerto => 0,
                 Tipo::Comprar | Tipo::Equipar => t.obj,
                 Tipo::Pocion => self.pocion_roja(ui),
+                Tipo::Juntar if self.users[ui as usize].invent.weapon_eqp_obj_index != p.herramienta => p.herramienta,
                 _ => 0,
             };
             if let Some((m, destino, npc)) = marca {

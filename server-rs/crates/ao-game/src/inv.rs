@@ -431,6 +431,11 @@ impl World {
         Ok(true)
     }
 
+    /// D-619: una línea dorada y en negrita (`texto~r~g~b~negrita~itálica`, que también entiende el `.exe` viejo).
+    pub(crate) fn aviso_dorado(&mut self, canal: u8, ui: i16, texto: &str) {
+        self.write_console_msg(canal, ui, &format!("{texto}~255~215~0~1~0"), font::INFO);
+    }
+
     /// `GetObj` (InvUsuario.bas:438).
     pub fn get_obj(&mut self, ui: i16) -> VbResult<()> {
         let pos = self.users[ui as usize].pos;
@@ -448,6 +453,10 @@ impl World {
                     self.erase_obj(t.amount, pos.map, pos.x, pos.y)?;
                     let gld = self.users[ui as usize].stats.gld;
                     self.write(ui, &ServerPacket::UpdateGold { gld });
+                    if self.opts.aviso_oro {
+                        let cuanto = crate::mercado_web::miles(mi_obj.amount as i64);
+                        self.aviso_dorado(1, ui, &format!("¡Agarraste {cuanto} monedas de oro!"));
+                    }
                     return Ok(());
                 }
                 if self.meter_item_en_inventario(ui, mi_obj) {
@@ -2335,10 +2344,11 @@ impl World {
         let o = self.obj(oi).ok().filter(|o| o.obj_type == ot::OT_PERGAMINOS)?;
         let sp = self.data.spells.get(o.hechizo_index as i32).ok()?;
         let tope = self.mana_maximo_futuro(ui);
-        (sp.mana_requerido as i32 > tope).then(|| {
+        let pide = sp.mana_de(self.users[ui as usize].clase);
+        (pide as i32 > tope).then(|| {
             format!(
                 "{} pide {} de maná y tu personaje, por su inteligencia, nunca va a tener más de {tope}.",
-                sp.nombre, sp.mana_requerido
+                sp.nombre, pide
             )
         })
     }

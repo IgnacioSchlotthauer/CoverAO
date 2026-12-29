@@ -38,7 +38,8 @@ WAV=216
 FXgrh=2
 Loops=2
 CuraVeneno=1
-MinSkill=8
+MinSkill=3
+' D-618: pedia 8 de Magia. Se nace con el hechizo, asi que pide lo mismo que Proyectil magico.
 ManaRequerido=10
 StaRequerido=1
 Target=1
@@ -2392,7 +2393,9 @@ MaxHP=55
     
 MinSkill=50
 ' D-360: escalón de nivel 20 de PLAN-HECHIZOS (maná 200 -> 45, skill 65 -> 50, energía 60 -> 25). Mismo daño por golpe que Corriente eléctrica: no sube el 1 vs 1 del Mago.
-ManaRequerido=45
+ManaRequerido=80
+' D-615: lo que le cuesta a cada clase (clase:mana), según su reserva.
+ManaClase=1:60,2:80,4:45,6:60,7:65,9:45,18:70
 StaRequerido=23
 
 Target=3
@@ -2423,7 +2426,9 @@ MaxHP=65
 MinSkill=75
 ' D-432: maná 60 -> 55 (rinde un poco más que el escalón de caza de nivel 27) y ocupa el lugar
 ' de ese escalón de clase y del de nivel 25 de Paladín y Asesino.
-ManaRequerido=55
+ManaRequerido=175
+' D-615: lo que le cuesta a cada clase (clase:mana), según su reserva.
+ManaClase=1:130,2:175,4:65,6:130,7:145,9:60,18:155
 StaRequerido=33
 
 ' D-360: escalón de nivel 30 de PLAN-HECHIZOS: sólo criaturas (Target 3 -> 2), maná 700 -> 60, skill 100 -> 75 y daño 55-55 -> 55-65 (V0.9), energía 150 -> 35.
@@ -2638,7 +2643,7 @@ MinHP=33
 MaxHP=43
 
 MinSkill=40
-ManaRequerido=38
+ManaRequerido=50
 StaRequerido=18
 
 Target=2
@@ -2662,7 +2667,7 @@ MinHP=42
 MaxHP=54
 
 MinSkill=60
-ManaRequerido=46
+ManaRequerido=110
 StaRequerido=27
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=103
@@ -2688,7 +2693,7 @@ MinHP=46
 MaxHP=60
 
 MinSkill=67
-ManaRequerido=49
+ManaRequerido=140
 StaRequerido=30
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=104
@@ -2714,7 +2719,7 @@ MinHP=57
 MaxHP=73
 
 MinSkill=85
-ManaRequerido=58
+ManaRequerido=225
 StaRequerido=36
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=94
@@ -2740,7 +2745,7 @@ MinHP=61
 MaxHP=79
 
 MinSkill=95
-ManaRequerido=61
+ManaRequerido=280
 StaRequerido=40
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=106
@@ -2766,7 +2771,7 @@ MinHP=33
 MaxHP=43
 
 MinSkill=40
-ManaRequerido=38
+ManaRequerido=45
 StaRequerido=18
 
 Target=2
@@ -2790,7 +2795,7 @@ MinHP=42
 MaxHP=54
 
 MinSkill=60
-ManaRequerido=46
+ManaRequerido=95
 StaRequerido=28
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=108
@@ -2816,7 +2821,7 @@ MinHP=46
 MaxHP=60
 
 MinSkill=67
-ManaRequerido=49
+ManaRequerido=125
 StaRequerido=30
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=109
@@ -2842,7 +2847,7 @@ MinHP=57
 MaxHP=73
 
 MinSkill=85
-ManaRequerido=58
+ManaRequerido=200
 StaRequerido=36
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=94
@@ -2868,7 +2873,7 @@ MinHP=61
 MaxHP=79
 
 MinSkill=95
-ManaRequerido=61
+ManaRequerido=245
 StaRequerido=40
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=111
@@ -2894,7 +2899,7 @@ MinHP=33
 MaxHP=43
 
 MinSkill=40
-ManaRequerido=38
+ManaRequerido=40
 StaRequerido=18
 
 Target=2
@@ -2918,7 +2923,7 @@ MinHP=42
 MaxHP=54
 
 MinSkill=60
-ManaRequerido=46
+ManaRequerido=90
 StaRequerido=28
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=113
@@ -2944,7 +2949,7 @@ MinHP=46
 MaxHP=60
 
 MinSkill=67
-ManaRequerido=49
+ManaRequerido=115
 StaRequerido=30
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=114
@@ -2970,7 +2975,7 @@ MinHP=57
 MaxHP=73
 
 MinSkill=85
-ManaRequerido=58
+ManaRequerido=185
 StaRequerido=36
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=94
@@ -2996,7 +3001,7 @@ MinHP=61
 MaxHP=79
 
 MinSkill=95
-ManaRequerido=61
+ManaRequerido=230
 StaRequerido=40
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=116
@@ -3046,7 +3051,7 @@ MinHP=42
 MaxHP=54
 
 MinSkill=60
-ManaRequerido=46
+ManaRequerido=80
 StaRequerido=28
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=118
@@ -3072,7 +3077,7 @@ MinHP=46
 MaxHP=60
 
 MinSkill=67
-ManaRequerido=49
+ManaRequerido=105
 StaRequerido=30
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=119
@@ -3295,7 +3300,7 @@ MinHP=57
 MaxHP=73
 
 MinSkill=85
-ManaRequerido=58
+ManaRequerido=165
 StaRequerido=36
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=94
@@ -3321,7 +3326,7 @@ MinHP=61
 MaxHP=79
 
 MinSkill=95
-ManaRequerido=61
+ManaRequerido=205
 StaRequerido=40
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=129
@@ -3371,7 +3376,7 @@ MinHP=42
 MaxHP=54
 
 MinSkill=60
-ManaRequerido=46
+ManaRequerido=80
 StaRequerido=28
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=131
@@ -3397,7 +3402,7 @@ MinHP=46
 MaxHP=60
 
 MinSkill=67
-ManaRequerido=49
+ManaRequerido=105
 StaRequerido=30
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=132
@@ -3423,7 +3428,7 @@ MinHP=57
 MaxHP=73
 
 MinSkill=85
-ManaRequerido=58
+ManaRequerido=165
 StaRequerido=36
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=94
@@ -3449,7 +3454,7 @@ MinHP=61
 MaxHP=79
 
 MinSkill=95
-ManaRequerido=61
+ManaRequerido=205
 StaRequerido=40
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=134
@@ -3475,7 +3480,9 @@ MinHP=66
 MaxHP=84
 
 MinSkill=100
-ManaRequerido=63
+ManaRequerido=350
+' D-615: lo que le cuesta a cada clase (clase:mana), según su reserva.
+ManaClase=1:260,2:350,4:125,6:260,7:285,9:125,18:310
 StaRequerido=42
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=107,112,117,130,135,151,152
@@ -3501,7 +3508,9 @@ MinHP=70
 MaxHP=90
 
 MinSkill=100
-ManaRequerido=66
+ManaRequerido=450
+' D-615: lo que le cuesta a cada clase (clase:mana), según su reserva.
+ManaClase=1:335,2:450,4:160,6:335,7:370,9:160,18:395
 StaRequerido=45
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=136
@@ -3553,7 +3562,7 @@ MinHP=55
 MaxHP=69
 
 MinSkill=87
-ManaRequerido=56
+ManaRequerido=85
 StaRequerido=36
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=94
@@ -3579,7 +3588,7 @@ MinHP=40
 MaxHP=52
 
 MinSkill=63
-ManaRequerido=43
+ManaRequerido=45
 StaRequerido=26
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=150
@@ -3605,7 +3614,7 @@ MinHP=55
 MaxHP=69
 
 MinSkill=87
-ManaRequerido=56
+ManaRequerido=85
 StaRequerido=36
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=94
@@ -3847,7 +3856,7 @@ MinHP=59
 MaxHP=75
 
 MinSkill=100
-ManaRequerido=59
+ManaRequerido=110
 StaRequerido=38
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=139
@@ -3873,7 +3882,7 @@ MinHP=59
 MaxHP=75
 
 MinSkill=100
-ManaRequerido=59
+ManaRequerido=110
 StaRequerido=38
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=141

@@ -112,6 +112,10 @@ pub struct VFoto {
     mandar_al_comprar: bool,
     /// Pidió otra foto teniendo un dibujo hecho.
     otra: bool,
+    /// Eligió un dibujo: cuando el servidor contesta bien, se cierra.
+    eligio: bool,
+    /// Está en "Ninguna me gusta".
+    devolver: bool,
 }
 
 impl VFoto {
@@ -242,7 +246,7 @@ fn paso(m: MiFoto, mandando: bool, otra: bool) -> Paso {
         Paso::Mandando
     } else if m.estado == estado::DIBUJANDO {
         Paso::Dibujando
-    } else if m.dibujos > 0 && !(otra && m.quedan > 0) {
+    } else if m.dibujos > 0 && !(otra && (m.quedan > 0 || m.estado == estado::ELEGIDA)) {
         Paso::Elegir
     } else {
         Paso::Foto
@@ -253,7 +257,7 @@ impl App {
     /// Llegó [`ao_protocol::PaqueteExtra::CaraFoto`].
     pub fn recibir_foto(&mut self, m: MiFoto, aviso: String) {
         let antes = std::mem::replace(&mut self.foto, m);
-        let recien = m.estado == estado::COMPRADA && antes.estado == estado::NADA;
+        let recien = m.estado == estado::COMPRADA && matches!(antes.estado, estado::NADA | estado::ELEGIDA);
         if recien && m.servicio && self.v.tienda.is_some() {
             // La acaba de comprar: lo que sigue es la foto.
             self.v.foto.get_or_insert_with(VFoto::default);
@@ -270,10 +274,12 @@ impl App {
             // Llegó el dibujo de esta: la próxima es otra foto.
             (v.otra, v.abierta) = (false, None);
         }
-        if m.estado == estado::NADA && antes.dibujos > 0 {
-            // Se puso uno: ya se lo ve en el juego.
+        let eligio = std::mem::take(&mut v.eligio);
+        if v.aviso.is_empty() && eligio || m.estado == estado::NADA && antes.dibujos > 0 {
+            // Se puso uno (ya se lo ve en el juego) o lo devolvió.
             self.v.foto = None;
-        } else if recien && std::mem::take(&mut v.mandar_al_comprar) {
+        } else if recien && std::mem::take(&mut v.mandar_al_comprar) && v.aviso.is_empty() {
+            // Si vino un aviso (ésta no se devuelve), que lo lea y la mande después.
             if let Some(mut v) = self.v.foto.take() {
                 self.foto_mandar(&mut v);
                 self.v.foto = Some(v);
@@ -343,6 +349,7 @@ impl App {
             }
         }
         let Some(v) = self.v.foto.as_mut() else { return };
+        let mut abrio = false;
         if let Some(x) = v.llega.as_ref().and_then(|c| c.try_recv().ok()) {
             v.llega = None;
             match x {
@@ -352,6 +359,7 @@ impl App {
                     t.set_filter(FilterMode::Linear);
                     let e = Encuadre::de(img.width() as f32, img.height() as f32);
                     (v.abierta, v.es_mia) = (Some(Abierta { img, t, e }), false);
+                    abrio = true;
                 }
                 Ok(None) => {}
                 Err(m) => v.aviso = m,
@@ -375,6 +383,10 @@ impl App {
         if let Some(s) = sale {
             self.comando_extra(s);
         }
+        if abrio {
+            // Por si hay algo que avisar antes de que la mande.
+            self.comando_extra("FOTO ESTADO");
+        }
     }
 
     // ---------------------------------------------------------------- la ventana
@@ -383,6 +395,7 @@ impl App {
     pub fn foto_boton_de_tienda(&self) -> &'static str {
         match paso(self.foto, false, false) {
             Paso::Dibujando => "Estamos dibujando tu cara...",
+            Paso::Elegir if self.foto.estado == estado::ELEGIDA => "Cambiar de dibujo",
             Paso::Elegir => "Ver tu cara dibujada",
             _ if self.foto.estado == estado::COMPRADA => "Cargar mi foto",
             _ => "Elegir mi foto",
@@ -407,6 +420,7 @@ impl App {
                 self.ft_ejemplo(der);
                 self.ft_espera(abajo, &v, p);
             }
+            Paso::Elegir if v.devolver => self.ft_devolver(r(izq.x, izq.y, a.w - 44.0, a.y + a.h - izq.y - 16.0), &mut v),
             Paso::Elegir => self.ft_dibujos(r(izq.x, izq.y, a.w - 44.0, a.y + a.h - izq.y - 16.0), &mut v),
         }
         self.fin_oscuro();
@@ -537,7 +551,7 @@ impl App {
             self.ui.casilla(a.x, a.y + 4.0, "Soy yo en la foto y soy mayor de 18 años", &mut v.es_mia);
             self.tl_texto("La usamos para dibujarte y se borra. No la ve ningún otro jugador.", r(a.x, a.y + 23.0, a.w - 200.0, 16.0), O_APAGADO, Alin::Izq, 11.0);
         }
-        let comprada = m.estado == estado::COMPRADA;
+        let comprada = m.estado == estado::COMPRADA || m.estado == estado::ELEGIDA && m.quedan > 0;
         let b = r(a.x + a.w - 190.0, a.y + 4.0, 190.0, 34.0);
         let precio = self.tienda_precio_foto();
         let t = match (comprada, precio) {
@@ -564,10 +578,13 @@ impl App {
             (v.aviso.clone(), MAL)
         } else if !m.servicio {
             ("Por ahora la cara la dibuja el staff: después de comprarla, pasale tu foto a un GM.".into(), O_TITULO)
-        } else if m.quedan > 0 && m.dibujos > 0 {
-            ("Es tu última foto. El dibujo anterior no se pierde: después elegís cuál te ponés.".into(), O_TEXTO)
+        } else if !comprada && m.dibujos > 0 {
+            (format!("Una compra nueva trae otros {INTENTOS} dibujos. La cara que tenés queda hasta que te pongas uno de los nuevos."), O_TEXTO)
+        } else if m.dibujos > 0 {
+            let t = if m.quedan == 1 { "Es tu última foto" } else { "Te quedan dos fotos" };
+            (format!("{t}. Los dibujos anteriores no se pierden: después elegís cuál te ponés."), O_TEXTO)
         } else {
-            (format!("Incluye {INTENTOS} dibujos, para que elijas. Si la foto no sirve no perdés ninguno."), O_APAGADO)
+            (format!("Incluye {INTENTOS} dibujos. Si no te ponés ninguno, se devuelve. Si la foto no sirve, no perdés un dibujo."), O_APAGADO)
         };
         self.tl_parrafo(&t, r(a.x, a.y + 50.0, a.w, 40.0), c, Alin::Centro, 12.0);
         if m.dibujos > 0 && self.cm_boton(r(a.x + a.w / 2.0 - 80.0, a.y + a.h - 24.0, 160.0, 24.0), "Volver al dibujo", true) {
@@ -599,9 +616,14 @@ impl App {
     fn ft_dibujos(&mut self, a: R, v: &mut VFoto) {
         let m = self.foto;
         let n = m.dibujos.max(1) as f32;
-        let w = if m.dibujos == 1 { 340.0 } else { (a.w - 14.0) / 2.0 };
+        let w = if m.dibujos == 1 { 340.0 } else { (a.w - (n - 1.0) * 14.0) / n };
         let x0 = a.x + (a.w - n * w - (n - 1.0) * 14.0) / 2.0;
-        let t = if m.dibujos == 1 { "¡Quedó lista! ¿Te gusta?" } else { "¿Cuál te gusta más?" };
+        let puesta = m.estado == estado::ELEGIDA;
+        let t = match (puesta, m.dibujos) {
+            (true, _) => "Tus dibujos: te ponés el que quieras",
+            (_, 1) => "¡Quedó lista! ¿Te gusta?",
+            _ => "¿Cuál te gusta más?",
+        };
         self.ui.texto_caja(t, r(a.x, a.y, a.w, 22.0), Alin::Centro, 16.0, O_TITULO, true, Trazo::Sombra);
         for k in 1..=m.dibujos as i32 {
             let id = Self::id_de_dibujo(-k);
@@ -614,38 +636,84 @@ impl App {
                 }
             }
             if self.cm_boton(r(c.x + c.w / 2.0 - 65.0, c.y + c.h + 10.0, 130.0, 30.0), "Ponérmela", true) {
+                v.eligio = true;
+                v.aviso.clear();
                 self.comando_extra(format!("FOTO ELEGIR {k}"));
             }
         }
         let y = a.y + 280.0;
-        self.tl_parrafo("Así te van a ver todos los jugadores. El retrato lo ven al hacerte clic, y vos en Estadísticas.", r(a.x + 40.0, y, a.w - 80.0, 32.0), O_TEXTO, Alin::Centro, 12.0);
-        if m.quedan > 0 {
-            if self.cm_boton(r(a.x + a.w / 2.0 - 90.0, y + 38.0, 180.0, 28.0), "Probar con otra foto", m.servicio) {
+        let t = if puesta {
+            "Así te van a ver todos los jugadores. El retrato lo ven al hacerte clic, y vos en Estadísticas."
+        } else {
+            "Si te ponés una ya no se devuelve la compra, pero después podés cambiar por otro de tus dibujos. El retrato lo ven al hacerte clic, y vos en Estadísticas."
+        };
+        self.tl_parrafo(t, r(a.x + 40.0, y, a.w - 80.0, 32.0), O_TEXTO, Alin::Centro, 12.0);
+        let otra = match (m.quedan, puesta) {
+            (0, false) => None,
+            (0, true) => Some(("Comprar más dibujos", "Los de esta compra ya los usaste.")),
+            (1, _) => Some(("Probar con otra foto", "Te queda una, incluida en la compra.")),
+            _ => Some(("Probar con otra foto", "Te quedan dos, incluidas en la compra.")),
+        };
+        let medio = a.x + a.w / 2.0;
+        if let Some((t, _)) = otra {
+            let x = if puesta { medio - 90.0 } else { medio - 186.0 };
+            if self.cm_boton(r(x, y + 38.0, 180.0, 28.0), t, m.servicio) {
                 (v.otra, v.abierta) = (true, None);
             }
-            self.tl_texto("Te queda una, incluida en la compra.", r(a.x, y + 70.0, a.w, 16.0), O_APAGADO, Alin::Centro, 11.0);
+        }
+        if !puesta {
+            let x = if otra.is_some() { medio + 6.0 } else { medio - 90.0 };
+            v.devolver = self.cm_boton(r(x, y + 38.0, 180.0, 28.0), "Ninguna me gusta", true);
+        }
+        if let Some((_, t)) = otra {
+            self.tl_texto(t, r(a.x, y + 70.0, a.w, 16.0), O_APAGADO, Alin::Centro, 11.0);
         }
         if !v.aviso.is_empty() {
             self.tl_texto(&v.aviso.clone(), r(a.x, y + 88.0, a.w, 16.0), if m.estado == estado::NADA { BIEN } else { MAL }, Alin::Centro, 12.0);
         }
     }
+
+    /// "Ninguna me gusta": qué pasa si la devuelve.
+    fn ft_devolver(&mut self, a: R, v: &mut VFoto) {
+        let quedan = self.foto.quedan;
+        self.ui.texto_caja("¿No te gusta ninguna?", r(a.x, a.y + 60.0, a.w, 24.0), Alin::Centro, 18.0, O_TITULO, true, Trazo::Sombra);
+        let mut t = String::from("Te devolvemos los créditos y se borran los dibujos. Se puede dentro de las 24 horas de la compra y una vez cada 30 días.");
+        if quedan > 0 {
+            t += if quedan == 1 { "\n\nAntes podés probar con otra foto: te queda una, ya pagada." } else { "\n\nAntes podés probar con otra foto: te quedan dos, ya pagadas." };
+        }
+        self.tl_parrafo(&t, r(a.x + 90.0, a.y + 100.0, a.w - 180.0, 110.0), O_TEXTO, Alin::Centro, 13.0);
+        let (medio, y) = (a.x + a.w / 2.0, a.y + 272.0);
+        if self.cm_boton(r(medio - 186.0, y, 180.0, 30.0), "Devolver", true) {
+            self.comando_extra("FOTO DEVOLVER".to_string());
+            v.devolver = false;
+        }
+        if self.cm_boton(r(medio + 6.0, y, 180.0, 30.0), "Volver", true) {
+            v.devolver = false;
+        }
+    }
 }
 
-/// `foto [vacia|elegida|sin|dibujando|lista|dos]` en las pruebas de pantalla (`bench.rs`).
+/// `foto [vacia|foto|sin|dibujando|lista|dos|tres|devolver|elegida]` en las pruebas de pantalla (`bench.rs`).
 pub fn demo(app: &mut App, arg: &str) {
     let m = |estado, quedan, dibujos| MiFoto { servicio: arg != "sin", estado, quedan, dibujos };
     app.foto = match arg {
-        "dibujando" => m(estado::DIBUJANDO, 2, 0),
-        "lista" => m(estado::COMPRADA, 1, 1),
-        "dos" => m(estado::COMPRADA, 0, 2),
+        "dibujando" => m(estado::DIBUJANDO, 3, 0),
+        "lista" => m(estado::COMPRADA, 2, 1),
+        "dos" => m(estado::COMPRADA, 1, 2),
+        "tres" | "devolver" => m(estado::COMPRADA, 0, 3),
+        "elegida" => m(estado::ELEGIDA, 0, 3),
         "vacia" | "sin" => m(estado::NADA, 0, 0),
-        _ => m(estado::COMPRADA, 2, 0),
+        _ => m(estado::COMPRADA, 3, 0),
     };
     for k in 1..=app.foto.dibujos as i32 {
         app.cara_de_ejemplo_como(App::id_de_dibujo(-k));
     }
-    app.v.foto = Some(VFoto::default());
-    if arg == "elegida" || arg == "dibujando" {
+    if arg == "elegida" {
+        // Puesta: en la tienda van los botones para sacársela, el casco y borrarla.
+        app.user.cara = crate::caras::MiCara { id: app.cara_de_ejemplo(), puesta: true, sin_casco: true };
+    }
+    app.v.foto = Some(VFoto { devolver: arg == "devolver", ..Default::default() });
+    if arg == "foto" || arg == "dibujando" {
         if let Ok(p) = std::env::var("COVERAO_FOTO") {
             if let Some(v) = app.v.foto.as_mut() {
                 v.abrir(De::Archivo(p.into()));

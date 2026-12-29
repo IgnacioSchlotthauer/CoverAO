@@ -4,9 +4,23 @@ Lo último que cambió en el juego.
 
 ## 29 de diciembre de 2026
 
+- Los personajes nuevos empiezan con 300 pociones rojas en vez de 100, comida y bebida. Los que usan magia traen 300 azules, [[Proyectil mágico]] y [[Curar veneno]]; los demás, 50 pociones amarillas en lugar de las azules.
+- El Paladín tiene maná desde el nivel 1. A los que ya existían se les suma.
+- Las armas con las que se nace pegan menos que las primeras que se compran: el Martillo de Piedra pasa de 2 a 10 de golpe a 3 a 6, y bajan también el báculo, la daga y los nudillos de novato.
+- Cuando agarrás oro del piso, el chat lo dice en dorado y con la cantidad. Antes sólo cambiaba el número.
+- La barca ya no viene de regalo: es el premio de una tarea nueva del nivel 4, que enseña a trabajar.
 - Cada arma se ve en la mano como su ícono. Antes 92 armas compartían 9 dibujos: el [[Báculo del Deseo (DM +10)]] parecía el de un principiante. Son 83 dibujos nuevos, de báculos, espadas, dagas, hachas, mazas, arcos y ballestas.
 - Tienda Legión: las skins de armas, ropa, cascos y escudos vienen en ocho colores. Se elige al ponértela y se cambia cuando quieras, sin pagar de nuevo. En las armas cambia también el brillo.
 - En el probador de la tienda, el personaje se ve con las demás skins que llevás puestas, para ver cómo combinan.
+- Personaje con tu foto: trae tres dibujos en vez de dos, y si no te ponés ninguno te devolvemos los créditos (dentro de las 24 horas y una vez cada 30 días).
+- Los clanes son sólo de los ejércitos: Armada Real, Milicia o Caos, y todos los de un clan están en el mismo. Los clanes que ya existían conservan todo; para sumar gente, el líder los pasa a su ejército desde la ventana del clan.
+- Los hechizos para cazar gastan más maná a medida que subís: un mago pasa de 50 por lanzamiento a nivel 16 a 450 con [[Furia de los elementos]]. En las demás clases con magia, según su maná.
+- Al crear un personaje, cada atributo dice con cuánto conviene según tu clase y tu raza, y hay un botón para repartir los 40 puntos así. Podés armarlo distinto.
+- Minería: con más habilidad sacás más mineral por golpe, de 1 a 3 al empezar y de 3 a 6 con 100, en todas las clases. El Minero y el Herrero casi no fallan.
+- Lo que te equipa el [[Proveedor]] va a las casillas de equipo de abajo y no ocupa lugar en el inventario.
+- El pirata del puerto muestra los destinos por nombre y con su precio, en una lista. Elegís uno y viajás.
+- Al cambiar de arma, casco o escudo, el que te sacás se junta con los iguales que tengas en el inventario.
+- Si ya te pusiste una cara hecha con tu foto, podés cambiar por otro de los dibujos de esa compra sin pagar, o borrarla.
 - Un clic y sigue solo. Con la herramienta equipada, un clic en el yacimiento, el árbol o el agua y seguís trabajando hasta quedarte sin energía; en la fragua, un clic funde todo. Ya no hace falta `F8`.
 - En modo combate, un clic derecho sobre una criatura que tenés al lado y le seguís pegando hasta que alguno de los dos se mueva. Las dos cosas se apagan en Opciones, solapa Mouse.
 - Los lingotes llevan 12 minerales de hierro, 24 de plata y 36 de oro. Con poca Minería se saca bastante más que antes, y lo mismo al talar, pescar y juntar raíces.

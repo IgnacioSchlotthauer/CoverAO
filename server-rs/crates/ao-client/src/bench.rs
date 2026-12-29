@@ -539,6 +539,12 @@ fn demo_pirata(app: &mut App) {
     let pases = [
         ("Pase: Nix a Rinkel", 597i16, 1200.0f32),
         ("Pase: Nix a Banderbill", 598, 1500.0),
+        ("Pase: Nix a Ullathorpe", 599, 900.0),
+        ("Pase: Nix a Nueva Esperanza", 600, 2500.0),
+        ("Pase: Nix a Arghal", 601, 1800.0),
+        ("Pase: Nix a Lindos", 602, 2100.0),
+        ("Pase: Nix a Tiama", 603, 1600.0),
+        ("Pase: Nix a Suramei", 604, 3200.0),
     ];
     for i in 1..=20u8 {
         let (name, obj_index, price) = pases

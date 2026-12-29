@@ -5,7 +5,9 @@
 //! servicio deja `<compra>-<n>.cara` o `<compra>-<n>.error` (qué decirle al jugador) y borra la foto. Mientras
 //! funciona toca `Fotos/servicio`: sin eso, la cara la sigue haciendo el staff.
 //!
-//! Cada compra trae [`INTENTOS`] dibujos y se elige uno. Lo que falla no gasta un intento.
+//! Cada compra trae [`INTENTOS`] dibujos. Lo que falla no gasta un intento. Los dibujos quedan guardados: se puede cambiar
+//! de uno a otro y usar los que faltan también después de elegir (D-611). Al que no le gusta ninguno le vuelven los
+//! créditos, una vez cada [`ENTRE_DEVOLUCIONES`]: cada dibujo gasta PixelLab.
 
 use crate::caras::CaraPropia;
 use crate::send::{console_msg, font, SendTarget};
@@ -13,7 +15,7 @@ use crate::world::World;
 use ao_creditos::Compra;
 use ao_data::tienda::Tipo;
 use ao_protocol::cara::{self, Cara};
-use ao_protocol::extra::VERSION_FOTO;
+use ao_protocol::extra::{VERSION_FOTO, VERSION_FOTO_ELEGIDA};
 use ao_protocol::foto::{estado, INTENTOS, LARGO, MAX_PEDAZOS};
 use ao_protocol::PaqueteExtra;
 use std::path::PathBuf;
@@ -23,10 +25,14 @@ use std::time::Duration;
 const LATIDO: Duration = Duration::from_secs(90);
 /// Lo que se espera un dibujo.
 const ESPERA: Duration = Duration::from_secs(15 * 60);
-/// Fotos por día y por compra, contando las que no sirvieron.
-const POR_DIA: u8 = 8;
+/// Fotos por día y por cuenta, contando las que no sirvieron.
+const POR_DIA: u8 = 12;
 /// Las fotos que nadie dibujó (se cayó el servicio) se borran.
 const GUARDADA: Duration = Duration::from_secs(3600);
+/// Después de devolver una ya dibujada, la próxima no se devuelve hasta que pase esto.
+const ENTRE_DEVOLUCIONES: Duration = Duration::from_secs(30 * 86_400);
+/// Segundos entre un cambio de dibujo y el siguiente.
+const ENTRE_CAMBIOS: i64 = 5;
 const NO_SE_PUDO: &str = "No se pudo dibujar tu foto. No perdiste el intento: probá de nuevo en un rato.";
 
 /// Lo de cada personaje conectado.
@@ -37,6 +43,8 @@ pub struct EstadoFoto {
     pedazos: usize,
     /// Compra e intento que se está dibujando.
     dibujando: Option<(i64, u8)>,
+    /// Cuándo se puso el último dibujo.
+    elegida: i64,
 }
 
 /// La foto como la lee el servicio: marca, raza (`RAZAS` de `fotos/dibujar.py`) y los píxeles.
@@ -72,10 +80,57 @@ impl World {
         v.clone().find(|c| c.personaje.eq_ignore_ascii_case(nombre)).or_else(|| v.find(|c| !self.personajes_de_cuenta(&c.cuenta).iter().any(|p| p.eq_ignore_ascii_case(&c.personaje))))
     }
 
-    fn mi_foto(&mut self, ui: i16) -> Option<i64> {
+    /// La compra abierta de `ui` y si ya se puso alguno de sus dibujos.
+    fn mi_foto(&mut self, ui: i16) -> Option<(i64, bool)> {
         let (cuenta, nombre) = (self.cuenta_de_usuario(ui), self.users[ui as usize].name.clone());
         let compras = self.con_libro(|l| l.compras(&cuenta))?;
-        self.foto_sin_hacer(&compras, &nombre).map(|c| c.id)
+        // La de otro que ya no está va después de los dibujos que le quedan de la suya. El cliente de antes no los puede usar.
+        let entiende = self.users[ui as usize].cliente_nuevo_version >= VERSION_FOTO_ELEGIDA;
+        let (nueva, elegida) = (self.foto_sin_hacer(&compras, &nombre), self.foto_elegida_de(&compras, &nombre));
+        let suya = nueva.is_some_and(|c| c.personaje.eq_ignore_ascii_case(&nombre));
+        let quedan = entiende && elegida.is_some_and(|c| self.dibujos_de(c.id) < INTENTOS);
+        let c = if quedan && !suya { elegida } else { nueva.or(elegida) };
+        c.map(|c| (c.id, c.usada))
+    }
+
+    /// La última compra de `nombre` que ya eligió y que tiene los dibujos guardados.
+    pub(crate) fn foto_elegida_de<'a>(&self, compras: &'a [Compra], nombre: &str) -> Option<&'a Compra> {
+        compras.iter().find(|c| c.tipo == Tipo::Foto.texto() && !c.devuelta && c.usada && c.personaje.eq_ignore_ascii_case(nombre) && self.dibujos_de(c.id) > 0)
+    }
+
+    /// Los dibujos que le faltan usar de una que ya eligió.
+    pub(crate) fn foto_le_quedan(&self, compras: &[Compra], nombre: &str) -> u8 {
+        self.foto_elegida_de(compras, nombre).map_or(0, |c| INTENTOS - self.dibujos_de(c.id))
+    }
+
+    /// Por qué no se puede devolver una compra de `compras`, si no se puede.
+    pub(crate) fn foto_sin_vuelta(&self, compras: &[Compra], c: &Compra) -> Option<&'static str> {
+        if !self.foto_empezada(c.id) {
+            return None;
+        }
+        if (1..=INTENTOS).any(|n| self.ruta_foto(c.id, n, "foto").is_file()) {
+            return Some("Tu foto se está dibujando: esperá a que termine.");
+        }
+        let otra = |x: &Compra| x.id != c.id && Self::es_reciente(&self.paths.save(&format!("Fotos/{}.devuelta", x.id)), ENTRE_DEVOLUCIONES);
+        compras.iter().any(otra).then_some("Ya devolviste una cara dibujada hace menos de 30 días: de ésta hay que elegir un dibujo.")
+    }
+
+    /// Se devolvió: si tenía dibujos, queda anotado cuándo.
+    pub(crate) fn foto_devuelta(&mut self, compra: i64) {
+        if self.dibujos_de(compra) > 0 {
+            if let Err(e) = std::fs::write(self.paths.save(&format!("Fotos/{compra}.devuelta")), "") {
+                tracing::error!("No se pudo anotar la devolución de la compra {compra}: {e}");
+            }
+        }
+        self.foto_terminada(compra);
+    }
+
+    /// Borra los dibujos de las compras que `nombre` ya eligió, menos los de `menos`.
+    pub(crate) fn foto_olvidar(&mut self, cuenta: &str, nombre: &str, menos: i64) {
+        let compras = self.con_libro(|l| l.compras(cuenta)).unwrap_or_default();
+        for c in compras.iter().filter(|c| c.tipo == Tipo::Foto.texto() && c.usada && c.id != menos && c.personaje.eq_ignore_ascii_case(nombre)) {
+            self.foto_terminada(c.id);
+        }
     }
 
     /// Cuántos dibujos tiene hechos la compra.
@@ -88,10 +143,21 @@ impl World {
         self.dibujos_de(compra) > 0 || self.ruta_foto(compra, 1, "foto").is_file()
     }
 
-    /// No deja fotos olvidadas en el disco.
-    pub(crate) fn fotos_limpiar(&self) {
+    /// No deja fotos olvidadas en el disco, ni dibujos de personajes que ya no están en la cuenta.
+    pub(crate) fn fotos_limpiar(&mut self) {
+        let de_quien = |p: &std::path::Path| p.file_stem()?.to_str()?.split('-').next()?.parse::<i64>().ok();
         for p in std::fs::read_dir(self.paths.save("Fotos")).into_iter().flatten().flatten().map(|e| e.path()) {
-            if p.extension().is_some_and(|x| x == "foto" || x == "llegando") && !Self::es_reciente(&p, GUARDADA) {
+            let sobra = match p.extension().and_then(|x| x.to_str()) {
+                Some("foto" | "llegando") => !Self::es_reciente(&p, GUARDADA),
+                Some("devuelta") => !Self::es_reciente(&p, ENTRE_DEVOLUCIONES),
+                Some("cara") => match de_quien(&p).and_then(|id| self.con_libro(|l| l.compra(id))) {
+                    Some(Some(c)) => c.devuelta || c.usada && !self.personajes_de_cuenta(&c.cuenta).iter().any(|x| x.eq_ignore_ascii_case(&c.personaje)),
+                    Some(None) => true,
+                    None => false,
+                },
+                _ => false,
+            };
+            if sobra {
                 let _ = std::fs::remove_file(&p);
             }
         }
@@ -107,7 +173,7 @@ impl World {
         Some(if m.is_empty() { NO_SE_PUDO.into() } else { m })
     }
 
-    /// La compra se terminó (se eligió, la puso el staff o se devolvió).
+    /// La compra se terminó (la puso el staff, se devolvió o se borró la cara).
     pub(crate) fn foto_terminada(&mut self, compra: i64) {
         for n in 1..=INTENTOS {
             for ext in ["foto", "cara", "error"] {
@@ -129,7 +195,8 @@ impl World {
         }
         let servicio = self.hay_servicio_de_fotos();
         let (mut estado, mut quedan, mut dibujos) = (estado::NADA, 0, 0);
-        if let Some(compra) = self.mi_foto(ui) {
+        let entiende = self.users[ui as usize].cliente_nuevo_version >= VERSION_FOTO_ELEGIDA;
+        if let Some((compra, elegida)) = self.mi_foto(ui).filter(|c| !c.1 || entiende) {
             dibujos = self.dibujos_de(compra);
             quedan = INTENTOS - dibujos;
             let n = dibujos + 1;
@@ -140,7 +207,16 @@ impl World {
             let falta = quedan > 0 && self.ruta_foto(compra, n, "foto").is_file();
             // También al volver a entrar mientras se dibuja.
             self.users[ui as usize].foto.dibujando = falta.then_some((compra, n));
-            estado = if falta { estado::DIBUJANDO } else { estado::COMPRADA };
+            estado = match (falta, elegida) {
+                (true, _) => estado::DIBUJANDO,
+                (_, true) => estado::ELEGIDA,
+                _ => estado::COMPRADA,
+            };
+            if !entiende {
+                // Su ventana tiene lugar para dos: el tercero lo ve al actualizarse.
+                dibujos = dibujos.min(2);
+                quedan = 2 - dibujos;
+            }
             for k in 1..=dibujos {
                 let Some(c) = std::fs::read(self.ruta_foto(compra, k, "cara")).ok().and_then(|b| Cara::de_bytes(&b).ok()) else { continue };
                 let retrato = c.retrato.map(|r| r.bytes()).unwrap_or_default();
@@ -148,6 +224,9 @@ impl World {
                     self.write_raw(ui, &PaqueteExtra::CaraDibujo { id: -(k as i32), parte, datos }.bytes());
                 }
             }
+        }
+        if dibujos == 0 && matches!(estado, estado::NADA | estado::COMPRADA) && aviso.is_empty() && self.ya_devolvio_una(ui) {
+            aviso = "Ya devolviste una cara dibujada hace menos de 30 días: ésta no se devuelve si mandás la foto.".into();
         }
         self.write_raw(ui, &PaqueteExtra::CaraFoto { servicio, estado, quedan, dibujos, aviso }.bytes());
     }
@@ -185,25 +264,45 @@ impl World {
                 let aviso = self.foto_elegida(ui, resto.trim().parse().unwrap_or(0)).err().unwrap_or_default();
                 self.write_foto(ui, &aviso);
             }
+            "DEVOLVER" => {
+                let r = match self.mi_foto(ui) {
+                    Some((compra, false)) if self.dibujos_de(compra) > 0 => self.tienda_devolver(ui, compra),
+                    Some((_, true)) => Err("Ya te pusiste uno de los dibujos, así que no se devuelve. Podés cambiar por otro cuando quieras.".into()),
+                    _ => Err("No tenés ningún dibujo para devolver.".into()),
+                };
+                match r {
+                    Ok(m) => {
+                        self.write_console_msg(1, ui, &m, font::GUILD);
+                        self.tienda_refrescar(ui);
+                    }
+                    Err(m) => self.write_foto(ui, &m),
+                }
+            }
             _ => self.info(ui, "Comando desconocido."),
         }
     }
 
+    fn ya_devolvio_una(&mut self, ui: i16) -> bool {
+        let cuenta = self.cuenta_de_usuario(ui);
+        let compras = self.con_libro(|l| l.compras(&cuenta)).unwrap_or_default();
+        compras.iter().any(|c| Self::es_reciente(&self.paths.save(&format!("Fotos/{}.devuelta", c.id)), ENTRE_DEVOLUCIONES))
+    }
+
     /// La compra y el intento para una foto nueva, o por qué no.
     fn foto_se_puede(&mut self, ui: i16) -> Result<(i64, u8), String> {
-        let compra = self.mi_foto(ui).ok_or("Primero hay que comprar \u{201c}Personaje con tu foto\u{201d}.")?;
+        let (compra, elegida) = self.mi_foto(ui).ok_or("Primero hay que comprar \u{201c}Personaje con tu foto\u{201d}.")?;
         if !self.hay_servicio_de_fotos() {
             return Err("Ahora no se pueden dibujar fotos. Probá más tarde o pasale la foto a alguien del staff.".into());
         }
         let n = self.dibujos_de(compra) + 1;
         if n > INTENTOS {
-            return Err("Ya usaste tus dos fotos: elegí uno de los dibujos.".into());
+            return Err(if elegida { "Ya usaste tus tres fotos. Para hacer más, comprala de nuevo." } else { "Ya usaste tus tres fotos: elegí uno de los dibujos." }.into());
         }
         if self.ruta_foto(compra, n, "foto").is_file() {
             return Err("Todavía se está dibujando la anterior.".into());
         }
-        let dia = self.premium_dia();
-        if self.premium.fotos_hoy.get(&compra).is_some_and(|h| *h >= (dia, POR_DIA)) {
+        let (dia, cuenta) = (self.premium_dia(), self.cuenta_de_usuario(ui));
+        if self.premium.fotos_hoy.get(&cuenta).is_some_and(|h| *h >= (dia, POR_DIA)) {
             return Err("Ya probaste muchas fotos hoy. Seguí mañana.".into());
         }
         Ok((compra, n))
@@ -218,8 +317,8 @@ impl World {
         };
         let foto = foto.ok_or("La foto llegó mal. Probá de nuevo.")?;
         let (compra, n) = self.foto_se_puede(ui)?;
-        let dia = self.premium_dia();
-        let hoy = self.premium.fotos_hoy.entry(compra).or_default();
+        let (dia, cuenta) = (self.premium_dia(), self.cuenta_de_usuario(ui));
+        let hoy = self.premium.fotos_hoy.entry(cuenta).or_default();
         *hoy = (dia, if hoy.0 == dia { hoy.1 + 1 } else { 1 });
         // Se escribe aparte y se renombra: el servicio nunca la ve a medias.
         let (lista, antes) = (self.ruta_foto(compra, n, "foto"), self.ruta_foto(compra, n, "llegando"));
@@ -233,7 +332,11 @@ impl World {
     }
 
     fn foto_elegida(&mut self, ui: i16, k: u8) -> Result<(), String> {
-        let compra = self.mi_foto(ui).ok_or("Esa cara ya está puesta.")?;
+        let (compra, _) = self.mi_foto(ui).ok_or("Esa cara ya está puesta.")?;
+        let ahora = self.premium_ahora();
+        if (0..ENTRE_CAMBIOS).contains(&(ahora - self.users[ui as usize].foto.elegida)) {
+            return Err("Esperá unos segundos para volver a cambiarla.".into());
+        }
         let c = (1..=INTENTOS).contains(&k).then(|| std::fs::read(self.ruta_foto(compra, k, "cara")).ok()).flatten();
         let c = c.and_then(|b| Cara::de_bytes(&b).ok()).ok_or("Ese dibujo no está.")?;
         let nombre = self.users[ui as usize].name.clone();
@@ -241,14 +344,21 @@ impl World {
             tracing::error!("No se pudo guardar la cara de {nombre}: {e}");
             "No se pudo guardar tu cara. Probá de nuevo.".to_string()
         })?;
+        // Primero la compra: si se corta en el medio la vuelve a elegir, y no puede devolver una cara puesta.
+        if self.con_libro(|l| l.usar_en(compra, &nombre)) != Some(true) {
+            self.borrar_dibujo(id);
+            return Err("No se pudo guardar tu cara. Probá de nuevo.".into());
+        }
         self.cambiar_cara(&nombre, CaraPropia { id, puesta: true, sin_casco: true });
-        self.con_libro(|l| l.marcar_usada(compra));
-        self.foto_terminada(compra);
+        self.users[ui as usize].foto.elegida = ahora;
         let cuenta = self.cuenta_de_usuario(ui);
+        self.foto_olvidar(&cuenta, &nombre, compra);
         self.premium_log(&format!("{nombre} (cuenta {cuenta}) eligió su cara {id}, hecha con su foto (compra {compra})"));
         // El staff la mira y, si no corresponde, la saca.
-        let m = format!("[Tienda] {nombre} se puso una cara hecha con su foto. Si no corresponde: /SACARCARA {nombre} motivo.");
-        self.send_data(SendTarget::ToAdmins, 0, &console_msg(1, &m, font::GM));
+        if self.premium.fotos_avisadas.insert((compra, k)) {
+            let m = format!("[Tienda] {nombre} se puso una cara hecha con su foto. Si no corresponde: /SACARCARA {nombre} motivo.");
+            self.send_data(SendTarget::ToAdmins, 0, &console_msg(1, &m, font::GM));
+        }
         self.write_console_msg(1, ui, "¡Listo! Así te ven todos. El casco no se dibuja para que se te vea la cara, pero te defiende igual.", font::GUILD);
         self.tienda_refrescar(ui);
         Ok(())

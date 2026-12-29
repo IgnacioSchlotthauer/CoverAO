@@ -4,6 +4,12 @@
 
 use crate::bytequeue::{ByteQueue, QResult, Reader};
 
+/// `clan_type` de `GuildFundate` para fundar el clan del ejército en el que está el personaje (D-612). El
+/// VB6 manda de 0 a 5.
+pub const FUNDAR_DE_MI_EJERCITO: u8 = 6;
+/// Cómo se nombra en la ventana la alineación de un clan de antes, sin ejército.
+pub const SIN_EJERCITO: &str = "Sin ejército";
+
 /// Qué es cada uno en su clan.
 pub mod rol {
     pub const NINGUNO: u8 = 0;

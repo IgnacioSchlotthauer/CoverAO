@@ -243,7 +243,10 @@ compras, y `/DEVOLVER número` deshace una compra. También están en el panel d
 ### Personaje con tu foto
 
 El jugador lo compra, elige su foto en la misma ventana (o con `/FOTO`), la encuadra y la manda. El servicio de `FOTOS.md` la
-dibuja en uno o dos minutos. Tiene dos dibujos y elige con cuál se queda.
+dibuja en uno o dos minutos. Tiene tres dibujos y se pone el que quiere; después puede cambiar por otro de esos tres, o borrar su
+cara con el botón *Borrar* de la tienda. Si ninguno le gusta, toca *Ninguna me gusta* y le vuelven los créditos: dentro de las
+24 horas de la compra, sin haberse puesto ninguno y una vez cada 30 días. En los demás casos decide el staff, con `/DEVOLVER`
+(si no se puso ninguno) o `/SACARCARA` y `/DARCREDITOS`.
 
 Si ese servicio no está prendido, la ventana lo avisa y la cara la hace el staff:
 

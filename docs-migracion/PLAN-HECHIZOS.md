@@ -18,6 +18,10 @@ tramo de nivel.
 > tablas por clase de abajo son las de antes de D-432 (las vigentes están en
 > [PROGRESION-CLASES.md](PROGRESION-CLASES.md)).
 
+> **D-615 (29/12/2026)**: los hechizos de caza desde el 16 gastan mucho más maná, según la reserva de cada
+> clase (el Mago, de 50 a 450). Los costos de las tablas de abajo son los de antes; los vigentes están en
+> [PLAN-PROGRESION-LENTA.md](PLAN-PROGRESION-LENTA.md).
+
 ## Números de base (del servidor)
 
 - **Maná máximo** (Inteligencia 18; humano): al crear, Mago `3 × Int` = 54, Clérigo, Druida,
@@ -91,7 +95,7 @@ nivel del pergamino y el maná para al menos un lanzamiento, según el servidor
 - **Clérigo** y **Bardo** (36 de maná por nivel): escalera completa (8 en nivel 1, 13–30 después). PvP: Corriente (30),
   Implosión (40, en su vendedor de clase desde D-390); el Clérigo además Descarga flamígera (36), el
   Bardo Lamento de las almas (40).
-- **Paladín** (Int de maná por nivel, empieza en 0): sin hechizos en nivel 1; Proyectil desde 4,
+- **Paladín** (Int de maná por nivel, empieza en 50 desde D-618): Proyectil y Curar veneno en nivel 1,
   y cada escalón 2–4 niveles después que los demás (Saeta 7, Proyectil eléctrico 11, Misil 16,
   Descarga 21, Ráfaga 30). PvP: Castigo Divino desde 33 (Fuente de Vida también 33, Asistencia
   Divina 50). Con Inteligencia 10 el maná es poco más de la mitad: un escalón más abajo.

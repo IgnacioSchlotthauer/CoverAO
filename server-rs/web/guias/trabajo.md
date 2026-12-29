@@ -10,6 +10,7 @@ El mejor equipo no se compra: lo hacen los jugadores. Alguien saca los materiale
 
 Llevá comida y bebida: el personaje las usa cuando las necesita. La energía llena dura 20 minutos en tu oficio. Mientras trabajás no vuelve, ni siquiera si te pegan; al parar, la recuperás en unos segundos y seguís con otro clic.
 
+- En el nivel 4 el tutorial te lleva a talar por primera vez, y el premio es tu barca.
 - En las ciudades no se pesca, no se tala ni se juntan raíces.
 - Trabaja **un personaje por jugador**.
 - Cada 15 minutos el chat global cuenta en qué mapas hay gente trabajando con mucho encima. Con `/TRABAJADORES` lo ves cuando quieras.
@@ -31,7 +32,15 @@ Los minerales se funden en la fragua, con un solo clic para todo lo que llevás:
 | [[Lingote de Plata]] | 24 |
 | [[Lingote de Oro]] | 36 |
 
-Cuanta más Minería, más seguido sale mineral, y sube parejo: con la habilidad en 0 aciertan 12 de cada 100 intentos y con 100, 83. Un Minero saca de 1 a 6 minerales cada vez.
+Cuanta más Minería, más seguido sale mineral y más sale cada vez:
+
+| Minería | Aciertos de cada 100 | Minero o Herrero | Minerales por acierto |
+|---|---|---|---|
+| 0 | 12 | 70 | 1 a 3 |
+| 50 | 48 | 84 | 2 a 5 |
+| 100 | 83 | 98 | 3 a 6 |
+
+Un Minero, además, gasta menos energía: trabaja 20 minutos seguidos y las otras clases, 8.
 
 ## Las pieles
 

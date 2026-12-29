@@ -281,7 +281,7 @@ pub fn tipo(texto: &str) -> Tipo {
     if empieza(&["la criatura te ha pegado", "la criatura te ha quitado"]) || tiene(&[" te ha pegado ", " te ha quitado ", " te ha apuñalado"]) {
         return Tipo::Recibido;
     }
-    if (empieza(&["has ganado "]) && tiene(&["puntos de experiencia", "monedas de oro"])) || empieza(&["has matado a la criatura"]) {
+    if (empieza(&["has ganado ", "ganaste ", "agarraste "]) && tiene(&["puntos de experiencia", "monedas de oro"]) && !tiene(&["subasta"])) || empieza(&["has matado a la criatura"]) {
         return Tipo::Ganancias;
     }
     if empieza(&[
@@ -289,7 +289,7 @@ pub fn tipo(texto: &str) -> Tipo {
         "has pescado",
         "has conseguido algo de leña",
         "no has conseguido leña",
-        "has extraido algunos minerales",
+        "has extraido ",
         "no has conseguido nada",
         "has obtenido raices",
         "no has obtenido",
@@ -347,6 +347,10 @@ mod tests {
             ("¡¡La criatura te ha pegado en el torso por 30!!", Tipo::Recibido),
             ("¡¡Pepe te ha pegado en la cabeza por 90!!", Tipo::Recibido),
             ("Has ganado 1500 puntos de experiencia.", Tipo::Ganancias),
+            ("¡Agarraste 1.250 monedas de oro!", Tipo::Ganancias),
+            ("¡Ganaste 90.000 monedas de oro de Conde Varkhul!", Tipo::Ganancias),
+            ("¡Ganaste la subasta de 1 Sable por 500 monedas de oro!", Tipo::Otro),
+            ("¡Has extraido 5 minerales!", Tipo::Trabajo),
             ("¡No has pescado nada!", Tipo::Trabajo),
             ("Estás demasiado lejos.", Tipo::NoSePudo),
             ("¡¡Estas muerto!!", Tipo::NoSePudo),

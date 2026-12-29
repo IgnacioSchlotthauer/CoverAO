@@ -730,6 +730,7 @@ pub static HECHIZO: &[Campo] = &[
     c("InvisibilidadArcana", "Invisibilidad arcana", H_ESTADO, SiNo, "Con Invisibilidad=1: la de los magos, dura el doble y no se rompe al lanzar hechizos ([compat] invisibilidad_arcana)."),
     c("AutoLanzar", "Se lanza solo", H_ESTADO, SiNo, "1 = se lanza sobre uno mismo apenas se elige, sin pedir objetivo ([compat] invisibilidad_arcana)."),
     c("Reemplaza", "Reemplaza a", H_ESTADO, Texto, "Números de hechizo separados por comas: no se aprende si ya se sabe uno que lo reemplaza, y con el libro lleno ocupa el lugar de uno de éstos (escalones de caza, D-432, D-446)."),
+    c("ManaClase", "Maná de cada clase", H_COSTO, Texto, "Lo que le cuesta a cada clase, si no es el maná necesario: clase:maná separados por comas (2:450,18:395). Las clases van por número (1 Clérigo, 2 Mago, 4 Asesino, 6 Bardo, 7 Druida, 9 Paladín, 18 Nigromante; D-615)."),
     c("DuracionMs", "Duración (ms)", H_ESTADO, Largo, "Cuánto paraliza o inmoviliza, en milisegundos (vacío = IntervaloParalizado de Server.ini; D-523)."),
     c("DuracionNpcMs", "Duración en criaturas (ms)", H_ESTADO, Largo, "Lo mismo cuando le cae a una criatura. Nunca pasa de `paralisis_criaturas_segundos` (60; D-578)."),
     c("NivelMaximo", "Nivel máximo", H_ESTADO, Byte, "Último nivel que lo puede lanzar (0 = cualquiera; D-523)."),

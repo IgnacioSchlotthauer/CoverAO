@@ -8320,6 +8320,110 @@ lectura del paquete. Ya pasaba con las armas 33 a 96. Además elige el aura por 
 - El cambio se hace al mandar (`send.rs`), en `CharacterCreate` y `CharacterChange`, también para las criaturas.
 - La web muestra a los que no están jugando con el dibujo que hoy tienen su ropa y su arma, no con el que se guardó. La wiki lee las listas del cliente nuevo.
 
+## D-611 — La cara con foto que no gustó
+
+Pedidos P-282 y P-283: "¿Qué hago si no me gusta la foto o la generación fue mala? Sería plata desperdiciada por un cliente" y "compré 2 personajes con tu foto y no
+puedo cambiarlos". Al elegir un dibujo se borraban los demás, y con un dibujo hecho ya no se devolvía.
+
+- Cada compra trae 3 dibujos (`foto::INTENTOS`). Las compras viejas sin elegir ganan el tercero.
+- Los dibujos quedan en `Fotos/` después de elegir: `FOTO ELEGIR k` cambia de uno a otro (cada 5 segundos) y se pueden usar los que falten. Mientras falten, la tienda no
+  vende otra. Se borran al borrar la cara, al elegir de otra compra, si el staff la saca o si el personaje ya no está en la cuenta.
+- `FOTO DEVOLVER`: devuelve la compra con dibujos hechos si no se puso ninguno, dentro de las 24 horas y una vez cada 30 días por cuenta (`Fotos/<compra>.devuelta`).
+  La segunda vez se avisa antes de mandar la foto. El staff puede devolver igual con `/DEVOLVER`.
+- `CARA BORRAR`: el jugador borra su cara y sus dibujos.
+- Estado nuevo `foto::estado::ELEGIDA`, desde la versión 42 del cliente. A las anteriores les llega `NADA`, como antes.
+- La compra pasa al personaje que se puso el dibujo: puede ser de otro que ya no está en la cuenta. El tope de fotos por día es por cuenta (12), no por compra. El backup
+  lleva los dibujos.
+- El servicio que dibuja se apagaba con menos de 22 generaciones y un dibujo gasta 21,1 como mucho: ahora el mínimo es 21,2.
+
+## D-612 — Clanes sólo de los ejércitos (`[compat] clanes_de_faccion`)
+
+Pedido P-286: "Los clanes sólo son de faccionarios... armadas, milicianos y caos... varias facciones en un mismo clan no".
+
+- Para fundar o entrar hay que estar en la Armada Real, la Milicia o el Caos, y el clan es de ese ejército. Cuenta el
+  ejército, no la reputación. Alineación nueva `MILICIA` (7): el VB6 no tenía. El cliente nuevo ya no pregunta la
+  alineación: `GuildFundate` con `FUNDAR_DE_MI_EJERCITO` (6). Al `.exe` viejo se le rechaza la que no es la suya.
+- Los clanes de antes que no son de un ejército quedan "Sin ejército": conservan gente, oro, bóveda, sede y rangos,
+  pero no suman a nadie hasta que el líder los pase al suyo (`CLAN EJERCITO`, botón "Pasar a mi ejército"), y para eso
+  tienen que estar todos en el mismo. Se dice quién falta; no se echa a nadie solo.
+- Dos reglas del VB6 chocaban con eso y no corren con la opción puesta: el líder de un clan neutral no se podía
+  enlistar, y enlistarse o llegar a nivel 25 sacaba del clan.
+- Las alianzas entre clanes siguen igual. El maestro (`alineacion::MASTER`) también.
+
+## D-614 — Lo que sale de la mano se junta
+
+Pedido P-288: al equipar un báculo con otro puesto, el que salía quedaba en su propia casilla aunque hubiera iguales en
+el inventario. `dejar_uno_en_ranura` sólo juntaba cuando se equipaba de una pila; ahora también al equipar uno solo
+(`juntar_lo_que_salio`), en todas las ranuras.
+
+## D-615 — Cazar con hechizos gasta maná de verdad (`ManaClase=`)
+
+Pedido P-290: "los hechizos de level de mago gastan muy poco... debería gastar al menos unos 450 cada uno en lvl 50".
+Furia de los elementos costaba 66 de 2455 de maná. La simulación con la que se calibraron la experiencia y el oro usaba
+los hechizos de pelea, que gastan más, y no los de caza: por eso no se veía.
+
+- La escalera de caza del 16 al 47 gasta una parte de la reserva que sube con el nivel: 6 % al 16, 8 % al 20, 12 % al 30,
+  15 % al 38 y 19 % al 47. Para el Mago, de 50 a 450. Con el maná lleno alcanza para 15 lanzamientos al 16 y 5 al 50.
+- Las demás clases mágicas gastaban la misma miseria (3 %): les toca la misma parte de su reserva. Paladín y Asesino ya
+  gastaban más y sólo cambian desde el 30.
+- Clave nueva `ManaClase=clase:maná,...` en `Hechizos.dat` para los que comparten varias clases (93, 94, 136 y 137);
+  `ManaRequerido` queda con lo del Mago. `Hechizo::mana_de(clase)`. Las descripciones, la guía y la wiki lo dicen por clase.
+- Los hechizos hasta el nivel 12 no cambian: a ese nivel ya se gasta una poción por lanzamiento. Los de pelea tampoco.
+- `matriz_combate::caza_seguida` ahora caza con el hechizo de caza (`con_hechizo_de_caza`) y mide cuánto tiempo pasa sin
+  maná.
+- Medido (caza seguida, antes → ahora): el Mago 50 pasa de 1.072 a 8.061 pociones azules por hora, 244 mil de oro contra
+  1,4 millones que gana; al 30, 166 mil contra 828 mil. Sin maná pasa el 1 % del tiempo.
+- **Pendiente de decisión (P-293)**: medidas con el hechizo de caza, las clases mágicas llegan al 50 antes que las 243 a
+  268 horas que decía D-532 (Mago 143, Nigromante 167, Druida 179, Clérigo 203, Bardo 213; las de golpe, 224 a 261).
+  Emparejarlas es bajar `[MODDAÑOCRIATURAS]` (Mago 2,1 → 1,35, Nigromante 1,95 → 1,35, Druida 1,88 → 1,4, Clérigo
+  1,2 → 1,05, Bardo 1,1 → 1: quedan entre 219 y 241). No se aplicó.
+
+## D-616 — Los minerales que salen, según la habilidad
+
+Pedido P-291: "podías extraer entre 1 y 6 minerales por cada vez que picabas; con poco skill fallabas y extraías entre 1
+y 3, con 100 fallabas muy poco y extraías entre 3 y 6; un personaje herrero no fallaba casi nunca". Antes, de 1 a 6 el
+Minero con cualquier habilidad y siempre 1 los demás (VB6).
+
+- `[MINERALES]` en `Dat/Trabajo.dat`: de 1 a 3 con 0 y de 3 a 6 con 100, parejo en el medio, para todas las clases.
+- `MinimaOficio`/`MaximaOficio` en `[RENDIMIENTO]`: el Minero y el Herrero aciertan 70 de cada 100 con 0 y 98 con 100. Las
+  demás siguen con 12 y 83. La energía no cambia: 20 minutos seguidos el Minero y 8 los otros.
+- Un Minero con 100 hace 1.037 lingotes de hierro por hora (antes 752): el equipo Sacro cuesta entre un 25 y un 28 % menos
+  de trabajo. Vendidos al comerciante son unos 70 mil de oro por hora, muy por debajo de cazar. Talar, pescar y juntar raíces no cambian.
+
+## D-617 — El Proveedor equipa en las casillas de equipo
+
+Pedido P-294: lo que el Proveedor ponía quedaba puesto en el inventario. Usaba `equipar_inv_item` (el del VB6); ahora,
+`equipar_con_ranuras`, el mismo del doble clic.
+
+## D-618 — Con qué empieza un personaje
+
+Pedidos P-295 y P-296. El VB6 da a todos 100 rojas, 100 azules y una barca, y al Paladín nada de maná. Con `[compat] comienzo_con_mas`:
+
+- 300 rojas para todos, 100 manzanas y 50 botellas de agua (los objetos de novatos, que no se venden). Azules (300) sólo si la
+  clase tiene maná; si no, 50 amarillas.
+- El Paladín nace con 50 de maná, como el Clérigo y el Asesino. A los de antes se les sube el máximo al entrar a 50 más su Inteligencia por
+  nivel, si tenían menos (sin contar lo que suma el anillo), y si no sabían ningún hechizo reciben los dos iniciales.
+- Toda clase con maná nace con Proyectil mágico, que es el ataque más simple de todas (los propios de cada clase empiezan en el 16), y con
+  Curar veneno, que baja de 8 a 3 de Magia para poder usarlo en el nivel 1.
+- La barca (879) es el premio de un paso nuevo del tutorial, de nivel 4: `Tipo=JUNTAR` en `Tutorial.dat`, con `Objeto`, `Herramienta` y
+  `TextoHerramienta`. La huella lleva a comprar el hacha y después al árbol más cercano donde se puede talar. El que ya tiene una barca se
+  lo saltea. El `.exe` viejo no ve el tutorial: a ése le sigue viniendo.
+- Los pasos 9 a 11 pasaron a ser 10 a 12: el que estaba en uno de esos lo repite una vez.
+
+## D-619 — El oro que se agarra, en dorado
+
+Pedido P-298. `GetObj` del VB6 suma el oro y no dice nada. Con `[compat] aviso_oro` sale "¡Agarraste 1.250 monedas de oro!" en dorado y negrita,
+con los colores en el mismo texto (`~255~215~0~1~0`): también lo entiende el `.exe` viejo. Igual el oro que una criatura da directo y la parte
+de un jefe. En *Opciones, Consola* va con las ganancias, que vienen prendidas (`mensajes.rs`), y ahí mismo se corrigió que "has extraído 5
+minerales" no se reconocía como trabajo.
+
+## D-620 — El arma de nacimiento es la peor
+
+Pedido P-300. El Martillo de Piedra de novatos (2-10) pegaba en promedio lo mismo que la Espada Larga (4-8), que es la primera que se compra, y más
+en el golpe alto. La daga de novatos (4-5) le ganaba a todas las dagas hasta la del nivel 6, los nudillos eran los mismos que se venden a
+1.500, y el báculo (4-9) pasaba a la Espada Larga del Nigromante. Quedan: martillo y báculo 3-6, daga 2-3, nudillos 1-4. El arco y las
+flechas ya estaban por debajo. Es el arma de los que ya la tienen también.
+
 ## D-613 — Las listas del staff salen del `Server.ini` que se despliega
 
 Kastoii entra como GM (`Dios3`). Al agregarlo apareció un problema: el servidor hace una copia de `Server.ini` en su carpeta la primera vez que se bate el récord
@@ -8328,6 +8432,26 @@ las listas se leen siempre del archivo desplegado (`DataPaths::staff_ini`); la c
 
 Los permisos van por nombre y el repositorio es público, así que un nombre de la lista que todavía no existe lo podía crear cualquiera. En el Battle ya estaba
 reservado (D-484); ahora en el Mundo también, al crear y al cambiar de nombre.
+
+## C-296 — Con cuánto conviene cada atributo
+
+Pedido P-285: "cuando me creo un personaje no me recomienda qué subir... cómo distribuir los 40 puntos... después si
+alguno quiere salir del molde tiene permiso". Sólo había un rombo dorado, sin números y sin mirar la raza.
+
+- Al lado de cada atributo, en dorado, con cuánto conviene; desaparece al llegar. Botón "Usar los recomendados". La ayuda
+  dice para qué sirve cada uno. Nada obliga: se reparte como se quiera.
+- `atributos::repartir_para(clase, raza)`: tres a 18 y lo que sobra al cuarto. Al Asesino y al Paladín gnomos les
+  recomienda inteligencia en vez de fuerza (con −5 no llegan a 16, desde donde suma daño), y al Druida carisma, para domar.
+  El servidor del Battle usa el mismo.
+
+## C-295 — La ventana del pirata
+
+Pedido P-289: "que aparezcan con texto y en un desplegable los pasajes, porque sino hay que buscar uno por uno".
+
+- El vendedor que sólo tiene pasajes abre su propia ventana (`viaje_directo.rs::v_pirata`): de dónde se sale, un
+  desplegable con cada destino y su precio por orden alfabético, y dos botones, "Viajar ya" y "Comprar el pasaje".
+  Las flechas cambian el destino y Enter viaja.
+- El servidor no cambia: son los mismos paquetes de la tienda. El `.exe` viejo sigue viendo los íconos.
 
 ## C-289 — Un clic y sigue solo
 
@@ -8361,3 +8485,8 @@ arriba y tapaba el pecho.
 Los ocho colores van al pie del probador de la Tienda Legión, y el personaje se ve con las demás skins que lleva puestas, así se prueba cómo combinan. En *Mis
 cosas*, un clic en una skin la abre para cambiarle el color, y un cuadradito sobre el ícono dice cuál tiene. *Mis cosas* mostraba también las que no van con lo
 equipado: ahora se ve lo mismo que ven los demás.
+
+## C-294 — "Ninguna me gusta"
+
+La ventana de la foto muestra hasta tres dibujos juntos y suma *Ninguna me gusta*, que explica la devolución antes de hacerla. Para el que ya se puso uno, el botón de
+la tienda dice *Cambiar de dibujo*, y al lado de *Sacármela* y del casco está *Borrar*, que pregunta antes (D-611).

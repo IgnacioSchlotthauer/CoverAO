@@ -69,19 +69,9 @@ pub struct VClanMundo {
     /// Objetos y oro por día de cada rol, como se escriben.
     topes: [[String; 2]; 5],
     scroll: [usize; 4],
-    alineacion: usize,
     /// Dónde estaba y cuándo pidió la ventana por última vez: al moverse puede quedar lejos del Maestre.
     pedido: (i32, i32, f64),
 }
-
-/// Las alineaciones con las que se funda: `clan_type` de `GuildFundate`, el nombre y para quién es.
-const ALINEACIONES: [(u8, &str, &str); 5] = [
-    (2, "Neutral", "Para los que no están en ningún ejército."),
-    (0, "Real", "Sólo para la Armada Real."),
-    (1, "Del mal", "Sólo para la Legión Oscura."),
-    (4, "Ciudadanos", "Para los que no son criminales."),
-    (5, "Renegados", "Para los renegados."),
-];
 
 fn tope(v: i32) -> String {
     if v == SIN_TOPE { "sin tope".into() } else { miles(v as i64) }
@@ -232,6 +222,20 @@ impl App {
                 }
             }
             y += 28.0;
+            // D-612: un clan de antes, sin ejército.
+            if d.alineacion == ao_protocol::clan::SIN_EJERCITO {
+                let lider = d.rol == rol::LIDER;
+                let t = if lider {
+                    "No puede sumar gente. Cuando estén todos en tu ejército, pasalo."
+                } else {
+                    "No puede sumar gente hasta que el líder lo pase a su ejército."
+                };
+                self.cm_texto(t, r(x, y - 3.0, w - 160.0, 24.0), O_TITULO, Alin::Izq);
+                if lider && self.cm_boton(r(x + w - 150.0, y - 3.0, 150.0, 24.0), "Pasar a mi ejército", true) {
+                    self.comando_extra("CLAN EJERCITO");
+                }
+                y += 28.0;
+            }
         }
         let solapas: &[(Solapa, &str)] = if sin { &SIN_CLAN } else { &CON_CLAN };
         let textos: Vec<&str> = solapas.iter().map(|s| s.1).collect();
@@ -254,7 +258,7 @@ impl App {
             Solapa::Registro => self.cm_registro(c, &d, &mut v),
             Solapa::Permisos => self.cm_permisos(c, &d, &mut v),
             Solapa::Clanes => self.cm_clanes(c, &d, &mut v),
-            Solapa::Fundar => self.cm_fundar(c, &d, &mut v),
+            Solapa::Fundar => self.cm_fundar(c, &d),
         }
         self.fin_oscuro();
         self.v.clan_mundo = Some(v);
@@ -795,7 +799,7 @@ impl App {
 
     // ---------------------------------------------------------------- fundar
 
-    fn cm_fundar(&mut self, c: R, d: &Ventana, v: &mut VClanMundo) {
+    fn cm_fundar(&mut self, c: R, d: &Ventana) {
         self.etiqueta_oscura("Qué hace falta", c.x, c.y);
         let w = 350.0;
         for (i, q) in d.requisitos.iter().enumerate() {
@@ -813,24 +817,23 @@ impl App {
             self.cm_texto(t, r(f.x + f.w - 82.0, f.y, 72.0, f.h), color, Alin::Der);
         }
         let (x, w2) = (c.x + w + 20.0, c.w - w - 20.0);
-        self.etiqueta_oscura("Alineación", x, c.y);
+        self.etiqueta_oscura("Un clan, un ejército", x, c.y);
         let mut y = c.y + 22.0;
-        for (i, (_, t, _)) in ALINEACIONES.iter().enumerate() {
-            let b = r(x, y, w2, 24.0);
-            if self.cm_boton(b, t, true) {
-                v.alineacion = i;
+        for t in [
+            "Los clanes son de los que están en la Armada Real, la Milicia o el Caos.",
+            "El tuyo va a ser de tu ejército, y sólo van a poder entrar los de ese mismo ejército.",
+            "Con los clanes de los otros ejércitos podés hacer alianzas.",
+        ] {
+            for l in self.ui.envolver(t, w2, 12.0) {
+                self.cm_texto(&l, r(x, y, w2, 15.0), O_TEXTO, Alin::Izq);
+                y += 15.0;
             }
-            if v.alineacion == i {
-                self.ui.borde(r(b.x - 1.0, b.y - 1.0, b.w + 2.0, b.h + 2.0), O_TITULO);
-            }
-            y += 28.0;
+            y += 7.0;
         }
-        let (tipo, _, para) = ALINEACIONES[v.alineacion.min(ALINEACIONES.len() - 1)];
-        self.cm_texto(para, r(x, y + 2.0, w2, 16.0), O_TEXTO, Alin::Izq);
-        y += 32.0;
+        y += 6.0;
         let listo = !d.requisitos.is_empty() && d.requisitos.iter().all(|q| q.cumple);
         if self.cm_boton(r(x, y, w2, 30.0), "Fundar el clan", listo) {
-            self.enviar(C::GuildFundate { clan_type: tipo });
+            self.enviar(C::GuildFundate { clan_type: ao_protocol::clan::FUNDAR_DE_MI_EJERCITO });
         }
         y += 42.0;
         for l in self.ui.envolver("Después elegís el nombre, la descripción y el códex. El oro y las gemas se gastan recién al terminar.", w2, 12.0) {
@@ -904,7 +907,7 @@ fn de_mentira(ro: u8, cerca: bool, yo: &str) -> Vec<PaqueteExtra> {
         abrir: true,
         cerca,
         nombre: if con { "Los Halcones".into() } else { String::new() },
-        alineacion: "Neutro".into(),
+        alineacion: if ro == rol::LIDER { ao_protocol::clan::SIN_EJERCITO.into() } else { "Milicia".into() },
         rol: ro,
         oro: 12_345_678,
         cupo: 30,
@@ -931,12 +934,13 @@ fn de_mentira(ro: u8, cerca: bool, yo: &str) -> Vec<PaqueteExtra> {
         sede: true,
         en_sede: false,
         clanes: vec![
-            k("Los Halcones", "Neutro", 6, 30, 0),
+            k("Los Halcones", "Milicia", 6, 30, 0),
             k("Lobos del Norte", "Armada Real", 18, 20, 1),
             k("La Hermandad", "Legión oscura", 9, 20, 2),
-            k("Caminantes", "Neutro", 20, 20, 0),
+            k("Caminantes", "Sin ejército", 20, 20, 0),
         ],
         requisitos: vec![
+            q("Estar en la Armada, la Milicia o el Caos", 0, false),
             q("Ser nivel 25", 0, true),
             q("100 skills en Liderazgo (tenés 42)", 0, false),
             q("5.000.000 de oro encima", 0, false),

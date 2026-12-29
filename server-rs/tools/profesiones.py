@@ -20,7 +20,7 @@ import guia_datos as D  # noqa: E402
 INTENTO = 0.9
 SUERTE = int(-0.00125 * 100 * 100 - 0.3 * 100 + 49)       # `suerte_trabajo(100)`
 TRABAJA = 20 / 21                                         # 20 minutos de energía, recuperarla y otro clic
-MINERAL = min(1, 5 / SUERTE) * 3.5 / INTENTO * TRABAJA    # por segundo: el Minero saca de 1 a 6
+MINERAL = 0.98 * 4.5 / INTENTO * TRABAJA                  # por segundo: el Minero con 100 acierta 98 de 100 y saca de 3 a 6 (D-616)
 LENA = min(1, 6 / SUERTE) * 2.5 / INTENTO * TRABAJA       # el Leñador, de 1 a 4
 # Segundos entre una presa y la siguiente (encontrarla y matarla), según cuántas hay por mapa: 31 lobos en el
 # mejor, 12 lobos invernales, 8 huargos y 9 osos pardos. El Hombre Lobo suelta de a tres.

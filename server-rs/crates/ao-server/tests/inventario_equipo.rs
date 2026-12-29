@@ -561,6 +561,21 @@ fn en_la_ranura_va_una_sola() {
     s.equipar(c, 4);
     assert_eq!((en(&s.w, ui, rq::ARMA), en(&s.w, ui, 4), en(&s.w, ui, 1)), ((a, 1, 1), (a, 2, 0), (b, 1, 0)));
     assert_eq!(totales(&s.w, ui), antes);
+    // D-614 (P-288): si ya había otra igual a la que sale, se juntan, también cuando la que entra es una sola.
+    for n in [1, 3] {
+        vaciar(&mut s.w, ui);
+        poner(&mut s.w, ui, 9, b, 1);
+        s.equipar(c, 9);
+        poner(&mut s.w, ui, 7, b, 2);
+        poner(&mut s.w, ui, 4, a, n);
+        let antes = totales(&s.w, ui);
+        s.equipar(c, 4);
+        assert_eq!((en(&s.w, ui, rq::ARMA), en(&s.w, ui, 7)), ((a, 1, 1), (b, 3, 0)), "{n}");
+        assert_eq!(en(&s.w, ui, 4), if n == 1 { (0, 0, 0) } else { (a, n - 1, 0) });
+        assert_eq!(totales(&s.w, ui), antes);
+        let ocupadas = s.w.users[ui as usize].invent.object.iter().filter(|o| o.obj_index > 0).count();
+        assert_eq!(s.w.users[ui as usize].invent.nro_items as usize, ocupadas);
+    }
     // Con el inventario lleno no hay dónde dejar la puesta: lo dice y queda todo como estaba.
     let r = relleno(&s.w, 0);
     vaciar(&mut s.w, ui);

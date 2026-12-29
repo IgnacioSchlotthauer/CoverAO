@@ -195,8 +195,9 @@ impl World {
         }
         if alguno {
             self.subir_skill(ui, skill::MAGIA)?;
-            let st = &mut self.users[ui as usize].stats;
-            st.min_man = crate::hechizos::mana_tras_lanzar(st.min_man, sp.mana_requerido, None)?;
+            let u = &mut self.users[ui as usize];
+            let st = &mut u.stats;
+            st.min_man = crate::hechizos::mana_tras_lanzar(st.min_man, sp.mana_de(u.clase), None)?;
             st.min_sta = (st.min_sta - sp.sta_requerido).max(0);
             self.write_update_user_stats(ui)?;
             for u2 in tocados {
@@ -314,8 +315,9 @@ impl World {
         self.info_hechizo(ui)?;
         self.users[ui as usize].flags.target_user = 0;
         self.subir_skill(ui, skill::MAGIA)?;
-        let st = &mut self.users[ui as usize].stats;
-        st.min_man = crate::hechizos::mana_tras_lanzar(st.min_man, sp.mana_requerido, None)?;
+        let u = &mut self.users[ui as usize];
+        let st = &mut u.stats;
+        st.min_man = crate::hechizos::mana_tras_lanzar(st.min_man, sp.mana_de(u.clase), None)?;
         st.min_sta = (st.min_sta - sp.sta_requerido).max(0);
         self.write_update_user_stats(ui)
     }

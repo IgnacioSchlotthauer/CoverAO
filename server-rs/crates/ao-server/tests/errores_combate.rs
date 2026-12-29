@@ -401,8 +401,9 @@ fn escudo_sin_skills_no_corta_el_golpe() {
 /// con el maná del Mago que se había desconectado de ese slot).
 #[test]
 fn personaje_nuevo_no_hereda_stats_del_slot() {
+    // Sin `comienzo_con_mas`, que le pone 50 de maná al Paladín (D-618).
     for (compat, hereda) in [("", false), (VB6, true)] {
-        let mut s = Srv::nuevo(compat);
+        let mut s = Srv::nuevo(&format!("{compat}\ncomienzo_con_mas = false\n"));
         let (cm, m) = s.nuevo_pj(1, "Magoviejo", class::MAGO);
         let mana = s.w.users[m as usize].stats.max_man;
         assert!(mana > 0);

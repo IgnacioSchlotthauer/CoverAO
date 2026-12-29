@@ -1082,7 +1082,7 @@ impl World {
                 for l in ficha::efectos(h, &d, self.users[ui as usize].stats.elv, &npc, &obj) {
                     msg += &format!("{l}.\r\n");
                 }
-                msg += &format!("Se lanza sobre {}.\r\n{}.", ficha::objetivo(h), ficha::costo(h));
+                msg += &format!("Se lanza sobre {}.\r\n{}.", ficha::objetivo(h), ficha::costo(h, Some(self.users[ui as usize].clase)));
                 self.write_console_msg(1, ui, &msg, crate::send::font::INFO);
             }
         }

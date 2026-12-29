@@ -77,6 +77,8 @@ pub struct HechizoGuia {
 pub struct HechizoNivel {
     pub hechizo: i32,
     pub obj: i32,
+    /// Lo que gasta esta clase, si no es lo del hechizo (D-615).
+    pub mana: i32,
 }
 
 #[derive(Debug, Clone, Default, Deserialize, PartialEq)]
@@ -238,7 +240,7 @@ pub enum Entrada {
         fabricado: bool,
     },
     /// Hechizo nuevo (con su pergamino).
-    Hechizo { hechizo: i32, obj: i32 },
+    Hechizo { hechizo: i32, obj: i32, mana: i32 },
 }
 
 /// Una fila de la lista: un nivel con lo nuevo y sus hitos.
@@ -300,6 +302,7 @@ pub fn filas(c: &ClaseGuia, bajos: bool, nivel_actual: i32) -> Vec<Fila> {
             entradas.push(Entrada::Hechizo {
                 hechizo: h.hechizo,
                 obj: h.obj,
+                mana: h.mana,
             });
         }
         if !entradas.is_empty() || !n.hitos.is_empty() || n.nivel == nivel_actual {
@@ -451,12 +454,12 @@ fn ayuda_entrada(g: &GuiaDatos, e: &Entrada, nivel_fila: i32) -> String {
                 l.push(format!("· {d}"));
             }
         }
-        Entrada::Hechizo { hechizo, obj } => {
+        Entrada::Hechizo { hechizo, obj, mana } => {
             let h = g.hechizos.get(hechizo).cloned().unwrap_or_default();
             l.push(h.nombre.clone());
             l.push(format!(
                 "{} · maná {} · Magia {}",
-                h.efecto, h.mana, h.skill
+                h.efecto, if *mana > 0 { *mana } else { h.mana }, h.skill
             ));
             if let Some(o) = g.objetos.get(obj) {
                 l.push(format!("Pergamino: {}", o.nombre));
@@ -858,7 +861,7 @@ impl App {
             self.etiqueta_oscura("Tus mejores hechizos", a.x, y);
             y += 18.0;
             for (i, (n, h)) in hechizos.iter().enumerate() {
-                let e = Entrada::Hechizo { hechizo: h.hechizo, obj: h.obj };
+                let e = Entrada::Hechizo { hechizo: h.hechizo, obj: h.obj, mana: h.mana };
                 self.dibujar_entrada_guia(g, &e, r(a.x + (i % 2) as f32 * (wc + 14.0), y + (i / 2) as f32 * ALTO, wc, 38.0), *n, false, a);
             }
             y += hechizos.len().div_ceil(2) as f32 * ALTO + 8.0;
@@ -1054,7 +1057,7 @@ impl App {
                     )
                 }
             }
-            Entrada::Hechizo { hechizo, obj } => {
+            Entrada::Hechizo { hechizo, obj, mana } => {
                 let h = g.hechizos.get(hechizo).cloned().unwrap_or_default();
                 let sabe = self.hechizos.iter().any(|(id, _)| *id as i32 == *hechizo);
                 let tipo = if h.ataque {
@@ -1070,7 +1073,7 @@ impl App {
                 (
                     *obj,
                     h.nombre.clone(),
-                    format!("{tipo} · maná {}", h.mana),
+                    format!("{tipo} · maná {}", if *mana > 0 { *mana } else { h.mana }),
                     sabe.then_some("ya lo sabés"),
                     l2,
                 )
@@ -1164,6 +1167,7 @@ mod tests {
                     .map(|&h| HechizoNivel {
                         hechizo: h,
                         obj: 900 + h,
+                        mana: 0,
                     })
                     .collect(),
                 hitos: hitos.iter().map(|s| s.to_string()).collect(),
@@ -1231,7 +1235,8 @@ mod tests {
             f[2].entradas,
             vec![Entrada::Hechizo {
                 hechizo: 7,
-                obj: 907
+                obj: 907,
+                mana: 0,
             }]
         );
         // El Sacro va como alternativa, hasta el último nivel en que le gana a la tienda.

@@ -66,8 +66,7 @@ Cambian cómo te ves. **Las estadísticas siguen siendo las de lo que tenés equ
 
 | Producto | Créditos | Notas |
 |---|---|---|
-| **Personaje con tu foto** | 600 | Cabeza en 4 direcciones y retrato; incluye 2 intentos y elegís cuál queda (sección 5) |
-| Un intento más | 200 | |
+| **Personaje con tu foto** | 600 | Cabeza en 4 direcciones y retrato; incluye 3 dibujos y te ponés el que quieras (sección 5) |
 | Cambio de cabeza | 100 | Entre las del juego, de tu raza y género |
 | Cambio de género | 300 | |
 
@@ -209,13 +208,13 @@ mismas generaciones se usan para los gráficos del juego.
 - La cabeza mide 16×16 píxeles. Se reconocen el pelo, la barba, los anteojos y los colores, **no los rasgos de la cara**.
 - **El parecido está en el retrato.** Por eso el producto son las dos cosas juntas: cabeza en el mapa, retrato en tu ventana de
   estadísticas y en la que ven los demás al hacerte clic.
-- Sale distinto cada vez. Por eso incluye dos intentos y elegís.
+- Sale distinto cada vez. Por eso incluye tres dibujos y elegís.
 - La orden de raza (orejas de elfo, piel de orco) está escrita y falta probarla. La prueba fue solo con humanos.
 
 ### 5.2 Cómo quedaría en el juego
 
 1. Comprás y en la misma ventana elegís la foto, la encuadrás y aceptás las condiciones.
-2. Se controla que haya una sola cara. Ves el dibujo, y si no te convence usás el segundo.
+2. Se controla que haya una sola cara. Ves el dibujo, y si no te convence mandás otra foto: son tres.
 3. El servidor guarda la cabeza (menos de 1,5 KB) y le da un número propio.
 4. Cuando otro jugador te ve por primera vez, su juego la pide y la guarda. **No hace falta publicar un parche.**
 5. El `.exe` viejo no conoce esas cabezas: te ve con la que tenías antes.
@@ -227,6 +226,17 @@ mismas generaciones se usan para los gráficos del juego.
 - Solo mayores de 18 años y solo fotos propias o con permiso. Se acepta con una casilla.
 - El servicio filtra antes de generar y el retrato se puede denunciar desde el juego. El staff lo saca con un comando.
 - Si no sale nada usable, se devuelven los créditos.
+
+**Al que no le gustó (D-611).** Preguntaste qué pasa si la generación fue mala, que "sería plata desperdiciada por un cliente". Se compararon
+tres salidas:
+
+| Opción | A favor | En contra |
+|---|---|---|
+| Ver el dibujo antes de pagar | Nadie paga a ciegas | Cualquiera gasta tus generaciones gratis, con cuentas nuevas |
+| Más intentos sueltos, pagos | No cuesta nada | Sigue pagando el que ya quedó disconforme |
+| **Tres dibujos y devolución** (elegida) | Nadie pierde créditos y para dibujar hay que haber comprado | Hasta 33 generaciones por devolución, una vez cada 30 días por cuenta |
+
+Después de ponerse un dibujo no se devuelve, pero se puede cambiar por otro de la misma compra, usar los que falten o borrar la cara.
 
 ### 5.4 ¿PixelLab lo permite?
 
@@ -402,7 +412,7 @@ Contestá solo las que quieras distinto. Con "como recomendás" arranco la fase 
 | M9 | ¿Con qué dirección sale la página? | **Un dominio propio de LegionAO.** Lo comprás vos |
 | M10 | ¿Con qué se cobra? | **Mercado Pago**, a tu nombre; el exterior después |
 | M11 | ¿El `.exe` viejo tiene tienda? | **No**, solo el cliente nuevo |
-| M12 | ¿Precio de la foto? | **600 créditos con 2 intentos**, si te convence cómo queda |
+| M12 | ¿Precio de la foto? | **600 créditos con 3 dibujos** y devolución si ninguno gusta (D-611) |
 
 **Lo que necesito de vos, y recién para la fase 3:** el dominio, la cuenta de Mercado Pago y la charla con el contador. Las fases
 0 y 1 las puedo hacer sin nada de eso.

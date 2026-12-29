@@ -24,7 +24,7 @@ LADO = 256
 LARGO = LADO * LADO * 3 // 2
 A_LA_VEZ = 2
 # Con menos que esto no se empieza otra (una cara cuesta 11, o 21 si hay que repetir la cabeza).
-MINIMO = 22
+MINIMO = 21.2
 SE_PUDO_NO = 'No se pudo dibujar tu foto. No perdiste el intento: probá de nuevo en un rato.'
 
 
@@ -57,6 +57,7 @@ class Servicio:
         try:
             if os.path.exists(p + '.cara'):  # se cortó justo antes de borrar la foto
                 return
+            os.utime(p + '.foto')  # el servidor espera 15 minutos desde ahora, no desde que llegó
             with open(p + '.foto', 'rb') as f:
                 raza, foto = leer(f.read())
             r = dibujar.rasgos(foto, self.clave)

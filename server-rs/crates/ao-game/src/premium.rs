@@ -21,7 +21,7 @@ use ao_creditos::{Bolsillo, Compra, Comprado, Libro, Pedido};
 use ao_data::accounts::normalize_name;
 use ao_data::consts::{player_type, race, MAX_BANCOINVENTORY_SLOTS};
 use ao_data::tienda::{Efecto, Producto, Tipo};
-use ao_protocol::extra::{VERSION_BENEFICIOS, VERSION_COLORES, VERSION_TIENDA};
+use ao_protocol::extra::{VERSION_BENEFICIOS, VERSION_COLORES, VERSION_FOTO_ELEGIDA, VERSION_TIENDA};
 use ao_protocol::tienda as pt;
 use ao_protocol::PaqueteExtra;
 use std::collections::{BTreeMap, BTreeSet};
@@ -63,8 +63,10 @@ pub struct Premium {
     mirando: Vec<(i16, String)>,
     /// Los dibujos de las caras (`caras.rs`), cabeza y retrato, como viajan.
     pub(crate) caras: std::collections::HashMap<i32, [Vec<u8>; 2]>,
-    /// Las fotos que se mandaron por compra: el día y cuántas (`fotos.rs`).
-    pub(crate) fotos_hoy: std::collections::HashMap<i64, (i64, u8)>,
+    /// Las fotos que mandó cada cuenta: el día y cuántas (`fotos.rs`).
+    pub(crate) fotos_hoy: std::collections::HashMap<String, (i64, u8)>,
+    /// Los dibujos que se pusieron y el staff ya sabe: compra y número.
+    pub(crate) fotos_avisadas: std::collections::HashSet<(i64, u8)>,
     /// Desfase del reloj, para las pruebas.
     pub desfase_s: i64,
 }
@@ -130,10 +132,11 @@ impl World {
         if let Err(e) = std::fs::create_dir_all(self.paths.save("Fotos")) {
             tracing::error!("No se pudo crear la carpeta Fotos: {e}");
         }
-        self.fotos_limpiar();
         for c in self.con_libro(|l| l.pendientes(&["Nombre"])).unwrap_or_default() {
             self.premium_terminar_nombre(&c);
         }
+        // Después de los nombres: borra los dibujos de quien ya no está en la cuenta.
+        self.fotos_limpiar();
     }
 
     /// Usa el libro. Un error queda en el log y devuelve `None`.
@@ -574,7 +577,7 @@ impl World {
                     personaje: c.personaje.clone(),
                     precio: acotar(c.precio),
                     devuelta: c.devuelta,
-                    horas: if self.foto_empezada(c.id) { 0 } else { horas_para_devolver(c, ahora) },
+                    horas: if self.foto_sin_vuelta(&compras, c).is_some() { 0 } else { horas_para_devolver(c, ahora) },
                 })
                 .collect(),
         };
@@ -619,6 +622,14 @@ impl World {
                 Tipo::Lugar if tengo(Tipo::Lugar) >= MAX_LUGARES => (pt::estado::YA_LO_TIENE, "Ya tenés todos los lugares.".into()),
                 Tipo::Foto if self.foto_sin_hacer(compras, &self.users[ui as usize].name).is_some() => {
                     let m = if self.hay_servicio_de_fotos() { "Ya la compraste: mandá tu foto." } else { "Ya la compraste: pasale la foto a alguien del staff para que te la haga." };
+                    (pt::estado::NO, m.into())
+                }
+                Tipo::Foto if self.foto_le_quedan(compras, &self.users[ui as usize].name) > 0 => {
+                    let m = if self.users[ui as usize].cliente_nuevo_version >= VERSION_FOTO_ELEGIDA {
+                        "Todavía te quedan dibujos de la que compraste: usalos antes de comprar otra."
+                    } else {
+                        "Te quedan dibujos de la que compraste. Para usarlos, cerrá el juego y volvé a abrirlo, así se actualiza."
+                    };
                     (pt::estado::NO, m.into())
                 }
                 Tipo::Lugar if self.opts.max_personajes_cuenta == 0 => (pt::estado::NO, "Acá no hay límite de personajes.".into()),
@@ -975,16 +986,20 @@ impl World {
         Ok(String::new())
     }
 
-    fn tienda_devolver(&mut self, ui: i16, id: i64) -> Result<String, String> {
+    pub(crate) fn tienda_devolver(&mut self, ui: i16, id: i64) -> Result<String, String> {
         let (cuenta, ahora) = (self.cuenta_de_usuario(ui), self.premium_ahora());
         let c = self.con_libro(|l| l.compra(id)).ok_or(NO_ANDA)?.filter(|c| c.cuenta == cuenta).ok_or("Esa compra no es de tu cuenta.")?;
-        if horas_para_devolver(&c, ahora) == 0 || self.foto_empezada(c.id) {
-            return Err("Sólo se devuelve lo que no usaste (aspectos, colgantes y la cara que todavía no se empezó a dibujar), durante las 24 horas siguientes a la compra.".into());
+        let compras = self.compras_de(&cuenta);
+        if let Some(m) = self.foto_sin_vuelta(&compras, &c).filter(|_| !c.usada) {
+            return Err(m.into());
+        }
+        if horas_para_devolver(&c, ahora) == 0 {
+            return Err("Sólo se devuelve lo que no usaste (aspectos, colgantes y la cara que todavía no te pusiste), durante las 24 horas siguientes a la compra.".into());
         }
         let nombre = self.users[ui as usize].name.clone();
         self.con_libro(|l| l.devolver(id, &nombre, ahora)).ok_or(NO_ANDA)?.ok_or("Esa compra ya estaba devuelta.")?;
         self.premium_log(&format!("{cuenta} ({nombre}) devolvió {}, compra {id}", c.nombre));
-        self.foto_terminada(id);
+        self.foto_devuelta(id);
         self.write_foto(ui, "");
         self.premium_recargar(&cuenta);
         Ok(format!("Devolviste {}: volvieron {} créditos.", c.nombre, c.precio))
@@ -1133,7 +1148,7 @@ impl World {
         let conectado = (1..=self.last_user).any(|i| self.users[i as usize].flags.user_logged && self.cuenta_de_usuario(i) == c.cuenta);
         match c.tipo.as_str() {
             "Nombre" if c.usada => Some("El nombre ya se cambió. Si hace falta, dale los créditos con /DARCREDITOS.".into()),
-            "Foto" if c.usada => Some("Esa cara ya está hecha. Si hace falta, sacásela con /SACARCARA y dale los créditos con /DARCREDITOS.".into()),
+            "Foto" if c.usada => Some("Ya se puso uno de los dibujos. Si hace falta, sacásela con /SACARCARA y dale los créditos con /DARCREDITOS.".into()),
             "Lugar" => {
                 let tiene = ao_data::accounts::num_pjs(&self.paths, &c.cuenta);
                 (tiene >= self.tope_personajes(&c.cuenta)).then(|| "Ese lugar está ocupado: primero tiene que borrar un personaje.".into())

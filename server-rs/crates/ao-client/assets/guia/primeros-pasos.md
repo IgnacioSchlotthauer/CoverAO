@@ -16,10 +16,13 @@ Del nivel 1 al 12 sin perderte: cómo moverte, cómo pegar, qué comprar y dónd
 
 ## Lo que traés
 
-Empezás con ropa, un arma de tu clase, 100 pociones rojas (curan vida), 100 azules (dan maná), una runa, una barca y 39.700 de oro.
+Empezás con ropa, un arma de tu clase, 300 pociones rojas (curan vida), comida, bebida, una runa y 39.700 de oro. Además:
+
+- Si tu clase usa magia: 300 pociones azules (dan maná) y dos hechizos, [[Proyectil mágico]] y [[Curar veneno]].
+- Si no usa magia: 50 pociones amarillas, que te suben la agilidad por un rato.
 
 - La **runa** te lleva a tu ciudad de hogar. Se usa desde una ciudad y sin haber peleado en los últimos 10 segundos. Muerto la podés usar en cualquier lado: te deja con el sacerdote.
-- La **barca** es para más adelante: pide nivel 16 y Navegación.
+- La **barca** te la ganás en el nivel 4, con la tarea que te enseña a trabajar: comprás un hacha y sacás 5 leñas de un árbol. Navegar pide nivel 16 y Navegación.
 
 ## Qué comprar primero
 

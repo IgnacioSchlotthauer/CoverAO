@@ -43,6 +43,8 @@ pub struct ReglasTrabajo {
     /// D-601: minerales por lingote de hierro, plata y oro.
     pub lingotes: [i16; 3],
     pub rendimiento: Option<Rendimiento>,
+    /// D-616: cuántos minerales salen por acierto, según la habilidad: `[desde, hasta]` con 0 y con 100.
+    pub minerales: Option<[[u8; 2]; 2]>,
 }
 
 /// D-601: qué parte de los intentos de minar saca algo, de 0 a 100 de habilidad.
@@ -50,6 +52,8 @@ pub struct ReglasTrabajo {
 pub struct Rendimiento {
     pub minima: f64,
     pub maxima: f64,
+    /// D-616: los del oficio en la mina, que casi no fallan.
+    pub oficio: [f64; 2],
 }
 
 impl Rendimiento {
@@ -59,6 +63,21 @@ impl Rendimiento {
         let p = self.minima + (self.maxima - self.minima) * sk.min(100) as f64 / 100.0;
         (p * 100.0 * aciertos as f64 / 5.0).round().clamp(0.0, 10_000.0) as i32
     }
+
+    /// Lo mismo en la mina para un Minero o un Herrero.
+    pub fn del_oficio(&self, sk: u8) -> i32 {
+        let [a, b] = self.oficio;
+        ((a + (b - a) * sk.min(100) as f64 / 100.0) * 100.0).round() as i32
+    }
+}
+
+/// D-616: de cuántos a cuántos minerales salen con la habilidad `sk`.
+pub fn minerales_por_golpe(m: &[[u8; 2]; 2], sk: u8) -> (i32, i32) {
+    let v = |k: usize| {
+        let (a, b) = (m[0][k] as i32, m[1][k] as i32);
+        a + ((b - a) * sk.min(100) as i32 + 50).div_euclid(100)
+    };
+    (v(0), v(1).max(v(0)))
 }
 
 impl Default for ReglasTrabajo {
@@ -73,6 +92,7 @@ impl Default for ReglasTrabajo {
             por_conexion: 1,
             lingotes: [14, 20, 35],
             rendimiento: None,
+            minerales: None,
         }
     }
 }
@@ -102,7 +122,13 @@ pub fn load_trabajo_from(f: &ProfileFile) -> ReglasTrabajo {
         rendimiento: (!f.get("RENDIMIENTO", "Maxima").trim().is_empty()).then(|| Rendimiento {
             minima: num("RENDIMIENTO", "Minima", 0.0, 0.0, 100.0),
             maxima: num("RENDIMIENTO", "Maxima", 0.0, 0.0, 100.0),
+            oficio: ["MinimaOficio", "MaximaOficio"].map(|k| {
+                let comun = num("RENDIMIENTO", if k.starts_with("Min") { "Minima" } else { "Maxima" }, 0.0, 0.0, 100.0);
+                num("RENDIMIENTO", k, comun, 0.0, 100.0)
+            }),
         }),
+        minerales: (!f.get("MINERALES", "Hasta100").trim().is_empty())
+            .then(|| ["0", "100"].map(|n| ["Desde", "Hasta"].map(|k| num("MINERALES", &format!("{k}{n}"), 1.0, 1.0, 100.0) as u8))),
     }
 }
 
@@ -119,13 +145,23 @@ mod tests {
         assert_eq!((r.carga, r.carga_con_nombre, r.minutos_aviso, r.por_conexion), (800, 10000, 15, 0));
         assert_eq!(load_trabajo_from(&ProfileFile::parse("")), ReglasTrabajo::default());
         let r = load_trabajo_from(&ProfileFile::parse("[LINGOTES]\r\nHierro=12\r\nOro=36\r\n[RENDIMIENTO]\r\nMinima=12\r\nMaxima=83\r\n"));
-        assert_eq!((r.lingotes, r.rendimiento), ([12, 20, 36], Some(Rendimiento { minima: 12.0, maxima: 83.0 })));
+        assert_eq!((r.lingotes, r.rendimiento), ([12, 20, 36], Some(Rendimiento { minima: 12.0, maxima: 83.0, oficio: [12.0, 83.0] })));
+    }
+
+    /// D-616: "cuando tenías poco skill extraías entre 1 y 3, con 100 entre 3 y 6".
+    #[test]
+    fn los_minerales_segun_la_habilidad() {
+        let f = "[MINERALES]\r\nDesde0=1\r\nHasta0=3\r\nDesde100=3\r\nHasta100=6\r\n";
+        let m = load_trabajo_from(&ProfileFile::parse(f)).minerales.unwrap();
+        assert_eq!(m, [[1, 3], [3, 6]]);
+        assert_eq!([0, 20, 25, 50, 80, 100, 200].map(|s| minerales_por_golpe(&m, s)), [(1, 3), (1, 4), (2, 4), (2, 5), (3, 5), (3, 6), (3, 6)]);
     }
 
     /// Con 100 rinde lo mismo que en el VB6 (5 de 6 en la mina, siempre en los demás) y con menos, más.
     #[test]
     fn el_rendimiento_sube_parejo() {
-        let r = Rendimiento { minima: 12.0, maxima: 83.0 };
+        let r = Rendimiento { minima: 12.0, maxima: 83.0, oficio: [70.0, 98.0] };
+        assert_eq!([0, 50, 100, 200].map(|sk| r.del_oficio(sk)), [7000, 8400, 9800, 9800]);
         assert_eq!([0, 7, 50, 100].map(|sk| r.de_diez_mil(sk, 5)), [1200, 1697, 4750, 8300]);
         assert_eq!([0, 50, 100, 200].map(|sk| r.de_diez_mil(sk, 6)), [1440, 5700, 9960, 9960]);
     }

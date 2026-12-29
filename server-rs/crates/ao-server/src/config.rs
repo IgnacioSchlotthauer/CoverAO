@@ -613,6 +613,9 @@ pub struct Compat {
     /// Clanes con roles, oro, bóveda, registro, mejoras y sede (D-530).
     #[serde(default = "yes")]
     pub clanes_con_roles: bool,
+    /// Los clanes son de los ejércitos: Armada Real, Milicia o Caos (D-612). Necesita `clanes_con_roles`.
+    #[serde(default = "yes")]
+    pub clanes_de_faccion: bool,
     /// Sonidos propios (número > 255) para el cliente nuevo; el VB6 oye el original (D-448).
     #[serde(default = "yes")]
     pub sonidos_ext: bool,
@@ -661,6 +664,12 @@ pub struct Compat {
     /// Arma inicial por clase como CoverAO V0.9 (D-236).
     #[serde(default = "yes")]
     pub arma_inicial_por_clase: bool,
+    /// Más pociones al empezar, maná para el Paladín y la barca como premio de la tarea de talar (D-618).
+    #[serde(default = "yes")]
+    pub comienzo_con_mas: bool,
+    /// El chat dice en dorado cuánto oro se agarró del piso (D-619).
+    #[serde(default = "yes")]
+    pub aviso_oro: bool,
     /// Hechizos de ayuda sólo sobre el propio bando (`PuedeAyudar` de V0.9, D-260).
     #[serde(default = "yes")]
     pub ayuda_por_bando: bool,
@@ -977,6 +986,7 @@ impl Default for Compat {
             subastas: true,
             casa_subastas: true,
             clanes_con_roles: true,
+            clanes_de_faccion: true,
             sonidos_ext: true,
             conjuros: true,
             timers_paralisis: true,
@@ -993,6 +1003,8 @@ impl Default for Compat {
             entrada_sin_expulsar: true,
             party_aviso_rechazo: true,
             arma_inicial_por_clase: true,
+            comienzo_con_mas: true,
+            aviso_oro: true,
             ayuda_por_bando: true,
             hechizo_defensa: true,
             buscados: true,

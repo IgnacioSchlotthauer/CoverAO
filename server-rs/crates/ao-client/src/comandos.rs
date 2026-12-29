@@ -284,25 +284,8 @@ impl App {
                 "FUNDARCLAN" if self.battle.activo => {
                     self.comando_extra(if hay { format!("CLAN FUNDAR {a}") } else { "CLAN".into() })
                 }
-                "FUNDARCLAN" => {
-                    if self.user.nivel >= 25 {
-                        self.v.lista = Some(VLista {
-                            titulo: "Elegí la alineación del clan".into(),
-                            items: vec![
-                                "Alineación Real".into(),
-                                "Alineación del mal".into(),
-                                "Alineación neutral".into(),
-                                "Alineación legal".into(),
-                                "Alineación criminal".into(),
-                            ],
-                            sel: None,
-                            scroll: 0,
-                            tipo: TipoLista::Alineacion,
-                        });
-                    } else {
-                        self.aviso("Para fundar un clan tenés que ser nivel 25. El puesto de Clanes, al lado del banco, te dice qué más hace falta.");
-                    }
-                }
+                // D-612: el clan es del ejército en el que está; lo que falte lo dice el servidor.
+                "FUNDARCLAN" => self.enviar(C::GuildFundate { clan_type: ao_protocol::clan::FUNDAR_DE_MI_EJERCITO }),
                 "FUNDARCLANGM" => self.enviar(C::GuildFundate { clan_type: 3 }),
                 "ECHARPARTY" => requiere!("/echarparty NICKNAME", C::PartyKick { user_name: a }),
                 // C-272 (D-584).

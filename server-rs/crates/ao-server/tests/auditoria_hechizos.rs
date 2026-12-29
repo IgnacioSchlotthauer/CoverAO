@@ -217,7 +217,7 @@ fn pergaminos_apuntan_a_hechizos_existentes() {
 }
 
 /// Escalera de hechizos de daño generales (Hechizos Generales, NPC 51): cada escalón pide más
-/// skill, hace más daño, cuesta más maná y rinde igual o más por punto de maná.
+/// skill, hace más daño y cuesta más maná.
 #[test]
 fn escalera_de_dano_sube() {
     let w = mundo();
@@ -230,12 +230,6 @@ fn escalera_de_dano_sube() {
             assert!(sp.min_skill > p.min_skill, "{h} vs {ph}: skill");
             assert!(prom > pprom, "{h} vs {ph}: daño");
             assert!(sp.mana_requerido > p.mana_requerido, "{h} vs {ph}: maná");
-            assert!(
-                prom / sp.mana_requerido as f64 >= pprom / p.mana_requerido as f64,
-                "{h} {} rinde menos que {ph} {}",
-                sp.nombre,
-                p.nombre
-            );
         }
         prev = Some((h, sp));
     }
@@ -366,8 +360,8 @@ fn plan_de_caza_alcanza_ocho_lanzamientos() {
     for &(clase, nivel, h) in PLAN_PVE {
         let sp = w.data.spells.get(h).unwrap();
         let mana = mana_max(clase, nivel);
-        let casts = mana / sp.mana_requerido as i32;
-        assert!(casts >= 8, "clase {clase} nivel {nivel}: {} ({} de maná) alcanza para {casts} con {mana}", sp.nombre, sp.mana_requerido);
+        let casts = mana / sp.mana_de(clase as i32) as i32;
+        assert!(casts >= 8, "clase {clase} nivel {nivel}: {} ({} de maná) alcanza para {casts} con {mana}", sp.nombre, sp.mana_de(clase as i32));
         assert!(level_skill(nivel) >= sp.min_skill, "clase {clase} nivel {nivel}: {} pide skill {}", sp.nombre, sp.min_skill);
         assert!(sp.target == 2 || sp.target == 3);
         // Pergamino a la venta en Hechizos Generales que la clase puede usar a ese nivel
@@ -402,16 +396,8 @@ fn plan_de_caza_alcanza_ocho_lanzamientos() {
 const PUROS: [u8; 5] = [class::MAGO, class::CLERIGO, class::DRUIDA, class::BARDO, class::NIGROMANTE];
 const HIBRIDOS: [u8; 2] = [class::PALADIN, class::ASESINO];
 
-/// Lanzamientos con el maná lleno para que un hechizo cuente como "de caza" (sostenible): 8 para
-/// las clases de magia (lo de `plan_de_caza_alcanza_ocho_lanzamientos`) y 7 para las híbridas,
-/// que tienen la mitad de maná y pelean también con el arma.
-fn umbral(clase: u8) -> i32 {
-    if HIBRIDOS.contains(&clase) {
-        7
-    } else {
-        8
-    }
-}
+/// Lanzamientos con el maná lleno para que un hechizo cuente como "de caza" (sostenible con pociones; D-615).
+const UMBRAL: i32 = 5;
 
 /// NPCs que comercian y están en alguna ciudad principal (mapa ⇒ número de NPC).
 fn vendedores_en_ciudades(w: &World) -> BTreeSet<i16> {
@@ -458,12 +444,12 @@ fn escalera_de_caza(w: &World, clase: u8) -> Vec<(u8, i32, f64, f64)> {
         };
         let entrada = (nivel_perg..=50).find(|&n| {
             level_skill(n) >= sp.min_skill
-                && mana_max(clase, n) / sp.mana_requerido as i32 >= umbral(clase)
+                && mana_max(clase, n) / sp.mana_de(clase as i32) as i32 >= UMBRAL
                 && sp.sta_requerido as f64 <= recupera(w, clase, n) + 0.5
         });
         if let Some(n) = entrada {
             let prom = (sp.min_h_p + sp.max_h_p) as f64 / 2.0;
-            entradas.push((n, h, prom, prom / sp.mana_requerido as f64));
+            entradas.push((n, h, prom, prom / sp.mana_de(clase as i32) as f64));
         }
     }
     let mut out: Vec<(u8, i32, f64, f64)> = Vec::new();
@@ -485,7 +471,7 @@ fn escalera_de_caza(w: &World, clase: u8) -> Vec<(u8, i32, f64, f64)> {
 /// solo hay 4 spells de mejoras"; y "que las armaduras se tengan que cambiar cada 3-5 niveles, al
 /// igual que los hechizos". Cada clase con maná sube su hechizo de caza (uno que hace más daño,
 /// sostenible a ese nivel) cada 5 niveles o menos de 1 a 50 (el Paladín, sin maná al nacer,
-/// desde el 16), y cada escalón rinde igual o más por punto de maná que el anterior.
+/// desde el 16).
 #[test]
 fn escalera_de_caza_cada_5_niveles_hasta_50() {
     let w = mundo();
@@ -511,11 +497,6 @@ fn escalera_de_caza_cada_5_niveles_hasta_50() {
         if e.iter().filter(|x| x.0 > 40).count() < 2 {
             mal.push(format!("clase {clase}: menos de 2 escalones después del 40 | {}", lista.join(" ")));
         }
-        for par in e.windows(2) {
-            if par[1].3 + 1e-9 < par[0].3 {
-                mal.push(format!("clase {clase}: {} rinde menos por maná que {} | {}", par[1].1, par[0].1, lista.join(" ")));
-            }
-        }
     }
     assert!(mal.is_empty(), "{}", mal.join("\n"));
 }
@@ -530,8 +511,8 @@ const GENERALES_D428: [i32; 2] = [136, 137];
 /// Hechizos de pelea de D-432 (también a usuarios).
 const PELEA_D428: [i32; 7] = [142, 143, 144, 145, 146, 147, 148];
 
-/// Los escalones de caza nuevos no dejan sin maná: a su nivel (el del pergamino) alcanzan para 15
-/// lanzamientos o más a las clases de magia y 8 o más a las híbridas (con el maná lleno, Int 18),
+/// Los escalones de caza nuevos no dejan sin maná: a su nivel (el del pergamino) alcanzan para 5
+/// lanzamientos o más con el maná lleno (Int 18; D-615),
 /// la energía que piden se recupera entre lanzamiento y lanzamiento, sólo dañan criaturas, se
 /// lanzan con el skill de su nivel y su pergamino lo vende un NPC de una ciudad principal.
 #[test]
@@ -562,8 +543,8 @@ fn los_escalones_de_caza_nuevos_rinden_y_se_venden() {
                 if o.clase_prohibida_v09.contains(&clase) {
                     continue;
                 }
-                let minimo = if HIBRIDOS.contains(&clase) { 8 } else { 15 };
-                let casts = mana_max(clase, nivel) / sp.mana_requerido as i32;
+                let minimo = 5;
+                let casts = mana_max(clase, nivel) / sp.mana_de(clase as i32) as i32;
                 if casts < minimo {
                     mal.push(format!("{h} {} clase {clase} nivel {nivel}: {casts} lanzamientos (< {minimo})", sp.nombre));
                 }
@@ -571,6 +552,35 @@ fn los_escalones_de_caza_nuevos_rinden_y_se_venden() {
                     mal.push(format!("{h} {} clase {clase} nivel {nivel}: energía {}", sp.nombre, sp.sta_requerido));
                 }
             }
+        }
+    }
+    assert!(mal.is_empty(), "{}", mal.join("\n"));
+}
+
+/// D-615 (P-290): "debería gastar al menos unos 450 cada uno en nivel 50... que si le vaya bajando de a poco". Lo que
+/// gasta el hechizo de caza sube de a poco con el nivel, y todas las clases gastan la misma parte de su reserva.
+#[test]
+fn cazar_gasta_mana_de_verdad() {
+    let w = mundo();
+    let perg = pergaminos(&w);
+    let furia = w.data.spells.get(137).unwrap();
+    assert_eq!(furia.mana_de(class::MAGO as i32), 450);
+    let mut mal = Vec::new();
+    for clase in PUROS.into_iter().chain(HIBRIDOS) {
+        let mut antes = 0.0;
+        let mut v: Vec<(u8, i32)> = CAZA_D428.into_iter().chain(GENERALES_D428).chain([94]).filter_map(|h| {
+            let (_, o) = perg.get(&(h as i16))?.first()?;
+            (!o.clase_prohibida_v09.contains(&clase)).then_some((o.min_elv, h))
+        }).collect();
+        v.sort();
+        for (nivel, h) in v {
+            let gasta = w.data.spells.get(h).unwrap().mana_de(clase as i32) as f64;
+            let parte = gasta / mana_max(clase, nivel) as f64;
+            let tope = if nivel >= 47 { 0.17..0.21 } else { 0.05..0.18 };
+            if gasta <= antes || !tope.contains(&parte) {
+                mal.push(format!("clase {clase} nivel {nivel}: {h} gasta {gasta} ({:.1} %), el anterior {antes}", parte * 100.0));
+            }
+            antes = gasta;
         }
     }
     assert!(mal.is_empty(), "{}", mal.join("\n"));

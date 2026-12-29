@@ -274,9 +274,20 @@ impl Srv {
         self.w.warp_user_char(ui, 1, 50, 50, false).unwrap();
     }
 
+    /// D-612: los clanes son de los ejércitos. Al que no está en ninguno lo enlista en la Armada.
+    fn enlistar(&mut self, ui: i16) {
+        let f = &mut self.w.users[ui as usize].faccion;
+        if f.fuerzas_caos == 0 && f.milicia == 0 {
+            f.armada_real = 1;
+        }
+    }
+
     /// Le da todo lo que hace falta y funda `nombre` con el formulario del juego.
     fn fundar(&mut self, (c, ui): (i32, i16), nombre: &str) -> i16 {
         let r = self.w.data.fundar_clan.clone().unwrap();
+        if self.w.opts.clanes_de_faccion {
+            self.enlistar(ui);
+        }
         let u = &mut self.w.users[ui as usize];
         u.stats.elv = r.nivel;
         u.stats.user_skills[16] = r.liderazgo;
@@ -284,7 +295,7 @@ impl Srv {
         for (o, n) in r.objetos {
             assert!(self.w.meter_item_en_inventario(ui, ao_game::inv::Obj { amount: n, obj_index: o }));
         }
-        self.enviar(c, &ClientPacket::GuildFundate { clan_type: 2 });
+        self.enviar(c, &ClientPacket::GuildFundate { clan_type: if self.w.opts.clanes_de_faccion { ao_protocol::clan::FUNDAR_DE_MI_EJERCITO } else { 2 } });
         self.enviar(
             c,
             &ClientPacket::CreateNewGuild { desc: "d".into(), guild_name: nombre.into(), site: String::new(), codex: "uno".into() },
@@ -296,6 +307,7 @@ impl Srv {
 
     /// `quien` pide entrar a `clan` y `(c, _)` lo acepta.
     fn entra(&mut self, c: i32, quien: (i32, i16), clan: &str) -> Salida {
+        self.enlistar(quien.1);
         let u = &mut self.w.users[quien.1 as usize];
         u.stats.elv = 25;
         let nombre = u.name.clone();
@@ -331,6 +343,7 @@ fn objetos(w: &World) -> (i16, i16) {
         w.obj(i).is_ok_and(|o| {
             o.newbie != 1 && o.real != 1 && o.caos != 1 && o.milicia != 1 && !o.name.is_empty() && (o.valor >= 1000) == caro && o.valor > 0
         }) && w.item_se_cae(i).unwrap_or(false)
+            && !(36..=38).contains(&i) // con pociones se nace
     };
     let caro = (1..1500).find(|&i| sirve(i, true)).unwrap();
     (caro, (1..1500).find(|&i| sirve(i, false)).unwrap())
@@ -350,7 +363,7 @@ fn fundar_entrar_y_roles() {
     let o = s.enviar(ana.0, &ClientPacket::DoubleClick { x: p.x as u8, y: p.y as u8 });
     let v = o.ventana().expect("el Maestre abre la ventana");
     assert!(v.abrir && v.cerca && v.nombre.is_empty() && v.clanes.is_empty());
-    assert_eq!(v.requisitos.len(), 7);
+    assert_eq!(v.requisitos.len(), 8);
     assert!(v.requisitos.iter().all(|r| !r.cumple));
 
     let gi = s.fundar(ana, "Los Halcones");
@@ -371,6 +384,7 @@ fn fundar_entrar_y_roles() {
     assert!(v.solicitudes.is_empty());
     let dani = s.pj(4, "Dani", true);
     s.w.users[dani.1 as usize].stats.elv = 25;
+    s.enlistar(dani.1);
     s.enviar(dani.0, &ClientPacket::GuildRequestMembership { guild: "Los Halcones".into(), application: "x".into() });
     assert!(s.enviar(caro.0, &ClientPacket::GuildAcceptNewMember { user_name: "Dani".into() }).dice("No eres el líder"));
     assert!(s.enviar(caro.0, &ClientPacket::GuildKickMember { user_name: "Beto".into() }).dice("No puedes expulsar"));
@@ -593,8 +607,8 @@ fn ausencia_disolver_y_faccion() {
     assert_eq!(s.w.guild_leader(gi), "Caro", "el Oficial antes que el más antiguo");
     assert!(s.cmd(beto.0, "CLAN DISOLVER SI").dice("Sólo el líder"));
 
-    // A Caro la recluta el ejército: el clan neutral no la puede tener y manda el que sigue.
-    s.w.users[caro.1 as usize].faccion.armada_real = 1;
+    // Caro deja la Armada: el clan no la puede tener y manda el que sigue.
+    s.w.users[caro.1 as usize].faccion.armada_real = 0;
     let r = s.w.m_validar_permanencia(caro.1, true).unwrap();
     assert_eq!(r, (false, false, true));
     assert_eq!((s.w.users[caro.1 as usize].guild_index, s.w.guild_leader(gi).as_str()), (0, "Ana"), "la que quedó de Segundo");
@@ -603,6 +617,7 @@ fn ausencia_disolver_y_faccion() {
     assert_eq!(s.w.users[ui as usize].guild_index, gi);
     s.enviar(c, &ClientPacket::GuildKickMember { user_name: "Beto".into() });
     // Sola: se queda con el clan, que toma su alineación, y puede volver a entrar.
+    s.w.users[ui as usize].faccion.armada_real = 0;
     s.w.users[ui as usize].faccion.fuerzas_caos = 1;
     assert_eq!(s.w.m_validar_permanencia(ui, true).unwrap(), (true, false, false));
     assert_eq!((s.w.users[ui as usize].guild_index, s.w.guild_alignment(gi).as_str()), (gi, "Legión oscura"));
@@ -621,6 +636,86 @@ fn ausencia_disolver_y_faccion() {
     assert!(s
         .enviar(beto.0, &ClientPacket::GuildRequestMembership { guild: "Los Halcones".into(), application: "x".into() })
         .dice("ya no existe"));
+}
+
+/// D-612 (P-286): "los clanes sólo son de faccionarios: armadas, milicianos y caos. Varias facciones en un mismo clan no".
+#[test]
+fn solo_los_ejercitos_y_de_a_uno() {
+    let mut s = Srv::nuevo(COMPAT);
+    let ana = s.pj(1, "Ana", true);
+    let beto = s.pj(2, "Beto", true);
+    let r = s.w.data.fundar_clan.clone().unwrap();
+    // Con todo lo demás, pero sin ejército: ni con el botón nuevo ni eligiendo la alineación con el cliente viejo.
+    let u = &mut s.w.users[ana.1 as usize];
+    (u.stats.elv, u.stats.user_skills[16], u.stats.gld) = (r.nivel, r.liderazgo, r.oro);
+    for (o, n) in r.objetos {
+        s.dar(ana.1, o, n);
+    }
+    let v = s.cmd(ana.0, "CLAN").ventana().cloned().unwrap();
+    let sin_cumplir: Vec<&str> = v.requisitos.iter().filter(|r| !r.cumple).map(|r| r.texto.as_str()).collect();
+    assert!(sin_cumplir.contains(&"Estar en la Armada, la Milicia o el Caos"), "{sin_cumplir:?}");
+    for t in [1, 2, 3, ao_protocol::clan::FUNDAR_DE_MI_EJERCITO] {
+        s.enviar(ana.0, &ClientPacket::GuildFundate { clan_type: t });
+        s.enviar(ana.0, &ClientPacket::CreateNewGuild { desc: "d".into(), guild_name: "Nadie".into(), site: String::new(), codex: "uno".into() });
+        assert_eq!(s.w.users[ana.1 as usize].guild_index, 0, "tipo {t}");
+    }
+    // Miliciana: su clan es de la Milicia y a los demás no los deja entrar.
+    s.w.users[ana.1 as usize].faccion.milicia = 1;
+    let gi = s.fundar(ana, "Los Halcones");
+    assert_eq!(s.cmd(ana.0, "CLAN").ventana().unwrap().alineacion, "Milicia");
+    for (armada, caos) in [(0, 0), (1, 0), (0, 1)] {
+        let f = &mut s.w.users[beto.1 as usize];
+        (f.stats.elv, f.faccion.armada_real, f.faccion.fuerzas_caos) = (25, armada, caos);
+        let o = s.enviar(beto.0, &ClientPacket::GuildRequestMembership { guild: "Los Halcones".into(), application: "x".into() });
+        assert!(o.dice("Ese clan es sólo para los de su ejército: Milicia."), "{:?}", o.msgs);
+    }
+    let f = &mut s.w.users[beto.1 as usize].faccion;
+    (f.fuerzas_caos, f.milicia) = (0, 1);
+    s.entra(ana.0, beto, "Los Halcones");
+    assert_eq!(s.w.users[beto.1 as usize].guild_index, gi);
+}
+
+/// Los clanes de antes conservan todo, pero no suman gente hasta que el líder los pasa a su ejército con todos adentro.
+#[test]
+fn un_clan_de_antes_pasa_a_un_ejercito() {
+    let mut s = Srv::nuevo(&format!("{COMPAT}\nclanes_de_faccion = false"));
+    let ana = s.pj(1, "Ana", true);
+    let beto = s.pj(2, "Beto", true);
+    let caro = s.pj(3, "Caro", true);
+    let gi = s.fundar(ana, "Los Halcones");
+    s.w.users[beto.1 as usize].stats.elv = 25;
+    s.enviar(beto.0, &ClientPacket::GuildRequestMembership { guild: "Los Halcones".into(), application: "x".into() });
+    s.enviar(ana.0, &ClientPacket::GuildAcceptNewMember { user_name: "Beto".into() });
+    assert_eq!(s.w.users[beto.1 as usize].guild_index, gi);
+    s.w.bienes(gi).unwrap().oro = 1234;
+
+    s.w.opts.clanes_de_faccion = true;
+    let v = s.cmd(ana.0, "CLAN").ventana().cloned().unwrap();
+    assert_eq!((v.alineacion.as_str(), v.oro, v.miembros.len()), (ao_protocol::clan::SIN_EJERCITO, 1234, 2));
+    // Enlistarse no lo echa, y nadie nuevo entra.
+    s.enlistar(beto.1);
+    assert_eq!(s.w.m_validar_permanencia(beto.1, true).unwrap(), (true, false, false));
+    s.enlistar(caro.1);
+    s.w.users[caro.1 as usize].stats.elv = 25;
+    let o = s.enviar(caro.0, &ClientPacket::GuildRequestMembership { guild: "Los Halcones".into(), application: "x".into() });
+    assert!(o.dice("no es de ningún ejército"), "{:?}", o.msgs);
+    // Lo pasa el líder, enlistado, y con todos en el mismo ejército (también los que no están conectados).
+    assert!(s.cmd(beto.0, "CLAN EJERCITO").dice("Sólo el líder"));
+    assert!(s.cmd(ana.0, "CLAN EJERCITO").dice("Primero tenés que estar vos en un ejército"));
+    s.w.users[ana.1 as usize].faccion.milicia = 1;
+    let o = s.cmd(ana.0, "CLAN EJERCITO");
+    assert!(o.dice("Faltan: Beto"), "{:?}", o.msgs);
+    assert_eq!(s.cmd(ana.0, "CLAN").ventana().unwrap().alineacion, ao_protocol::clan::SIN_EJERCITO);
+    let f = &mut s.w.users[ana.1 as usize].faccion;
+    (f.milicia, f.armada_real) = (0, 1);
+    s.salir(beto.0);
+    let o = s.cmd(ana.0, "CLAN EJERCITO");
+    assert!(o.dice("¡El clan ahora es de un ejército: Armada"), "{:?}", o.msgs);
+    let v = s.cmd(ana.0, "CLAN").ventana().cloned().unwrap();
+    assert_eq!((v.oro, v.miembros.len()), (1234, 2));
+    assert!(s.cmd(ana.0, "CLAN EJERCITO").dice("ya es de un ejército"));
+    s.entra(ana.0, caro, "Los Halcones");
+    assert_eq!(s.w.users[caro.1 as usize].guild_index, gi);
 }
 
 #[test]

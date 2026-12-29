@@ -410,15 +410,7 @@ impl World {
     }
 }
 
-/// Como se lee: en `LISTA_CLASES` están sin acentos.
-pub fn nombre_clase(n: u8) -> &'static str {
-    match LISTA_CLASES.get((n as usize).wrapping_sub(1)).copied().unwrap_or("?") {
-        "Clerigo" => "Clérigo",
-        "Ladron" => "Ladrón",
-        "Paladin" => "Paladín",
-        c => c,
-    }
-}
+pub use ao_data::consts::clase_con_acento as nombre_clase;
 
 pub fn nombre_raza(n: u8) -> &'static str {
     LISTA_RAZAS.get((n as usize).wrapping_sub(1)).copied().unwrap_or("?")

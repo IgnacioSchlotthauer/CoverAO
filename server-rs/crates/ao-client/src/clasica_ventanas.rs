@@ -940,14 +940,6 @@ impl App {
                             }
                         }
                     }
-                    TipoLista::Alineacion => {
-                        let fundar = self.ui.boton_ex(sub(a, 8.0, y, 97.0, 25.0), "Fundar", hay);
-                        if let Some(i) = v.sel.filter(|_| fundar) {
-                            let tipo = [0u8, 1, 2, 4, 5][i.min(4)];
-                            self.enviar(C::GuildFundate { clan_type: tipo });
-                            cerrar = true;
-                        }
-                    }
                     _ => {}
                 }
                 cerrar |= self.ui.boton(sub(a, a.w - 105.0, y, 97.0, 25.0), "Cerrar");
