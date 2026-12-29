@@ -43,6 +43,13 @@ impl DataPaths {
         }
     }
 
+    /// El `Server.ini` con las listas del staff: siempre el de `data`, el que se despliega. La copia de
+    /// `save` se hace la primera vez que se bate el récord de conectados y desde ahí no cambia: tapaba a
+    /// los GMs que se agregaban después y dejaba a los que se sacaban (D-613).
+    pub fn staff_ini(&self) -> PathBuf {
+        self.data("Server.ini")
+    }
+
     /// Destino de escritura para un archivo de [`state_read`](Self::state_read): siempre en
     /// `save`. Si todavía no existe, se copia el original primero (para que `WriteVar`
     /// conserve el resto del archivo).

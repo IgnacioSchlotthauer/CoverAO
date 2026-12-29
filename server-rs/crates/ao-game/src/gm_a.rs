@@ -146,12 +146,12 @@ impl World {
 
     /// `EsDios(name)` (FileIO.bas:150).
     pub fn gma_es_dios(&self, name: &str) -> bool {
-        es_gm(&self.paths.state_read("Server.ini"), GmList::Dios, name)
+        es_gm(&self.paths.staff_ini(), GmList::Dios, name)
     }
 
     /// `EsAdmin(name)` (FileIO.bas:130).
     pub fn gma_es_admin(&self, name: &str) -> bool {
-        es_gm(&self.paths.state_read("Server.ini"), GmList::Admin, name)
+        es_gm(&self.paths.staff_ini(), GmList::Admin, name)
     }
 
     fn gma_info(&mut self, ui: i16, msg: &str) {

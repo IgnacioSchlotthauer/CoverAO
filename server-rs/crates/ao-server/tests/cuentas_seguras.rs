@@ -321,6 +321,38 @@ fn el_servidor_no_deja_pasar_de_diez_personajes() {
     assert!(jugando(&s, 2));
 }
 
+/// D-613: los permisos de GM van por nombre. El de la lista que todavía no existe no lo crea cualquiera, y la
+/// lista es la que se despliega aunque el servidor tenga una copia vieja de `Server.ini`.
+#[test]
+fn los_nombres_del_staff() {
+    let mut s = Srv::nuevo("");
+    let gm = "Kastoii";
+    let copia = std::fs::read(datos_combinados().join("Server.ini")).unwrap();
+    let vieja = String::from_utf8_lossy(&copia).replace("Dios3=Kastoii", "Dios3=Despedido");
+    assert!(vieja.contains("Dios3=Despedido"));
+    std::fs::write(s.save.join("Server.ini"), vieja).unwrap();
+    crear(&mut s, 1, "ana", "contra-de-ana", "a@example.com");
+    entrar(&mut s, 2, "ana", "contra-de-ana");
+    let m = s.enviar(2, &nuevo_pj("KASTOII", "ana"));
+    assert!(m.dice("reservado") && !jugando(&s, 2), "{m:?}");
+    s.salir(2);
+    // Con el personaje creado de antes, el dueño entra como GM; el que ya no está en la lista, no.
+    entrar(&mut s, 3, "ana", "contra-de-ana");
+    let m = s.enviar(3, &nuevo_pj("Despedido", "ana"));
+    assert!(jugando(&s, 3), "{m:?}");
+    let priv_ = |s: &Srv, c: i32| s.w.users[s.w.sock_slots[&c] as usize].flags.privilegios;
+    assert_eq!(priv_(&s, 3) & ao_data::consts::player_type::DIOS, 0);
+    s.salir(3);
+    std::fs::rename(s.save.join("Charfile/DESPEDIDO.chr"), s.save.join(format!("Charfile/{}.chr", gm.to_uppercase()))).unwrap();
+    let cnt = std::fs::read_dir(s.save.join("Cuentas")).unwrap().flatten().find(|f| f.file_name().to_string_lossy().eq_ignore_ascii_case("ana.cnt")).unwrap().path();
+    let t = std::fs::read_to_string(&cnt).unwrap().replace("Despedido", gm);
+    std::fs::write(&cnt, t).unwrap();
+    entrar(&mut s, 4, "ana", "contra-de-ana");
+    let m = s.enviar(4, &existente(gm, "ana"));
+    assert!(jugando(&s, 4), "{m:?}");
+    assert_ne!(priv_(&s, 4) & ao_data::consts::player_type::DIOS, 0);
+}
+
 #[test]
 fn los_saltos_de_linea_no_escriben_otra_cosa_en_la_cuenta() {
     let mut s = Srv::nuevo("");

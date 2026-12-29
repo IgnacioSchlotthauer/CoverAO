@@ -208,11 +208,9 @@ datos de objetos y criaturas (nombre, ícono, descripción, drops) y con los íc
 
 ### Si un GM nuevo no toma en el servidor
 
-El servidor guarda una copia propia de `Server.ini` en su carpeta de estado
-(`/var/lib/coverao/Server.ini`) la primera vez que se bate el récord de usuarios conectados, y
-desde ese momento **lee la lista de GMs de esa copia**, no de la del repo. Si agregaste un GM,
-desplegaste y no le da los comandos, hay que editar también esa copia en el VPS (o borrarla para
-que vuelva a usar la del repo; se pierde sólo el número de récord).
+Tiene que salir y volver a entrar después del despliegue, y el nombre tiene que ser el del personaje,
+no el de la cuenta. La lista se lee siempre del `Server.ini` que se despliega (D-613); antes la tapaba
+la copia de `/var/lib/coverao/Server.ini`, que ya no hace falta tocar.
 
 ## 4. Problemas comunes
 

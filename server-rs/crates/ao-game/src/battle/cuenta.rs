@@ -1,10 +1,10 @@
 //! Entrada al battle con la cuenta del mundo (D-483) y nombres sin repetir entre los dos
 //! servidores (D-484). De los archivos del mundo sólo se lee.
 
+use crate::premium::NOMBRE_DEL_STAFF;
 use crate::world::World;
 use ao_data::accounts::{create_account, is_pj_of_account, normalize_name, valid_name};
 use ao_data::paths::DataPaths;
-use ao_data::server_ini::{es_gm, GmList};
 use ao_protocol::PaqueteExtra;
 use vb6compat::ini::ProfileFile;
 use vb6compat::VbResult;
@@ -122,11 +122,7 @@ impl World {
         }
         // Los permisos del staff van por nombre (Server.ini): sólo los hereda el dueño del
         // personaje del mundo.
-        let ini = self.paths.state_read("Server.ini");
-        let del_staff = [GmList::Admin, GmList::Dios, GmList::SemiDios, GmList::Consejero, GmList::RolesMaster]
-            .into_iter()
-            .any(|l| es_gm(&ini, l, nombre));
-        (del_staff && !b.mundo.charfile(nombre).is_file()).then_some("Ese nombre está reservado.")
+        (self.nombre_del_staff(nombre) && !b.mundo.charfile(nombre).is_file()).then_some(NOMBRE_DEL_STAFF)
     }
 
     /// En el **mundo** con `[compat] nombres_battle`: ¿`nombre` es de un personaje de batalla

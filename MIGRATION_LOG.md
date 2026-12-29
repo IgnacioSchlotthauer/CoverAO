@@ -8320,6 +8320,15 @@ lectura del paquete. Ya pasaba con las armas 33 a 96. Además elige el aura por 
 - El cambio se hace al mandar (`send.rs`), en `CharacterCreate` y `CharacterChange`, también para las criaturas.
 - La web muestra a los que no están jugando con el dibujo que hoy tienen su ropa y su arma, no con el que se guardó. La wiki lee las listas del cliente nuevo.
 
+## D-613 — Las listas del staff salen del `Server.ini` que se despliega
+
+Kastoii entra como GM (`Dios3`). Al agregarlo apareció un problema: el servidor hace una copia de `Server.ini` en su carpeta la primera vez que se bate el récord
+de conectados (D-011), y desde ahí leía las listas de staff de esa copia. Un GM agregado después no tomaba, y uno sacado del repositorio seguía siéndolo. Ahora
+las listas se leen siempre del archivo desplegado (`DataPaths::staff_ini`); la copia queda sólo para el récord.
+
+Los permisos van por nombre y el repositorio es público, así que un nombre de la lista que todavía no existe lo podía crear cualquiera. En el Battle ya estaba
+reservado (D-484); ahora en el Mundo también, al crear y al cambiar de nombre.
+
 ## C-289 — Un clic y sigue solo
 
 Pedidos P-266 y P-267: "yo debería hacer 1 click y que ya quede cargando... lo del f8 para trabajar no me gustó" (`continuo.rs`).

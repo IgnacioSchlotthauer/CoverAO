@@ -38,6 +38,8 @@ const DEVOLUCION_S: i64 = DIA_S;
 /// Cada cuánto se puede cambiar de nombre, y cuánto queda guardado el viejo para quien lo dejó.
 const ENTRE_NOMBRES_S: i64 = 30 * DIA_S;
 const NOMBRE_RESERVADO_S: i64 = 90 * DIA_S;
+/// Los permisos del staff y los que aprueban ventas van por nombre: sólo los tiene el dueño del personaje.
+pub(crate) const NOMBRE_DEL_STAFF: &str = "Ese nombre está reservado.";
 /// Lugares para personajes y pestañas de bóveda que se pueden comprar.
 const MAX_LUGARES: usize = 5;
 const MAX_PESTANIAS: usize = pt::PESTANIAS_BOVEDA as usize - 1;
@@ -861,9 +863,10 @@ impl World {
         if self.nombre_de_battle_ajeno(nombre, cuenta) {
             return Some("Ese nombre lo usa un personaje del Battle de otra cuenta.".into());
         }
-        // D-565: con ese nombre se aprueban ventas; si el personaje no existe, que no lo tome cualquiera.
-        if self.mercado_nombrados().iter().any(|n| n.eq_ignore_ascii_case(nombre)) {
-            return Some("Ese nombre está reservado.".into());
+        // D-565 y D-613: con ese nombre se aprueban ventas o se es GM; si el personaje no existe, que no lo
+        // tome cualquiera.
+        if self.nombre_del_staff(nombre) || self.mercado_nombrados().iter().any(|n| n.eq_ignore_ascii_case(nombre)) {
+            return Some(NOMBRE_DEL_STAFF.into());
         }
         let desde = self.premium_ahora() - NOMBRE_RESERVADO_S;
         let de = self.con_libro(|l| l.dejado_por(nombre, desde)).flatten()?;
@@ -1155,7 +1158,7 @@ impl World {
     /// ¿`nombre` está en las listas del staff de `Server.ini`?
     pub(crate) fn nombre_del_staff(&self, nombre: &str) -> bool {
         use ao_data::server_ini::{es_gm, GmList};
-        let ini = self.paths.state_read("Server.ini");
+        let ini = self.paths.staff_ini();
         [GmList::Admin, GmList::Dios, GmList::SemiDios, GmList::Consejero, GmList::RolesMaster].into_iter().any(|l| es_gm(&ini, l, nombre))
     }
 

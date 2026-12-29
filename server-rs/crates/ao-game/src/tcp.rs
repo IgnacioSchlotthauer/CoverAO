@@ -904,7 +904,7 @@ impl World {
             self.flush_buffer(ui);
             return Ok(());
         }
-        let ini = self.paths.state_read("Server.ini");
+        let ini = self.paths.staff_ini();
         let ip = self.users[ui as usize].ip.clone();
         let mut priv_ = 0;
         if es_gm(&ini, GmList::Admin, name) {

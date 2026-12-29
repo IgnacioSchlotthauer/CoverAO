@@ -102,10 +102,12 @@ Illiandor). Se apaga con `armaduras_faccion_venta = false` en `server.toml`.
 ## Hacerte GM
 
 En `datos-editados/Server.ini` (copia del original; no se toca `Servidor/`), sección `[Dioses]`,
-poné el nombre de tu personaje (`Dios2=TuPersonaje`), subilo y reconectá. Ojo: si en el VPS existe
-`/var/lib/coverao/Server.ini` (lo crean algunos comandos de GM al escribir el archivo), el servidor
-lee esa copia y hay que agregar el nombre ahí también. Con eso tenés los comandos de GM (`/TELEP`,
-`/RELOADNPCS`, `/ACC` para invocar NPCs, etc.).
+poné el nombre del personaje (`Dios3=TuPersonaje`; `Dioses=` dice cuántos hay), subilo y reconectá.
+Con eso tenés los comandos de GM (`/TELEP`, `/RELOADNPCS`, `/ACC` para invocar NPCs, etc.). Para sacar
+a alguien, borrá el nombre y subilo.
+
+Los permisos van por nombre y el repositorio es público: primero se crea el personaje y después se lo
+agrega. Un nombre de la lista que no existe no lo puede crear nadie (D-613).
 
 ## Mapas
 

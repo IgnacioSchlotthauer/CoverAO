@@ -1001,7 +1001,7 @@ impl World {
 
     /// `UserDarPrivilegioLevel` (Admin.bas:384): según `Server.ini`.
     pub fn user_dar_privilegio_level(&self, name: &str) -> i32 {
-        let ini = self.paths.state_read("Server.ini");
+        let ini = self.paths.staff_ini();
         if es_gm(&ini, GmList::Admin, name) {
             player_type::ADMIN
         } else if es_gm(&ini, GmList::Dios, name) {

@@ -367,7 +367,7 @@ impl World {
 
     /// Los personajes que aprueban ventas: los del rango más alto y los de `mercado_nombrados`.
     pub(crate) fn mercado_es_del_staff(&self, personaje: &str) -> bool {
-        let ini = self.paths.state_read("Server.ini");
+        let ini = self.paths.staff_ini();
         if es_gm(&ini, GmList::Admin, personaje) || es_gm(&ini, GmList::Dios, personaje) {
             return true;
         }

@@ -787,15 +787,14 @@ fn nombres_entre_los_dos_servidores() {
     s.entrar_cuenta(c, "ana", "clave");
     assert!(s.crear(c, "gandalf", "ana", class::MAGO, 1, 1).dice("lo usa un personaje del Mundo de otra cuenta"));
     // Un nombre con permisos en Server.ini, que en el mundo todavía no creó nadie.
-    let ini = std::fs::read(datos_combinados().join("Server.ini")).unwrap();
-    std::fs::write(s.save.join("Server.ini"), String::from_utf8_lossy(&ini).replace("Dios3=", "Dios3=Jefazo")).unwrap();
-    assert!(ao_data::server_ini::es_gm(&s.save.join("Server.ini"), ao_data::server_ini::GmList::Dios, "Jefazo"));
-    assert!(s.crear(c, "Jefazo", "ana", class::MAGO, 1, 1).dice("reservado"));
-    s.pj_del_mundo("Jefazo", "beto");
-    assert!(s.crear(c, "Jefazo", "ana", class::MAGO, 1, 1).dice("de otra cuenta"));
+    let jefe = "Prysthel";
+    assert!(ao_data::server_ini::es_gm(&s.w.paths.staff_ini(), ao_data::server_ini::GmList::Dios, jefe));
+    assert!(s.crear(c, jefe, "ana", class::MAGO, 1, 1).dice("reservado"));
+    s.pj_del_mundo(jefe, "beto");
+    assert!(s.crear(c, jefe, "ana", class::MAGO, 1, 1).dice("de otra cuenta"));
     let c = s.cliente("10.0.0.2");
     s.entrar_cuenta(c, "beto", "clave");
-    assert!(s.crear(c, "Jefazo", "beto", class::MAGO, 1, 1).p.contains(&ServerPacket::Logged));
+    assert!(s.crear(c, jefe, "beto", class::MAGO, 1, 1).p.contains(&ServerPacket::Logged));
 
     // Al revés, en el mundo con `[compat] nombres_battle`.
     let save = carpeta("mundo-nombres");
@@ -831,7 +830,7 @@ fn nombres_entre_los_dos_servidores() {
         inteligencia: 18,
         cabeza: 1,
     };
-    assert!(s.enviar(c, &nuevo("Jefazo")).dice("lo usa un personaje del Battle de otra cuenta"));
+    assert!(s.enviar(c, &nuevo(jefe)).dice("lo usa un personaje del Battle de otra cuenta"));
     // Uno libre, sí, y nace como siempre: nivel 1.
     assert!(s.enviar(c, &nuevo("Cualquiera")).p.contains(&ServerPacket::Logged));
     let ui = s.ui(c);
