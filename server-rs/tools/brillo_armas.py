@@ -20,6 +20,7 @@ OBJ = os.path.join(D.REPO, 'datos-editados', 'Dat', 'obj.dat')
 # Desde cuánto rinde un arma para cada nivel, del 1 al 5.
 ESCALA = {
     'mano': (20, 21.5, 22.5, 24.5, 26.5),
+    'larga': (18, 19.5, 20.5, 22.5, 25),  # lanzas y alabardas (`Alcance`): pegan un 10 % menos que las de mano de su nivel
     'daga': (12, 13.5, 15.5, 16.5, 17.5),
     'arco': (18, 20, 22, 24, 26),
     'baculo': (3, 7, 10, 11, 12),
@@ -47,6 +48,7 @@ FIGURA = {
     666: (CRUZ, 'FF7800'), 1900: (CRUZ, CELESTIAL), 1901: (CRUZ, 'D89050'), 1902: (CRUZ, CELESTIAL),
     1691: (ESTRELLA, CELESTIAL), 1692: (ESTRELLA, CELESTIAL), 1690: (RESPLANDOR, '6FE0D0'), 1995: (RESPLANDOR, '6FE0D0'),
     1610: (ESPIRAL, ARCANO), 1611: (POLVO, 'BFF4FF'), 1679: (RESPLANDOR, 'FFB040'), 1680: (RESPLANDOR, '9060C0'),
+    2055: (RESPLANDOR, 'E0D070'), 2056: (LLAMA, FUEGO), 2057: (REMOLINO, ASTRAL),
     744: (RESPLANDOR, '4C7CFF'), 747: (RESPLANDOR, '4C7CFF'),
 }
 
@@ -66,7 +68,9 @@ def tipo(o):
         return 'arco'
     if num(o, 'EFECTOMAGICO') == 14 or 'culo' in o['NAME'] or 'Cayado' in o['NAME']:
         return 'baculo'
-    return 'daga' if num(o, 'APUÑALA') else 'mano'
+    if num(o, 'APUÑALA'):
+        return 'daga'
+    return 'larga' if num(o, 'ALCANCE') > 1 else 'mano'
 
 
 def rinde(o):

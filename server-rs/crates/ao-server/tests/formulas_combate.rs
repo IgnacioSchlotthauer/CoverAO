@@ -878,58 +878,64 @@ fn nudillos_paralizan_y_el_bardo_mas() {
     }
 }
 
-/// D-572 (pedido del dueño): el Guerrero y el Mercenario tienen su golpe especial. Con 100 en armas,
-/// 15 de cada 100 golpes hacen la mitad más; con puñal, arco, a mano limpia, otra clase o sin la
-/// opción, nada.
+/// Los golpes que se avisaron a los atacantes: `(conexión, parte del cuerpo, daño)`.
+fn golpes(w: &mut World) -> Vec<(i32, u8, i16)> {
+    use ao_protocol::{Reader, ServerPacket};
+    let mut v = vec![];
+    for c in w.take_outbox() {
+        if let ao_game::world::NetCmd::Send(k, b) = c {
+            let mut r = Reader::new(&b);
+            while let Ok(Some(x)) = ServerPacket::decode(&mut r) {
+                if let ServerPacket::UserHittedUser { target, damage, .. } = x {
+                    v.push((k, target, damage));
+                }
+            }
+        }
+    }
+    v
+}
+
+/// D-594 (regla del dueño, en lugar del golpe crítico de D-572): el golpe entre jugadores hace más en la cabeza y menos en
+/// las piernas, según el daño del arma, y en promedio lo mismo que antes.
 #[test]
-fn golpe_critico_del_guerrero_y_el_mercenario() {
-    assert_eq!([0, 10, 60, 100].map(ao_game::combate::suerte_critico), [4, 5, 8, 15]);
+fn el_golpe_hace_mas_en_la_cabeza_y_menos_en_las_piernas() {
+    use ao_game::combate::porciento_por_parte;
+    // Cabeza, piernas, brazos y torso (`PartesCuerpo`, Declares.bas:259).
+    assert_eq!((1..=6).map(porciento_por_parte).collect::<Vec<_>>(), [130, 88, 88, 94, 94, 106]);
+    assert_eq!((1..=6).map(porciento_por_parte).sum::<i32>(), 600);
     let mut w = mundo();
     let (p, q) = lugar(&w);
     let a = pj(&mut w, 1, class::GUERRERO, p);
     let v = pj(&mut w, 2, class::MAGO, q);
-    let espada = objeto(&mut w, ot::OT_WEAPON, |_| {});
-    w.users[a as usize].stats.user_skills[(skill::ARMAS - 1) as usize] = 100;
+    // Siempre 200 de daño y nada que lo pare.
+    let espada = objeto(&mut w, ot::OT_WEAPON, |o| (o.min_hit, o.max_hit) = (20, 20));
     w.users[a as usize].invent.weapon_eqp_obj_index = espada;
-    let tasa = |w: &mut World| {
-        let mut k = 0;
-        for _ in 0..10_000 {
-            w.users[v as usize].stats.min_hp = 1000;
-            w.do_golpe_critico(a, 0, v, 100).unwrap();
-            let hp = w.users[v as usize].stats.min_hp;
-            assert!(hp == 1000 || hp == 950, "{hp}");
-            k += (hp == 950) as u32;
+    let medir = |w: &mut World| {
+        w.rng = VbRng::with_seed(11);
+        let mut por = [(0i64, 0i64); 7];
+        for _ in 0..6_000 {
+            w.users[v as usize].stats.min_hp = 30_000;
+            w.user_dano_user(a, v).unwrap();
+            w.flush_buffer(a);
+            for (c, parte, dano) in golpes(w) {
+                if c == 1 {
+                    por[parte as usize].0 += dano as i64;
+                    por[parte as usize].1 += 1;
+                }
+            }
         }
-        k as f64 / 10_000.0
+        por
     };
-    w.rng = VbRng::with_seed(7);
-    assert_eq!(tasa(&mut w), 0.0, "sin la opción");
-    w.opts.golpe_critico = true;
-    let t = tasa(&mut w);
-    assert!((t - 0.15).abs() < 0.015, "{t}");
-    w.users[a as usize].clase = class::MERCENARIO as i32;
-    assert!(tasa(&mut w) > 0.13);
-    for c in [class::PALADIN, class::ASESINO, class::GLADIADOR] {
-        w.users[a as usize].clase = c as i32;
-        assert_eq!(tasa(&mut w), 0.0, "clase {c}");
+    let prom = |x: (i64, i64)| x.0 as f64 / x.1 as f64;
+    let total = |t: &[(i64, i64); 7]| t.iter().map(|x| x.0).sum::<i64>() as f64 / t.iter().map(|x| x.1).sum::<i64>() as f64;
+    let sin = medir(&mut w);
+    w.opts.dano_por_parte = true;
+    let con = medir(&mut w);
+    assert!((total(&con) / total(&sin) - 1.0).abs() < 0.03, "{} {}", total(&sin), total(&con));
+    for (k, x) in (1..=6).zip([1.30, 0.88, 0.88, 0.94, 0.94, 1.06]) {
+        let r = prom(con[k]) / total(&sin);
+        assert!((r - x).abs() < 0.05, "parte {k}: {r}");
     }
-    w.users[a as usize].clase = class::GUERRERO as i32;
-    let punal = objeto(&mut w, ot::OT_WEAPON, |o| o.apunala = 1);
-    let arco = objeto(&mut w, ot::OT_WEAPON, |o| o.proyectil = 1);
-    for arma in [punal, arco, 0] {
-        w.users[a as usize].invent.weapon_eqp_obj_index = arma;
-        assert_eq!(tasa(&mut w), 0.0, "arma {arma}");
-    }
-    // A una criatura también.
-    w.users[a as usize].invent.weapon_eqp_obj_index = espada;
-    let ni = criatura(&mut w, WorldPos { x: q.x, y: q.y + 1, ..q });
-    let mut k = 0;
-    for _ in 0..2000 {
-        w.npcs[ni as usize].stats.min_hp = 1000;
-        w.do_golpe_critico(a, ni, 0, 100).unwrap();
-        k += (w.npcs[ni as usize].stats.min_hp == 950) as u32;
-    }
-    assert!((200..=400).contains(&k), "{k}");
 }
 
 /// Experiencia en el muñeco de entrenamiento (`UsuarioAtacaPuesto`, SistemaCombate.bas:626-694):

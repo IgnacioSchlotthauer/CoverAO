@@ -745,9 +745,15 @@ pub struct Compat {
     /// El golpe con nudillos puede paralizar; el Bardo con más probabilidad (D-411).
     #[serde(default = "yes")]
     pub nudillos_paralizan: bool,
-    /// El Guerrero y el Mercenario a veces pegan un golpe crítico (D-572).
-    #[serde(default = "yes")]
+    /// Ya no hace nada: el golpe crítico se sacó (D-594). Queda para que arranquen los `server.toml` que lo nombran.
+    #[serde(default)]
     pub golpe_critico: bool,
+    /// El golpe entre jugadores hace más en la cabeza y menos en las piernas (D-594).
+    #[serde(default = "yes")]
+    pub dano_por_parte: bool,
+    /// El Guerrero y el Mercenario pegan a dos casillas con las armas de `Alcance=2` (D-595).
+    #[serde(default = "yes")]
+    pub armas_largas: bool,
     /// La puñalada a un jugador suma entre un 70 y un 90 % del golpe (D-575).
     #[serde(default = "yes")]
     pub apunalada_suave: bool,
@@ -1011,7 +1017,9 @@ impl Default for Compat {
             errores_combate: true,
             usar_sin_expulsar: true,
             nudillos_paralizan: true,
-            golpe_critico: true,
+            golpe_critico: false,
+            dano_por_parte: true,
+            armas_largas: true,
             apunalada_suave: true,
             paralisis_criaturas_segundos: sesenta(),
             pelea_niveles_bajos: true,

@@ -12,7 +12,7 @@
 //!   arrastrar un ítem a la barra de atajos, con flechas.
 //!
 //! Se dibujan encima de todo, en el lugar del cursor del sistema (que se esconde). En
-//! Opciones → Video se puede volver al cursor del sistema.
+//! Opciones → Mouse se elige el tamaño (C-284) o se vuelve al cursor del sistema.
 
 use crate::app::App;
 use crate::ui::r;
@@ -33,6 +33,9 @@ pub const SKILL_TALAR: u8 = 20;
 pub const SKILL_HERRERIA: u8 = 22;
 pub const SKILL_CARPINTERIA: u8 = 23;
 pub const SKILL_FUNDIR: u8 = 88;
+
+/// Tamaños de `[video] cursor_tam` (C-284).
+pub const TAMANOS: [&str; 3] = ["Normal", "Grande", "Enorme"];
 
 /// Punto de click del guantelete (el *hotspot* de `MAIN.cur`).
 const PUNTO_NORMAL: (f32, f32) = (5.0, 3.0);
@@ -157,7 +160,8 @@ impl App {
         let c = elegir(skill, arrastrando, self.sobre_mouse());
         let (mx, my) = mouse_position();
         // Tamaño: el de la interfaz, sin achicarlo nunca.
-        let s = self.ui.escala.max(1.0);
+        let tam = self.cfg.video.cursor_tam;
+        let s = escala_mira(self.ui.escala, tam);
         match c {
             Cursor::Hechizo => mira_hechizo(mx, my, s),
             Cursor::Proyectil => mira_proyectil(mx, my, s),
@@ -175,8 +179,9 @@ impl App {
                 mira_trabajo(mx, my, s);
             }
             otro => {
-                self.guantelete(mx, my, s);
-                let (bx, by) = (mx + 20.0 * s, my + 20.0 * s);
+                let k = escala_guantelete(self.ui.escala, tam);
+                self.guantelete(mx, my, k);
+                let (bx, by) = (mx + 20.0 * k, my + 20.0 * k);
                 match otro {
                     Cursor::Robar => monedas(bx, by, s),
                     Cursor::Domar => huella(bx, by, s),
@@ -189,7 +194,19 @@ impl App {
         }
     }
 
-    fn guantelete(&mut self, mx: f32, my: f32, s: f32) {
+    /// Los punteros en un cuadro, para elegir el tamaño en Opciones.
+    pub(crate) fn muestra_de_punteros(&mut self, a: crate::ui::R, tam: u8) {
+        let e = self.ui.escala;
+        let (y, s) = (self.ui.y(a.y + a.h / 2.0), escala_mira(e, tam));
+        let k = escala_guantelete(e, tam);
+        let x = |u: &crate::ui::Ui, f: f32| u.x(a.x + a.w * f);
+        let (x1, x2, x3) = (x(&self.ui, 0.24), x(&self.ui, 0.58), x(&self.ui, 0.84));
+        self.guantelete(x1 - 11.0 * k, y - 13.0 * k, k);
+        mira_hechizo(x2, y, s);
+        mira_proyectil(x3, y, s);
+    }
+
+    fn guantelete(&mut self, mx: f32, my: f32, k: f32) {
         let t = self.cursor_tex.get_or_insert_with(|| {
             let t = Texture2D::from_file_with_format(
                 include_bytes!("../assets/cursores/normal.png"),
@@ -198,8 +215,6 @@ impl App {
             t.set_filter(FilterMode::Nearest);
             t
         });
-        // Escala entera para que el pixel art no se deforme.
-        let k = s.round().max(1.0);
         draw_texture_ex(
             t,
             (mx - PUNTO_NORMAL.0 * k).round(),
@@ -211,6 +226,16 @@ impl App {
             },
         );
     }
+}
+
+/// Escala de las miras: la de la interfaz, sin achicarlas nunca, y el tamaño elegido.
+fn escala_mira(interfaz: f32, tam: u8) -> f32 {
+    interfaz.max(1.0) * (1.0 + 0.5 * tam.min(2) as f32)
+}
+
+/// La del guantelete, siempre entera para que el pixel art no se deforme.
+fn escala_guantelete(interfaz: f32, tam: u8) -> f32 {
+    interfaz.max(1.0).round() + tam.min(2) as f32
 }
 
 /// Línea con borde negro (para que se vea sobre cualquier fondo).

@@ -528,9 +528,12 @@ pub struct GameOptions {
     /// (`GolpeParalizaUsuario`/`GolpeParalizaNPC`): `skill × 0,2 + nivel × 0,66` sobre 500
     /// (Bardo sobre 300).
     pub nudillos_paralizan: bool,
-    /// D-572 (pedido del dueño): el Guerrero y el Mercenario, con un arma de mano que no apuñale,
-    /// a veces pegan un golpe crítico ([`crate::combate::suerte_critico`]) que hace la mitad más.
-    pub golpe_critico: bool,
+    /// D-594 (regla del dueño): el golpe entre jugadores hace más en la cabeza y menos en las piernas
+    /// ([`crate::combate::porciento_por_parte`]).
+    pub dano_por_parte: bool,
+    /// D-595 (regla del dueño): el Guerrero y el Mercenario, con un arma de `Alcance=2`, le pegan al que está a dos
+    /// casillas si adelante no hay nadie.
+    pub armas_largas: bool,
     /// D-575: la puñalada a un jugador suma entre un 70 y un 90 % del golpe, y no el 140 % (Asesino)
     /// o 150 % del VB6.
     pub apunalada_suave: bool,
@@ -780,7 +783,8 @@ impl Default for GameOptions {
             errores_combate: false,
             usar_sin_expulsar: false,
             nudillos_paralizan: false,
-            golpe_critico: false,
+            dano_por_parte: false,
+            armas_largas: false,
             apunalada_suave: false,
             paralisis_criaturas_ms: 0,
             pelea_niveles_bajos: false,

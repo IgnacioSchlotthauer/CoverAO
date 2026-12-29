@@ -75,20 +75,20 @@ pub(crate) fn calcular_cambios(
     cambios
 }
 
-/// Compara, baja, verifica y aplica. Devuelve si se reemplazó el ejecutable.
+/// Compara, baja, verifica y aplica. Devuelve si se reemplazó el ejecutable y cuántos archivos cambiaron.
 pub(crate) fn descargar_y_aplicar(
     opc: &Opciones,
     cliente: &mut Cliente,
     c: &Contenido,
     progreso: &mut dyn FnMut(&Progreso),
-) -> Result<bool, Error> {
+) -> Result<(bool, usize), Error> {
     let cambios = calcular_cambios(opc, c, progreso);
     let dv = dir_version(&opc.dir, c.version);
     limpiar_otras_versiones(&opc.dir, &dv);
     if cambios.is_empty() {
         // Todo coincide (p. ej. instalación recién descomprimida sin archivo de versión).
         aplicar::aplicar(opc, c, &dv, &[], progreso)?;
-        return Ok(false);
+        return Ok((false, 0));
     }
     fs::create_dir_all(&dv)?;
 
@@ -105,10 +105,16 @@ pub(crate) fn descargar_y_aplicar(
         bytes_total: objetos.values().map(|a| a.tamano).sum(),
         ..Default::default()
     };
-    for a in objetos.values() {
+    let primero = |a: &Archivo| Some(a.ruta.as_str()) == opc.primero.as_deref();
+    let mut en_orden: Vec<&Archivo> = objetos.values().copied().collect();
+    en_orden.sort_by_key(|a| !primero(a));
+    for a in en_orden {
         pr.archivo = a.ruta.clone();
         bajar_objeto(opc, cliente, a, &dv, &mut pr, progreso)?;
         pr.archivos_hechos += 1;
+        if primero(a) {
+            pr.adelanto = Some(dv.join(&a.sha256));
+        }
         progreso(&pr);
     }
 
@@ -138,7 +144,7 @@ pub(crate) fn descargar_y_aplicar(
     }
     progreso(&pr);
 
-    aplicar::aplicar(opc, c, &dv, &cambios, progreso)
+    Ok((aplicar::aplicar(opc, c, &dv, &cambios, progreso)?, cambios.len()))
 }
 
 /// Borra descargas de otras versiones (las de esta se conservan para reanudar).

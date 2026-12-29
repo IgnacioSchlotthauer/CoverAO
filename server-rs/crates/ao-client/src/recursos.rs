@@ -460,14 +460,7 @@ impl Recursos {
         if let Some(t) = self.interfaces.get(&clave) {
             return t.clone();
         }
-        let bytes = bytes_incrustada(nombre);
-        let t = ao_recursos::imagen::decodificar(bytes)
-            .map(|img| {
-                let t = textura_rgba(img.ancho as u16, img.alto as u16, &img.px);
-                t.set_filter(FilterMode::Linear);
-                t
-            })
-            .ok();
+        let t = textura_incrustada(nombre);
         self.interfaces.insert(clave, t.clone());
         t
     }
@@ -857,7 +850,8 @@ impl Anim {
 
 /// Nombres de las imágenes incrustadas (ver [`Recursos::incrustada`]).
 #[cfg(test)]
-const INCRUSTADAS: [&str; 15] = [
+const INCRUSTADAS: [&str; 16] = [
+    "cargando",
     "modocombate",
     "nomodocombate",
     "modoseguro",
@@ -894,6 +888,14 @@ pub fn reemplazo_incrustado(nombre: &str) -> Option<&'static str> {
     }
 }
 
+/// Una imagen incrustada en el programa, sin guardarla (para antes de abrir los recursos).
+pub fn textura_incrustada(nombre: &str) -> Option<Texture2D> {
+    let img = ao_recursos::imagen::decodificar(bytes_incrustada(nombre)).ok()?;
+    let t = textura_rgba(img.ancho as u16, img.alto as u16, &img.px);
+    t.set_filter(FilterMode::Linear);
+    Some(t)
+}
+
 fn bytes_incrustada(nombre: &str) -> &'static [u8] {
     match nombre {
         "modocombate" => include_bytes!("../assets/clasica/modocombate.bmp"),
@@ -907,6 +909,8 @@ fn bytes_incrustada(nombre: &str) -> &'static [u8] {
         // C-195: los fondos con el logo del juego (ver [`reemplazo_incrustado`]).
         "conectar" => include_bytes!("../assets/clasica/conectar.jpg"),
         "cuenta" => include_bytes!("../assets/clasica/cuenta.jpg"),
+        // C-283: el fondo de la pantalla de actualización.
+        "cargando" => include_bytes!("../assets/clasica/cargando.jpg"),
         "creapj" => include_bytes!("../assets/clasica/creapj.jpg"),
         // C-195: las tablas de madera del panel oscuro (`assets/clasica/logo/madera.py`).
         "panel-madera" => include_bytes!("../assets/clasica/panel-madera.jpg"),

@@ -1,6 +1,6 @@
 # Controles
 
-Todo se cambia en Opciones (`F5`), solapa Controles. Estos son los que vienen de fábrica.
+Las teclas se cambian en Opciones (`F5`), solapa Controles, y el mouse en la solapa Mouse. Opciones también se abre desde la pantalla de inicio. Estos son los que vienen de fábrica.
 
 ## Teclas
 
@@ -28,7 +28,7 @@ Todo se cambia en Opciones (`F5`), solapa Controles. Estos son los que vienen de
 
 ## Mouse
 
-Cada botón puede hacer una de estas cosas. De fábrica, el izquierdo lanza o inspecciona y el derecho interactúa.
+Cada botón puede hacer una de estas cosas. De fábrica, el izquierdo lanza o inspecciona y el derecho interactúa. También se eligen el clic de la ruedita, la ruedita para arriba y para abajo y, en Windows, los dos botones del costado.
 
 | Acción | Qué hace |
 |---|---|
@@ -39,11 +39,15 @@ Cada botón puede hacer una de estas cosas. De fábrica, el izquierdo lanza o in
 | Usar objeto elegido | Como la tecla U |
 | Un macro | Cualquiera de los que tengas armados |
 
+Con la ruedita, cada paso cuenta como apretar una vez. Ahí se puede poner atacar, usar el objeto elegido o un macro.
+
+En la misma solapa se elige el tamaño del puntero: normal, grande o enorme.
+
 ## Macros y auto-usar
 
 - Clic derecho sobre un cuadro de abajo: elegís un comando, un hechizo o un objeto.
 - Con **Auto-usar**, se repite mientras mantenés la tecla. Es lo más cómodo para las pociones.
-- Un macro también se puede poner en la ruedita del mouse.
+- Un macro también se puede poner en cualquier botón del mouse.
 
 ## Atajos
 

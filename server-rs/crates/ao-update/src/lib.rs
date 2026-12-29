@@ -112,6 +112,11 @@ pub struct Opciones {
     pub reintentos: u32,
     /// Pausa entre reintentos.
     pub espera_reintento: Duration,
+    /// Revisa todos los archivos aunque la versión sea la misma y baja los que falten o estén dañados.
+    pub reparar: bool,
+    /// Archivo (ruta del manifiesto) que se baja antes que los demás, para mostrarlo mientras tanto
+    /// ([`Progreso::adelanto`]).
+    pub primero: Option<String>,
 }
 
 impl Opciones {
@@ -130,6 +135,8 @@ impl Opciones {
             timeout: Duration::from_secs(10),
             reintentos: 5,
             espera_reintento: Duration::from_secs(2),
+            reparar: false,
+            primero: None,
         })
     }
 
@@ -147,6 +154,8 @@ impl Opciones {
             timeout: Duration::from_secs(10),
             reintentos: 5,
             espera_reintento: Duration::from_millis(500),
+            reparar: false,
+            primero: None,
         }
     }
 }
@@ -198,6 +207,8 @@ pub struct Progreso {
     pub bytes_hechos: u64,
     /// Bytes de esta etapa.
     pub bytes_total: u64,
+    /// Dónde quedó [`Opciones::primero`] una vez bajado (todavía sin instalar).
+    pub adelanto: Option<PathBuf>,
 }
 
 impl Progreso {
@@ -232,6 +243,15 @@ pub enum Resultado {
         /// Se reemplazó el ejecutable: hay que cerrar y volver a abrir (ver [`reiniciar`]).
         reiniciar: bool,
     },
+    /// Se revisaron todos los archivos ([`Opciones::reparar`]) y se arreglaron los que hacía falta.
+    Reparado {
+        /// Archivos que se bajaron de nuevo.
+        arreglados: usize,
+        /// Archivos revisados.
+        revisados: usize,
+        /// Se reemplazó el ejecutable: hay que cerrar y volver a abrir.
+        reiniciar: bool,
+    },
     /// No se pudo contactar al servidor.
     SinServidor(String),
     /// Otro problema (firma, disco, archivo corrupto...). No se cambió nada.
@@ -251,6 +271,15 @@ impl Resultado {
             } => format!("Se instaló la versión {version_texto}. El juego se va a reiniciar."),
             Resultado::Actualizado { version_texto, .. } => {
                 format!("Se instaló la versión {version_texto}.")
+            }
+            Resultado::Reparado { arreglados: 0, revisados, .. } => {
+                format!("Se revisaron {revisados} archivos y están todos bien.")
+            }
+            Resultado::Reparado { arreglados: 1, revisados, .. } => {
+                format!("Se revisaron {revisados} archivos y se arregló uno.")
+            }
+            Resultado::Reparado { arreglados, revisados, .. } => {
+                format!("Se revisaron {revisados} archivos y se arreglaron {arreglados}.")
             }
             Resultado::SinServidor(m) => format!(
                 "No se pudo buscar actualizaciones ({m}). Podés jugar igual con la versión que tenés."
@@ -309,7 +338,12 @@ pub fn actualizar(opc: &Opciones, progreso: &mut dyn FnMut(&Progreso)) -> Result
     let local = version_local(&opc.dir).map(|v| v.version).unwrap_or(0);
     progreso(&Progreso::default());
     let mut cliente = http::Cliente::new(opc.servidor.clone(), opc.timeout);
-    let m = match buscar_actualizacion(&mut cliente, &clave, local) {
+    let desde = if opc.reparar { 0 } else { local };
+    let m = match buscar_actualizacion(&mut cliente, &clave, desde) {
+        // Reparar no vuelve a una versión anterior a la instalada.
+        Ok(Busqueda::Nueva(m)) if m.contenido.version < local => {
+            return Resultado::Fallo(Error::VersionVieja { servidor: m.contenido.version, local }.to_string())
+        }
         Ok(Busqueda::Nueva(m)) => m,
         Ok(Busqueda::AlDia) => return Resultado::AlDia { version: local },
         Ok(Busqueda::SinPublicar) => return Resultado::SinActualizaciones,
@@ -317,11 +351,14 @@ pub fn actualizar(opc: &Opciones, progreso: &mut dyn FnMut(&Progreso)) -> Result
         Err(e) => return Resultado::Fallo(e.to_string()),
     };
     match descarga::descargar_y_aplicar(opc, &mut cliente, &m.contenido, progreso) {
-        Ok(reiniciar) => {
+        Ok((reiniciar, arreglados)) => {
             progreso(&Progreso {
                 fase: Fase::Listo,
                 ..Default::default()
             });
+            if m.contenido.version == local {
+                return Resultado::Reparado { arreglados, revisados: m.contenido.archivos.len(), reiniciar };
+            }
             Resultado::Actualizado {
                 version: m.contenido.version,
                 version_texto: m.contenido.version_texto.clone(),

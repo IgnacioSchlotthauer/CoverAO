@@ -97,7 +97,34 @@ pub fn casilla_de_trabajo(inv: &[Item], equipo: &[Item], inv_sel: Option<usize>,
     Some(0).filter(llena).map(|k| PRIMERA_RANURA + k as u8)
 }
 
+/// Qué hacer con la herramienta recién equipada (P-259: "no sé con qué tecla minar"), con las teclas de cada uno.
+pub fn como_se_trabaja(herramienta: &str, usar: &str, seguir: &str) -> Option<String> {
+    let donde = match herramienta {
+        n if n.starts_with("Piquete") => "el yacimiento",
+        n if n.starts_with("Hacha de Leñador") => "un árbol",
+        n if n.starts_with("Caña de Pesca") || n.starts_with("Red de Pesca") => "el agua",
+        _ => return None,
+    };
+    Some(format!("Para trabajar: apretá {usar} y hacé clic en {donde}, a tu lado. Con {seguir} seguís solo."))
+}
+
 impl App {
+    /// Avisa cómo se trabaja al equipar una herramienta que no estaba puesta.
+    pub fn ayuda_herramienta(&mut self, antes: &Item, slot: u8) {
+        let con_equipo = self.con_equipo;
+        // Con ranuras, el servidor la marca primero en su casilla y después la pasa a la ranura: cuenta la segunda.
+        let puesta = |i: &Item| if con_equipo { slot >= PRIMERA_RANURA } else { i.equipado };
+        let t = &self.cfg.teclas;
+        let (usar, seguir) = (t.usar.clone(), t.macro_trabajo.clone());
+        let Some(it) = self.casilla_mut(slot) else { return };
+        if it.obj == 0 || !puesta(it) || (antes.obj == it.obj && puesta(antes)) {
+            return;
+        }
+        if let Some(m) = como_se_trabaja(&it.nombre, &usar, &seguir) {
+            self.aviso(m);
+        }
+    }
+
     /// La casilla `slot` (1.. como el servidor): inventario o ranura de equipo.
     pub fn casilla_mut(&mut self, slot: u8) -> Option<&mut Item> {
         if slot >= PRIMERA_RANURA {
@@ -322,6 +349,17 @@ mod tests {
         let orden = [2, 3, 1, 0, 4, 5, 6].map(|k: usize| v[k]);
         assert!(orden[0].x >= a.x && orden[6].x + orden[6].w <= a.x + a.w);
         assert!(orden.windows(2).all(|p| p[1].x > p[0].x + p[0].w));
+    }
+
+    #[test]
+    fn la_herramienta_dice_como_se_usa() {
+        let m = como_se_trabaja("Piquete de Minero", "U", "F8").unwrap();
+        assert_eq!(m, "Para trabajar: apretá U y hacé clic en el yacimiento, a tu lado. Con F8 seguís solo.");
+        assert!(como_se_trabaja("Red de Pesca", "U", "F8").is_some_and(|m| m.contains("el agua")));
+        assert!(como_se_trabaja("Hacha de Leñador", "U", "F8").is_some_and(|m| m.contains("un árbol")));
+        for n in ["Hacha de Batalla", "Espada Larga", "Serrucho", ""] {
+            assert_eq!(como_se_trabaja(n, "U", "F8"), None);
+        }
     }
 
     #[test]

@@ -1,7 +1,7 @@
 ' Armas y herramientas que fabrica el herrero (pestaña "Armas")
 ' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
 [INIT]
-NumArmas=50
+NumArmas=55
 
 [Arma1] ' Daga
 Index=15
@@ -153,3 +153,18 @@ Index=1995
 
 [Arma50] ' Nudillos Astrales
 Index=1996
+
+[Arma51] ' Lanza de Caballería
+Index=2053
+
+[Arma52] ' Alabarda de Guerra
+Index=2054
+
+[Arma53] ' Lanza del Vigía
+Index=2055
+
+[Arma54] ' Alabarda Infernal
+Index=2056
+
+[Arma55] ' Lanza Astral
+Index=2057

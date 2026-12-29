@@ -4,6 +4,16 @@ Lo último que cambió en el juego.
 
 ## 29 de diciembre de 2026
 
+- El Guerrero y el Mercenario pegan a dos casillas con lanzas y alabardas, si adelante no hay nadie ni nada. Pegan un poco menos que las otras armas de su nivel y son de dos manos. El Mercenario ya puede usar la [[Lanza]] y la [[Lanza +1]].
+- Ocho armas largas nuevas, de nivel 16 a 50: [[Partesana]] y [[Alabarda de Acero]] en las tiendas de Armas, [[Tridente]] en las del Pescador, y [[Lanza de Caballería]], [[Alabarda de Guerra]], [[Lanza del Vigía]], [[Alabarda Infernal]] y [[Lanza Astral]] las hace el herrero.
+- Entre jugadores, el golpe depende de dónde pega: en la cabeza hace un 30% más y en las piernas un 12% menos. En promedio pega lo mismo que antes.
+- No hay más golpe crítico: el daño sale del arma y de la parte del cuerpo.
+- Al equipar el piquete, el hacha de leñador, la caña o la red, el juego te dice cómo se usan: `U`, clic donde trabajás y `F8` para seguir solo.
+- La pantalla de inicio cambió: muestra estas novedades con los dibujos de los objetos nuevos, y desde ahí se abren las Opciones sin entrar al juego. La dirección del servidor quedó en "Cambiar dirección".
+- El botón Reparar del inicio revisa todos los archivos del juego y baja sólo los que falten o estén dañados.
+- Mientras se baja una actualización podés leer qué trae, y ves qué archivo va, cuántos faltan y cuánto pesan.
+- Opciones tiene una solapa Mouse: elegís qué hace cada botón, la ruedita para arriba y para abajo y, en Windows, los dos botones del costado. También el tamaño del puntero.
+- El Escudo de Hierro Remachado y la Rodela de Hierro se venden ahora en las tiendas de Armaduras.
 - El efecto de fondo de las armas ahora va con lo buena que es el arma: cuanto mejor, más grande y más vivo. Lo tienen 77 armas de todas las clases, y se ve el del arma que llevás aunque tenga un aspecto encima.
 - Una criatura inmovilizada no camina, pero te pega si estás al lado y te sigue lanzando hechizos. Paralizada no hace ninguna de las dos cosas.
 - A los jefes se los puede paralizar o inmovilizar 3 segundos, una vez por minuto entre todos. El resto del tiempo alguien tiene que aguantarlos.
@@ -36,7 +46,6 @@ Lo último que cambió en el juego.
 - Ves la vida y el maná de tus compañeros a la izquierda de la pantalla. Si el líder se va, el grupo sigue con otro.
 - Battle: los atributos se reparten como quieras. El rombo marca los recomendados para tu clase, y "Repartir por mí" los pone solo. En la base los cambiás gratis desde Estadísticas.
 - Battle: se pega, se lanza y se flecha más rápido.
-- El Guerrero y el Mercenario tienen su golpe especial: con un arma de mano, a veces pegan un golpe crítico que hace la mitad más de daño.
 - Con pociones y hechizos, la agilidad y la fuerza llegan a 35 en todas las razas. Antes algunas quedaban más abajo.
 - La puñalada a otro jugador suma entre un 70% y un 90% más al golpe, en vez de un 140%. A las criaturas les sigue sacando lo mismo.
 - Las ventanas del mercader, la bóveda y las cantidades tienen un solo estilo, con los marcos y botones del resto del juego.
@@ -45,7 +54,7 @@ Lo último que cambió en el juego.
 - La runa a Nix te deja en el camino, un poco más arriba de la puerta.
 - Los nombres vuelven a verse siempre, aunque se superpongan. El tuyo y el del que señalás quedan arriba.
 - Los casilleros de equipo, debajo del inventario, van en este orden: gorro o casco, escudo, túnica o armadura y arma.
-- Las puñaladas y los golpes críticos se ven: el total del golpe aparece en amarillo sobre la cabeza.
+- Las puñaladas se ven: el total del golpe aparece en amarillo sobre la cabeza.
 - Un golpe, un hechizo o una flecha apretados un poco antes de tiempo ya no se pierden: salen apenas se puede.
 - Tomando pociones con Shift apretado se puede pegar y lanzar hechizos.
 - La [[Espada De Hielo]] tiene su propio brillo, un copo de nieve.

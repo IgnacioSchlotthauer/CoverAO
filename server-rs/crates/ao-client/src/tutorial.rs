@@ -128,7 +128,7 @@ pub fn con_teclas(t: &str, k: &Teclas, raton: &Raton) -> String {
         _ => format!("{}, {}, {} y {}", n(&k.arriba), n(&k.izquierda), n(&k.abajo), n(&k.derecha)),
     };
     // El doble clic izquierdo también habla.
-    let hablar = (0..crate::raton::NUM).find(|&b| raton.accion(b) == Accion::Interactuar).map_or("doble clic", |b| ["clic izquierdo", "clic derecho", "clic con la ruedita"][b]);
+    let hablar = (0..crate::raton::NUM).find(|&b| raton.accion(b) == Accion::Interactuar).map_or("doble clic", crate::raton::como_se_dice);
     t.replace("{hablar}", hablar).replace("{mover}", &mover).replace("{combate}", &n(&k.modo_combate)).replace("{atacar}", &n(&k.atacar)).replace("{usar}", &n(&k.usar))
 }
 

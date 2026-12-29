@@ -713,6 +713,26 @@ impl App {
             Color::new(0.75, 0.65, 0.45, 0.35),
         );
 
+        // C-283: la dirección sólo si se la quiere cambiar; si no, qué es cada modo.
+        let oficial = {
+            let d = crate::config::Servidor { battle: self.cfg.servidor.battle, ..Default::default() };
+            (&d.ip, d.puerto, d.puerto_battle) == (&self.cfg.servidor.ip, self.cfg.servidor.puerto, self.cfg.servidor.puerto_battle)
+        };
+        if !self.ver_direccion {
+            let t = if self.cfg.servidor.battle {
+                "Pelea entre jugadores, con personajes aparte al nivel máximo. Se entra con la misma cuenta."
+            } else {
+                "El juego de siempre: creás tu personaje, subís de nivel, trabajás y peleás por tu ciudad."
+            };
+            for (i, l) in self.ui.envolver(t, a.w - 20.0, 12.0).iter().take(4).enumerate() {
+                self.ui.texto(l, x, a.y + 58.0 + i as f32 * 15.0, 12.0, ui::M_TEXTO);
+            }
+            let t = if oficial { "Cambiar dirección" } else { "Usás otra dirección" };
+            if self.vinculo(t, a.x + a.w - 10.0, a.y + 125.0, "Para entrar a otro servidor: dirección y puerto") {
+                self.ver_direccion = true;
+            }
+            return;
+        }
         let mut ip = self.cfg.servidor.ip.clone();
         let mut puerto = self.cfg.servidor.puerto_elegido().to_string();
         self.ui
@@ -752,27 +772,50 @@ impl App {
         if let Ok(p) = puerto.parse::<u16>() {
             *self.cfg.servidor.puerto_elegido() = p;
         }
-        // "Por defecto" como un vínculo.
-        let t = "Por defecto";
-        let w = self.ui.ancho_texto(t, 11.0);
-        let l = r(a.x + a.w - 10.0 - w, a.y + 115.0, w, 14.0);
-        let encima = l.contiene(self.ui.mouse);
-        let col = if encima {
-            ui::M_TITULO
-        } else {
-            Color::new(0.85, 0.72, 0.45, 1.0)
-        };
-        self.ui.texto(t, l.x, l.y, 11.0, col);
-        self.ui.rect(r(l.x, l.y + 13.0, w, 1.0), col);
-        self.ui
-            .ayuda_si(l, &format!("Volver al servidor oficial de {NOMBRE_JUEGO}"));
-        if encima && self.ui.click && !self.ui.click_usado {
-            self.ui.click_usado = true;
+        if self.vinculo("Listo", a.x + a.w - 10.0, a.y + 98.0, "Volver") {
+            self.ver_direccion = false;
+        }
+        if !oficial && self.vinculo("Por defecto", a.x + a.w - 10.0, a.y + 115.0, &format!("Volver al servidor oficial de {NOMBRE_JUEGO}")) {
             self.cfg.servidor = crate::config::Servidor {
                 battle: self.cfg.servidor.battle,
                 ..Default::default()
             };
         }
+    }
+
+    /// Un texto subrayado que se puede tocar, terminado en `derecha`.
+    fn vinculo(&mut self, t: &str, derecha: f32, y: f32, ayuda: &str) -> bool {
+        let w = self.ui.ancho_texto(t, 11.0);
+        let l = r(derecha - w, y, w, 14.0);
+        let encima = l.contiene(self.ui.mouse);
+        let col = if encima { ui::M_TITULO } else { Color::new(0.85, 0.72, 0.45, 1.0) };
+        self.ui.texto(t, l.x, l.y, 11.0, col);
+        self.ui.rect(r(l.x, l.y + 13.0, w, 1.0), col);
+        self.ui.ayuda_si(l, ayuda);
+        let toco = encima && self.ui.click && !self.ui.click_usado;
+        self.ui.click_usado |= toco;
+        toco
+    }
+
+    /// Solapa o botón chico del inicio, tallado como los del selector de servidor.
+    fn pestana_inicio(&mut self, b: R, t: &str, elegida: bool) -> bool {
+        let encima = b.contiene(self.ui.mouse);
+        let (fondo, borde, letra) = if elegida {
+            (Color::new(0.30, 0.22, 0.09, 1.0), ui::M_TITULO, ui::M_TITULO)
+        } else if encima {
+            (Color::new(0.16, 0.14, 0.11, 1.0), Color::new(0.75, 0.62, 0.40, 1.0), ui::M_TEXTO)
+        } else {
+            (Color::new(0.08, 0.08, 0.08, 1.0), Color::new(0.35, 0.33, 0.30, 1.0), ui::M_APAGADO)
+        };
+        self.ui.rect(b, fondo);
+        self.ui.borde(b, borde);
+        self.ui.texto_caja(t, b, ui::Alin::Centro, 12.0, letra, true, ui::Trazo::Sombra);
+        let toco = encima && self.ui.click && !self.ui.click_usado;
+        if toco {
+            self.ui.click_usado = true;
+            self.son.wav_nombre("click", 0);
+        }
+        toco
     }
 
     /// La caja "Noticias" del fondo: el aviso (si hay), ayuda y la versión.
@@ -781,8 +824,9 @@ impl App {
         let mut y = n.y + 8.0;
         if let Some(m) = self.aviso_login.clone() {
             // Los avisos de que algo salió bien (la cuenta creada) en verde, no como un error.
-            let exito = m.contains("con exito") || m.contains("con éxito");
-            let m = if exito {
+            let cuenta = m.contains("con exito") || m.contains("con éxito");
+            let exito = cuenta || m.starts_with("Se instaló la versión") || m.starts_with("Se revisaron");
+            let m = if cuenta {
                 format!(
                     "{} Ya podés conectarte.",
                     m.replace("con exito", "con éxito")
@@ -829,51 +873,75 @@ impl App {
             }
             y += h + 8.0;
         }
-        self.ui.texto_ex(
-            &format!("Bienvenido a {NOMBRE_JUEGO}"),
-            n.x + 10.0,
-            y,
-            14.0,
-            ui::M_TITULO,
-            true,
-        );
-        y += 22.0;
-        let del_mundo = [
-            "Si no tenés cuenta, tocá \"¿No tenés una cuenta?\" y creala.",
-            "Con la cuenta podés tener hasta 10 personajes.",
-            "Flechas para caminar, Control para atacar, Enter para hablar.",
-            "F1 a F11: macros · 1 a 0: barra de atajos · F5: opciones.",
-            "Alt+Enter: pantalla completa.",
-        ];
-        let lineas: &[&str] = if self.cfg.servidor.battle { &crate::battle::NOTICIAS } else { &del_mundo };
-        for l in lineas {
-            if y > n.y + n.h - 52.0 {
-                break;
+        // C-283: las solapas a la izquierda; Opciones y Reparar a la derecha.
+        let hay = self.novedades.is_some();
+        let ayuda = !self.novedades.as_ref().is_some_and(|v| !v.ayuda);
+        let mut x = n.x + 8.0;
+        for (t, w, es) in [("Novedades", 92.0, false), ("Cómo se juega", 112.0, true)] {
+            if (hay || es) && self.pestana_inicio(r(x, y, w, 20.0), t, ayuda == es) {
+                if let Some(v) = &mut self.novedades {
+                    v.ayuda = es;
+                }
             }
-            self.ui.texto_ex(
-                "•",
-                n.x + 12.0,
-                y,
-                13.0,
-                Color::new(0.85, 0.70, 0.40, 1.0),
-                true,
-            );
-            self.ui.texto(l, n.x + 24.0, y, 13.0, ui::M_TEXTO);
-            y += 18.0;
+            if hay || es {
+                x += w + 4.0;
+            }
         }
+        let b = r(n.x + n.w - 84.0, y, 76.0, 20.0);
+        let puede = crate::actualizar::puede_reparar(&self.cfg);
+        self.ui.ayuda_si(
+            b,
+            if puede {
+                "Revisa todos los archivos del juego y baja los que falten o estén dañados. El juego se cierra y se vuelve a abrir solo."
+            } else {
+                "Este programa no se actualiza solo: no hay contra qué revisar los archivos."
+            },
+        );
+        if self.pestana_inicio(b, "Reparar", false) && puede {
+            self.guardar_config();
+            if let Err(e) = crate::actualizar::reparar() {
+                self.aviso_login = Some(format!("No se pudo volver a abrir el juego ({e})."));
+            }
+        }
+        let b = r(b.x - 80.0, y, 76.0, 20.0);
+        self.ui.ayuda_si(b, "Pantalla, sonido, teclas y mouse");
+        if self.pestana_inicio(b, "Opciones", false) {
+            self.abrir_opciones();
+        }
+        y += 25.0;
         // Enlaces (los botones "Sitio", "Foro" y "Manual" del `frmLauncher`): los que estén
         // configurados en `[juego]`.
-        let enlaces = [
+        let mut enlaces = vec![
             ("Sitio web", self.cfg.sitio().to_string()),
             ("Foro", self.cfg.juego.foro.clone()),
             ("Manual", self.cfg.juego.manual.clone()),
         ];
+        enlaces.retain(|(_, u)| crate::pantalla::url_valida(u));
+        let abajo = if enlaces.is_empty() { 22.0 } else { 42.0 };
+        let lista = r(n.x + 4.0, y, n.w - 8.0, n.y + n.h - abajo - y);
+        if ayuda || !self.dibujar_novedades(lista) {
+            self.ui.texto_ex(&format!("Bienvenido a {NOMBRE_JUEGO}"), n.x + 10.0, y, 14.0, ui::M_TITULO, true);
+            y += 21.0;
+            let del_mundo = [
+                "Si no tenés cuenta, tocá \"¿No tenés una cuenta?\" y creala.",
+                "Con la cuenta podés tener hasta 10 personajes.",
+                "Flechas para caminar, Control para atacar, Enter para hablar.",
+                "F1 a F11: macros · 1 a 0: barra de atajos · F5: opciones.",
+                "Alt+Enter: pantalla completa.",
+            ];
+            let lineas: &[&str] = if self.cfg.servidor.battle { &crate::battle::NOTICIAS } else { &del_mundo };
+            for l in lineas {
+                if y > n.y + n.h - 56.0 {
+                    break;
+                }
+                self.ui.texto_ex("•", n.x + 12.0, y, 13.0, Color::new(0.85, 0.70, 0.40, 1.0), true);
+                self.ui.texto(l, n.x + 24.0, y, 13.0, ui::M_TEXTO);
+                y += 17.0;
+            }
+        }
         let mut x = n.x + 10.0;
         let ye = n.y + n.h - 37.0;
-        for (t, url) in enlaces
-            .iter()
-            .filter(|(_, u)| crate::pantalla::url_valida(u))
-        {
+        for (t, url) in &enlaces {
             let w = self.ui.ancho_texto(t, 12.0);
             let l = r(x, ye, w, 15.0);
             let encima = l.contiene(self.ui.mouse);

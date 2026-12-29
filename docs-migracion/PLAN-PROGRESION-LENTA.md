@@ -196,8 +196,8 @@ Objetos 1615–1718, 1761–1763 y el set Glacial 1764–1766 (D-434; los de tie
 | 1654 | Gorro de Hechicería (Iniciado) | casco | Mago, Clérigo, Bardo, Druida, Nigromante | 27 | 12–16 | $7.500 | Armero del Gremio (todas las ciudades) |
 | 1655 | Gorro de Hechicería (Avanzado) | casco | Mago, Clérigo, Bardo, Druida, Nigromante | 33 | 14–18 | $12.000 | Armero del Gremio (todas las ciudades) |
 | 1656 | Gorro de Hechicería (Erudito) | casco | Mago, Clérigo, Bardo, Druida, Nigromante | 38 | 16–19 | $17.000 | Armero del Gremio (todas las ciudades) |
-| 1657 | Escudo de Hierro Remachado | escudo | Clérigo, Guerrero, Asesino, Gladiador, Paladín, Cazador, Nigromante, Mercenario | 9 | 7–8 | $2.500 | Herrero de Armas del Gremio (todas las ciudades) |
-| 1658 | Rodela de Hierro | escudo | Clérigo, Guerrero, Asesino, Gladiador, Paladín, Cazador, Nigromante, Mercenario | 16 | 7–10 | $3.800 | Herrero de Armas del Gremio (todas las ciudades) |
+| 1657 | Escudo de Hierro Remachado | escudo | Clérigo, Guerrero, Asesino, Gladiador, Paladín, Cazador, Nigromante, Mercenario | 9 | 7–8 | $2.500 | Armaduras (todas las ciudades) |
+| 1658 | Rodela de Hierro | escudo | Clérigo, Guerrero, Asesino, Gladiador, Paladín, Cazador, Nigromante, Mercenario | 16 | 7–10 | $3.800 | Armaduras (todas las ciudades) |
 | 1659 | Escudo de Hierro Templado | escudo | Clérigo, Guerrero, Asesino, Gladiador, Paladín, Cazador, Nigromante, Mercenario | 21 | 9–11 | $6.000 | Herrero de Armas del Gremio (todas las ciudades) |
 | 1660 | Escudo de Infantería | escudo | Clérigo, Guerrero, Asesino, Gladiador, Paladín, Cazador, Nigromante, Mercenario | 27 | 10–13 | $10.000 | Herrero de Armas del Gremio (todas las ciudades) |
 | 1661 | Escudo Imperial +2 | escudo | Clérigo, Guerrero, Asesino, Gladiador, Paladín, Cazador, Nigromante, Mercenario | 33 | 11–14 | $15.000 | Herrero de Armas del Gremio (todas las ciudades) |

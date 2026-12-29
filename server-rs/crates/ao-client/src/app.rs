@@ -405,7 +405,7 @@ pub struct VFundar {
 pub struct VOpciones {
     pub cfg: Config,
     pub esperando_tecla: Option<usize>,
-    /// Solapa *Controles*: el botón del mouse con la lista abierta, dónde está la lista y si el
+    /// Solapa *Mouse*: el botón con la lista abierta, dónde está la lista y si el
     /// clic de este cuadro es para ella.
     pub raton_abierto: Option<usize>,
     pub raton_scroll: usize,
@@ -970,6 +970,10 @@ pub struct App {
     pub ver_clave: bool,
     /// Aviso que se muestra dentro del panel de conexión (en vez de una ventana suelta).
     pub aviso_login: Option<String>,
+    /// Novedades del panel "Noticias" (C-283). `None`: no hay archivo.
+    pub novedades: Option<crate::novedades::Novedades>,
+    /// Se está cambiando la dirección del servidor en el inicio.
+    pub ver_direccion: bool,
     /// Hasta cuándo (`get_time`) se muestra sobre la vista "Presioná C para el modo combate":
     /// al intentar atacar sin el modo o cuando una criatura te pega sin él (C-071).
     pub aviso_combate: f64,
@@ -1012,6 +1016,8 @@ pub struct App {
 impl App {
     pub fn new(cfg: Config, ruta_cfg: PathBuf, r: Recursos) -> App {
         let ui = Ui::new(r.fuente.clone(), r.fuente_negrita.clone());
+        let dias = crate::novedades::de_la_carpeta(&r.dir);
+        let novedades = (!dias.is_empty()).then(|| crate::novedades::Novedades { dias, ..Default::default() });
         let son = Sonido::new(&r.dir, &cfg.sonido);
         let mut mundo = Mundo::new();
         mundo.nombres = cfg.juego.nombres;
@@ -1116,6 +1122,8 @@ impl App {
             sonda: Default::default(),
             ver_clave: false,
             aviso_login: None,
+            novedades,
+            ver_direccion: false,
             aviso_combate: 0.0,
             recien_creado: false,
             estilo_oscuro: None,

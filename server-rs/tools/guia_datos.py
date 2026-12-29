@@ -481,8 +481,8 @@ def _bal_dano(sec_pat, c):
     return 0.0
 
 
-# Guerrero y Mercenario: con un arma de mano, a veces hacen la mitad más de daño (D-572).
-CRITICO = (3, 17)
+# Guerrero y Mercenario: con una lanza o una alabarda (`Alcance`) pegan a dos casillas (D-595).
+ALCANCE = (3, 17)
 
 
 def usa_nudillos(c):
@@ -1211,7 +1211,7 @@ def guia_json():
                             'fabricados_nuevos': fab_nuevos, 'hechizos': nuevos_hz.get(L, []),
                             'hitos': hitos.get(L, [])})
         rol = {'baculo': 'báculos', 'daga': 'dagas (apuñalar)', 'arco': 'arcos y flechas',
-               'melee': 'armas cuerpo a cuerpo'}[ROL_ARMA.get(c, 'melee')] + (' (golpe crítico)' if c in CRITICO else '')
+               'melee': 'armas cuerpo a cuerpo'}[ROL_ARMA.get(c, 'melee')] + (' (lanzas y alabardas: a dos casillas)' if c in ALCANCE else '')
         clases.append({'numero': c, 'nombre': CLASES[c], 'vida_por_nivel': round(vida_por_nivel(c), 2),
                        'mana_por_nivel': mana_por_nivel(c), 'arma': rol, 'nudillos': usa_nudillos(c),
                        'ranuras': slots, 'familiares': [nombre_familiar(k) for k in FAM_POR_CLASE.get(c, [])],

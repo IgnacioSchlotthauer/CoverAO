@@ -385,6 +385,7 @@ pub static OBJ: &[Campo] = &[
     c("Milicia", "Milicia", O_USO, Entero, "1 = sólo para la milicia."),
     c("RangoFaccion", "Rango de facción", O_USO, Byte, "Arma, casco o escudo que da ese rango al ascender (4, 7 u 8) y que después vende el Intendente (D-465). Necesita Real, Caos o Milicia."),
     c("Jerarquia", "Jerarquía", O_USO, Byte, "Armaduras de facción: 1 = 1.ª jerarquía (rango 3), 2 = 2.ª jerarquía (rango 6)."),
+    c("Alcance", "Alcance", O_USO, Entero, "Arma de mano: con 2, el Guerrero y el Mercenario le pegan también al que está a dos casillas (D-595)."),
     c("DosManos", "Dos manos", O_USO, SiNo, "En un arma: no se puede usar con escudos comunes. En un escudo: se puede usar con armas de dos manos (D-464)."),
     c("MinHIT", "Daño mínimo", O_COMBATE, Entero, "Armas, flechas, nudillos y barcos."),
     c("MaxHIT", "Daño máximo", O_COMBATE, Entero, "Armas, flechas, nudillos y barcos."),

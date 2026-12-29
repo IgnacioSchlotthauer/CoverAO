@@ -252,6 +252,55 @@ fn versiones() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// C-283: el botón Reparar. Con la misma versión, baja lo que falta o está dañado y nada más.
+#[test]
+fn reparar_arregla_lo_danado() {
+    let sk = SigningKey::from_bytes(&[4u8; 32]);
+    let f = falso(publicar(&sk, 7, &[("a.txt", b"aaaa"), ("Graficos/1.bmp", b"uno"), ("Graficos/2.bmp", b"dos")]), 0, 0);
+    let dir = tmp("reparar");
+    let mut opc = Opciones::para_carpeta(f.addr.clone(), &dir, sk.verifying_key().to_bytes());
+    assert!(matches!(ao_update::actualizar(&opc, &mut |_| {}), Resultado::Actualizado { version: 7, .. }));
+    // Uno dañado (con el mismo tamaño), uno que falta y la configuración del jugador.
+    std::fs::write(dir.join("a.txt"), b"aXaa").unwrap();
+    std::fs::remove_file(dir.join("Graficos/2.bmp")).unwrap();
+    std::fs::write(dir.join("coverao.toml"), b"mia").unwrap();
+    assert_eq!(ao_update::actualizar(&opc, &mut |_| {}), Resultado::AlDia { version: 7 });
+    opc.reparar = true;
+    let r = ao_update::actualizar(&opc, &mut |_| {});
+    assert_eq!(r, Resultado::Reparado { arreglados: 2, revisados: 3, reiniciar: false });
+    assert!(r.mensaje().contains("se arreglaron 2"), "{}", r.mensaje());
+    assert_eq!(std::fs::read(dir.join("a.txt")).unwrap(), b"aaaa");
+    assert_eq!(std::fs::read(dir.join("Graficos/2.bmp")).unwrap(), b"dos");
+    assert_eq!(std::fs::read(dir.join("coverao.toml")).unwrap(), b"mia");
+    let r = ao_update::actualizar(&opc, &mut |_| {});
+    assert_eq!(r, Resultado::Reparado { arreglados: 0, revisados: 3, reiniciar: false });
+    // Tampoco reparando se vuelve a una versión anterior.
+    ao_update::guardar_version(&dir, &ao_update::VersionLocal { version: 9, version_texto: String::new() }).unwrap();
+    std::fs::write(dir.join("a.txt"), b"de la 9").unwrap();
+    assert!(matches!(ao_update::actualizar(&opc, &mut |_| {}), Resultado::Fallo(ref m) if m.contains("más vieja")));
+    assert_eq!(std::fs::read(dir.join("a.txt")).unwrap(), b"de la 9");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// C-283: las novedades se bajan antes que lo demás y se pueden leer mientras tanto.
+#[test]
+fn el_adelanto_llega_primero() {
+    let sk = SigningKey::from_bytes(&[5u8; 32]);
+    let f = falso(publicar(&sk, 1, &[("a.txt", b"a"), ("Init/n.txt", b"novedades"), ("b.txt", b"b"), ("c.txt", b"c")]), 0, 0);
+    let dir = tmp("adelanto");
+    let mut opc = Opciones::para_carpeta(f.addr.clone(), &dir, sk.verifying_key().to_bytes());
+    opc.primero = Some("Init/n.txt".into());
+    let mut leido = None;
+    ao_update::actualizar(&opc, &mut |p| {
+        if let (None, Some(a)) = (&leido, &p.adelanto) {
+            leido = Some((p.archivos_hechos, std::fs::read(a).unwrap()));
+        }
+    });
+    assert_eq!(leido, Some((1, b"novedades".to_vec())));
+    assert_eq!(std::fs::read(dir.join("Init/n.txt")).unwrap(), b"novedades");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn tarea_en_segundo_plano() {
     let sk = SigningKey::from_bytes(&[3u8; 32]);

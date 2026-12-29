@@ -131,6 +131,8 @@ jobs:
           target/release/ao-publicar datos-cliente --servidor ../Servidor --editados ../datos-editados \
             --salida ../cliente-publicar/Init/coverao-datos.json \
             || echo "::warning::No se pudo generar Init/coverao-datos.json del cliente."
+          # C-283: las novedades de la página, para el inicio y la pantalla de actualización.
+          cp web/novedades.md ../cliente-publicar/Init/coverao-novedades.txt
           # C-199: "Guía de mi clase" del cliente: la progresión de cada clase (la misma de
           # docs-migracion/GUIA-PROGRESION.pdf) sale de los datos con tools/guia_datos.py (sólo
           # biblioteca estándar). Si falla, el cliente sigue con la guía que tenía.

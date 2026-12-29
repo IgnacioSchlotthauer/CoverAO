@@ -948,7 +948,9 @@ impl App {
                 // D-446: lo del servidor (clase, sexo, facción) y la raza de la ropa.
                 let puede_usar = can_use != 0 && self.usable_por_mi(obj_index);
                 // D-439: las casillas 37..=43 son las ranuras de equipo.
+                let mut antes = None;
                 if let Some(it) = self.casilla_mut(slot) {
+                    antes = Some(it.clone());
                     *it = Item {
                         obj: obj_index,
                         nombre: name,
@@ -965,6 +967,9 @@ impl App {
                     if it.obj == 0 {
                         it.nombre.clear();
                     }
+                }
+                if let Some(a) = antes {
+                    self.ayuda_herramienta(&a, slot);
                 }
             }
             S::ChangeBankSlot {

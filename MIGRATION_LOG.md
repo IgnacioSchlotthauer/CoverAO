@@ -8108,3 +8108,63 @@ de género ofrecen las 13 de su raza y género, primero la de su clase, y dicen 
 ## C-281 — El borde de lo elegido
 
 Pedido P-251. En el inventario, los mercaderes y la bóveda es de un punto, con un relleno suave, y la cantidad se dibuja encima.
+
+## D-594 — Sin golpe crítico: el daño depende de la parte del cuerpo
+
+Pedido P-264, regla del dueño. Se saca el golpe crítico del Guerrero y el Mercenario (D-572). `[compat] golpe_critico` ya no hace nada y queda para
+que arranquen los `server.toml` que lo nombran.
+
+`[compat] dano_por_parte`: en `UserDañoUser` (SistemaCombate.bas:918) la parte que recibe el golpe sólo decidía qué defensa contaba. Ahora también
+cambia el daño del arma, antes de restarla:
+
+| Cabeza | Torso | Brazos | Piernas |
+|---|---|---|---|
+| 130 % | 106 % | 94 % | 88 % |
+
+Cada parte sale igual de seguido, así que el promedio es 100 % y el equilibrio entre clases no se mueve por esto. Sólo entre jugadores; las criaturas
+pegan como siempre.
+
+## D-595 — Armas largas: el Guerrero y el Mercenario pegan a dos casillas
+
+Pedido P-260, como lo recuerda el dueño. En los repositorios de referencia no hay ninguna mecánica así en el código. En `obj.dat` la Alabarda la pueden
+usar los dos, pero las lanzas eran del Guerrero y del Gladiador (`DRAKKAR`, el Mercenario de V0.9, estaba entre las clases prohibidas).
+
+- `Alcance=2` en `obj.dat` y `[compat] armas_largas`. Si en la casilla de adelante no hay pared, criatura ni jugador vivo, y en la siguiente hay a
+  quién pegarle, el golpe va a ese. Es un solo golpe, con las mismas reglas de siempre (seguro, facciones, energía, intervalo).
+- La Lanza y la Lanza +1 ahora también las usa el Mercenario. El Gladiador las conserva, y el Paladín y el Herrero la Alabarda: a ellos les siguen
+  llegando a una casilla.
+- Ocho armas nuevas (2050 a 2057), sólo para los dos, de nivel 16 a 50, para que haya una en cada tramo. De dos manos y con un 10 % menos de golpe que las de mano de su
+  nivel. Las cinco de nivel 30 para arriba las forja el herrero. Dibujos de PixelLab (10 generaciones) armados por
+  `tools/graficos_nuevos/largas.py`, que también escribe los objetos, las tiendas y las recetas.
+- Las tiendas de Armas estaban llenas (50): los escudos 1657 y 1658 pasaron a las de Armaduras.
+- `brillo_armas.py` las compara entre ellas (`larga`): una por nivel de efecto, de la Lanza de Caballería a la Astral.
+
+## C-282 — Cómo se usa la herramienta
+
+Pedido P-259. Al equipar el piquete, el hacha de leñador, la caña o la red, la consola dice qué tecla apretar, dónde hacer clic y cómo seguir solo, con
+las teclas que tenga configuradas cada uno (`equipo.rs`, `como_se_trabaja`).
+
+## C-283 — El inicio: novedades, Opciones y Reparar
+
+Pedido P-261: tomar lo bueno del inicio de Imperium sin copiarlo, con los marcos y las letras del juego.
+
+- **Novedades** (`novedades.rs`): el panel "Noticias" muestra `Init/coverao-novedades.txt`, que el pipeline copia de `server-rs/web/novedades.md`. No se
+  escriben dos veces. Cada día lleva la cantidad de cambios y los dibujos de los objetos que nombra. Lo de antes quedó en "Cómo se juega".
+- **Opciones** se abre antes de entrar (`cuadro`, en `main.rs`).
+- **Reparar**: vuelve a abrir el juego con `--reparar`, y `ao_update::Opciones::reparar` compara todos los archivos con el manifiesto aunque la versión sea
+  la misma. No vuelve a una versión anterior ni toca `coverao.toml`. Sin clave de firma (programa armado a mano) el botón lo explica y no hace nada.
+- **Pantalla de actualización**: el fondo de carga del juego (`cargando.jpg` con el logo de LegionAO), lo que trae el parche y no se vio todavía, el archivo
+  que baja, cuántos van y los MB. `Opciones::primero` baja las novedades antes que lo demás y `Progreso::adelanto` dice dónde quedaron.
+- **Servidor**: explica qué es Mundo y qué es Battle. La dirección y el puerto quedaron en "Cambiar dirección".
+- No se muestra cuánta gente hay conectada. El enlace a la página aparece solo cuando esté en línea (`app::SITIO`), y el de Discord, cuando exista (P-193).
+
+## C-284 — Opciones, solapa Mouse
+
+Pedido P-262, con las capturas de Imperium. El cuadro del mouse salió de Controles y es una solapa.
+
+- A los tres botones se suman la ruedita para arriba y para abajo y los dos botones del costado. miniquad no informa los del costado: en Windows se le
+  preguntan al sistema (`GetAsyncKeyState`), sólo si hacen algo y con el juego adelante.
+- Con la ruedita no se apunta: ofrece atacar, usar el objeto elegido y los macros. Un macro con auto-usar se usa una vez por paso.
+- Tamaño del puntero: normal, grande o enorme (`[video] cursor_tam`). El guantelete se agranda a escala entera para que no se deforme.
+- De Imperium no se tomaron "Moverse", "Bloquear" ni "Mantener posición": cambian cómo se juega (P-263). La sensibilidad es la del sistema.
+- Escape con una lista abierta cierra la lista y no toda la ventana.

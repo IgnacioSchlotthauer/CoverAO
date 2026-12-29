@@ -882,3 +882,87 @@ fn el_que_se_fue_del_mapa_no_recibe_golpes_ni_hechizos() {
     assert!(dice(&m, "Target invalido") || m.is_empty(), "{m:?}");
     assert_eq!(s.w.users[d.b as usize].stats.min_hp, hp);
 }
+
+// ------------------------------------------------------------------ D-595: armas largas
+
+const LANZA_VIGIA: i16 = 2055;
+const ESPADA_LARGA: i16 = 2;
+
+/// Con `arma` en la mano, ¿le pega a B, parado a `lejos` casillas al este?
+fn llega(s: &mut Srv, d: &Duelo, arma: i16, lejos: i16) -> bool {
+    s.w.users[d.a as usize].invent.weapon_eqp_obj_index = arma;
+    s.w.users[d.a as usize].stats.user_skills = [100; 27];
+    s.w.users[d.b as usize].stats.user_skills = [0; 27];
+    s.llevar(d.b, WorldPos { x: d.p.x + lejos, ..d.p });
+    s.w.users[d.a as usize].ch.heading = heading::EAST as i32;
+    d.golpes(s, 40) > 0
+}
+
+#[test]
+fn las_armas_largas_las_usan_el_guerrero_y_el_mercenario() {
+    let s = Srv::nuevo("");
+    let largas: Vec<_> = s.w.data.objs.objs.iter().filter(|o| o.alcance > 1).collect();
+    assert_eq!(largas.len(), 11);
+    for (k, o) in largas.iter().enumerate() {
+        let puede = |c: u8| !o.clase_prohibida_v09.contains(&c);
+        assert!(puede(class::GUERRERO) && puede(class::MERCENARIO), "{}", o.name);
+        // Las tres del original las conserva quien ya las usaba; las nuevas son sólo de ellos.
+        if k >= 3 {
+            assert_eq!((1..=18).filter(|&c| puede(c)).count(), 2, "{}", o.name);
+            assert_eq!(o.dos_manos, 1, "{}", o.name);
+        }
+    }
+}
+
+#[test]
+fn el_guerrero_y_el_mercenario_pegan_a_dos_casillas_con_armas_largas() {
+    for clase in [class::GUERRERO, class::MERCENARIO] {
+        let mut s = Srv::nuevo("");
+        let d = duelo(&mut s, clase, class::CLERIGO);
+        assert!(llega(&mut s, &d, LANZA_VIGIA, 1));
+        assert!(llega(&mut s, &d, LANZA_VIGIA, 2));
+        assert!(!llega(&mut s, &d, LANZA_VIGIA, 3));
+        assert!(llega(&mut s, &d, ESPADA_LARGA, 1));
+        assert!(!llega(&mut s, &d, ESPADA_LARGA, 2), "con una espada, sólo al de adelante");
+        // Una pared en el medio lo tapa.
+        let medio = WorldPos { x: d.p.x + 1, ..d.p };
+        s.w.tile_mut(medio.map, medio.x, medio.y).unwrap().blocked = 1;
+        assert!(!llega(&mut s, &d, LANZA_VIGIA, 2));
+        s.w.tile_mut(medio.map, medio.x, medio.y).unwrap().blocked = 0;
+        // Y otro en el medio recibe el golpe.
+        let (_, c) = s.pj(3, "Tercero", class::CLERIGO, 30);
+        s.bando(c, Faccion::Caos);
+        s.llevar(c, medio);
+        (s.w.users[c as usize].stats.max_hp, s.w.users[c as usize].stats.min_hp) = (30_000, 30_000);
+        assert!(!llega(&mut s, &d, LANZA_VIGIA, 2));
+        assert!(s.w.users[c as usize].stats.min_hp < 30_000);
+    }
+    // Las demás clases, y con la opción apagada, no.
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::PALADIN, class::CLERIGO);
+    assert!(!llega(&mut s, &d, LANZA_VIGIA, 2));
+    let mut s = Srv::nuevo("armas_largas = false");
+    let d = duelo(&mut s, class::GUERRERO, class::CLERIGO);
+    assert!(!llega(&mut s, &d, LANZA_VIGIA, 2) && llega(&mut s, &d, LANZA_VIGIA, 1));
+}
+
+#[test]
+fn con_un_arma_larga_tambien_se_les_llega_a_las_criaturas() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::GUERRERO, class::CLERIGO);
+    s.llevar(d.b, WorldPos { x: d.p.x - 2, ..d.p });
+    let ni = s.w.spawn_npc(502, WorldPos { x: d.p.x + 2, ..d.p }, false, false).unwrap() as usize;
+    assert_eq!(s.w.npcs[ni].pos.x, d.p.x + 2);
+    let u = &mut s.w.users[d.a as usize];
+    (u.invent.weapon_eqp_obj_index, u.stats.user_skills, u.ch.heading) = (LANZA_VIGIA, [100; 27], heading::EAST as i32);
+    let hp = s.w.npcs[ni].stats.min_hp;
+    for _ in 0..40 {
+        d.r.fetch_add(2000, Ordering::SeqCst);
+        s.w.users[d.a as usize].stats.min_sta = 100;
+        s.enviar(d.ca, &ClientPacket::Attack);
+        if s.w.npcs[ni].stats.min_hp < hp {
+            return;
+        }
+    }
+    panic!("no le llegó");
+}

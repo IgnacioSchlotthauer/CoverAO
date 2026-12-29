@@ -403,6 +403,9 @@ pub fn efecto(
             if o.apunala == 1 {
                 partes.push("apuñala".into());
             }
+            if o.alcance > 1 {
+                partes.push(format!("en manos de un Guerrero o un Mercenario llega a {} casillas", o.alcance));
+            }
             if o.envenena == 1 {
                 partes.push("envenena".into());
             }

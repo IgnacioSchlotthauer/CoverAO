@@ -1,10 +1,13 @@
-//! C-254 y C-255 (P-195, P-200): qué hace cada botón del mouse sobre el mapa (Opciones → Controles).
+//! C-254, C-255 y C-284 (P-195, P-200, P-262): qué hace cada botón del mouse sobre el mapa (Opciones → Mouse).
 //!
 //! El cliente del repositorio trae fijo lo que hace cada botón (`MainViewPic_Click`: el izquierdo
 //! mira y lanza, el derecho acciona). Se elige como en Argentum Online (ao-org, `frmCustomKeys`:
 //! "Acción Click 1, 2 y 3"): un botón, una acción de una lista corta, al lado de las teclas. Las
 //! cuatro primeras son las suyas (`e_MouseAction`) y "Usar el objeto elegido" es de CoverAO V0.9.
 //! Lo demás (hechizos, pociones, comandos) se pone en un macro, y el botón dispara el macro.
+//!
+//! C-284: también la rueda (cada paso es un golpe de tecla) y, en Windows, los dos botones del costado, que
+//! miniquad no informa y se le preguntan al sistema.
 //!
 //! De fábrica todo queda como siempre: el izquierdo lanza y mira, el derecho interactúa.
 
@@ -15,11 +18,36 @@ use crate::app::{App, VOpciones};
 use crate::config::MAX_MACROS;
 use crate::ui::{self, r, R};
 
-/// Botones que se pueden configurar (miniquad no informa los laterales).
-pub const NUM: usize = 3;
+/// Lo que se puede configurar: los tres botones, la rueda y los dos del costado.
+pub const NUM: usize = 7;
 const IZQUIERDO: usize = 0;
 const DERECHO: usize = 1;
-const NOMBRES: [&str; NUM] = ["Clic izquierdo", "Clic derecho", "Clic de la ruedita"];
+const RUEDA_ARRIBA: usize = 3;
+const RUEDA_ABAJO: usize = 4;
+/// El primero de los del costado (`XBUTTON1` y `XBUTTON2` de Windows).
+const COSTADO: usize = 5;
+/// Los que tiene cualquier mouse: uno de éstos tiene que lanzar.
+const PRINCIPALES: usize = 3;
+const NOMBRES: [&str; NUM] = [
+    "Clic izquierdo",
+    "Clic derecho",
+    "Clic de la ruedita",
+    "Ruedita arriba",
+    "Ruedita abajo",
+    "Costado, atrás",
+    "Costado, adelante",
+];
+/// Para decir con qué se hace algo ("con el clic derecho").
+pub fn como_se_dice(b: usize) -> &'static str {
+    match b {
+        IZQUIERDO => "clic izquierdo",
+        DERECHO => "clic derecho",
+        2 => "clic con la ruedita",
+        RUEDA_ARRIBA | RUEDA_ABAJO => "la ruedita",
+        _ => "botón del costado",
+    }
+}
+
 /// Alto de cada renglón de la lista desplegada y cuántos se ven sin deslizar.
 const RENGLON: f32 = 17.0;
 const A_LA_VISTA: usize = 12;
@@ -76,6 +104,15 @@ impl Accion {
     }
 }
 
+/// ¿Tiene sentido la acción en ese botón? Con la rueda no se apunta: no lanza, ni habla, ni comercia.
+fn sirve(b: usize, a: Accion) -> bool {
+    !matches!(b, RUEDA_ARRIBA | RUEDA_ABAJO) || !matches!(a, Accion::Lanzar | Accion::Interactuar | Accion::Mensaje)
+}
+
+/// El cuadro de los botones en Opciones.
+const ANCHO_BOTONES: f32 = 356.0;
+const ALTO_BOTONES: f32 = 214.0;
+
 /// Lo elegido para cada botón, como va en `coverao.toml`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -83,6 +120,10 @@ pub struct Raton {
     pub izquierdo: String,
     pub derecho: String,
     pub ruedita: String,
+    pub rueda_arriba: String,
+    pub rueda_abajo: String,
+    pub costado_atras: String,
+    pub costado_adelante: String,
 }
 
 impl Default for Raton {
@@ -91,6 +132,10 @@ impl Default for Raton {
             izquierdo: Accion::Lanzar.guardar(),
             derecho: Accion::Interactuar.guardar(),
             ruedita: Accion::Nada.guardar(),
+            rueda_arriba: Accion::Nada.guardar(),
+            rueda_abajo: Accion::Nada.guardar(),
+            costado_atras: Accion::Nada.guardar(),
+            costado_adelante: Accion::Nada.guardar(),
         }
     }
 }
@@ -100,7 +145,11 @@ impl Raton {
         match b {
             IZQUIERDO => &mut self.izquierdo,
             DERECHO => &mut self.derecho,
-            _ => &mut self.ruedita,
+            2 => &mut self.ruedita,
+            RUEDA_ARRIBA => &mut self.rueda_arriba,
+            RUEDA_ABAJO => &mut self.rueda_abajo,
+            COSTADO => &mut self.costado_atras,
+            _ => &mut self.costado_adelante,
         }
     }
 
@@ -108,7 +157,11 @@ impl Raton {
         Accion::de(match b {
             IZQUIERDO => &self.izquierdo,
             DERECHO => &self.derecho,
-            _ => &self.ruedita,
+            2 => &self.ruedita,
+            RUEDA_ARRIBA => &self.rueda_arriba,
+            RUEDA_ABAJO => &self.rueda_abajo,
+            COSTADO => &self.costado_atras,
+            _ => &self.costado_adelante,
         })
     }
 
@@ -121,7 +174,7 @@ impl Raton {
     }
 
     fn asegurar_lanzar(&mut self, cambiado: usize) {
-        if (0..NUM).all(|b| self.accion(b) != Accion::Lanzar) {
+        if (0..PRINCIPALES).all(|b| self.accion(b) != Accion::Lanzar) {
             let otro = if cambiado == IZQUIERDO { DERECHO } else { IZQUIERDO };
             *self.campo(otro) = Accion::Lanzar.guardar();
         }
@@ -138,15 +191,20 @@ impl Raton {
 pub struct Estado {
     /// Botones apretados sobre el mapa que siguen abajo (para el auto-usar de los macros).
     apretado: [bool; NUM],
+    /// Los del costado en el cuadro anterior.
+    costado: [bool; 2],
     /// Último clic de un botón que lanza: botón, hora y lugar (doble clic).
     ultimo: Option<(usize, f64, Vec2)>,
 }
 
-fn boton_mq(b: usize) -> MouseButton {
+/// ¿Está abajo? La rueda no se mantiene.
+fn abajo(b: usize) -> bool {
     match b {
-        IZQUIERDO => MouseButton::Left,
-        DERECHO => MouseButton::Right,
-        _ => MouseButton::Middle,
+        IZQUIERDO => is_mouse_button_down(MouseButton::Left),
+        DERECHO => is_mouse_button_down(MouseButton::Right),
+        2 => is_mouse_button_down(MouseButton::Middle),
+        RUEDA_ARRIBA | RUEDA_ABAJO => false,
+        _ => crate::pantalla::boton_del_costado(b - COSTADO),
     }
 }
 
@@ -155,24 +213,36 @@ impl App {
     /// panel que se haya quedado con el clic.
     pub(crate) fn raton_mundo(&mut self, libre: bool) {
         for b in 0..NUM {
-            if !is_mouse_button_down(boton_mq(b)) {
+            if self.raton.apretado[b] && !abajo(b) {
                 self.raton.apretado[b] = false;
             }
         }
+        // Los del costado sólo se preguntan si hacen algo.
+        let ahora = [0, 1].map(|k| self.cfg.raton.accion(COSTADO + k) != Accion::Nada && abajo(COSTADO + k));
+        let antes = std::mem::replace(&mut self.raton.costado, ahora);
         if !libre {
             return;
         }
-        let clics = [self.ui.click, self.ui.click_der, self.ui.click_medio];
+        let clics = [
+            self.ui.click,
+            self.ui.click_der,
+            self.ui.click_medio,
+            self.ui.rueda > 0.0,
+            self.ui.rueda < 0.0,
+            ahora[0] && !antes[0],
+            ahora[1] && !antes[1],
+        ];
         // Un solo botón por cuadro.
         let Some(b) = clics.iter().position(|c| *c) else { return };
-        self.raton.apretado[b] = true;
+        let rueda = matches!(b, RUEDA_ARRIBA | RUEDA_ABAJO);
+        self.raton.apretado[b] = !rueda;
         if b == IZQUIERDO {
             self.ui.click_usado = true;
             self.ui.foco = None;
         }
         let a = self.cfg.raton.accion(b);
         let doble = a == Accion::Lanzar && self.doble_del_raton(b);
-        self.accion_raton(a, doble);
+        self.accion_raton(a, doble, !rueda);
     }
 
     fn doble_del_raton(&mut self, b: usize) -> bool {
@@ -185,7 +255,8 @@ impl App {
         doble
     }
 
-    fn accion_raton(&mut self, a: Accion, doble: bool) {
+    /// `mantiene`: el botón puede quedar apretado (la rueda no).
+    fn accion_raton(&mut self, a: Accion, doble: bool, mantiene: bool) {
         let shift = self.shift_libre();
         match a {
             Accion::Nada => {}
@@ -207,7 +278,7 @@ impl App {
                         3,
                         crate::app::Canal::Chat,
                     );
-                } else if !(self.cfg.clasica() && self.cfg.auto_usar(i)) {
+                } else if !(mantiene && self.cfg.clasica() && self.cfg.auto_usar(i)) {
                     // Con auto-usar lo atiende `atender_auto_usar` mientras el botón esté abajo.
                     self.ejecutar_macro(i);
                 }
@@ -275,8 +346,8 @@ impl App {
     }
 
     /// Lo que se puede elegir: las acciones y los macros que ya hacen algo (y el que tenga puesto).
-    fn acciones_raton(&self, actual: Accion) -> Vec<Accion> {
-        let mut v: Vec<Accion> = FIJAS.iter().map(|f| f.0).collect();
+    fn acciones_raton(&self, b: usize, actual: Accion) -> Vec<Accion> {
+        let mut v: Vec<Accion> = FIJAS.iter().map(|f| f.0).filter(|a| sirve(b, *a)).collect();
         v.extend(
             (0..MAX_MACROS)
                 .filter(|&i| self.macro_puesto(i) || actual == Accion::Macro(i as u8))
@@ -285,25 +356,67 @@ impl App {
         v
     }
 
-    /// Alto que ocupa el cuadro del mouse.
-    pub(crate) const ALTO_RATON: f32 = 62.0;
+    /// Solapa *Mouse*: qué hace cada botón y cómo es el puntero.
+    pub(crate) fn op_mouse(&mut self, o: &mut VOpciones, c: R) {
+        self.op_raton(o, c);
+        let f = r(c.x + ANCHO_BOTONES + 10.0, c.y, c.w - ANCHO_BOTONES - 10.0, ALTO_BOTONES);
+        self.ui.marco(f, "Puntero");
+        self.ui.casilla(f.x + 12.0, f.y + 22.0, "Punteros del juego", &mut o.cfg.video.cursor_propio);
+        self.ui.ayuda_si(
+            r(f.x + 12.0, f.y + 20.0, f.w - 24.0, 18.0),
+            "El guantelete, las miras para hechizos y flechas, y la herramienta al trabajar. Sin marcar se usa la flecha del sistema.",
+        );
+        let propio = o.cfg.video.cursor_propio;
+        self.ui.texto("Tamaño", f.x + 12.0, f.y + 50.0, 12.0, ui::M_TEXTO);
+        let w = (f.w - 24.0 - 8.0) / 3.0;
+        for (i, t) in crate::cursores::TAMANOS.into_iter().enumerate() {
+            let b = r(f.x + 12.0 + i as f32 * (w + 4.0), f.y + 68.0, w, 22.0);
+            if self.ui.pestana(b, t, propio && o.cfg.video.cursor_tam as usize == i) {
+                o.cfg.video.cursor_tam = i as u8;
+            }
+        }
+        // Cómo queda.
+        let m = r(f.x + 12.0, f.y + 100.0, f.w - 24.0, f.h - 112.0);
+        self.ui.rect(m, Color::new(0.0, 0.0, 0.0, 0.45));
+        self.ui.borde(m, Color::new(0.45, 0.38, 0.25, 0.8));
+        if propio {
+            self.muestra_de_punteros(m, o.cfg.video.cursor_tam);
+        }
+        let yb = c.y + c.h - 28.0;
+        if self.ui.boton(r(c.x, yb, 170.0, 26.0), "Mouse por defecto") {
+            o.cfg.raton = Default::default();
+            (o.cfg.video.cursor_propio, o.cfg.video.cursor_tam) = (true, 0);
+        }
+        let notas = [
+            "Para tomar pociones, lanzar un hechizo o usar un objeto con un botón, armá un macro en la solapa Macros y elegilo acá.",
+            "Con la ruedita, cada paso cuenta como apretar una vez. Los botones del costado funcionan en Windows.",
+        ];
+        let mut y = c.y + ALTO_BOTONES + 12.0;
+        for n in notas {
+            for l in self.ui.envolver(n, c.w - 8.0, 12.0) {
+                self.ui.texto(&l, c.x + 4.0, y, 12.0, ui::M_APAGADO);
+                y += 15.0;
+            }
+            y += 4.0;
+        }
+        self.op_raton_lista(o, c);
+    }
 
-    /// El cuadro "Mouse" de Controles: los tres botones, uno al lado del otro. Con una lista
-    /// abierta se queda con el clic (también el de afuera, que la cierra), así que va primero;
-    /// la lista se dibuja al final, con [`App::op_raton_lista`].
-    pub(crate) fn op_raton(&mut self, o: &mut VOpciones, c: R) {
+    /// Los botones, uno por renglón. Con una lista abierta se queda con el clic (también el de
+    /// afuera, que la cierra), así que va primero; la lista se dibuja al final, con
+    /// [`App::op_raton_lista`].
+    fn op_raton(&mut self, o: &mut VOpciones, c: R) {
         self.con_macros_de(o, |s, o| {
             let abierto = o.raton_abierto;
-            s.ui.marco(r(c.x, c.y, c.w, Self::ALTO_RATON), "Mouse");
+            s.ui.marco(r(c.x, c.y, ANCHO_BOTONES, ALTO_BOTONES), "Qué hace cada botón sobre el mapa");
             for (b, nombre) in NOMBRES.iter().enumerate() {
                 let k = Self::caja_raton(c, b);
-                s.ui.texto_caja(nombre, r(k.x, k.y - 17.0, k.w, 15.0), ui::Alin::Izq, 11.0, ui::C_TEXTO, false, ui::Trazo::Plano);
+                s.ui.texto_caja(nombre, r(c.x + 12.0, k.y, 116.0, k.h), ui::Alin::Izq, 12.0, ui::C_TEXTO, false, ui::Trazo::Plano);
                 let a = o.cfg.raton.accion(b);
                 let t = s.nombre_accion(a);
                 if s.gm_combo(k, &t, abierto == Some(b)) {
                     o.raton_abierto = (abierto != Some(b)).then_some(b);
                     o.raton_scroll = 0;
-                    o.esperando_tecla = None;
                 }
                 if o.raton_abierto.is_none() {
                     let ayuda = FIJAS.iter().find(|f| f.0 == a).map_or(t.as_str(), |f| f.3);
@@ -311,7 +424,7 @@ impl App {
                 }
             }
         });
-        // El clic con la lista abierta es de la lista: las teclas de abajo no lo reciben.
+        // El clic con la lista abierta es de la lista: lo demás de la solapa no lo recibe.
         if let Some(b) = o.raton_abierto {
             if self.ui.click && !self.ui.click_usado {
                 self.ui.click_usado = true;
@@ -330,7 +443,7 @@ impl App {
         let l = Self::lista_raton(c, b, self.renglones_raton(o, b));
         let actual = o.cfg.raton.accion(b);
         let (todas, items) = self.con_macros_de(o, |s, _| {
-            let v = s.acciones_raton(actual);
+            let v = s.acciones_raton(b, actual);
             let items: Vec<String> = v.iter().map(|a| s.nombre_accion(*a)).collect();
             (v, items)
         });
@@ -344,27 +457,22 @@ impl App {
         if let Some((i, _)) = elegida {
             o.cfg.raton.poner(b, todas[i]);
             o.raton_abierto = None;
-        } else if self.ui.escape {
-            self.ui.escape = false;
-            o.raton_abierto = None;
         }
     }
 
     fn caja_raton(c: R, b: usize) -> R {
-        let paso = (c.w - 24.0 + 10.0) / NUM as f32;
-        r(c.x + 12.0 + b as f32 * paso, c.y + 31.0, paso - 10.0, 21.0)
+        r(c.x + 132.0, c.y + 20.0 + b as f32 * 27.0, ANCHO_BOTONES - 144.0, 22.0)
     }
 
+    /// Debajo de la caja, o más arriba si no entra en la solapa.
     fn lista_raton(c: R, b: usize, renglones: usize) -> R {
         let k = Self::caja_raton(c, b);
-        // Un poco más ancha que la caja, para los macros, sin salirse por la derecha.
-        let w = k.w.max(230.0);
-        let x = k.x.min(c.x + c.w - 6.0 - w);
-        r(x, k.y + k.h, w, renglones.min(A_LA_VISTA) as f32 * RENGLON + 4.0)
+        let h = renglones.min(A_LA_VISTA) as f32 * RENGLON + 4.0;
+        r(k.x, (k.y + k.h).min(c.y + c.h - h), k.w, h)
     }
 
     fn renglones_raton(&mut self, o: &mut VOpciones, b: usize) -> usize {
-        self.con_macros_de(o, |s, o| s.acciones_raton(o.cfg.raton.accion(b)).len())
+        self.con_macros_de(o, |s, o| s.acciones_raton(b, o.cfg.raton.accion(b)).len())
     }
 
     /// Los macros se pueden haber cambiado en la otra solapa sin aceptar todavía.
@@ -397,7 +505,30 @@ mod tests {
     fn de_fabrica_es_como_siempre() {
         let r = Raton::default();
         let v: Vec<Accion> = (0..NUM).map(|b| r.accion(b)).collect();
-        assert_eq!(v, [Accion::Lanzar, Accion::Interactuar, Accion::Nada]);
+        assert_eq!(v[..2], [Accion::Lanzar, Accion::Interactuar]);
+        assert!(v[2..].iter().all(|a| *a == Accion::Nada));
+    }
+
+    #[test]
+    fn cada_boton_guarda_lo_suyo() {
+        let mut r = Raton::default();
+        for b in 2..NUM {
+            r.poner(b, Accion::Macro(b as u8));
+        }
+        assert!((2..NUM).all(|b| r.accion(b) == Accion::Macro(b as u8)));
+        assert_eq!((r.accion(0), r.accion(1)), (Accion::Lanzar, Accion::Interactuar));
+        // La rueda no apunta.
+        assert!(!sirve(RUEDA_ARRIBA, Accion::Lanzar) && sirve(RUEDA_ABAJO, Accion::Usar) && sirve(COSTADO, Accion::Lanzar));
+    }
+
+    /// La lista abierta queda adentro de la solapa.
+    #[test]
+    fn la_lista_no_se_sale() {
+        let c = r(170.0, 110.0, 580.0, 356.0);
+        for b in 0..NUM {
+            let l = App::lista_raton(c, b, 40);
+            assert!(l.y >= c.y && l.y + l.h <= c.y + c.h, "{b}");
+        }
     }
 
     #[test]
@@ -413,7 +544,8 @@ mod tests {
         // Se le saca al derecho: vuelve al izquierdo.
         r.poner(DERECHO, Accion::Usar);
         assert_eq!((r.accion(0), r.accion(1)), (Accion::Lanzar, Accion::Usar));
-        let mut r = Raton { izquierdo: "atacar".into(), derecho: "usar".into(), ruedita: "nada".into() };
+        // Uno del costado que lanza no alcanza: no todos los mouses lo tienen.
+        let mut r = Raton { izquierdo: "atacar".into(), derecho: "usar".into(), costado_atras: "lanzar".into(), ..Default::default() };
         r.normalizar();
         assert_eq!(r.accion(0), Accion::Lanzar);
     }

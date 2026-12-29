@@ -176,6 +176,8 @@ pub struct Video {
     pub clasica_mejorada: bool,
     /// Cursores propios del juego (ver `cursores.rs`); `false` = el del sistema.
     pub cursor_propio: bool,
+    /// Tamaño de los cursores propios: 0 normal, 1 grande, 2 enorme (C-284).
+    pub cursor_tam: u8,
 }
 
 impl Default for Video {
@@ -190,6 +192,7 @@ impl Default for Video {
             suavizado: true,
             mostrar_fps: false,
             cursor_propio: true,
+            cursor_tam: 0,
             clasica_mejorada: true,
         }
     }

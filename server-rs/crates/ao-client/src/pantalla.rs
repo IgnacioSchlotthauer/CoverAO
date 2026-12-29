@@ -566,6 +566,33 @@ pub fn leer_parche(dir: &std::path::Path) -> Parche {
     )
 }
 
+/// C-284: si está abajo un botón del costado del mouse (0 atrás, 1 adelante), con el juego adelante.
+/// miniquad no avisa de esos botones; sólo en Windows se le pueden preguntar al sistema.
+#[cfg(windows)]
+pub fn boton_del_costado(n: usize) -> bool {
+    #[link(name = "user32")]
+    extern "system" {
+        fn GetAsyncKeyState(tecla: i32) -> i16;
+        fn GetForegroundWindow() -> *mut std::ffi::c_void;
+        fn GetWindowThreadProcessId(ventana: *mut std::ffi::c_void, proceso: *mut u32) -> u32;
+    }
+    const VK_XBUTTON1: i32 = 5;
+    // SAFETY: sólo consultan el estado; `proceso` es un u32 de esta función.
+    unsafe {
+        if GetAsyncKeyState(VK_XBUTTON1 + n as i32) >= 0 {
+            return false;
+        }
+        let mut proceso = 0u32;
+        GetWindowThreadProcessId(GetForegroundWindow(), &mut proceso);
+        proceso == std::process::id()
+    }
+}
+
+#[cfg(not(windows))]
+pub fn boton_del_costado(_n: usize) -> bool {
+    false
+}
+
 // ---------------------------------------------------------------------- Enlaces
 
 /// ¿Es una dirección web que se puede abrir? Sólo `http://` o `https://`, sin espacios ni

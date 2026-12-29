@@ -51,6 +51,7 @@ mod mercader;
 mod mundo;
 mod musica;
 mod nombres;
+mod novedades;
 mod navegar;
 mod oficios;
 mod objetivos;
@@ -297,9 +298,11 @@ pub(crate) fn cuadro(app: &mut App, ms: f32) {
     app.sello_revisar();
 
     // Con un aviso o "Conectando..." encima, la pantalla de abajo no recibe la entrada.
+    // C-283: las Opciones también se abren antes de entrar.
+    let opciones_afuera = app.pantalla != Pantalla::Juego && app.v.opciones.is_some();
     let tapada = app
         .ui
-        .tomar_entrada(!app.mensajes.is_empty() || app.conectando || app.sello.preguntando() || app.codigo.abierto() || app.tutorial.abierto());
+        .tomar_entrada(opciones_afuera || !app.mensajes.is_empty() || app.conectando || app.sello.preguntando() || app.codigo.abierto() || app.tutorial.abierto());
     match app.pantalla {
         Pantalla::Conectar => app.pantalla_conectar(),
         Pantalla::CrearCuenta => app.pantalla_crear_cuenta(),
@@ -333,6 +336,9 @@ pub(crate) fn cuadro(app: &mut App, ms: f32) {
         );
     }
     app.ui.devolver_entrada(tapada);
+    if opciones_afuera {
+        app.con_windows(App::v_opciones);
+    }
     dibujar_conectando(app);
     if app.mensajes.is_empty() {
         app.dialogo_tutorial();

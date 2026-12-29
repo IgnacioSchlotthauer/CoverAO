@@ -457,13 +457,14 @@ Heading=3
 Movement=1
 Comercia=1
 TipoItems=1
-NROITEMS=3
+NROITEMS=4
 'Caña de Pesca
 Obj1=881-100
-'Red de Pesca
 Obj2=138-100
-'Pargo
 Obj3=139-100
+Obj4=2051-100
+'Red de Pesca
+'Pargo
 LocaleID=36
 
 [NPC58]
@@ -475,13 +476,14 @@ Heading=3
 Movement=2
 Comercia=1
 TipoItems=1
-NROITEMS=3
+NROITEMS=4
 'Caña de Pesca
 Obj1=881-100
-'Red de Pesca
 Obj2=138-100
-'Pargo
 Obj3=139-100
+Obj4=2051-100
+'Red de Pesca
+'Pargo
 LocaleID=51
 
 '--------------> Propiedades <--------------
@@ -2594,103 +2596,105 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=48
+NROITEMS=50
 'Armadura de Cuero
 Obj1=30-100
-'Armadura de Cuero (Bajos)
 Obj2=1004-100
-'Armadura de Cuero Endurecido
 Obj3=998-100
-'Cota de Mallas
 Obj4=359-100
-'Cota de Mallas (Bajos)
 Obj5=1022-100
-'Cota de Mallas (Mujer)
 Obj6=499-100
-'Armadura de Cazador
 Obj7=360-100
-'Armadura de Cazador (Bajos)
 Obj8=1005-100
-'Cota de Mallas Reforzada
 Obj9=1617-100
-'Cota de Mallas Reforzada (Bajos)
 Obj10=1618-100
-'Cota de Mallas +1
 Obj11=1271-100
-'Cota de Mallas +1 (Bajos)
 Obj12=2039-100
-'Cota de Escamas
 Obj13=1619-100
-'Cota de Escamas (Bajos)
 Obj14=1620-100
-'Ropaje Reforzado
 Obj15=484-100
-'Ropaje Reforzado (Bajos)
 Obj16=2040-100
-'Coraza de Hierro
 Obj17=1621-100
-'Coraza de Hierro (Bajos)
 Obj18=1622-100
-'Armadura de Placas Completa
 Obj19=195-100
-'Armadura de Placas Completa (Bajos)
 Obj20=243-100
-'Armadura de Placas Pavonada
 Obj21=1623-100
-'Armadura de Placas Pavonada (Bajos)
 Obj22=1624-100
-'Coraza Clerical
 Obj23=135-100
-'Coraza Clerical (Bajos)
 Obj24=2042-100
-'Armadura de Placas Templada
 Obj25=1625-100
-'Armadura de Placas Templada (Bajos)
 Obj26=1626-100
-'Armadura de Placas Azul
 Obj27=489-100
-'Armadura de Placas Azul (Bajos)
 Obj28=2044-100
-'Armadura de Placas de la Guardia
 Obj29=1627-100
-'Armadura de Placas de la Guardia (Bajos)
 Obj30=1628-100
-'Armadura de Asesino
 Obj31=237-100
-'Armadura de Asesino (Bajos)
 Obj32=369-100
-'Armadura de Placas Roja
 Obj33=497-100
-'Armadura de Placas Roja (Bajos)
 Obj34=2047-100
-'Armadura de Placas Roja (Mujer)
 Obj35=493-100
-'Casco de Campeón
 Obj36=132-100
-'Capacete de Bronce
 Obj37=1645-100
-'Almete de Hierro
 Obj38=131-100
-'Capacete de Hierro
 Obj39=1646-100
-'Celada
 Obj40=405-100
-'Bacinete
 Obj41=1647-100
-'Celada Bárbara
 Obj42=1277-100
-'Celada de Acero
 Obj43=1648-100
-'Yelmo de Hierro
 Obj44=1604-100
-'Yelmo Cerrado
 Obj45=1649-100
-'Yelmo de Acero
 Obj46=1605-100
-'Yelmo de la Guardia
 Obj47=1650-100
-'Yelmo
 Obj48=601-100
+Obj49=1657-100
+Obj50=1658-100
+'Armadura de Cuero (Bajos)
+'Armadura de Cuero Endurecido
+'Cota de Mallas
+'Cota de Mallas (Bajos)
+'Cota de Mallas (Mujer)
+'Armadura de Cazador
+'Armadura de Cazador (Bajos)
+'Cota de Mallas Reforzada
+'Cota de Mallas Reforzada (Bajos)
+'Cota de Mallas +1
+'Cota de Mallas +1 (Bajos)
+'Cota de Escamas
+'Cota de Escamas (Bajos)
+'Ropaje Reforzado
+'Ropaje Reforzado (Bajos)
+'Coraza de Hierro
+'Coraza de Hierro (Bajos)
+'Armadura de Placas Completa
+'Armadura de Placas Completa (Bajos)
+'Armadura de Placas Pavonada
+'Armadura de Placas Pavonada (Bajos)
+'Coraza Clerical
+'Coraza Clerical (Bajos)
+'Armadura de Placas Templada
+'Armadura de Placas Templada (Bajos)
+'Armadura de Placas Azul
+'Armadura de Placas Azul (Bajos)
+'Armadura de Placas de la Guardia
+'Armadura de Placas de la Guardia (Bajos)
+'Armadura de Asesino
+'Armadura de Asesino (Bajos)
+'Armadura de Placas Roja
+'Armadura de Placas Roja (Bajos)
+'Armadura de Placas Roja (Mujer)
+'Casco de Campeón
+'Capacete de Bronce
+'Almete de Hierro
+'Capacete de Hierro
+'Celada
+'Bacinete
+'Celada Bárbara
+'Celada de Acero
+'Yelmo de Hierro
+'Yelmo Cerrado
+'Yelmo de Acero
+'Yelmo de la Guardia
+'Yelmo
 Domable=0
 LocaleID=34
 
@@ -2735,104 +2739,104 @@ ReSpawn=0
 NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
-'Nudillos de Plata
 Obj2=1332-100
-'Nudillos con Púas
 Obj3=1992-100
-'Nudillos de Oro
 Obj4=1333-100
-'Nudillos de Acero
 Obj5=1993-100
-'Nudillos de Ónix
 Obj6=1994-100
-'Espada Corta
 Obj7=164-100
-'Daga +3
 Obj8=366-100
-'Daga de Bronce
 Obj9=1669-100
-'Daga +4
 Obj10=367-100
-'Daga Afilada
 Obj11=1670-100
-'Daga +5
 Obj12=746-100
-'Daga de Hierro Templado
 Obj13=1671-100
-'Espada Corta +1
 Obj14=743-100
-'Puñal del Cazador
 Obj15=1672-100
-'Daga de Plata
 Obj16=559-100
-'Daga Dentada
 Obj17=1673-100
-'Daga de Acero
 Obj18=1607-100
-'Estilete de Acero
 Obj19=1674-100
-'Daga Curva
 Obj20=1608-100
-'Espada Larga
 Obj21=2-100
-'Sable
 Obj22=125-100
-'Cimitarra
 Obj23=399-100
-'Alabarda
 Obj24=126-100
-'Maza de Hierro
 Obj25=1663-100
-'Hacha de Dos Filos
 Obj26=129-100
-'Martillo de Piedra
 Obj27=401-100
-'Hacha de Dos Filos +1
 Obj28=1080-100
-'Maza Pesada
 Obj29=1664-100
-'Martillo de Guerra
 Obj30=1144-100
-'Espada Bastarda
 Obj31=1665-100
-'Spatha
 Obj32=569-100
-'Mandoble de Acero
 Obj33=1666-100
-'Hacha de Piedra
 Obj34=1246-100
-'Espada de Plata
 Obj35=403-100
-'Hacha de Batalla
 Obj36=1667-100
-'Espada de Tierra
 Obj37=984-100
-'Hacha de Piedra +1
 Obj38=1247-100
-'Gran Hacha de Guerra
 Obj39=1668-100
-'Espada De Hielo
 Obj40=905-100
-'Lanza
 Obj41=656-100
-'Báculo de Avellano
-Obj42=1675-100
-'Báculo de Fresno
-Obj43=1676-100
-'Báculo de Sauce Blanco
-Obj44=1677-100
-'Escudo de Hierro Remachado
-Obj45=1657-100
-'Rodela de Hierro
-Obj46=1658-100
-'Escudo de Hierro Templado
+Obj42=2050-100
+Obj43=2052-100
+Obj44=1675-100
+Obj45=1676-100
+Obj46=1677-100
 Obj47=1659-100
-'Escudo de Infantería
 Obj48=1660-100
-'Escudo Imperial +2
 Obj49=1661-100
-'Escudo Real +1
 Obj50=1662-100
+'Nudillos de Plata
+'Nudillos con Púas
+'Nudillos de Oro
+'Nudillos de Acero
+'Nudillos de Ónix
+'Espada Corta
+'Daga +3
+'Daga de Bronce
+'Daga +4
+'Daga Afilada
+'Daga +5
+'Daga de Hierro Templado
+'Espada Corta +1
+'Puñal del Cazador
+'Daga de Plata
+'Daga Dentada
+'Daga de Acero
+'Estilete de Acero
+'Daga Curva
+'Espada Larga
+'Sable
+'Cimitarra
+'Alabarda
+'Maza de Hierro
+'Hacha de Dos Filos
+'Martillo de Piedra
+'Hacha de Dos Filos +1
+'Maza Pesada
+'Martillo de Guerra
+'Espada Bastarda
+'Spatha
+'Mandoble de Acero
+'Hacha de Piedra
+'Espada de Plata
+'Hacha de Batalla
+'Espada de Tierra
+'Hacha de Piedra +1
+'Gran Hacha de Guerra
+'Espada De Hielo
+'Lanza
+'Báculo de Avellano
+'Báculo de Fresno
+'Báculo de Sauce Blanco
+'Escudo de Hierro Remachado
+'Rodela de Hierro
+'Escudo de Hierro Templado
+'Escudo de Infantería
+'Escudo Imperial +2
+'Escudo Real +1
 LocaleID=16
 
 '--------------> Nix <--------------
@@ -2853,104 +2857,104 @@ ReSpawn=0
 NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
-'Nudillos de Plata
 Obj2=1332-100
-'Nudillos con Púas
 Obj3=1992-100
-'Nudillos de Oro
 Obj4=1333-100
-'Nudillos de Acero
 Obj5=1993-100
-'Nudillos de Ónix
 Obj6=1994-100
-'Espada Corta
 Obj7=164-100
-'Daga +3
 Obj8=366-100
-'Daga de Bronce
 Obj9=1669-100
-'Daga +4
 Obj10=367-100
-'Daga Afilada
 Obj11=1670-100
-'Daga +5
 Obj12=746-100
-'Daga de Hierro Templado
 Obj13=1671-100
-'Espada Corta +1
 Obj14=743-100
-'Puñal del Cazador
 Obj15=1672-100
-'Daga de Plata
 Obj16=559-100
-'Daga Dentada
 Obj17=1673-100
-'Daga de Acero
 Obj18=1607-100
-'Estilete de Acero
 Obj19=1674-100
-'Daga Curva
 Obj20=1608-100
-'Espada Larga
 Obj21=2-100
-'Sable
 Obj22=125-100
-'Cimitarra
 Obj23=399-100
-'Alabarda
 Obj24=126-100
-'Maza de Hierro
 Obj25=1663-100
-'Hacha de Dos Filos
 Obj26=129-100
-'Martillo de Piedra
 Obj27=401-100
-'Hacha de Dos Filos +1
 Obj28=1080-100
-'Maza Pesada
 Obj29=1664-100
-'Martillo de Guerra
 Obj30=1144-100
-'Espada Bastarda
 Obj31=1665-100
-'Spatha
 Obj32=569-100
-'Mandoble de Acero
 Obj33=1666-100
-'Hacha de Piedra
 Obj34=1246-100
-'Espada de Plata
 Obj35=403-100
-'Hacha de Batalla
 Obj36=1667-100
-'Espada de Tierra
 Obj37=984-100
-'Hacha de Piedra +1
 Obj38=1247-100
-'Gran Hacha de Guerra
 Obj39=1668-100
-'Espada De Hielo
 Obj40=905-100
-'Lanza
 Obj41=656-100
-'Báculo de Avellano
-Obj42=1675-100
-'Báculo de Fresno
-Obj43=1676-100
-'Báculo de Sauce Blanco
-Obj44=1677-100
-'Escudo de Hierro Remachado
-Obj45=1657-100
-'Rodela de Hierro
-Obj46=1658-100
-'Escudo de Hierro Templado
+Obj42=2050-100
+Obj43=2052-100
+Obj44=1675-100
+Obj45=1676-100
+Obj46=1677-100
 Obj47=1659-100
-'Escudo de Infantería
 Obj48=1660-100
-'Escudo Imperial +2
 Obj49=1661-100
-'Escudo Real +1
 Obj50=1662-100
+'Nudillos de Plata
+'Nudillos con Púas
+'Nudillos de Oro
+'Nudillos de Acero
+'Nudillos de Ónix
+'Espada Corta
+'Daga +3
+'Daga de Bronce
+'Daga +4
+'Daga Afilada
+'Daga +5
+'Daga de Hierro Templado
+'Espada Corta +1
+'Puñal del Cazador
+'Daga de Plata
+'Daga Dentada
+'Daga de Acero
+'Estilete de Acero
+'Daga Curva
+'Espada Larga
+'Sable
+'Cimitarra
+'Alabarda
+'Maza de Hierro
+'Hacha de Dos Filos
+'Martillo de Piedra
+'Hacha de Dos Filos +1
+'Maza Pesada
+'Martillo de Guerra
+'Espada Bastarda
+'Spatha
+'Mandoble de Acero
+'Hacha de Piedra
+'Espada de Plata
+'Hacha de Batalla
+'Espada de Tierra
+'Hacha de Piedra +1
+'Gran Hacha de Guerra
+'Espada De Hielo
+'Lanza
+'Báculo de Avellano
+'Báculo de Fresno
+'Báculo de Sauce Blanco
+'Escudo de Hierro Remachado
+'Rodela de Hierro
+'Escudo de Hierro Templado
+'Escudo de Infantería
+'Escudo Imperial +2
+'Escudo Real +1
 LocaleID=109
 
 [NPC123]
@@ -2966,103 +2970,105 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=48
+NROITEMS=50
 'Armadura de Cuero
 Obj1=30-100
-'Armadura de Cuero (Bajos)
 Obj2=1004-100
-'Armadura de Cuero Endurecido
 Obj3=998-100
-'Cota de Mallas
 Obj4=359-100
-'Cota de Mallas (Bajos)
 Obj5=1022-100
-'Cota de Mallas (Mujer)
 Obj6=499-100
-'Armadura de Cazador
 Obj7=360-100
-'Armadura de Cazador (Bajos)
 Obj8=1005-100
-'Cota de Mallas Reforzada
 Obj9=1617-100
-'Cota de Mallas Reforzada (Bajos)
 Obj10=1618-100
-'Cota de Mallas +1
 Obj11=1271-100
-'Cota de Mallas +1 (Bajos)
 Obj12=2039-100
-'Cota de Escamas
 Obj13=1619-100
-'Cota de Escamas (Bajos)
 Obj14=1620-100
-'Ropaje Reforzado
 Obj15=484-100
-'Ropaje Reforzado (Bajos)
 Obj16=2040-100
-'Coraza de Hierro
 Obj17=1621-100
-'Coraza de Hierro (Bajos)
 Obj18=1622-100
-'Armadura de Placas Completa
 Obj19=195-100
-'Armadura de Placas Completa (Bajos)
 Obj20=243-100
-'Armadura de Placas Pavonada
 Obj21=1623-100
-'Armadura de Placas Pavonada (Bajos)
 Obj22=1624-100
-'Coraza Clerical
 Obj23=135-100
-'Coraza Clerical (Bajos)
 Obj24=2042-100
-'Armadura de Placas Templada
 Obj25=1625-100
-'Armadura de Placas Templada (Bajos)
 Obj26=1626-100
-'Armadura de Placas Azul
 Obj27=489-100
-'Armadura de Placas Azul (Bajos)
 Obj28=2044-100
-'Armadura de Placas de la Guardia
 Obj29=1627-100
-'Armadura de Placas de la Guardia (Bajos)
 Obj30=1628-100
-'Armadura de Asesino
 Obj31=237-100
-'Armadura de Asesino (Bajos)
 Obj32=369-100
-'Armadura de Placas Roja
 Obj33=497-100
-'Armadura de Placas Roja (Bajos)
 Obj34=2047-100
-'Armadura de Placas Roja (Mujer)
 Obj35=493-100
-'Casco de Campeón
 Obj36=132-100
-'Capacete de Bronce
 Obj37=1645-100
-'Almete de Hierro
 Obj38=131-100
-'Capacete de Hierro
 Obj39=1646-100
-'Celada
 Obj40=405-100
-'Bacinete
 Obj41=1647-100
-'Celada Bárbara
 Obj42=1277-100
-'Celada de Acero
 Obj43=1648-100
-'Yelmo de Hierro
 Obj44=1604-100
-'Yelmo Cerrado
 Obj45=1649-100
-'Yelmo de Acero
 Obj46=1605-100
-'Yelmo de la Guardia
 Obj47=1650-100
-'Yelmo
 Obj48=601-100
+Obj49=1657-100
+Obj50=1658-100
+'Armadura de Cuero (Bajos)
+'Armadura de Cuero Endurecido
+'Cota de Mallas
+'Cota de Mallas (Bajos)
+'Cota de Mallas (Mujer)
+'Armadura de Cazador
+'Armadura de Cazador (Bajos)
+'Cota de Mallas Reforzada
+'Cota de Mallas Reforzada (Bajos)
+'Cota de Mallas +1
+'Cota de Mallas +1 (Bajos)
+'Cota de Escamas
+'Cota de Escamas (Bajos)
+'Ropaje Reforzado
+'Ropaje Reforzado (Bajos)
+'Coraza de Hierro
+'Coraza de Hierro (Bajos)
+'Armadura de Placas Completa
+'Armadura de Placas Completa (Bajos)
+'Armadura de Placas Pavonada
+'Armadura de Placas Pavonada (Bajos)
+'Coraza Clerical
+'Coraza Clerical (Bajos)
+'Armadura de Placas Templada
+'Armadura de Placas Templada (Bajos)
+'Armadura de Placas Azul
+'Armadura de Placas Azul (Bajos)
+'Armadura de Placas de la Guardia
+'Armadura de Placas de la Guardia (Bajos)
+'Armadura de Asesino
+'Armadura de Asesino (Bajos)
+'Armadura de Placas Roja
+'Armadura de Placas Roja (Bajos)
+'Armadura de Placas Roja (Mujer)
+'Casco de Campeón
+'Capacete de Bronce
+'Almete de Hierro
+'Capacete de Hierro
+'Celada
+'Bacinete
+'Celada Bárbara
+'Celada de Acero
+'Yelmo de Hierro
+'Yelmo Cerrado
+'Yelmo de Acero
+'Yelmo de la Guardia
+'Yelmo
 LocaleID=110
 
 '--------------> Banderbill <--------------
@@ -3083,104 +3089,104 @@ ReSpawn=0
 NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
-'Nudillos de Plata
 Obj2=1332-100
-'Nudillos con Púas
 Obj3=1992-100
-'Nudillos de Oro
 Obj4=1333-100
-'Nudillos de Acero
 Obj5=1993-100
-'Nudillos de Ónix
 Obj6=1994-100
-'Espada Corta
 Obj7=164-100
-'Daga +3
 Obj8=366-100
-'Daga de Bronce
 Obj9=1669-100
-'Daga +4
 Obj10=367-100
-'Daga Afilada
 Obj11=1670-100
-'Daga +5
 Obj12=746-100
-'Daga de Hierro Templado
 Obj13=1671-100
-'Espada Corta +1
 Obj14=743-100
-'Puñal del Cazador
 Obj15=1672-100
-'Daga de Plata
 Obj16=559-100
-'Daga Dentada
 Obj17=1673-100
-'Daga de Acero
 Obj18=1607-100
-'Estilete de Acero
 Obj19=1674-100
-'Daga Curva
 Obj20=1608-100
-'Espada Larga
 Obj21=2-100
-'Sable
 Obj22=125-100
-'Cimitarra
 Obj23=399-100
-'Alabarda
 Obj24=126-100
-'Maza de Hierro
 Obj25=1663-100
-'Hacha de Dos Filos
 Obj26=129-100
-'Martillo de Piedra
 Obj27=401-100
-'Hacha de Dos Filos +1
 Obj28=1080-100
-'Maza Pesada
 Obj29=1664-100
-'Martillo de Guerra
 Obj30=1144-100
-'Espada Bastarda
 Obj31=1665-100
-'Spatha
 Obj32=569-100
-'Mandoble de Acero
 Obj33=1666-100
-'Hacha de Piedra
 Obj34=1246-100
-'Espada de Plata
 Obj35=403-100
-'Hacha de Batalla
 Obj36=1667-100
-'Espada de Tierra
 Obj37=984-100
-'Hacha de Piedra +1
 Obj38=1247-100
-'Gran Hacha de Guerra
 Obj39=1668-100
-'Espada De Hielo
 Obj40=905-100
-'Lanza
 Obj41=656-100
-'Báculo de Avellano
-Obj42=1675-100
-'Báculo de Fresno
-Obj43=1676-100
-'Báculo de Sauce Blanco
-Obj44=1677-100
-'Escudo de Hierro Remachado
-Obj45=1657-100
-'Rodela de Hierro
-Obj46=1658-100
-'Escudo de Hierro Templado
+Obj42=2050-100
+Obj43=2052-100
+Obj44=1675-100
+Obj45=1676-100
+Obj46=1677-100
 Obj47=1659-100
-'Escudo de Infantería
 Obj48=1660-100
-'Escudo Imperial +2
 Obj49=1661-100
-'Escudo Real +1
 Obj50=1662-100
+'Nudillos de Plata
+'Nudillos con Púas
+'Nudillos de Oro
+'Nudillos de Acero
+'Nudillos de Ónix
+'Espada Corta
+'Daga +3
+'Daga de Bronce
+'Daga +4
+'Daga Afilada
+'Daga +5
+'Daga de Hierro Templado
+'Espada Corta +1
+'Puñal del Cazador
+'Daga de Plata
+'Daga Dentada
+'Daga de Acero
+'Estilete de Acero
+'Daga Curva
+'Espada Larga
+'Sable
+'Cimitarra
+'Alabarda
+'Maza de Hierro
+'Hacha de Dos Filos
+'Martillo de Piedra
+'Hacha de Dos Filos +1
+'Maza Pesada
+'Martillo de Guerra
+'Espada Bastarda
+'Spatha
+'Mandoble de Acero
+'Hacha de Piedra
+'Espada de Plata
+'Hacha de Batalla
+'Espada de Tierra
+'Hacha de Piedra +1
+'Gran Hacha de Guerra
+'Espada De Hielo
+'Lanza
+'Báculo de Avellano
+'Báculo de Fresno
+'Báculo de Sauce Blanco
+'Escudo de Hierro Remachado
+'Rodela de Hierro
+'Escudo de Hierro Templado
+'Escudo de Infantería
+'Escudo Imperial +2
+'Escudo Real +1
 LocaleID=49
 
 [NPC56]
@@ -3196,103 +3202,105 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=48
+NROITEMS=50
 'Armadura de Cuero
 Obj1=30-100
-'Armadura de Cuero (Bajos)
 Obj2=1004-100
-'Armadura de Cuero Endurecido
 Obj3=998-100
-'Cota de Mallas
 Obj4=359-100
-'Cota de Mallas (Bajos)
 Obj5=1022-100
-'Cota de Mallas (Mujer)
 Obj6=499-100
-'Armadura de Cazador
 Obj7=360-100
-'Armadura de Cazador (Bajos)
 Obj8=1005-100
-'Cota de Mallas Reforzada
 Obj9=1617-100
-'Cota de Mallas Reforzada (Bajos)
 Obj10=1618-100
-'Cota de Mallas +1
 Obj11=1271-100
-'Cota de Mallas +1 (Bajos)
 Obj12=2039-100
-'Cota de Escamas
 Obj13=1619-100
-'Cota de Escamas (Bajos)
 Obj14=1620-100
-'Ropaje Reforzado
 Obj15=484-100
-'Ropaje Reforzado (Bajos)
 Obj16=2040-100
-'Coraza de Hierro
 Obj17=1621-100
-'Coraza de Hierro (Bajos)
 Obj18=1622-100
-'Armadura de Placas Completa
 Obj19=195-100
-'Armadura de Placas Completa (Bajos)
 Obj20=243-100
-'Armadura de Placas Pavonada
 Obj21=1623-100
-'Armadura de Placas Pavonada (Bajos)
 Obj22=1624-100
-'Coraza Clerical
 Obj23=135-100
-'Coraza Clerical (Bajos)
 Obj24=2042-100
-'Armadura de Placas Templada
 Obj25=1625-100
-'Armadura de Placas Templada (Bajos)
 Obj26=1626-100
-'Armadura de Placas Azul
 Obj27=489-100
-'Armadura de Placas Azul (Bajos)
 Obj28=2044-100
-'Armadura de Placas de la Guardia
 Obj29=1627-100
-'Armadura de Placas de la Guardia (Bajos)
 Obj30=1628-100
-'Armadura de Asesino
 Obj31=237-100
-'Armadura de Asesino (Bajos)
 Obj32=369-100
-'Armadura de Placas Roja
 Obj33=497-100
-'Armadura de Placas Roja (Bajos)
 Obj34=2047-100
-'Armadura de Placas Roja (Mujer)
 Obj35=493-100
-'Casco de Campeón
 Obj36=132-100
-'Capacete de Bronce
 Obj37=1645-100
-'Almete de Hierro
 Obj38=131-100
-'Capacete de Hierro
 Obj39=1646-100
-'Celada
 Obj40=405-100
-'Bacinete
 Obj41=1647-100
-'Celada Bárbara
 Obj42=1277-100
-'Celada de Acero
 Obj43=1648-100
-'Yelmo de Hierro
 Obj44=1604-100
-'Yelmo Cerrado
 Obj45=1649-100
-'Yelmo de Acero
 Obj46=1605-100
-'Yelmo de la Guardia
 Obj47=1650-100
-'Yelmo
 Obj48=601-100
+Obj49=1657-100
+Obj50=1658-100
+'Armadura de Cuero (Bajos)
+'Armadura de Cuero Endurecido
+'Cota de Mallas
+'Cota de Mallas (Bajos)
+'Cota de Mallas (Mujer)
+'Armadura de Cazador
+'Armadura de Cazador (Bajos)
+'Cota de Mallas Reforzada
+'Cota de Mallas Reforzada (Bajos)
+'Cota de Mallas +1
+'Cota de Mallas +1 (Bajos)
+'Cota de Escamas
+'Cota de Escamas (Bajos)
+'Ropaje Reforzado
+'Ropaje Reforzado (Bajos)
+'Coraza de Hierro
+'Coraza de Hierro (Bajos)
+'Armadura de Placas Completa
+'Armadura de Placas Completa (Bajos)
+'Armadura de Placas Pavonada
+'Armadura de Placas Pavonada (Bajos)
+'Coraza Clerical
+'Coraza Clerical (Bajos)
+'Armadura de Placas Templada
+'Armadura de Placas Templada (Bajos)
+'Armadura de Placas Azul
+'Armadura de Placas Azul (Bajos)
+'Armadura de Placas de la Guardia
+'Armadura de Placas de la Guardia (Bajos)
+'Armadura de Asesino
+'Armadura de Asesino (Bajos)
+'Armadura de Placas Roja
+'Armadura de Placas Roja (Bajos)
+'Armadura de Placas Roja (Mujer)
+'Casco de Campeón
+'Capacete de Bronce
+'Almete de Hierro
+'Capacete de Hierro
+'Celada
+'Bacinete
+'Celada Bárbara
+'Celada de Acero
+'Yelmo de Hierro
+'Yelmo Cerrado
+'Yelmo de Acero
+'Yelmo de la Guardia
+'Yelmo
 LocaleID=50
 
 '--------------> Arghâl <--------------
@@ -3313,104 +3321,104 @@ ReSpawn=0
 NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
-'Nudillos de Plata
 Obj2=1332-100
-'Nudillos con Púas
 Obj3=1992-100
-'Nudillos de Oro
 Obj4=1333-100
-'Nudillos de Acero
 Obj5=1993-100
-'Nudillos de Ónix
 Obj6=1994-100
-'Espada Corta
 Obj7=164-100
-'Daga +3
 Obj8=366-100
-'Daga de Bronce
 Obj9=1669-100
-'Daga +4
 Obj10=367-100
-'Daga Afilada
 Obj11=1670-100
-'Daga +5
 Obj12=746-100
-'Daga de Hierro Templado
 Obj13=1671-100
-'Espada Corta +1
 Obj14=743-100
-'Puñal del Cazador
 Obj15=1672-100
-'Daga de Plata
 Obj16=559-100
-'Daga Dentada
 Obj17=1673-100
-'Daga de Acero
 Obj18=1607-100
-'Estilete de Acero
 Obj19=1674-100
-'Daga Curva
 Obj20=1608-100
-'Espada Larga
 Obj21=2-100
-'Sable
 Obj22=125-100
-'Cimitarra
 Obj23=399-100
-'Alabarda
 Obj24=126-100
-'Maza de Hierro
 Obj25=1663-100
-'Hacha de Dos Filos
 Obj26=129-100
-'Martillo de Piedra
 Obj27=401-100
-'Hacha de Dos Filos +1
 Obj28=1080-100
-'Maza Pesada
 Obj29=1664-100
-'Martillo de Guerra
 Obj30=1144-100
-'Espada Bastarda
 Obj31=1665-100
-'Spatha
 Obj32=569-100
-'Mandoble de Acero
 Obj33=1666-100
-'Hacha de Piedra
 Obj34=1246-100
-'Espada de Plata
 Obj35=403-100
-'Hacha de Batalla
 Obj36=1667-100
-'Espada de Tierra
 Obj37=984-100
-'Hacha de Piedra +1
 Obj38=1247-100
-'Gran Hacha de Guerra
 Obj39=1668-100
-'Espada De Hielo
 Obj40=905-100
-'Lanza
 Obj41=656-100
-'Báculo de Avellano
-Obj42=1675-100
-'Báculo de Fresno
-Obj43=1676-100
-'Báculo de Sauce Blanco
-Obj44=1677-100
-'Escudo de Hierro Remachado
-Obj45=1657-100
-'Rodela de Hierro
-Obj46=1658-100
-'Escudo de Hierro Templado
+Obj42=2050-100
+Obj43=2052-100
+Obj44=1675-100
+Obj45=1676-100
+Obj46=1677-100
 Obj47=1659-100
-'Escudo de Infantería
 Obj48=1660-100
-'Escudo Imperial +2
 Obj49=1661-100
-'Escudo Real +1
 Obj50=1662-100
+'Nudillos de Plata
+'Nudillos con Púas
+'Nudillos de Oro
+'Nudillos de Acero
+'Nudillos de Ónix
+'Espada Corta
+'Daga +3
+'Daga de Bronce
+'Daga +4
+'Daga Afilada
+'Daga +5
+'Daga de Hierro Templado
+'Espada Corta +1
+'Puñal del Cazador
+'Daga de Plata
+'Daga Dentada
+'Daga de Acero
+'Estilete de Acero
+'Daga Curva
+'Espada Larga
+'Sable
+'Cimitarra
+'Alabarda
+'Maza de Hierro
+'Hacha de Dos Filos
+'Martillo de Piedra
+'Hacha de Dos Filos +1
+'Maza Pesada
+'Martillo de Guerra
+'Espada Bastarda
+'Spatha
+'Mandoble de Acero
+'Hacha de Piedra
+'Espada de Plata
+'Hacha de Batalla
+'Espada de Tierra
+'Hacha de Piedra +1
+'Gran Hacha de Guerra
+'Espada De Hielo
+'Lanza
+'Báculo de Avellano
+'Báculo de Fresno
+'Báculo de Sauce Blanco
+'Escudo de Hierro Remachado
+'Rodela de Hierro
+'Escudo de Hierro Templado
+'Escudo de Infantería
+'Escudo Imperial +2
+'Escudo Real +1
 LocaleID=112
 
 [NPC124]
@@ -3426,103 +3434,105 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=48
+NROITEMS=50
 'Armadura de Cuero
 Obj1=30-100
-'Armadura de Cuero (Bajos)
 Obj2=1004-100
-'Armadura de Cuero Endurecido
 Obj3=998-100
-'Cota de Mallas
 Obj4=359-100
-'Cota de Mallas (Bajos)
 Obj5=1022-100
-'Cota de Mallas (Mujer)
 Obj6=499-100
-'Armadura de Cazador
 Obj7=360-100
-'Armadura de Cazador (Bajos)
 Obj8=1005-100
-'Cota de Mallas Reforzada
 Obj9=1617-100
-'Cota de Mallas Reforzada (Bajos)
 Obj10=1618-100
-'Cota de Mallas +1
 Obj11=1271-100
-'Cota de Mallas +1 (Bajos)
 Obj12=2039-100
-'Cota de Escamas
 Obj13=1619-100
-'Cota de Escamas (Bajos)
 Obj14=1620-100
-'Ropaje Reforzado
 Obj15=484-100
-'Ropaje Reforzado (Bajos)
 Obj16=2040-100
-'Coraza de Hierro
 Obj17=1621-100
-'Coraza de Hierro (Bajos)
 Obj18=1622-100
-'Armadura de Placas Completa
 Obj19=195-100
-'Armadura de Placas Completa (Bajos)
 Obj20=243-100
-'Armadura de Placas Pavonada
 Obj21=1623-100
-'Armadura de Placas Pavonada (Bajos)
 Obj22=1624-100
-'Coraza Clerical
 Obj23=135-100
-'Coraza Clerical (Bajos)
 Obj24=2042-100
-'Armadura de Placas Templada
 Obj25=1625-100
-'Armadura de Placas Templada (Bajos)
 Obj26=1626-100
-'Armadura de Placas Azul
 Obj27=489-100
-'Armadura de Placas Azul (Bajos)
 Obj28=2044-100
-'Armadura de Placas de la Guardia
 Obj29=1627-100
-'Armadura de Placas de la Guardia (Bajos)
 Obj30=1628-100
-'Armadura de Asesino
 Obj31=237-100
-'Armadura de Asesino (Bajos)
 Obj32=369-100
-'Armadura de Placas Roja
 Obj33=497-100
-'Armadura de Placas Roja (Bajos)
 Obj34=2047-100
-'Armadura de Placas Roja (Mujer)
 Obj35=493-100
-'Casco de Campeón
 Obj36=132-100
-'Capacete de Bronce
 Obj37=1645-100
-'Almete de Hierro
 Obj38=131-100
-'Capacete de Hierro
 Obj39=1646-100
-'Celada
 Obj40=405-100
-'Bacinete
 Obj41=1647-100
-'Celada Bárbara
 Obj42=1277-100
-'Celada de Acero
 Obj43=1648-100
-'Yelmo de Hierro
 Obj44=1604-100
-'Yelmo Cerrado
 Obj45=1649-100
-'Yelmo de Acero
 Obj46=1605-100
-'Yelmo de la Guardia
 Obj47=1650-100
-'Yelmo
 Obj48=601-100
+Obj49=1657-100
+Obj50=1658-100
+'Armadura de Cuero (Bajos)
+'Armadura de Cuero Endurecido
+'Cota de Mallas
+'Cota de Mallas (Bajos)
+'Cota de Mallas (Mujer)
+'Armadura de Cazador
+'Armadura de Cazador (Bajos)
+'Cota de Mallas Reforzada
+'Cota de Mallas Reforzada (Bajos)
+'Cota de Mallas +1
+'Cota de Mallas +1 (Bajos)
+'Cota de Escamas
+'Cota de Escamas (Bajos)
+'Ropaje Reforzado
+'Ropaje Reforzado (Bajos)
+'Coraza de Hierro
+'Coraza de Hierro (Bajos)
+'Armadura de Placas Completa
+'Armadura de Placas Completa (Bajos)
+'Armadura de Placas Pavonada
+'Armadura de Placas Pavonada (Bajos)
+'Coraza Clerical
+'Coraza Clerical (Bajos)
+'Armadura de Placas Templada
+'Armadura de Placas Templada (Bajos)
+'Armadura de Placas Azul
+'Armadura de Placas Azul (Bajos)
+'Armadura de Placas de la Guardia
+'Armadura de Placas de la Guardia (Bajos)
+'Armadura de Asesino
+'Armadura de Asesino (Bajos)
+'Armadura de Placas Roja
+'Armadura de Placas Roja (Bajos)
+'Armadura de Placas Roja (Mujer)
+'Casco de Campeón
+'Capacete de Bronce
+'Almete de Hierro
+'Capacete de Hierro
+'Celada
+'Bacinete
+'Celada Bárbara
+'Celada de Acero
+'Yelmo de Hierro
+'Yelmo Cerrado
+'Yelmo de Acero
+'Yelmo de la Guardia
+'Yelmo
 LocaleID=111
 
 '--------------> Rinkel <--------------
@@ -3543,104 +3553,104 @@ ReSpawn=0
 NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
-'Nudillos de Plata
 Obj2=1332-100
-'Nudillos con Púas
 Obj3=1992-100
-'Nudillos de Oro
 Obj4=1333-100
-'Nudillos de Acero
 Obj5=1993-100
-'Nudillos de Ónix
 Obj6=1994-100
-'Espada Corta
 Obj7=164-100
-'Daga +3
 Obj8=366-100
-'Daga de Bronce
 Obj9=1669-100
-'Daga +4
 Obj10=367-100
-'Daga Afilada
 Obj11=1670-100
-'Daga +5
 Obj12=746-100
-'Daga de Hierro Templado
 Obj13=1671-100
-'Espada Corta +1
 Obj14=743-100
-'Puñal del Cazador
 Obj15=1672-100
-'Daga de Plata
 Obj16=559-100
-'Daga Dentada
 Obj17=1673-100
-'Daga de Acero
 Obj18=1607-100
-'Estilete de Acero
 Obj19=1674-100
-'Daga Curva
 Obj20=1608-100
-'Espada Larga
 Obj21=2-100
-'Sable
 Obj22=125-100
-'Cimitarra
 Obj23=399-100
-'Alabarda
 Obj24=126-100
-'Maza de Hierro
 Obj25=1663-100
-'Hacha de Dos Filos
 Obj26=129-100
-'Martillo de Piedra
 Obj27=401-100
-'Hacha de Dos Filos +1
 Obj28=1080-100
-'Maza Pesada
 Obj29=1664-100
-'Martillo de Guerra
 Obj30=1144-100
-'Espada Bastarda
 Obj31=1665-100
-'Spatha
 Obj32=569-100
-'Mandoble de Acero
 Obj33=1666-100
-'Hacha de Piedra
 Obj34=1246-100
-'Espada de Plata
 Obj35=403-100
-'Hacha de Batalla
 Obj36=1667-100
-'Espada de Tierra
 Obj37=984-100
-'Hacha de Piedra +1
 Obj38=1247-100
-'Gran Hacha de Guerra
 Obj39=1668-100
-'Espada De Hielo
 Obj40=905-100
-'Lanza
 Obj41=656-100
-'Báculo de Avellano
-Obj42=1675-100
-'Báculo de Fresno
-Obj43=1676-100
-'Báculo de Sauce Blanco
-Obj44=1677-100
-'Escudo de Hierro Remachado
-Obj45=1657-100
-'Rodela de Hierro
-Obj46=1658-100
-'Escudo de Hierro Templado
+Obj42=2050-100
+Obj43=2052-100
+Obj44=1675-100
+Obj45=1676-100
+Obj46=1677-100
 Obj47=1659-100
-'Escudo de Infantería
 Obj48=1660-100
-'Escudo Imperial +2
 Obj49=1661-100
-'Escudo Real +1
 Obj50=1662-100
+'Nudillos de Plata
+'Nudillos con Púas
+'Nudillos de Oro
+'Nudillos de Acero
+'Nudillos de Ónix
+'Espada Corta
+'Daga +3
+'Daga de Bronce
+'Daga +4
+'Daga Afilada
+'Daga +5
+'Daga de Hierro Templado
+'Espada Corta +1
+'Puñal del Cazador
+'Daga de Plata
+'Daga Dentada
+'Daga de Acero
+'Estilete de Acero
+'Daga Curva
+'Espada Larga
+'Sable
+'Cimitarra
+'Alabarda
+'Maza de Hierro
+'Hacha de Dos Filos
+'Martillo de Piedra
+'Hacha de Dos Filos +1
+'Maza Pesada
+'Martillo de Guerra
+'Espada Bastarda
+'Spatha
+'Mandoble de Acero
+'Hacha de Piedra
+'Espada de Plata
+'Hacha de Batalla
+'Espada de Tierra
+'Hacha de Piedra +1
+'Gran Hacha de Guerra
+'Espada De Hielo
+'Lanza
+'Báculo de Avellano
+'Báculo de Fresno
+'Báculo de Sauce Blanco
+'Escudo de Hierro Remachado
+'Rodela de Hierro
+'Escudo de Hierro Templado
+'Escudo de Infantería
+'Escudo Imperial +2
+'Escudo Real +1
 LocaleID=20
 
 [NPC19]
@@ -3656,103 +3666,105 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=48
+NROITEMS=50
 'Armadura de Cuero
 Obj1=30-100
-'Armadura de Cuero (Bajos)
 Obj2=1004-100
-'Armadura de Cuero Endurecido
 Obj3=998-100
-'Cota de Mallas
 Obj4=359-100
-'Cota de Mallas (Bajos)
 Obj5=1022-100
-'Cota de Mallas (Mujer)
 Obj6=499-100
-'Armadura de Cazador
 Obj7=360-100
-'Armadura de Cazador (Bajos)
 Obj8=1005-100
-'Cota de Mallas Reforzada
 Obj9=1617-100
-'Cota de Mallas Reforzada (Bajos)
 Obj10=1618-100
-'Cota de Mallas +1
 Obj11=1271-100
-'Cota de Mallas +1 (Bajos)
 Obj12=2039-100
-'Cota de Escamas
 Obj13=1619-100
-'Cota de Escamas (Bajos)
 Obj14=1620-100
-'Ropaje Reforzado
 Obj15=484-100
-'Ropaje Reforzado (Bajos)
 Obj16=2040-100
-'Coraza de Hierro
 Obj17=1621-100
-'Coraza de Hierro (Bajos)
 Obj18=1622-100
-'Armadura de Placas Completa
 Obj19=195-100
-'Armadura de Placas Completa (Bajos)
 Obj20=243-100
-'Armadura de Placas Pavonada
 Obj21=1623-100
-'Armadura de Placas Pavonada (Bajos)
 Obj22=1624-100
-'Coraza Clerical
 Obj23=135-100
-'Coraza Clerical (Bajos)
 Obj24=2042-100
-'Armadura de Placas Templada
 Obj25=1625-100
-'Armadura de Placas Templada (Bajos)
 Obj26=1626-100
-'Armadura de Placas Azul
 Obj27=489-100
-'Armadura de Placas Azul (Bajos)
 Obj28=2044-100
-'Armadura de Placas de la Guardia
 Obj29=1627-100
-'Armadura de Placas de la Guardia (Bajos)
 Obj30=1628-100
-'Armadura de Asesino
 Obj31=237-100
-'Armadura de Asesino (Bajos)
 Obj32=369-100
-'Armadura de Placas Roja
 Obj33=497-100
-'Armadura de Placas Roja (Bajos)
 Obj34=2047-100
-'Armadura de Placas Roja (Mujer)
 Obj35=493-100
-'Casco de Campeón
 Obj36=132-100
-'Capacete de Bronce
 Obj37=1645-100
-'Almete de Hierro
 Obj38=131-100
-'Capacete de Hierro
 Obj39=1646-100
-'Celada
 Obj40=405-100
-'Bacinete
 Obj41=1647-100
-'Celada Bárbara
 Obj42=1277-100
-'Celada de Acero
 Obj43=1648-100
-'Yelmo de Hierro
 Obj44=1604-100
-'Yelmo Cerrado
 Obj45=1649-100
-'Yelmo de Acero
 Obj46=1605-100
-'Yelmo de la Guardia
 Obj47=1650-100
-'Yelmo
 Obj48=601-100
+Obj49=1657-100
+Obj50=1658-100
+'Armadura de Cuero (Bajos)
+'Armadura de Cuero Endurecido
+'Cota de Mallas
+'Cota de Mallas (Bajos)
+'Cota de Mallas (Mujer)
+'Armadura de Cazador
+'Armadura de Cazador (Bajos)
+'Cota de Mallas Reforzada
+'Cota de Mallas Reforzada (Bajos)
+'Cota de Mallas +1
+'Cota de Mallas +1 (Bajos)
+'Cota de Escamas
+'Cota de Escamas (Bajos)
+'Ropaje Reforzado
+'Ropaje Reforzado (Bajos)
+'Coraza de Hierro
+'Coraza de Hierro (Bajos)
+'Armadura de Placas Completa
+'Armadura de Placas Completa (Bajos)
+'Armadura de Placas Pavonada
+'Armadura de Placas Pavonada (Bajos)
+'Coraza Clerical
+'Coraza Clerical (Bajos)
+'Armadura de Placas Templada
+'Armadura de Placas Templada (Bajos)
+'Armadura de Placas Azul
+'Armadura de Placas Azul (Bajos)
+'Armadura de Placas de la Guardia
+'Armadura de Placas de la Guardia (Bajos)
+'Armadura de Asesino
+'Armadura de Asesino (Bajos)
+'Armadura de Placas Roja
+'Armadura de Placas Roja (Bajos)
+'Armadura de Placas Roja (Mujer)
+'Casco de Campeón
+'Capacete de Bronce
+'Almete de Hierro
+'Capacete de Hierro
+'Celada
+'Bacinete
+'Celada Bárbara
+'Celada de Acero
+'Yelmo de Hierro
+'Yelmo Cerrado
+'Yelmo de Acero
+'Yelmo de la Guardia
+'Yelmo
 LocaleID=19
 
 '--------------> Lindos <--------------
@@ -3773,104 +3785,104 @@ ReSpawn=0
 NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
-'Nudillos de Plata
 Obj2=1332-100
-'Nudillos con Púas
 Obj3=1992-100
-'Nudillos de Oro
 Obj4=1333-100
-'Nudillos de Acero
 Obj5=1993-100
-'Nudillos de Ónix
 Obj6=1994-100
-'Espada Corta
 Obj7=164-100
-'Daga +3
 Obj8=366-100
-'Daga de Bronce
 Obj9=1669-100
-'Daga +4
 Obj10=367-100
-'Daga Afilada
 Obj11=1670-100
-'Daga +5
 Obj12=746-100
-'Daga de Hierro Templado
 Obj13=1671-100
-'Espada Corta +1
 Obj14=743-100
-'Puñal del Cazador
 Obj15=1672-100
-'Daga de Plata
 Obj16=559-100
-'Daga Dentada
 Obj17=1673-100
-'Daga de Acero
 Obj18=1607-100
-'Estilete de Acero
 Obj19=1674-100
-'Daga Curva
 Obj20=1608-100
-'Espada Larga
 Obj21=2-100
-'Sable
 Obj22=125-100
-'Cimitarra
 Obj23=399-100
-'Alabarda
 Obj24=126-100
-'Maza de Hierro
 Obj25=1663-100
-'Hacha de Dos Filos
 Obj26=129-100
-'Martillo de Piedra
 Obj27=401-100
-'Hacha de Dos Filos +1
 Obj28=1080-100
-'Maza Pesada
 Obj29=1664-100
-'Martillo de Guerra
 Obj30=1144-100
-'Espada Bastarda
 Obj31=1665-100
-'Spatha
 Obj32=569-100
-'Mandoble de Acero
 Obj33=1666-100
-'Hacha de Piedra
 Obj34=1246-100
-'Espada de Plata
 Obj35=403-100
-'Hacha de Batalla
 Obj36=1667-100
-'Espada de Tierra
 Obj37=984-100
-'Hacha de Piedra +1
 Obj38=1247-100
-'Gran Hacha de Guerra
 Obj39=1668-100
-'Espada De Hielo
 Obj40=905-100
-'Lanza
 Obj41=656-100
-'Báculo de Avellano
-Obj42=1675-100
-'Báculo de Fresno
-Obj43=1676-100
-'Báculo de Sauce Blanco
-Obj44=1677-100
-'Escudo de Hierro Remachado
-Obj45=1657-100
-'Rodela de Hierro
-Obj46=1658-100
-'Escudo de Hierro Templado
+Obj42=2050-100
+Obj43=2052-100
+Obj44=1675-100
+Obj45=1676-100
+Obj46=1677-100
 Obj47=1659-100
-'Escudo de Infantería
 Obj48=1660-100
-'Escudo Imperial +2
 Obj49=1661-100
-'Escudo Real +1
 Obj50=1662-100
+'Nudillos de Plata
+'Nudillos con Púas
+'Nudillos de Oro
+'Nudillos de Acero
+'Nudillos de Ónix
+'Espada Corta
+'Daga +3
+'Daga de Bronce
+'Daga +4
+'Daga Afilada
+'Daga +5
+'Daga de Hierro Templado
+'Espada Corta +1
+'Puñal del Cazador
+'Daga de Plata
+'Daga Dentada
+'Daga de Acero
+'Estilete de Acero
+'Daga Curva
+'Espada Larga
+'Sable
+'Cimitarra
+'Alabarda
+'Maza de Hierro
+'Hacha de Dos Filos
+'Martillo de Piedra
+'Hacha de Dos Filos +1
+'Maza Pesada
+'Martillo de Guerra
+'Espada Bastarda
+'Spatha
+'Mandoble de Acero
+'Hacha de Piedra
+'Espada de Plata
+'Hacha de Batalla
+'Espada de Tierra
+'Hacha de Piedra +1
+'Gran Hacha de Guerra
+'Espada De Hielo
+'Lanza
+'Báculo de Avellano
+'Báculo de Fresno
+'Báculo de Sauce Blanco
+'Escudo de Hierro Remachado
+'Rodela de Hierro
+'Escudo de Hierro Templado
+'Escudo de Infantería
+'Escudo Imperial +2
+'Escudo Real +1
 LocaleID=33
 
 '--------------> Orac <--------------
@@ -3891,104 +3903,104 @@ ReSpawn=0
 NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
-'Nudillos de Plata
 Obj2=1332-100
-'Nudillos con Púas
 Obj3=1992-100
-'Nudillos de Oro
 Obj4=1333-100
-'Nudillos de Acero
 Obj5=1993-100
-'Nudillos de Ónix
 Obj6=1994-100
-'Espada Corta
 Obj7=164-100
-'Daga +3
 Obj8=366-100
-'Daga de Bronce
 Obj9=1669-100
-'Daga +4
 Obj10=367-100
-'Daga Afilada
 Obj11=1670-100
-'Daga +5
 Obj12=746-100
-'Daga de Hierro Templado
 Obj13=1671-100
-'Espada Corta +1
 Obj14=743-100
-'Puñal del Cazador
 Obj15=1672-100
-'Daga de Plata
 Obj16=559-100
-'Daga Dentada
 Obj17=1673-100
-'Daga de Acero
 Obj18=1607-100
-'Estilete de Acero
 Obj19=1674-100
-'Daga Curva
 Obj20=1608-100
-'Espada Larga
 Obj21=2-100
-'Sable
 Obj22=125-100
-'Cimitarra
 Obj23=399-100
-'Alabarda
 Obj24=126-100
-'Maza de Hierro
 Obj25=1663-100
-'Hacha de Dos Filos
 Obj26=129-100
-'Martillo de Piedra
 Obj27=401-100
-'Hacha de Dos Filos +1
 Obj28=1080-100
-'Maza Pesada
 Obj29=1664-100
-'Martillo de Guerra
 Obj30=1144-100
-'Espada Bastarda
 Obj31=1665-100
-'Spatha
 Obj32=569-100
-'Mandoble de Acero
 Obj33=1666-100
-'Hacha de Piedra
 Obj34=1246-100
-'Espada de Plata
 Obj35=403-100
-'Hacha de Batalla
 Obj36=1667-100
-'Espada de Tierra
 Obj37=984-100
-'Hacha de Piedra +1
 Obj38=1247-100
-'Gran Hacha de Guerra
 Obj39=1668-100
-'Espada De Hielo
 Obj40=905-100
-'Lanza
 Obj41=656-100
-'Báculo de Avellano
-Obj42=1675-100
-'Báculo de Fresno
-Obj43=1676-100
-'Báculo de Sauce Blanco
-Obj44=1677-100
-'Escudo de Hierro Remachado
-Obj45=1657-100
-'Rodela de Hierro
-Obj46=1658-100
-'Escudo de Hierro Templado
+Obj42=2050-100
+Obj43=2052-100
+Obj44=1675-100
+Obj45=1676-100
+Obj46=1677-100
 Obj47=1659-100
-'Escudo de Infantería
 Obj48=1660-100
-'Escudo Imperial +2
 Obj49=1661-100
-'Escudo Real +1
 Obj50=1662-100
+'Nudillos de Plata
+'Nudillos con Púas
+'Nudillos de Oro
+'Nudillos de Acero
+'Nudillos de Ónix
+'Espada Corta
+'Daga +3
+'Daga de Bronce
+'Daga +4
+'Daga Afilada
+'Daga +5
+'Daga de Hierro Templado
+'Espada Corta +1
+'Puñal del Cazador
+'Daga de Plata
+'Daga Dentada
+'Daga de Acero
+'Estilete de Acero
+'Daga Curva
+'Espada Larga
+'Sable
+'Cimitarra
+'Alabarda
+'Maza de Hierro
+'Hacha de Dos Filos
+'Martillo de Piedra
+'Hacha de Dos Filos +1
+'Maza Pesada
+'Martillo de Guerra
+'Espada Bastarda
+'Spatha
+'Mandoble de Acero
+'Hacha de Piedra
+'Espada de Plata
+'Hacha de Batalla
+'Espada de Tierra
+'Hacha de Piedra +1
+'Gran Hacha de Guerra
+'Espada De Hielo
+'Lanza
+'Báculo de Avellano
+'Báculo de Fresno
+'Báculo de Sauce Blanco
+'Escudo de Hierro Remachado
+'Rodela de Hierro
+'Escudo de Hierro Templado
+'Escudo de Infantería
+'Escudo Imperial +2
+'Escudo Real +1
 Domable=0
 LocaleID=18
 
@@ -4010,104 +4022,104 @@ ReSpawn=0
 NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
-'Nudillos de Plata
 Obj2=1332-100
-'Nudillos con Púas
 Obj3=1992-100
-'Nudillos de Oro
 Obj4=1333-100
-'Nudillos de Acero
 Obj5=1993-100
-'Nudillos de Ónix
 Obj6=1994-100
-'Espada Corta
 Obj7=164-100
-'Daga +3
 Obj8=366-100
-'Daga de Bronce
 Obj9=1669-100
-'Daga +4
 Obj10=367-100
-'Daga Afilada
 Obj11=1670-100
-'Daga +5
 Obj12=746-100
-'Daga de Hierro Templado
 Obj13=1671-100
-'Espada Corta +1
 Obj14=743-100
-'Puñal del Cazador
 Obj15=1672-100
-'Daga de Plata
 Obj16=559-100
-'Daga Dentada
 Obj17=1673-100
-'Daga de Acero
 Obj18=1607-100
-'Estilete de Acero
 Obj19=1674-100
-'Daga Curva
 Obj20=1608-100
-'Espada Larga
 Obj21=2-100
-'Sable
 Obj22=125-100
-'Cimitarra
 Obj23=399-100
-'Alabarda
 Obj24=126-100
-'Maza de Hierro
 Obj25=1663-100
-'Hacha de Dos Filos
 Obj26=129-100
-'Martillo de Piedra
 Obj27=401-100
-'Hacha de Dos Filos +1
 Obj28=1080-100
-'Maza Pesada
 Obj29=1664-100
-'Martillo de Guerra
 Obj30=1144-100
-'Espada Bastarda
 Obj31=1665-100
-'Spatha
 Obj32=569-100
-'Mandoble de Acero
 Obj33=1666-100
-'Hacha de Piedra
 Obj34=1246-100
-'Espada de Plata
 Obj35=403-100
-'Hacha de Batalla
 Obj36=1667-100
-'Espada de Tierra
 Obj37=984-100
-'Hacha de Piedra +1
 Obj38=1247-100
-'Gran Hacha de Guerra
 Obj39=1668-100
-'Espada De Hielo
 Obj40=905-100
-'Lanza
 Obj41=656-100
-'Báculo de Avellano
-Obj42=1675-100
-'Báculo de Fresno
-Obj43=1676-100
-'Báculo de Sauce Blanco
-Obj44=1677-100
-'Escudo de Hierro Remachado
-Obj45=1657-100
-'Rodela de Hierro
-Obj46=1658-100
-'Escudo de Hierro Templado
+Obj42=2050-100
+Obj43=2052-100
+Obj44=1675-100
+Obj45=1676-100
+Obj46=1677-100
 Obj47=1659-100
-'Escudo de Infantería
 Obj48=1660-100
-'Escudo Imperial +2
 Obj49=1661-100
-'Escudo Real +1
 Obj50=1662-100
+'Nudillos de Plata
+'Nudillos con Púas
+'Nudillos de Oro
+'Nudillos de Acero
+'Nudillos de Ónix
+'Espada Corta
+'Daga +3
+'Daga de Bronce
+'Daga +4
+'Daga Afilada
+'Daga +5
+'Daga de Hierro Templado
+'Espada Corta +1
+'Puñal del Cazador
+'Daga de Plata
+'Daga Dentada
+'Daga de Acero
+'Estilete de Acero
+'Daga Curva
+'Espada Larga
+'Sable
+'Cimitarra
+'Alabarda
+'Maza de Hierro
+'Hacha de Dos Filos
+'Martillo de Piedra
+'Hacha de Dos Filos +1
+'Maza Pesada
+'Martillo de Guerra
+'Espada Bastarda
+'Spatha
+'Mandoble de Acero
+'Hacha de Piedra
+'Espada de Plata
+'Hacha de Batalla
+'Espada de Tierra
+'Hacha de Piedra +1
+'Gran Hacha de Guerra
+'Espada De Hielo
+'Lanza
+'Báculo de Avellano
+'Báculo de Fresno
+'Báculo de Sauce Blanco
+'Escudo de Hierro Remachado
+'Rodela de Hierro
+'Escudo de Hierro Templado
+'Escudo de Infantería
+'Escudo Imperial +2
+'Escudo Real +1
 LocaleID=59
 
 
@@ -4124,103 +4136,105 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=48
+NROITEMS=50
 'Armadura de Cuero
 Obj1=30-100
-'Armadura de Cuero (Bajos)
 Obj2=1004-100
-'Armadura de Cuero Endurecido
 Obj3=998-100
-'Cota de Mallas
 Obj4=359-100
-'Cota de Mallas (Bajos)
 Obj5=1022-100
-'Cota de Mallas (Mujer)
 Obj6=499-100
-'Armadura de Cazador
 Obj7=360-100
-'Armadura de Cazador (Bajos)
 Obj8=1005-100
-'Cota de Mallas Reforzada
 Obj9=1617-100
-'Cota de Mallas Reforzada (Bajos)
 Obj10=1618-100
-'Cota de Mallas +1
 Obj11=1271-100
-'Cota de Mallas +1 (Bajos)
 Obj12=2039-100
-'Cota de Escamas
 Obj13=1619-100
-'Cota de Escamas (Bajos)
 Obj14=1620-100
-'Ropaje Reforzado
 Obj15=484-100
-'Ropaje Reforzado (Bajos)
 Obj16=2040-100
-'Coraza de Hierro
 Obj17=1621-100
-'Coraza de Hierro (Bajos)
 Obj18=1622-100
-'Armadura de Placas Completa
 Obj19=195-100
-'Armadura de Placas Completa (Bajos)
 Obj20=243-100
-'Armadura de Placas Pavonada
 Obj21=1623-100
-'Armadura de Placas Pavonada (Bajos)
 Obj22=1624-100
-'Coraza Clerical
 Obj23=135-100
-'Coraza Clerical (Bajos)
 Obj24=2042-100
-'Armadura de Placas Templada
 Obj25=1625-100
-'Armadura de Placas Templada (Bajos)
 Obj26=1626-100
-'Armadura de Placas Azul
 Obj27=489-100
-'Armadura de Placas Azul (Bajos)
 Obj28=2044-100
-'Armadura de Placas de la Guardia
 Obj29=1627-100
-'Armadura de Placas de la Guardia (Bajos)
 Obj30=1628-100
-'Armadura de Asesino
 Obj31=237-100
-'Armadura de Asesino (Bajos)
 Obj32=369-100
-'Armadura de Placas Roja
 Obj33=497-100
-'Armadura de Placas Roja (Bajos)
 Obj34=2047-100
-'Armadura de Placas Roja (Mujer)
 Obj35=493-100
-'Casco de Campeón
 Obj36=132-100
-'Capacete de Bronce
 Obj37=1645-100
-'Almete de Hierro
 Obj38=131-100
-'Capacete de Hierro
 Obj39=1646-100
-'Celada
 Obj40=405-100
-'Bacinete
 Obj41=1647-100
-'Celada Bárbara
 Obj42=1277-100
-'Celada de Acero
 Obj43=1648-100
-'Yelmo de Hierro
 Obj44=1604-100
-'Yelmo Cerrado
 Obj45=1649-100
-'Yelmo de Acero
 Obj46=1605-100
-'Yelmo de la Guardia
 Obj47=1650-100
-'Yelmo
 Obj48=601-100
+Obj49=1657-100
+Obj50=1658-100
+'Armadura de Cuero (Bajos)
+'Armadura de Cuero Endurecido
+'Cota de Mallas
+'Cota de Mallas (Bajos)
+'Cota de Mallas (Mujer)
+'Armadura de Cazador
+'Armadura de Cazador (Bajos)
+'Cota de Mallas Reforzada
+'Cota de Mallas Reforzada (Bajos)
+'Cota de Mallas +1
+'Cota de Mallas +1 (Bajos)
+'Cota de Escamas
+'Cota de Escamas (Bajos)
+'Ropaje Reforzado
+'Ropaje Reforzado (Bajos)
+'Coraza de Hierro
+'Coraza de Hierro (Bajos)
+'Armadura de Placas Completa
+'Armadura de Placas Completa (Bajos)
+'Armadura de Placas Pavonada
+'Armadura de Placas Pavonada (Bajos)
+'Coraza Clerical
+'Coraza Clerical (Bajos)
+'Armadura de Placas Templada
+'Armadura de Placas Templada (Bajos)
+'Armadura de Placas Azul
+'Armadura de Placas Azul (Bajos)
+'Armadura de Placas de la Guardia
+'Armadura de Placas de la Guardia (Bajos)
+'Armadura de Asesino
+'Armadura de Asesino (Bajos)
+'Armadura de Placas Roja
+'Armadura de Placas Roja (Bajos)
+'Armadura de Placas Roja (Mujer)
+'Casco de Campeón
+'Capacete de Bronce
+'Almete de Hierro
+'Capacete de Hierro
+'Celada
+'Bacinete
+'Celada Bárbara
+'Celada de Acero
+'Yelmo de Hierro
+'Yelmo Cerrado
+'Yelmo de Acero
+'Yelmo de la Guardia
+'Yelmo
 LocaleID=58
 
 '--------------> Nueva Esperanza <--------------
@@ -4241,104 +4255,104 @@ ReSpawn=0
 NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
-'Nudillos de Plata
 Obj2=1332-100
-'Nudillos con Púas
 Obj3=1992-100
-'Nudillos de Oro
 Obj4=1333-100
-'Nudillos de Acero
 Obj5=1993-100
-'Nudillos de Ónix
 Obj6=1994-100
-'Espada Corta
 Obj7=164-100
-'Daga +3
 Obj8=366-100
-'Daga de Bronce
 Obj9=1669-100
-'Daga +4
 Obj10=367-100
-'Daga Afilada
 Obj11=1670-100
-'Daga +5
 Obj12=746-100
-'Daga de Hierro Templado
 Obj13=1671-100
-'Espada Corta +1
 Obj14=743-100
-'Puñal del Cazador
 Obj15=1672-100
-'Daga de Plata
 Obj16=559-100
-'Daga Dentada
 Obj17=1673-100
-'Daga de Acero
 Obj18=1607-100
-'Estilete de Acero
 Obj19=1674-100
-'Daga Curva
 Obj20=1608-100
-'Espada Larga
 Obj21=2-100
-'Sable
 Obj22=125-100
-'Cimitarra
 Obj23=399-100
-'Alabarda
 Obj24=126-100
-'Maza de Hierro
 Obj25=1663-100
-'Hacha de Dos Filos
 Obj26=129-100
-'Martillo de Piedra
 Obj27=401-100
-'Hacha de Dos Filos +1
 Obj28=1080-100
-'Maza Pesada
 Obj29=1664-100
-'Martillo de Guerra
 Obj30=1144-100
-'Espada Bastarda
 Obj31=1665-100
-'Spatha
 Obj32=569-100
-'Mandoble de Acero
 Obj33=1666-100
-'Hacha de Piedra
 Obj34=1246-100
-'Espada de Plata
 Obj35=403-100
-'Hacha de Batalla
 Obj36=1667-100
-'Espada de Tierra
 Obj37=984-100
-'Hacha de Piedra +1
 Obj38=1247-100
-'Gran Hacha de Guerra
 Obj39=1668-100
-'Espada De Hielo
 Obj40=905-100
-'Lanza
 Obj41=656-100
-'Báculo de Avellano
-Obj42=1675-100
-'Báculo de Fresno
-Obj43=1676-100
-'Báculo de Sauce Blanco
-Obj44=1677-100
-'Escudo de Hierro Remachado
-Obj45=1657-100
-'Rodela de Hierro
-Obj46=1658-100
-'Escudo de Hierro Templado
+Obj42=2050-100
+Obj43=2052-100
+Obj44=1675-100
+Obj45=1676-100
+Obj46=1677-100
 Obj47=1659-100
-'Escudo de Infantería
 Obj48=1660-100
-'Escudo Imperial +2
 Obj49=1661-100
-'Escudo Real +1
 Obj50=1662-100
+'Nudillos de Plata
+'Nudillos con Púas
+'Nudillos de Oro
+'Nudillos de Acero
+'Nudillos de Ónix
+'Espada Corta
+'Daga +3
+'Daga de Bronce
+'Daga +4
+'Daga Afilada
+'Daga +5
+'Daga de Hierro Templado
+'Espada Corta +1
+'Puñal del Cazador
+'Daga de Plata
+'Daga Dentada
+'Daga de Acero
+'Estilete de Acero
+'Daga Curva
+'Espada Larga
+'Sable
+'Cimitarra
+'Alabarda
+'Maza de Hierro
+'Hacha de Dos Filos
+'Martillo de Piedra
+'Hacha de Dos Filos +1
+'Maza Pesada
+'Martillo de Guerra
+'Espada Bastarda
+'Spatha
+'Mandoble de Acero
+'Hacha de Piedra
+'Espada de Plata
+'Hacha de Batalla
+'Espada de Tierra
+'Hacha de Piedra +1
+'Gran Hacha de Guerra
+'Espada De Hielo
+'Lanza
+'Báculo de Avellano
+'Báculo de Fresno
+'Báculo de Sauce Blanco
+'Escudo de Hierro Remachado
+'Rodela de Hierro
+'Escudo de Hierro Templado
+'Escudo de Infantería
+'Escudo Imperial +2
+'Escudo Real +1
 LocaleID=25
 
 [NPC26]
@@ -4354,103 +4368,105 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=48
+NROITEMS=50
 'Armadura de Cuero
 Obj1=30-100
-'Armadura de Cuero (Bajos)
 Obj2=1004-100
-'Armadura de Cuero Endurecido
 Obj3=998-100
-'Cota de Mallas
 Obj4=359-100
-'Cota de Mallas (Bajos)
 Obj5=1022-100
-'Cota de Mallas (Mujer)
 Obj6=499-100
-'Armadura de Cazador
 Obj7=360-100
-'Armadura de Cazador (Bajos)
 Obj8=1005-100
-'Cota de Mallas Reforzada
 Obj9=1617-100
-'Cota de Mallas Reforzada (Bajos)
 Obj10=1618-100
-'Cota de Mallas +1
 Obj11=1271-100
-'Cota de Mallas +1 (Bajos)
 Obj12=2039-100
-'Cota de Escamas
 Obj13=1619-100
-'Cota de Escamas (Bajos)
 Obj14=1620-100
-'Ropaje Reforzado
 Obj15=484-100
-'Ropaje Reforzado (Bajos)
 Obj16=2040-100
-'Coraza de Hierro
 Obj17=1621-100
-'Coraza de Hierro (Bajos)
 Obj18=1622-100
-'Armadura de Placas Completa
 Obj19=195-100
-'Armadura de Placas Completa (Bajos)
 Obj20=243-100
-'Armadura de Placas Pavonada
 Obj21=1623-100
-'Armadura de Placas Pavonada (Bajos)
 Obj22=1624-100
-'Coraza Clerical
 Obj23=135-100
-'Coraza Clerical (Bajos)
 Obj24=2042-100
-'Armadura de Placas Templada
 Obj25=1625-100
-'Armadura de Placas Templada (Bajos)
 Obj26=1626-100
-'Armadura de Placas Azul
 Obj27=489-100
-'Armadura de Placas Azul (Bajos)
 Obj28=2044-100
-'Armadura de Placas de la Guardia
 Obj29=1627-100
-'Armadura de Placas de la Guardia (Bajos)
 Obj30=1628-100
-'Armadura de Asesino
 Obj31=237-100
-'Armadura de Asesino (Bajos)
 Obj32=369-100
-'Armadura de Placas Roja
 Obj33=497-100
-'Armadura de Placas Roja (Bajos)
 Obj34=2047-100
-'Armadura de Placas Roja (Mujer)
 Obj35=493-100
-'Casco de Campeón
 Obj36=132-100
-'Capacete de Bronce
 Obj37=1645-100
-'Almete de Hierro
 Obj38=131-100
-'Capacete de Hierro
 Obj39=1646-100
-'Celada
 Obj40=405-100
-'Bacinete
 Obj41=1647-100
-'Celada Bárbara
 Obj42=1277-100
-'Celada de Acero
 Obj43=1648-100
-'Yelmo de Hierro
 Obj44=1604-100
-'Yelmo Cerrado
 Obj45=1649-100
-'Yelmo de Acero
 Obj46=1605-100
-'Yelmo de la Guardia
 Obj47=1650-100
-'Yelmo
 Obj48=601-100
+Obj49=1657-100
+Obj50=1658-100
+'Armadura de Cuero (Bajos)
+'Armadura de Cuero Endurecido
+'Cota de Mallas
+'Cota de Mallas (Bajos)
+'Cota de Mallas (Mujer)
+'Armadura de Cazador
+'Armadura de Cazador (Bajos)
+'Cota de Mallas Reforzada
+'Cota de Mallas Reforzada (Bajos)
+'Cota de Mallas +1
+'Cota de Mallas +1 (Bajos)
+'Cota de Escamas
+'Cota de Escamas (Bajos)
+'Ropaje Reforzado
+'Ropaje Reforzado (Bajos)
+'Coraza de Hierro
+'Coraza de Hierro (Bajos)
+'Armadura de Placas Completa
+'Armadura de Placas Completa (Bajos)
+'Armadura de Placas Pavonada
+'Armadura de Placas Pavonada (Bajos)
+'Coraza Clerical
+'Coraza Clerical (Bajos)
+'Armadura de Placas Templada
+'Armadura de Placas Templada (Bajos)
+'Armadura de Placas Azul
+'Armadura de Placas Azul (Bajos)
+'Armadura de Placas de la Guardia
+'Armadura de Placas de la Guardia (Bajos)
+'Armadura de Asesino
+'Armadura de Asesino (Bajos)
+'Armadura de Placas Roja
+'Armadura de Placas Roja (Bajos)
+'Armadura de Placas Roja (Mujer)
+'Casco de Campeón
+'Capacete de Bronce
+'Almete de Hierro
+'Capacete de Hierro
+'Celada
+'Bacinete
+'Celada Bárbara
+'Celada de Acero
+'Yelmo de Hierro
+'Yelmo Cerrado
+'Yelmo de Acero
+'Yelmo de la Guardia
+'Yelmo
 LocaleID=26
 
 '--------------> Suramei <--------------
@@ -4471,104 +4487,104 @@ ReSpawn=0
 NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
-'Nudillos de Plata
 Obj2=1332-100
-'Nudillos con Púas
 Obj3=1992-100
-'Nudillos de Oro
 Obj4=1333-100
-'Nudillos de Acero
 Obj5=1993-100
-'Nudillos de Ónix
 Obj6=1994-100
-'Espada Corta
 Obj7=164-100
-'Daga +3
 Obj8=366-100
-'Daga de Bronce
 Obj9=1669-100
-'Daga +4
 Obj10=367-100
-'Daga Afilada
 Obj11=1670-100
-'Daga +5
 Obj12=746-100
-'Daga de Hierro Templado
 Obj13=1671-100
-'Espada Corta +1
 Obj14=743-100
-'Puñal del Cazador
 Obj15=1672-100
-'Daga de Plata
 Obj16=559-100
-'Daga Dentada
 Obj17=1673-100
-'Daga de Acero
 Obj18=1607-100
-'Estilete de Acero
 Obj19=1674-100
-'Daga Curva
 Obj20=1608-100
-'Espada Larga
 Obj21=2-100
-'Sable
 Obj22=125-100
-'Cimitarra
 Obj23=399-100
-'Alabarda
 Obj24=126-100
-'Maza de Hierro
 Obj25=1663-100
-'Hacha de Dos Filos
 Obj26=129-100
-'Martillo de Piedra
 Obj27=401-100
-'Hacha de Dos Filos +1
 Obj28=1080-100
-'Maza Pesada
 Obj29=1664-100
-'Martillo de Guerra
 Obj30=1144-100
-'Espada Bastarda
 Obj31=1665-100
-'Spatha
 Obj32=569-100
-'Mandoble de Acero
 Obj33=1666-100
-'Hacha de Piedra
 Obj34=1246-100
-'Espada de Plata
 Obj35=403-100
-'Hacha de Batalla
 Obj36=1667-100
-'Espada de Tierra
 Obj37=984-100
-'Hacha de Piedra +1
 Obj38=1247-100
-'Gran Hacha de Guerra
 Obj39=1668-100
-'Espada De Hielo
 Obj40=905-100
-'Lanza
 Obj41=656-100
-'Báculo de Avellano
-Obj42=1675-100
-'Báculo de Fresno
-Obj43=1676-100
-'Báculo de Sauce Blanco
-Obj44=1677-100
-'Escudo de Hierro Remachado
-Obj45=1657-100
-'Rodela de Hierro
-Obj46=1658-100
-'Escudo de Hierro Templado
+Obj42=2050-100
+Obj43=2052-100
+Obj44=1675-100
+Obj45=1676-100
+Obj46=1677-100
 Obj47=1659-100
-'Escudo de Infantería
 Obj48=1660-100
-'Escudo Imperial +2
 Obj49=1661-100
-'Escudo Real +1
 Obj50=1662-100
+'Nudillos de Plata
+'Nudillos con Púas
+'Nudillos de Oro
+'Nudillos de Acero
+'Nudillos de Ónix
+'Espada Corta
+'Daga +3
+'Daga de Bronce
+'Daga +4
+'Daga Afilada
+'Daga +5
+'Daga de Hierro Templado
+'Espada Corta +1
+'Puñal del Cazador
+'Daga de Plata
+'Daga Dentada
+'Daga de Acero
+'Estilete de Acero
+'Daga Curva
+'Espada Larga
+'Sable
+'Cimitarra
+'Alabarda
+'Maza de Hierro
+'Hacha de Dos Filos
+'Martillo de Piedra
+'Hacha de Dos Filos +1
+'Maza Pesada
+'Martillo de Guerra
+'Espada Bastarda
+'Spatha
+'Mandoble de Acero
+'Hacha de Piedra
+'Espada de Plata
+'Hacha de Batalla
+'Espada de Tierra
+'Hacha de Piedra +1
+'Gran Hacha de Guerra
+'Espada De Hielo
+'Lanza
+'Báculo de Avellano
+'Báculo de Fresno
+'Báculo de Sauce Blanco
+'Escudo de Hierro Remachado
+'Rodela de Hierro
+'Escudo de Hierro Templado
+'Escudo de Infantería
+'Escudo Imperial +2
+'Escudo Real +1
 LocaleID=22
 
 [NPC23]
@@ -4584,103 +4600,105 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=48
+NROITEMS=50
 'Armadura de Cuero
 Obj1=30-100
-'Armadura de Cuero (Bajos)
 Obj2=1004-100
-'Armadura de Cuero Endurecido
 Obj3=998-100
-'Cota de Mallas
 Obj4=359-100
-'Cota de Mallas (Bajos)
 Obj5=1022-100
-'Cota de Mallas (Mujer)
 Obj6=499-100
-'Armadura de Cazador
 Obj7=360-100
-'Armadura de Cazador (Bajos)
 Obj8=1005-100
-'Cota de Mallas Reforzada
 Obj9=1617-100
-'Cota de Mallas Reforzada (Bajos)
 Obj10=1618-100
-'Cota de Mallas +1
 Obj11=1271-100
-'Cota de Mallas +1 (Bajos)
 Obj12=2039-100
-'Cota de Escamas
 Obj13=1619-100
-'Cota de Escamas (Bajos)
 Obj14=1620-100
-'Ropaje Reforzado
 Obj15=484-100
-'Ropaje Reforzado (Bajos)
 Obj16=2040-100
-'Coraza de Hierro
 Obj17=1621-100
-'Coraza de Hierro (Bajos)
 Obj18=1622-100
-'Armadura de Placas Completa
 Obj19=195-100
-'Armadura de Placas Completa (Bajos)
 Obj20=243-100
-'Armadura de Placas Pavonada
 Obj21=1623-100
-'Armadura de Placas Pavonada (Bajos)
 Obj22=1624-100
-'Coraza Clerical
 Obj23=135-100
-'Coraza Clerical (Bajos)
 Obj24=2042-100
-'Armadura de Placas Templada
 Obj25=1625-100
-'Armadura de Placas Templada (Bajos)
 Obj26=1626-100
-'Armadura de Placas Azul
 Obj27=489-100
-'Armadura de Placas Azul (Bajos)
 Obj28=2044-100
-'Armadura de Placas de la Guardia
 Obj29=1627-100
-'Armadura de Placas de la Guardia (Bajos)
 Obj30=1628-100
-'Armadura de Asesino
 Obj31=237-100
-'Armadura de Asesino (Bajos)
 Obj32=369-100
-'Armadura de Placas Roja
 Obj33=497-100
-'Armadura de Placas Roja (Bajos)
 Obj34=2047-100
-'Armadura de Placas Roja (Mujer)
 Obj35=493-100
-'Casco de Campeón
 Obj36=132-100
-'Capacete de Bronce
 Obj37=1645-100
-'Almete de Hierro
 Obj38=131-100
-'Capacete de Hierro
 Obj39=1646-100
-'Celada
 Obj40=405-100
-'Bacinete
 Obj41=1647-100
-'Celada Bárbara
 Obj42=1277-100
-'Celada de Acero
 Obj43=1648-100
-'Yelmo de Hierro
 Obj44=1604-100
-'Yelmo Cerrado
 Obj45=1649-100
-'Yelmo de Acero
 Obj46=1605-100
-'Yelmo de la Guardia
 Obj47=1650-100
-'Yelmo
 Obj48=601-100
+Obj49=1657-100
+Obj50=1658-100
+'Armadura de Cuero (Bajos)
+'Armadura de Cuero Endurecido
+'Cota de Mallas
+'Cota de Mallas (Bajos)
+'Cota de Mallas (Mujer)
+'Armadura de Cazador
+'Armadura de Cazador (Bajos)
+'Cota de Mallas Reforzada
+'Cota de Mallas Reforzada (Bajos)
+'Cota de Mallas +1
+'Cota de Mallas +1 (Bajos)
+'Cota de Escamas
+'Cota de Escamas (Bajos)
+'Ropaje Reforzado
+'Ropaje Reforzado (Bajos)
+'Coraza de Hierro
+'Coraza de Hierro (Bajos)
+'Armadura de Placas Completa
+'Armadura de Placas Completa (Bajos)
+'Armadura de Placas Pavonada
+'Armadura de Placas Pavonada (Bajos)
+'Coraza Clerical
+'Coraza Clerical (Bajos)
+'Armadura de Placas Templada
+'Armadura de Placas Templada (Bajos)
+'Armadura de Placas Azul
+'Armadura de Placas Azul (Bajos)
+'Armadura de Placas de la Guardia
+'Armadura de Placas de la Guardia (Bajos)
+'Armadura de Asesino
+'Armadura de Asesino (Bajos)
+'Armadura de Placas Roja
+'Armadura de Placas Roja (Bajos)
+'Armadura de Placas Roja (Mujer)
+'Casco de Campeón
+'Capacete de Bronce
+'Almete de Hierro
+'Capacete de Hierro
+'Celada
+'Bacinete
+'Celada Bárbara
+'Celada de Acero
+'Yelmo de Hierro
+'Yelmo Cerrado
+'Yelmo de Acero
+'Yelmo de la Guardia
+'Yelmo
 LocaleID=23
 
 '--------------> Tiama <--------------
@@ -4701,104 +4719,104 @@ ReSpawn=0
 NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
-'Nudillos de Plata
 Obj2=1332-100
-'Nudillos con Púas
 Obj3=1992-100
-'Nudillos de Oro
 Obj4=1333-100
-'Nudillos de Acero
 Obj5=1993-100
-'Nudillos de Ónix
 Obj6=1994-100
-'Espada Corta
 Obj7=164-100
-'Daga +3
 Obj8=366-100
-'Daga de Bronce
 Obj9=1669-100
-'Daga +4
 Obj10=367-100
-'Daga Afilada
 Obj11=1670-100
-'Daga +5
 Obj12=746-100
-'Daga de Hierro Templado
 Obj13=1671-100
-'Espada Corta +1
 Obj14=743-100
-'Puñal del Cazador
 Obj15=1672-100
-'Daga de Plata
 Obj16=559-100
-'Daga Dentada
 Obj17=1673-100
-'Daga de Acero
 Obj18=1607-100
-'Estilete de Acero
 Obj19=1674-100
-'Daga Curva
 Obj20=1608-100
-'Espada Larga
 Obj21=2-100
-'Sable
 Obj22=125-100
-'Cimitarra
 Obj23=399-100
-'Alabarda
 Obj24=126-100
-'Maza de Hierro
 Obj25=1663-100
-'Hacha de Dos Filos
 Obj26=129-100
-'Martillo de Piedra
 Obj27=401-100
-'Hacha de Dos Filos +1
 Obj28=1080-100
-'Maza Pesada
 Obj29=1664-100
-'Martillo de Guerra
 Obj30=1144-100
-'Espada Bastarda
 Obj31=1665-100
-'Spatha
 Obj32=569-100
-'Mandoble de Acero
 Obj33=1666-100
-'Hacha de Piedra
 Obj34=1246-100
-'Espada de Plata
 Obj35=403-100
-'Hacha de Batalla
 Obj36=1667-100
-'Espada de Tierra
 Obj37=984-100
-'Hacha de Piedra +1
 Obj38=1247-100
-'Gran Hacha de Guerra
 Obj39=1668-100
-'Espada De Hielo
 Obj40=905-100
-'Lanza
 Obj41=656-100
-'Báculo de Avellano
-Obj42=1675-100
-'Báculo de Fresno
-Obj43=1676-100
-'Báculo de Sauce Blanco
-Obj44=1677-100
-'Escudo de Hierro Remachado
-Obj45=1657-100
-'Rodela de Hierro
-Obj46=1658-100
-'Escudo de Hierro Templado
+Obj42=2050-100
+Obj43=2052-100
+Obj44=1675-100
+Obj45=1676-100
+Obj46=1677-100
 Obj47=1659-100
-'Escudo de Infantería
 Obj48=1660-100
-'Escudo Imperial +2
 Obj49=1661-100
-'Escudo Real +1
 Obj50=1662-100
+'Nudillos de Plata
+'Nudillos con Púas
+'Nudillos de Oro
+'Nudillos de Acero
+'Nudillos de Ónix
+'Espada Corta
+'Daga +3
+'Daga de Bronce
+'Daga +4
+'Daga Afilada
+'Daga +5
+'Daga de Hierro Templado
+'Espada Corta +1
+'Puñal del Cazador
+'Daga de Plata
+'Daga Dentada
+'Daga de Acero
+'Estilete de Acero
+'Daga Curva
+'Espada Larga
+'Sable
+'Cimitarra
+'Alabarda
+'Maza de Hierro
+'Hacha de Dos Filos
+'Martillo de Piedra
+'Hacha de Dos Filos +1
+'Maza Pesada
+'Martillo de Guerra
+'Espada Bastarda
+'Spatha
+'Mandoble de Acero
+'Hacha de Piedra
+'Espada de Plata
+'Hacha de Batalla
+'Espada de Tierra
+'Hacha de Piedra +1
+'Gran Hacha de Guerra
+'Espada De Hielo
+'Lanza
+'Báculo de Avellano
+'Báculo de Fresno
+'Báculo de Sauce Blanco
+'Escudo de Hierro Remachado
+'Rodela de Hierro
+'Escudo de Hierro Templado
+'Escudo de Infantería
+'Escudo Imperial +2
+'Escudo Real +1
 LocaleID=134
 
 [NPC149]
@@ -4814,103 +4832,105 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=48
+NROITEMS=50
 'Armadura de Cuero
 Obj1=30-100
-'Armadura de Cuero (Bajos)
 Obj2=1004-100
-'Armadura de Cuero Endurecido
 Obj3=998-100
-'Cota de Mallas
 Obj4=359-100
-'Cota de Mallas (Bajos)
 Obj5=1022-100
-'Cota de Mallas (Mujer)
 Obj6=499-100
-'Armadura de Cazador
 Obj7=360-100
-'Armadura de Cazador (Bajos)
 Obj8=1005-100
-'Cota de Mallas Reforzada
 Obj9=1617-100
-'Cota de Mallas Reforzada (Bajos)
 Obj10=1618-100
-'Cota de Mallas +1
 Obj11=1271-100
-'Cota de Mallas +1 (Bajos)
 Obj12=2039-100
-'Cota de Escamas
 Obj13=1619-100
-'Cota de Escamas (Bajos)
 Obj14=1620-100
-'Ropaje Reforzado
 Obj15=484-100
-'Ropaje Reforzado (Bajos)
 Obj16=2040-100
-'Coraza de Hierro
 Obj17=1621-100
-'Coraza de Hierro (Bajos)
 Obj18=1622-100
-'Armadura de Placas Completa
 Obj19=195-100
-'Armadura de Placas Completa (Bajos)
 Obj20=243-100
-'Armadura de Placas Pavonada
 Obj21=1623-100
-'Armadura de Placas Pavonada (Bajos)
 Obj22=1624-100
-'Coraza Clerical
 Obj23=135-100
-'Coraza Clerical (Bajos)
 Obj24=2042-100
-'Armadura de Placas Templada
 Obj25=1625-100
-'Armadura de Placas Templada (Bajos)
 Obj26=1626-100
-'Armadura de Placas Azul
 Obj27=489-100
-'Armadura de Placas Azul (Bajos)
 Obj28=2044-100
-'Armadura de Placas de la Guardia
 Obj29=1627-100
-'Armadura de Placas de la Guardia (Bajos)
 Obj30=1628-100
-'Armadura de Asesino
 Obj31=237-100
-'Armadura de Asesino (Bajos)
 Obj32=369-100
-'Armadura de Placas Roja
 Obj33=497-100
-'Armadura de Placas Roja (Bajos)
 Obj34=2047-100
-'Armadura de Placas Roja (Mujer)
 Obj35=493-100
-'Casco de Campeón
 Obj36=132-100
-'Capacete de Bronce
 Obj37=1645-100
-'Almete de Hierro
 Obj38=131-100
-'Capacete de Hierro
 Obj39=1646-100
-'Celada
 Obj40=405-100
-'Bacinete
 Obj41=1647-100
-'Celada Bárbara
 Obj42=1277-100
-'Celada de Acero
 Obj43=1648-100
-'Yelmo de Hierro
 Obj44=1604-100
-'Yelmo Cerrado
 Obj45=1649-100
-'Yelmo de Acero
 Obj46=1605-100
-'Yelmo de la Guardia
 Obj47=1650-100
-'Yelmo
 Obj48=601-100
+Obj49=1657-100
+Obj50=1658-100
+'Armadura de Cuero (Bajos)
+'Armadura de Cuero Endurecido
+'Cota de Mallas
+'Cota de Mallas (Bajos)
+'Cota de Mallas (Mujer)
+'Armadura de Cazador
+'Armadura de Cazador (Bajos)
+'Cota de Mallas Reforzada
+'Cota de Mallas Reforzada (Bajos)
+'Cota de Mallas +1
+'Cota de Mallas +1 (Bajos)
+'Cota de Escamas
+'Cota de Escamas (Bajos)
+'Ropaje Reforzado
+'Ropaje Reforzado (Bajos)
+'Coraza de Hierro
+'Coraza de Hierro (Bajos)
+'Armadura de Placas Completa
+'Armadura de Placas Completa (Bajos)
+'Armadura de Placas Pavonada
+'Armadura de Placas Pavonada (Bajos)
+'Coraza Clerical
+'Coraza Clerical (Bajos)
+'Armadura de Placas Templada
+'Armadura de Placas Templada (Bajos)
+'Armadura de Placas Azul
+'Armadura de Placas Azul (Bajos)
+'Armadura de Placas de la Guardia
+'Armadura de Placas de la Guardia (Bajos)
+'Armadura de Asesino
+'Armadura de Asesino (Bajos)
+'Armadura de Placas Roja
+'Armadura de Placas Roja (Bajos)
+'Armadura de Placas Roja (Mujer)
+'Casco de Campeón
+'Capacete de Bronce
+'Almete de Hierro
+'Capacete de Hierro
+'Celada
+'Bacinete
+'Celada Bárbara
+'Celada de Acero
+'Yelmo de Hierro
+'Yelmo Cerrado
+'Yelmo de Acero
+'Yelmo de la Guardia
+'Yelmo
 LocaleID=135
 
 '**************************** NPCS COMUNES NO VENDEDORES ****************************

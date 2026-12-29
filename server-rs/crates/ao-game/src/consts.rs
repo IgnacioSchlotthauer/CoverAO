@@ -127,6 +127,8 @@ pub mod barco {
 /// `PartesCuerpo` (Declares.bas:259).
 pub mod partes_cuerpo {
     pub const CABEZA: i32 = 1;
+    pub const BRAZO_DERECHO: i32 = 4;
+    pub const BRAZO_IZQUIERDO: i32 = 5;
     pub const TORSO: i32 = 6;
 }
 

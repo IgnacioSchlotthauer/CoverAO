@@ -7,6 +7,7 @@ CARPETA_INTERFACES es `Cliente/Interfaces` (no se toca). Escribe en `assets/clas
 
 - `conectar.jpg`: el logo de arriba con NOMBRE y sin la dirección web de abajo a la derecha;
 - `cuenta.jpg`: el logo de arriba con NOMBRE;
+- `cargando.jpg` (C-283): el logo con NOMBRE, sin la dirección web ni el "Cargando...", para la pantalla de actualización;
 - `creapj.jpg`: "Cover AO 1.3.2" del encabezado cambiado por NOMBRE (sin versión), y la
   etiqueta "Nombr" de la caja del familiar (cortada en el original) escrita entera.
 
@@ -123,6 +124,10 @@ def main():
         if n == 'conectar':
             im = quitar_fino(im, (566, 566, 792, 598))
         texto_logo(im, nombre, 400, 52, 78).save(os.path.join(SALIDA, n + '.jpg'), quality=92)
+    im = quitar_claro(abrir('cargando.jpg'), (130, 20, 665, 145), umbral=105, dil=11)
+    im = quitar_claro(im, (205, 145, 595, 190), umbral=70, dil=7)
+    im = quitar_claro(im, (270, 470, 530, 527), umbral=80, dil=9)
+    texto_logo(im, nombre, 400, 80, 100).save(os.path.join(SALIDA, 'cargando.jpg'), quality=90)
     im = tapar_filas(abrir('creapj.jpg'), (52, 31, 232, 64))
     im = texto_logo(im, nombre, 130, 47, 32, halo=False, contorno=5, bisel=40)
     # La etiqueta "Nombr" de la caja del familiar (el arte la corta con el campo): "Nombre" entero.

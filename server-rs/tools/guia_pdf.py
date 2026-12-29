@@ -542,9 +542,9 @@ def capitulo_clase(c):
         txt += ('; además pega más fuerte sin arma que con arma (Balance.dat), así que su arma natural son '
                 'los <b>nudillos</b>')
     txt += '. '
-    if c in D.CRITICO:
-        txt += ('Con espadas, hachas y mazas a veces pega un <b>golpe crítico</b>, la mitad más de daño: 15 de cada 100 '
-                'golpes con la habilidad de armas en 100. ')
+    if c in D.ALCANCE:
+        txt += ('Con una <b>lanza o una alabarda</b> pega también al que está a dos casillas, si adelante no hay nadie. '
+                'Son armas de dos manos y pegan algo menos que las demás de su nivel. ')
     if not prog.get('Escudo'):
         txt += 'No puede usar escudo. '
     if not prog.get('Cabeza'):

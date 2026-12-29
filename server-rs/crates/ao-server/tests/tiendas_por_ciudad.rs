@@ -302,7 +302,12 @@ fn lo_del_gremio_se_compra_en_cada_ciudad_en_su_oficio() {
                 continue;
             };
             for &oi in &objs {
-                let v = if (1651..=1656).contains(&oi) { activos(w, map).find(|n| n.numero == 80) } else { Some(v) };
+                let v = match oi {
+                    1651..=1656 => activos(w, map).find(|n| n.numero == 80),
+                    // Dos escudos que estaban entre las armas (D-595).
+                    1657 | 1658 => activos(w, map).find(|n| oficio(n).as_deref() == Some("herrero de armaduras")),
+                    _ => Some(v),
+                };
                 if !v.is_some_and(|v| v.invent.object.iter().any(|o| o.obj_index == oi && o.amount > 0)) {
                     mal.push(format!("{ciudad}: nadie vende {oi} donde tiene que estar"));
                 }

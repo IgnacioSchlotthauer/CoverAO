@@ -1384,22 +1384,23 @@ impl App {
 
 /// Solapas de Opciones (como `frmOpciones` del cliente de referencia, que ordena en
 /// Jugabilidad / Audio / Video, más la configuración de teclas y la de macros).
-const SOLAPAS: [&str; 8] = [
+const SOLAPAS: [&str; 9] = [
     "Jugabilidad",
     "Sonido",
     "Video",
     "Controles",
+    "Mouse",
     "Macros",
     "Cuenta",
     "Consola",
     "Voz",
 ];
 /// Solapa *Cuenta* (cambio de contraseña).
-pub const SOLAPA_CUENTA: usize = 5;
+pub const SOLAPA_CUENTA: usize = 6;
 /// Solapa *Consola* (qué mensajes se muestran, P-91).
-pub const SOLAPA_CONSOLA: usize = 6;
+pub const SOLAPA_CONSOLA: usize = 7;
 /// Solapa *Voz* (C-238).
-pub const SOLAPA_VOZ: usize = 7;
+pub const SOLAPA_VOZ: usize = 8;
 /// Cantidad de acciones (sin los macros) en [`crate::ventanas::teclas_editables`].
 fn acciones_sin_macros() -> usize {
     let mut t = crate::config::Teclas::default();
@@ -1425,6 +1426,10 @@ impl App {
         // C-276: el marco oscuro, con las secciones en una columna. La clásica exacta, como en Windows.
         let exacta = self.ui.windows;
         o.pestana = o.pestana.min(SOLAPAS.len() - 1);
+        // Escape con una lista abierta cierra la lista, no la ventana.
+        if self.ui.escape && o.raton_abierto.take().is_some() {
+            self.ui.escape = false;
+        }
         let (a, c, cerrar, toco);
         if exacta {
             a = crate::clasica::centrado_ventana(600.0, 440.0);
@@ -1457,7 +1462,8 @@ impl App {
             1 => self.op_audio(&mut o, c),
             2 => self.op_video(&mut o, c),
             3 => self.op_teclas(&mut o, c),
-            4 => self.op_macros(&mut o, c),
+            4 => self.op_mouse(&mut o, c),
+            5 => self.op_macros(&mut o, c),
             SOLAPA_CONSOLA => self.op_consola(&mut o, c),
             SOLAPA_VOZ => self.op_voz(&mut o, c),
             _ => self.op_cuenta(&mut o, c),
@@ -2101,17 +2107,6 @@ impl App {
             screen_height()
         );
         nota(self, &t, f3.x + 12.0, f3.y + 58.0, f3.w - 24.0);
-
-        let f4 = r(c.x, c.y + alto + 104.0, c.w, 62.0);
-        self.ui.marco(f4, "Cursor");
-        self.ui.casilla(f4.x + 12.0, f4.y + 22.0, "Cursores del juego (guantelete, mira para hechizos y flechas, herramienta al trabajar)", &mut o.cfg.video.cursor_propio);
-        nota(
-            self,
-            "Sin marcar se usa la flecha del sistema.",
-            f4.x + 31.0,
-            f4.y + 40.0,
-            f4.w - 40.0,
-        );
     }
 
     /// Una caja con el nombre de una tecla; clic y se aprieta la nueva. Roja si la usa otra
@@ -2236,18 +2231,16 @@ impl App {
     }
 
     fn op_teclas(&mut self, o: &mut VOpciones, c: R) {
-        self.op_raton(o, c);
         let (lista, rep) = Self::teclas_y_repetidas(o);
         let n = acciones_sin_macros();
         const COLUMNAS: usize = 3;
         let por_col = n.div_ceil(COLUMNAS);
-        let y0 = c.y + Self::ALTO_RATON + 8.0;
-        let f = r(c.x, y0, c.w, c.h - 38.0 - Self::ALTO_RATON - 8.0);
+        let f = r(c.x, c.y, c.w, c.h - 38.0);
         self.ui.marco(f, "Teclas");
         let col = (f.w - 14.0) / COLUMNAS as f32;
         for (i, (nombre, valor)) in lista.iter().enumerate().take(n) {
             let x = f.x + 12.0 + (i / por_col) as f32 * col;
-            let y = f.y + 17.0 + (i % por_col) as f32 * 20.6;
+            let y = f.y + 20.0 + (i % por_col) as f32 * 24.0;
             self.ui.texto_caja(
                 nombre,
                 r(x, y, 106.0, 18.0),
@@ -2265,11 +2258,10 @@ impl App {
             o.cfg.teclas = Default::default();
             o.cfg.teclas.wasd = wasd;
             o.cfg.teclas.macros = macros;
-            o.cfg.raton = Default::default();
             o.esperando_tecla = None;
         }
         self.ui.texto_caja(
-            "Los macros que armes en la solapa Macros también se pueden poner en el mouse.",
+            "Clic en una tecla y apretá la nueva. En rojo, las que están repetidas.",
             r(c.x + 182.0, yb, c.w - 182.0, 26.0),
             ui::Alin::Izq,
             11.0,
@@ -2278,7 +2270,6 @@ impl App {
             ui::Trazo::Plano,
         );
         self.capturar_tecla(o);
-        self.op_raton_lista(o, c);
     }
 
     fn op_macros(&mut self, o: &mut VOpciones, c: R) {

@@ -46,7 +46,7 @@ CON_CASCO = (9, 17)
 LEMA = {
     1: 'Cura, protege y pega. El que todo grupo quiere tener.',
     2: 'El daño más alto con hechizos y la vida más corta.',
-    3: 'Va adelante: la mejor armadura y golpes críticos que se sienten.',
+    3: 'Va adelante: la mejor armadura y lanzas que llegan a dos casillas.',
     4: 'Se acerca escondido y apuñala por la espalda.',
     5: 'Vive de lo ajeno: roba, se esconde y apuñala.',
     6: 'Mezcla magia y puños, y paraliza más que nadie a golpes.',
@@ -60,7 +60,7 @@ LEMA = {
     14: 'Saca el hierro, la plata y el oro de todo lo demás.',
     15: 'Convierte la madera en arcos, flechas y barcas.',
     16: 'Cose túnicas, gorros y ropa de cuero con las pieles.',
-    17: 'Aguanta, pega golpes críticos y aprende a navegar antes.',
+    17: 'Aguanta, pega a dos casillas con lanzas y alabardas, y aprende a navegar antes.',
     18: 'La magia oscura: invoca, envenena y debilita.',
 }
 CATEGORIAS = [
