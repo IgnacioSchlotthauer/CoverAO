@@ -1195,3 +1195,279 @@ fn agarrar_oro_se_avisa_en_dorado() {
     assert_eq!(s.w.users[ui as usize].stats.gld, antes + 1250);
     assert!(m.iter().any(|m| m == "¡Agarraste 1.250 monedas de oro!~255~215~0~1~0"), "{m:?}");
 }
+
+// ------------------------------------------------------------------ D-621 a quién ataca
+
+const LOBO: i16 = 501;
+
+/// Un lobo en una plaza y dos guerreros: Ana a su izquierda y Beto a su derecha, los dos pegados a él.
+fn lobo_entre_dos(compat: &str) -> (Srv, Arc<AtomicU32>, i16, [i16; 2], WorldPos) {
+    let mut s = Srv::nuevo(compat);
+    let r = reloj(&mut s);
+    let (_, ana) = s.pj(1, "Ana", 3, 30);
+    let (_, beto) = s.pj(2, "Beto", 3, 30);
+    let c = s.plaza(1, 4);
+    s.sin_guardias(1);
+    s.llevar(ana, WorldPos { x: c.x - 1, ..c });
+    s.llevar(beto, WorldPos { x: c.x + 1, ..c });
+    let ni = s.w.spawn_npc(LOBO, c, false, false).unwrap();
+    for ui in [ana, beto] {
+        s.w.users[ui as usize].flags.admin_perseguible = true;
+    }
+    (s, r, ni, [ana, beto], c)
+}
+
+/// Cuánta vida le sacó la criatura a cada uno en `ms`, sin dejar que se muera nadie.
+fn dano_a(s: &mut Srv, r: &AtomicU32, quienes: [i16; 2], ms: u32) -> [i32; 2] {
+    let mut total = [0; 2];
+    for _ in 0..ms / 400 {
+        for ui in quienes {
+            let u = &mut s.w.users[ui as usize];
+            u.stats.min_hp = u.stats.max_hp;
+        }
+        s.simular(r, 400);
+        for (k, ui) in quienes.iter().enumerate() {
+            let st = &s.w.users[*ui as usize].stats;
+            total[k] += (st.max_hp - st.min_hp) as i32;
+        }
+    }
+    total
+}
+
+#[test]
+fn la_criatura_va_contra_el_primero_que_le_pego() {
+    for primero in [0, 1] {
+        let (mut s, r, ni, los_dos, c) = lobo_entre_dos("");
+        let (uno, otro) = (los_dos[primero], los_dos[1 - primero]);
+        s.w.npcs[ni as usize].stats.max_hp = 30_000;
+        s.w.npcs[ni as usize].stats.min_hp = 30_000;
+        s.w.npc_atacado(ni, uno).unwrap();
+        // El segundo le pega más y después: sigue con el primero.
+        let mut dano = [0; 2];
+        for _ in 0..10 {
+            s.w.npc_atacado(ni, otro).unwrap();
+            let d = dano_a(&mut s, &r, [uno, otro], 4_000);
+            dano = [dano[0] + d[0], dano[1] + d[1]];
+        }
+        assert!(dano[0] > 0 && dano[1] == 0, "primero {primero}: {dano:?}");
+        // Se hace invisible: pasa al otro aunque el primero siga al lado, y no vuelve cuando reaparece.
+        s.w.users[uno as usize].flags.invisible = 1;
+        let d = dano_a(&mut s, &r, [uno, otro], 20_000);
+        assert!(d[0] == 0 && d[1] > 0, "invisible: {d:?}");
+        s.w.users[uno as usize].flags.invisible = 0;
+        s.w.npc_atacado(ni, uno).unwrap();
+        let d = dano_a(&mut s, &r, [uno, otro], 20_000);
+        assert!(d[0] == 0 && d[1] > 0, "de vuelta: {d:?}");
+        // El que tiene el foco se va lejos: vuelve al que queda.
+        s.llevar(otro, s.libre(1, Some(WorldPos { x: 90, y: 90, ..c })));
+        let d = dano_a(&mut s, &r, [uno, otro], 20_000);
+        assert!(d[0] > 0 && d[1] == 0, "lejos: {d:?}");
+    }
+}
+
+#[test]
+fn la_criatura_que_nadie_ataco_no_cambia_de_presa() {
+    let (mut s, r, ni, [ana, beto], c) = lobo_entre_dos("");
+    // Ana lejos pero a la vista; Beto pegado: va contra Beto, y si Beto se aleja lo sigue a él.
+    s.llevar(ana, WorldPos { x: c.x - 4, ..c });
+    let d = dano_a(&mut s, &r, [ana, beto], 12_000);
+    assert!(d[0] == 0 && d[1] > 0, "{d:?}");
+    assert_eq!(s.w.npcs[ni as usize].target, beto as i32);
+    // Si no queda nadie a la vista, vuelve a lo suyo.
+    s.w.users[ana as usize].flags.invisible = 1;
+    s.w.users[beto as usize].flags.invisible = 1;
+    let d = dano_a(&mut s, &r, [ana, beto], 12_000);
+    assert_eq!(d, [0, 0]);
+    assert_eq!(s.w.npcs[ni as usize].target, 0);
+}
+
+#[test]
+fn inmovilizada_le_pega_al_que_tenga_al_lado() {
+    let (mut s, r, ni, [ana, beto], c) = lobo_entre_dos("");
+    s.w.npc_atacado(ni, ana).unwrap();
+    s.llevar(ana, WorldPos { x: c.x - 4, ..c });
+    let n = &mut s.w.npcs[ni as usize];
+    n.flags.inmovilizado = 1;
+    n.contadores.paralisis = 30_000;
+    let d = dano_a(&mut s, &r, [ana, beto], 20_000);
+    assert!(d[0] == 0 && d[1] > 0, "{d:?}");
+    assert_eq!(s.w.npcs[ni as usize].pos, c);
+    // Se suelta: sigue yendo contra Ana, que le pegó primero.
+    s.w.npcs[ni as usize].flags.inmovilizado = 0;
+    let d = dano_a(&mut s, &r, [ana, beto], 20_000);
+    assert!(d[0] > 0, "{d:?}");
+    assert_eq!(s.w.npcs[ni as usize].target, ana as i32);
+}
+
+// ------------------------------------------------------------------ D-622 el oro de las criaturas
+
+fn oro_en_el_piso(s: &World, map: i16) -> i64 {
+    let mut total = 0;
+    for y in 1..=100 {
+        for x in 1..=100 {
+            let o = s.tile(map, x, y).unwrap().obj_info;
+            if o.obj_index == 12 {
+                total += o.amount as i64;
+            }
+        }
+    }
+    total
+}
+
+#[test]
+fn el_oro_de_la_criatura_va_al_bolsillo_y_se_reparte_en_el_grupo() {
+    let matar = |compat: &str, grupo: bool, lejos: bool| {
+        let (mut s, _, ni, [ana, beto], c) = lobo_entre_dos(compat);
+        if grupo {
+            let u = &mut s.w.users[ana as usize];
+            u.stats.user_atributos[3] = 18;
+            u.stats.user_skills[16] = 100;
+            s.w.crear_party(ana).unwrap();
+            s.w.users[beto as usize].flags.target_user = ana;
+            s.w.solicitar_ingreso_a_party(beto).unwrap();
+            s.w.handle_party_accept_member(ana, "Beto").unwrap();
+            assert!(s.w.users[beto as usize].party_index > 0);
+        }
+        if lejos {
+            s.llevar(beto, s.libre(1, Some(WorldPos { x: 90, y: 90, ..c })));
+        }
+        let antes = [ana, beto].map(|u| s.w.users[u as usize].stats.gld);
+        let piso = oro_en_el_piso(&s.w, 1);
+        s.w.npcs[ni as usize].give_gld = 1001;
+        s.drain(2);
+        s.w.muere_npc(ni, ana);
+        let m = s.drain(2);
+        let gano = [0, 1].map(|k| s.w.users[[ana, beto][k] as usize].stats.gld - antes[k]);
+        (gano, oro_en_el_piso(&s.w, 1) - piso, m)
+    };
+    let (gano, piso, m) = matar("", false, false);
+    assert_eq!((gano, piso), ([1001, 0], 0));
+    assert!(dice(&m, "¡Ganaste 1.001 monedas de oro!"), "{m:?}");
+    let (gano, piso, m) = matar("", true, false);
+    assert_eq!((gano, piso), ([500, 500], 0));
+    assert!(dice(&m, "¡Ganaste 500 monedas de oro, tu parte entre 2!"), "{m:?}");
+    // El que está lejos no cobra, como con la experiencia.
+    let (gano, piso, _) = matar("", true, true);
+    assert_eq!((gano, piso), ([1001, 0], 0));
+    // Como el VB6: al piso.
+    let (gano, piso, _) = matar("oro_al_bolsillo = false", true, false);
+    assert_eq!((gano, piso), ([0, 0], 1001));
+}
+
+// ------------------------------------------------------------------ D-623 el sacerdote
+
+#[test]
+fn el_sacerdote_cura_con_efecto_y_cada_diez_segundos() {
+    let mut s = Srv::nuevo("");
+    let r = reloj(&mut s);
+    let (c, ui) = s.pj(1, "Herido", 3, 30);
+    let sac = s.w.sacerdote_de(WorldPos { map: 1, x: 50, y: 50 }).unwrap();
+    let p = s.libre(1, Some(sac));
+    s.llevar(ui, p);
+    let ni = s.w.tile(sac.map, sac.x, sac.y).unwrap().npc_index;
+    let curar = |s: &mut Srv, vida: i16| {
+        s.w.users[ui as usize].stats.min_hp = vida;
+        s.w.accion_npc(ui, ni).unwrap();
+        let fx = s.efectos(c);
+        (s.w.users[ui as usize].stats.min_hp, fx)
+    };
+    let max = s.w.users[ui as usize].stats.max_hp;
+    let (vida, (m, efectos)) = curar(&mut s, 5);
+    assert_eq!(vida, max);
+    assert!(dice(&m, "curado") && efectos > 0, "{m:?} {efectos}");
+    // Enseguida no.
+    r.fetch_add(3_000, Ordering::SeqCst);
+    let (vida, (m, efectos)) = curar(&mut s, 5);
+    assert_eq!((vida, efectos), (5, 0));
+    assert!(dice(&m, "en 7 s."), "{m:?}");
+    r.fetch_add(7_000, Ordering::SeqCst);
+    assert_eq!(curar(&mut s, 5).0, max);
+    // Sin heridas no gasta el turno.
+    r.fetch_add(10_000, Ordering::SeqCst);
+    let (_, (m, _)) = curar(&mut s, max);
+    assert!(dice(&m, "ninguna herida"), "{m:?}");
+    assert_eq!(curar(&mut s, 5).0, max);
+}
+
+impl Srv {
+    /// Mensajes y cantidad de efectos (FX o conjuros) que recibió la conexión.
+    fn efectos(&mut self, conn: i32) -> (Vec<String>, usize) {
+        for i in 1..=self.w.last_user {
+            self.w.flush_buffer(i);
+        }
+        let (mut m, mut fx) = (Vec::new(), 0);
+        for c in self.w.take_outbox() {
+            let NetCmd::Send(k, b) = c else { continue };
+            if k != conn {
+                continue;
+            }
+            let mut r = Reader::new(&b);
+            while let Ok(Some(p)) = ServerPacket::decode(&mut r) {
+                match p {
+                    ServerPacket::ConsoleMsg { chat, .. } => m.push(chat),
+                    ServerPacket::CreateFX { .. } => fx += 1,
+                    _ => {}
+                }
+            }
+        }
+        (m, fx)
+    }
+}
+
+// ------------------------------------------------------------------ D-624 portales y P-306 misiones
+
+#[test]
+fn el_clic_en_un_portal_dice_a_donde_lleva() {
+    let mut s = Srv::nuevo("");
+    let (c, ui) = s.pj(1, "Viajero", 3, 5);
+    // Newbie Dungeon: el portal a Nix está en 47, 74.
+    let p = s.libre(37, Some(WorldPos { map: 37, x: 49, y: 72 }));
+    s.llevar(ui, p);
+    for y in [74, 73] {
+        s.drain(c);
+        s.w.look_at_tile(ui, 37, 47, y).unwrap();
+        let m = s.drain(c);
+        assert!(m.iter().any(|m| m == "Este portal lleva a Nix."), "{y}: {m:?}");
+        assert!(!dice(&m, "Teleport"), "{m:?}");
+    }
+    s.w.look_at_tile(ui, 37, 47, 71).unwrap();
+    assert!(!dice(&s.drain(c), "lleva"));
+    // Al apuntar un golpe o un hechizo no molesta.
+    s.w.look_at_tile_con(ui, 37, 47, 74, ao_game::gamelogic::Mira::Ataque).unwrap();
+    assert!(!dice(&s.drain(c), "lleva a"));
+}
+
+#[test]
+fn las_misiones_dicen_donde_esta_cada_uno() {
+    let s = Srv::nuevo("");
+    assert_eq!(s.w.donde_esta_npc(151, &[]), "Markman (Ullathorpe 53, 28)");
+    assert_eq!(s.w.donde_esta_npc(151, &[20]), "Markman (Rinkel 21, 51)");
+}
+
+// ------------------------------------------------------------------ D-625 los mercaderes reponen
+
+#[test]
+fn al_mercader_no_se_le_acaba_lo_que_vende() {
+    const CARPINTERO: i16 = 44;
+    // La flecha no es `Crucial`: en el VB6 la casilla queda vacía. El escudo sí: vuelve a los 100 de NPCs.dat.
+    const FLECHA: i16 = 480;
+    const TORTUGA: i16 = 404;
+    let casos = [("", FLECHA, 9999), ("", TORTUGA, 9999), ("mercaderes_reponen = false", FLECHA, 0), ("mercaderes_reponen = false", TORTUGA, 100)];
+    for (compat, objeto, queda) in casos {
+        let mut s = Srv::nuevo(compat);
+        let ni = (1..=s.w.last_npc).find(|&i| s.w.npcs[i as usize].numero == CARPINTERO && s.w.npcs[i as usize].pos.map == 34).unwrap();
+        let slot = s.w.npcs[ni as usize].invent.object.iter().position(|o| o.obj_index == objeto).unwrap();
+        let hay = s.w.npcs[ni as usize].invent.object[slot].amount;
+        assert!(hay > 1);
+        s.w.quitar_npc_inv_item(ni, slot as u8 + 1, hay - 1).unwrap();
+        assert_eq!(s.w.npcs[ni as usize].invent.object[slot].amount, 1);
+        s.w.quitar_npc_inv_item(ni, slot as u8 + 1, 1).unwrap();
+        let o = s.w.npcs[ni as usize].invent.object[slot];
+        assert_eq!((o.amount, o.obj_index), (queda, if queda > 0 { objeto } else { 0 }), "{compat}");
+        // Lo que le vendió un jugador (no está en su lista) se termina.
+        let n = &mut s.w.npcs[ni as usize];
+        (n.invent.object[slot].obj_index, n.invent.object[slot].amount) = (2, 3);
+        s.w.quitar_npc_inv_item(ni, slot as u8 + 1, 3).unwrap();
+        assert_eq!(s.w.npcs[ni as usize].invent.object[slot].amount, 0);
+    }
+}

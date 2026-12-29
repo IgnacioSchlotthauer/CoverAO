@@ -997,8 +997,9 @@ fn oro_cerca(w: &World, p: WorldPos) -> i32 {
 /// `MuereNpc` corta antes de tirar los objetos. Con la opción el oro cae al piso.
 #[test]
 fn oro_de_npc_sin_usuario_cae_al_piso() {
+    // Con `oro_al_bolsillo` (D-622) la que no mató un jugador no deja oro.
     for (compat, piso) in [("", true), ("oro_npc_sin_usuario_al_piso = false", false)] {
-        let mut s = Srv::nuevo(compat);
+        let mut s = Srv::nuevo(&format!("oro_al_bolsillo = false\n{compat}"));
         let ni = (1..s.w.npcs.len())
             .find(|&i| s.w.npcs[i].flags.npc_active && s.w.npcs[i].numero == 501)
             .expect("no hay lobos") as i16;
@@ -1066,10 +1067,10 @@ fn curva_de_experiencia_propia() {
 }
 
 /// D-506: oro de las criaturas con `[INIT] MultiplicadorOro`: el que daba el oro directo (más de
-/// 100.001 con el × 40) lo sigue dando directo y el resto al piso.
+/// 100.001 con el × 40) lo sigue dando directo y el resto al piso, sin `oro_al_bolsillo` (D-622).
 #[test]
 fn oro_de_las_criaturas_con_multiplicador() {
-    let mut s = Srv::nuevo("");
+    let mut s = Srv::nuevo("oro_al_bolsillo = false");
     let mult = s.w.multiplicador_oro();
     assert!(mult < 40.0, "{mult}");
     let (_, ui) = s.pj(1, "Cazarrecompensas");
@@ -1214,6 +1215,7 @@ fn sacerdote_no_atiende_a_enemigos() {
     s.llevar(ui, s.libre(1, Some(sp)));
     s.w.users[ui as usize].flags.target_npc = sac;
     s.w.users[ui as usize].stats.min_hp = 1;
+    s.w.users[ui as usize].flags.sacerdote_desde = 0; // Pasaron los 10 s (D-623).
     let v = s.enviar(c, &ClientPacket::Heal);
     assert!(dice(&v, "curado"), "{v:?}");
     // Sin la opción, como el VB6: atiende a todos.

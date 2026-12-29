@@ -135,6 +135,21 @@ impl World {
             .unwrap_or_else(|| format!("NPC {numero}"))
     }
 
+    /// P-306: el nombre del NPC y dónde está, "Markman (Ullathorpe 53, 28)": en uno de `mapas`, o en el primero donde haya
+    /// uno. Sólo el nombre si no está en ningún mapa.
+    pub fn donde_esta_npc(&self, numero: i16, mapas: &[i16]) -> String {
+        let nombre = self.nombre_npc_numero(numero);
+        let lugar = (1..=self.last_npc)
+            .map(|k| &self.npcs[k as usize])
+            .filter(|n| n.flags.npc_active && n.numero == numero && (mapas.is_empty() || mapas.contains(&n.pos.map)))
+            .map(|n| n.pos)
+            .min_by_key(|p| (p.map, p.y, p.x));
+        match lugar.and_then(|p| Some((p, self.map_info(p.map).ok()?.name.trim().to_string()))) {
+            Some((p, mapa)) if !mapa.is_empty() => format!("{nombre} ({mapa} {}, {})", p.x, p.y),
+            _ => nombre,
+        }
+    }
+
     fn nombre_obj_quest(&self, oi: i16) -> String {
         self.obj(oi).map(|o| o.name.clone()).unwrap_or_else(|_| format!("objeto {oi}"))
     }
@@ -239,7 +254,7 @@ impl World {
         }
         if q.hablar > 0 {
             let hecho = activa.map(|a| a.hablo as i16).unwrap_or(0);
-            v.push(ObjetivoQuest { texto: format!("Hablar con {}", self.nombre_npc_numero(q.hablar)), hecho, total: 1 });
+            v.push(ObjetivoQuest { texto: format!("Hablar con {}", self.donde_esta_npc(q.hablar, &[])), hecho, total: 1 });
         }
         v
     }
@@ -281,7 +296,7 @@ impl World {
             },
             premio: self.texto_premio(q),
             requisitos: req,
-            entregar_a: self.nombre_npc_numero(q.npc_entrega()),
+            entregar_a: self.donde_esta_npc(q.npc_entrega(), if q.npc_entrega() == q.npc { &q.mapas } else { &[] }),
             se_entrega_aca: npc_numero == Some(q.npc_entrega()),
         }
     }

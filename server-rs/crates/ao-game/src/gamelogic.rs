@@ -576,6 +576,35 @@ impl World {
         })
     }
 
+    fn dice_a_donde_lleva(&self, mira: Mira) -> bool {
+        self.opts.clic_en_portal && matches!(mira, Mira::Normal)
+    }
+
+    /// D-624: a qué mapa lleva la salida que se clickeó, o la de una baldosa más abajo (el dibujo del portal tapa las dos).
+    fn decir_a_donde_lleva(&mut self, ui: i16, map: i16, x: i16, y: i16) -> VbResult<()> {
+        let hay = |w: &World, y: i16| w.in_map_bounds(map, x, y) && w.tile(map, x, y).is_ok_and(|t| t.tile_exit.map > 0);
+        let Some(y) = [y, y + 1].into_iter().find(|&y| hay(self, y)) else {
+            return Ok(());
+        };
+        let t = self.tile(map, x, y)?;
+        let (a, oi) = (t.tile_exit.map, t.obj_info.obj_index);
+        if a > self.num_maps() || self.sede_de(map).is_some() {
+            return Ok(());
+        }
+        let portal = oi > 0 && self.obj(oi)?.obj_type == ao_data::consts::obj_type::OT_TELEPORT;
+        let que = if portal { "Este portal lleva" } else { "Por acá se va" };
+        let info = self.map_info(a)?;
+        let nombre = info.name.trim();
+        let donde = match nombre {
+            "" => "a un lugar sin nombre".to_string(),
+            n if a == map => format!("a otra parte de {n}"),
+            n => format!("a {n}"),
+        };
+        let quien = if info.restringir.eq_ignore_ascii_case("NEWBIE") { " (sólo entran novatos)" } else { "" };
+        self.info(ui, &format!("{que} {donde}{quien}."));
+        Ok(())
+    }
+
     pub fn look_at_tile_con(&mut self, ui: i16, map: i16, x: i16, y: i16, mira: Mira) -> VbResult<()> {
         use crate::consts::{RANGO_VISION_X, RANGO_VISION_Y};
         use ao_data::consts::{
@@ -641,7 +670,9 @@ impl World {
             } else {
                 name
             };
-            self.write_console_msg(1, ui, &msg, font::INFO);
+            if tipo != ot::OT_TELEPORT || !self.dice_a_donde_lleva(mira) || self.tile(map, ox, oy)?.tile_exit.map <= 0 {
+                self.write_console_msg(1, ui, &msg, font::INFO);
+            }
         }
 
         if y < Y_MAX_MAP_SIZE {
@@ -668,6 +699,10 @@ impl World {
                 temp = t.npc_index;
                 found_char = 2;
             }
+        }
+
+        if found_char == 0 && self.dice_a_donde_lleva(mira) {
+            self.decir_a_donde_lleva(ui, map, x, y)?;
         }
 
         if found_char == 1 {

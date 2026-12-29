@@ -8424,6 +8424,41 @@ en el golpe alto. La daga de novatos (4-5) le ganaba a todas las dagas hasta la 
 1.500, y el báculo (4-9) pasaba a la Espada Larga del Nigromante. Quedan: martillo y báculo 3-6, daga 2-3, nudillos 1-4. El arco y las
 flechas ya estaban por debajo. Es el arma de los que ya la tienen también.
 
+## D-621 — Las criaturas van contra el primero que les pegó
+
+Pedido P-302. `[compat] foco_al_primero`, `foco.rs`. El VB6 no recuerda con quién pelea: `HostilMalvadoAI` le pega al primero que encuentra al
+lado (aunque sea invisible) y termina en `RestoreOldMovement`, que borra `AttackedBy`; `IrUsuarioCercano` persigue al primero de la lista del
+mapa, y `NPCAtacado` pone al último que pegó. Ahora cada criatura guarda en orden a los que le pegaron, jugadores, mascotas y familiares, y va
+contra el primero que siga vivo, visible y en su rango (8 por 6). El que se pierde se borra: para volver a la lista tiene que pegarle otra vez.
+La hostil a la que nadie le pegó elige al que tiene al lado, después al que ya perseguía y por último al más cercano. Si está inmovilizada o le
+cierran el paso, le pega al de al lado sin olvidar al primero. Los jefes siguen la misma regla, ven a los invisibles y, cuando pierden al
+primero, vuelven a la amenaza de D-524. Los guardias (D-120) y las mascotas no cambian.
+
+## D-622 — El oro de las criaturas va al bolsillo
+
+Pedido P-301. `[compat] oro_al_bolsillo`. `NPCTirarOro` dejaba en el piso todo lo que no pasara de 100.001 (D-506), también el de los jefes sin
+reparto. Ahora lo cobra el que la mató o, en grupo, en partes iguales los mismos que cobran la experiencia (vivos y cerca). Los jefes de D-524
+siguen repartiendo entre todos los que pelearon. Si no la mató un jugador, no deja oro.
+
+## D-623 — El sacerdote cura con efecto y espera
+
+Pedido P-303. `[compat] sacerdote_con_espera`. Curaba sin aviso y sin límite: pegado a un sacerdote no se moría nadie. Ahora se ve y se oye "Curar
+heridas graves" sobre el curado y hay 10 segundos entre una curación y otra, con el clic o con /CURAR. Sin heridas no gasta el turno. Revivir no
+tiene espera.
+
+## D-624 — El clic en un portal dice a dónde lleva
+
+Pedido P-308. `[compat] clic_en_portal`. Casi todos los portales se llamaban "Teleport" a secas. El clic, en el portal o en la baldosa de arriba, dice
+"Este portal lleva a Nix."; en una salida sin portal, "Por acá se va a…". Avisa si sólo entran novatos. Al apuntar un golpe o un hechizo no dice nada.
+Además (P-306), las misiones dicen dónde está el personaje que hay que ver.
+
+## D-625 — Los mercaderes reponen
+
+Pedido P-310. `[compat] mercaderes_reponen`. `QuitarNpcInvItem` sólo repone lo que es `Crucial` en `obj.dat`; lo demás deja la casilla vacía hasta que se
+vende TODO el resto o se reinicia. Quedaban así 197 cosas en venta, entre ellas las flechas y los arcos del Carpintero. Ahora todo lo que en
+`NPCs.dat` tiene más de uno vuelve a 9999 en la misma casilla. Lo que tiene uno solo, y lo que le vendieron los jugadores, se termina como
+antes.
+
 ## D-613 — Las listas del staff salen del `Server.ini` que se despliega
 
 Kastoii entra como GM (`Dios3`). Al agregarlo apareció un problema: el servidor hace una copia de `Server.ini` en su carpeta la primera vez que se bate el récord

@@ -9,7 +9,7 @@ Del nivel 1 al 12 sin perderte: cómo moverte, cómo pegar, qué comprar y dónd
 - Caminás con las **flechas**. En Opciones (`F5`), solapa Controles, podés sumar W A S D.
 - Para atacar apretá `C`: entrás en **modo combate**. Después mirá a la criatura y pegale con `Control`, o hacele un clic derecho cuando la tengas al lado: le seguís pegando solo.
 - Si tu clase usa magia: elegí el hechizo en Conjuros, tocá Lanzar y hacé clic en la criatura.
-- Con el **clic izquierdo** mirás qué es cada cosa. Con el **clic derecho** le hablás a un comerciante, al banquero o al sacerdote.
+- Con el **clic izquierdo** mirás qué es cada cosa; en un portal, a dónde lleva. Con el **clic derecho** le hablás a un comerciante, al banquero o al sacerdote.
 - Las pociones se usan desde el inventario o, más rápido, desde un macro: clic derecho en un cuadro de abajo (`F1` a `F11`).
 
 > Si apretás Control y no pasa nada, te falta el modo combate: apretá C.
@@ -39,7 +39,7 @@ El resto guardalo para pociones. **Guía de clase**, en el menú, te dice qué c
 
 ## Dónde subir
 
-El [[Newbie Dungeon (Nivel 1)|Newbie Dungeon]] es para los que tienen hasta nivel 12. Adentro hay sacerdote, comida y bebida.
+El [[Newbie Dungeon (Nivel 1)|Newbie Dungeon]] es para los que tienen hasta nivel 12. Adentro hay sacerdote, pociones, comida y bebida.
 
 | Tu ciudad | Portal: mapa, X, Y |
 |---|---|
@@ -76,7 +76,7 @@ Se piden con doble clic y se ven con `/QUEST`. Las del principio pagan oro, expe
 
 - Se cae lo que llevás encima, salvo lo de newbie. Guardá lo que no uses en la **bóveda** del banquero.
 - Para volver a equiparte, hablá con el **Proveedor**, al lado del banquero: compra de una vez todo lo que pusiste en tu lista.
-- Buscá un sacerdote y hacele clic derecho: te revive. También podés usar la runa, aunque estés muerto.
+- Buscá un sacerdote y hacele clic derecho: te revive. Vivo, te cura las heridas cada 10 segundos. También podés usar la runa, aunque estés muerto.
 - Tus cosas quedan en el piso donde caíste: si vas rápido, las recuperás.
 
 ## Del nivel 12 en adelante

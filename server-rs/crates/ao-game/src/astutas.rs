@@ -162,6 +162,7 @@ impl World {
             // Las que vienen no llaman a otras: si no, se junta el mapa entero.
             o.astucia.aviso = Some(ahora);
             let ci = o.ch.char_index;
+            self.anotar_agresor(k, ui);
             self.send_data(SendTarget::ToNPCArea, k, &chat_over_head("¡!", ci, COLOR_ALERTA));
         }
     }

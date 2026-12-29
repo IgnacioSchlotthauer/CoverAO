@@ -151,6 +151,9 @@ impl World {
         if self.repartir_oro_de_jefe(mi_npc, ui)? {
             return Ok(());
         }
+        if self.oro_al_bolsillo(mi_npc, ui)? {
+            return Ok(());
+        }
         let base = mi_npc.give_gld;
         // 100.001 en el VB6; con menos oro por criatura (D-506) baja en la misma proporción.
         let directo = ao_data::server_ini::oro_directo(self.multiplicador_oro());
@@ -198,6 +201,41 @@ impl World {
             if self.opts.aviso_oro {
                 self.aviso_dorado(2, ui, &format!("¡Ganaste {} monedas de oro!", crate::mercado_web::miles(g as i64)));
             }
+        }
+        Ok(())
+    }
+
+    /// D-622: el oro no cae al piso: va al bolsillo del que la mató, o en partes iguales a los de su grupo que cobran la
+    /// experiencia. La que no mató un jugador no deja nada. `false`: rige el VB6.
+    fn oro_al_bolsillo(&mut self, mi_npc: &Npc, ui: i16) -> VbResult<bool> {
+        if !self.opts.oro_al_bolsillo {
+            return Ok(false);
+        }
+        if ui <= 0 || mi_npc.give_gld <= 0 {
+            return Ok(true);
+        }
+        let p = mi_npc.pos;
+        let mut cobran = match self.users[ui as usize].party_index {
+            pi if pi > 0 => self.miembros_de(pi),
+            _ => Vec::new(),
+        };
+        cobran.retain(|&o| o != ui && self.comparte_exp(o, p.map, p.x, p.y));
+        cobran.push(ui);
+        self.repartir_oro(&cobran, mi_npc.give_gld, "")?;
+        Ok(true)
+    }
+
+    /// Partes iguales de `oro` para cada uno, con el aviso en el chat. `de`: de quién era ("" si no hace falta decirlo).
+    pub(crate) fn repartir_oro(&mut self, cobran: &[i16], oro: i32, de: &str) -> VbResult<()> {
+        let parte = (oro / cobran.len().max(1) as i32).max(1);
+        let entre = if cobran.len() > 1 { format!(", tu parte entre {}", cobran.len()) } else { String::new() };
+        for &u in cobran {
+            let parte = self.colgante_oro(u, parte); // D-551
+            let st = &mut self.users[u as usize].stats;
+            st.gld = st.gld.saturating_add(parte);
+            let texto = format!("¡Ganaste {} monedas de oro{de}{entre}!", crate::mercado_web::miles(parte as i64));
+            self.aviso_dorado(2, u, &texto);
+            self.write_update_user_stats(u)?;
         }
         Ok(())
     }
@@ -754,6 +792,7 @@ impl World {
     pub fn npc_atacado(&mut self, ni: i16, ui: i16) -> VbResult<()> {
         self.marcar_combate(ui);
         self.npc_mut_checked(ni as i32)?.flags.attacked_by = ui;
+        self.anotar_agresor(ni, ui); // D-621
         self.avisar_manada(ni, ui); // D-537
         let last = self.users[ui as usize].flags.npc_atacado;
         self.users[ui as usize].flags.npc_atacado = ni;

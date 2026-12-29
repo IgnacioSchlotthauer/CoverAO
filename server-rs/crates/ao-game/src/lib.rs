@@ -51,6 +51,7 @@ pub mod astutas;
 pub mod trabajo_continuo;
 pub mod invocadores;
 pub mod zonas;
+pub mod foco;
 pub mod jefes;
 pub mod logs;
 pub mod mascotas;

@@ -143,7 +143,7 @@ impl World {
         Ok(())
     }
 
-    fn accion_npc(&mut self, ui: i16, ni: i16) -> VbResult<()> {
+    pub fn accion_npc(&mut self, ui: i16, ni: i16) -> VbResult<()> {
         // D-192: hablar con el NPC de un objetivo de misión (cualquier tipo de NPC).
         let hablo = self.quest_hablar(ui, ni);
         let n = self.npc(ni as i32)?;
@@ -210,7 +210,11 @@ impl World {
                 }
                 self.revivir_usuario(ui);
             }
-            if rev || self.es_newbie(ui) {
+            if self.opts.sacerdote_con_espera {
+                if self.users[ui as usize].flags.muerto == 0 && (rev || self.es_newbie(ui)) {
+                    self.sacerdote_cura(ui);
+                }
+            } else if rev || self.es_newbie(ui) {
                 let st = &mut self.users[ui as usize].stats;
                 st.min_hp = st.max_hp;
                 self.write_update_user_stats(ui)?;

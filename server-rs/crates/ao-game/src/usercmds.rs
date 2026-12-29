@@ -63,6 +63,11 @@ fn ini_write(path: &std::path::Path, sec: &str, key: &str, v: &str) {
     }
 }
 
+/// Espera entre una curación del sacerdote y la siguiente (D-623).
+pub const SACERDOTE_CADA_MS: u32 = 10_000;
+/// "Curar heridas graves" de Hechizos.dat: el efecto y el sonido de la curación.
+const HECHIZO_DEL_SACERDOTE: i32 = 5;
+
 impl World {
     // ------------------------------------------------------------------ carga
 
@@ -514,11 +519,35 @@ impl World {
         if self.sacerdote_rechaza(ui, npos.map) {
             return Ok(());
         }
+        if self.opts.sacerdote_con_espera {
+            self.sacerdote_cura(ui);
+            return Ok(());
+        }
         let st = &mut self.users[ui as usize].stats;
         st.min_hp = st.max_hp;
         self.write_update_hp(ui);
         self.write_console_msg(1, ui, "¡¡Has sido curado!!", font::INFO);
         Ok(())
+    }
+
+    /// D-623: cura con el efecto y el sonido de "Curar heridas graves", una vez cada [`SACERDOTE_CADA_MS`].
+    pub(crate) fn sacerdote_cura(&mut self, ui: i16) {
+        let ahora = self.get_tick_count();
+        let u = &mut self.users[ui as usize];
+        if u.stats.min_hp >= u.stats.max_hp {
+            return self.info(ui, "No tenés ninguna herida.");
+        }
+        let falta = u.flags.sacerdote_desde.saturating_sub(ahora);
+        if falta > 0 {
+            return self.info(ui, &format!("El sacerdote puede volver a curarte en {} s.", falta.div_ceil(1000)));
+        }
+        u.flags.sacerdote_desde = ahora.saturating_add(SACERDOTE_CADA_MS);
+        u.stats.min_hp = u.stats.max_hp;
+        self.write_update_hp(ui);
+        if let Some(sp) = self.data.spells.get(HECHIZO_DEL_SACERDOTE).ok().cloned() {
+            self.fx_y_particula_pc(0, ui, &sp);
+        }
+        self.info(ui, "¡¡Has sido curado!!");
     }
 
     /// `SendHelp` (GameLogic.bas:613): lee `Dat\Help.dat` en cada llamada.

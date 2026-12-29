@@ -755,6 +755,9 @@ impl World {
             let v = &mut self.npcs[victima as usize];
             v.target_npc = atacante as i32;
             v.movement = tipo_ai::NPC_ATACA_NPC;
+            if self.npcs[atacante as usize].maestro_user > 0 {
+                self.anotar_agresor(victima, -atacante);
+            }
         }
         let (snd1, maestro) = {
             let a = &self.npcs[atacante as usize];

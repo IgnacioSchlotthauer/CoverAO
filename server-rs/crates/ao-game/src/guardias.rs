@@ -55,7 +55,7 @@ pub struct DefensaGuardia {
 }
 
 /// Dirección del paso de `a` hacia la baldosa vecina `b` (0 si no son vecinas).
-fn direccion(a: WorldPos, b: WorldPos) -> u8 {
+pub(crate) fn direccion(a: WorldPos, b: WorldPos) -> u8 {
     match (b.x - a.x, b.y - a.y) {
         (0, -1) => heading::NORTH,
         (1, 0) => heading::EAST,

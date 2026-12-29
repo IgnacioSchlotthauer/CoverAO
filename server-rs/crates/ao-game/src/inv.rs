@@ -2454,11 +2454,17 @@ impl World {
         }
         let oi = self.npcs[ni as usize].invent.object[s - 1].obj_index;
         let crucial = self.obj(oi)?.crucial;
+        let repone = self.opts.mercaderes_reponen && self.encontrar_cant(ni, oi) > 1;
         {
             let n = &mut self.npcs[ni as usize];
             let o = &mut n.invent.object[s - 1];
             o.amount = o.amount.checked_sub(cantidad).ok_or(VbError::Overflow)?;
             if o.amount > 0 {
+                return Ok(());
+            }
+            // D-625: lo que vendía de a más de uno vuelve a estar.
+            if repone {
+                o.amount = STOCK_REPUESTO;
                 return Ok(());
             }
             n.invent.nro_items -= 1;
@@ -2541,6 +2547,8 @@ pub fn porcentaje(total: i32, porc: i32) -> VbResult<i32> {
 }
 
 /// `Distancia` (Matematicas.bas:36).
+/// Con cuánto vuelve lo que se le acabó a un mercader (D-625).
+pub const STOCK_REPUESTO: i16 = 9999;
 /// Hechizo "Curar veneno" de Hechizos.dat (D-420: efecto de la poción violeta).
 const HECHIZO_CURAR_VENENO: i32 = 1;
 

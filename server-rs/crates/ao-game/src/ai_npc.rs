@@ -379,11 +379,16 @@ impl World {
         if self.astuta_ai(ni)? {
             return Ok(());
         }
+        // D-621: va contra el primero que le pegó.
+        let foco = self.foco_ai(ni)?;
+        if foco == Some(true) {
+            return Ok(());
+        }
         let (maestro, tipo, hostile, alin) = {
             let n = &self.npcs[ni as usize];
             (n.maestro_user, n.npc_type, n.hostile, n.stats.alineacion)
         };
-        if maestro == 0 {
+        if maestro == 0 && foco.is_none() {
             if tipo == npc_type::GUARDIA_REAL as i32 {
                 self.guardias_ai(ni, false)?;
             } else if tipo == npc_type::GUARDIAS_CAOS as i32 {
@@ -458,7 +463,7 @@ impl World {
     }
 
     /// Posición vecina en `headingloop` si el NPC puede mirar hacia ahí.
-    fn vecino(&self, ni: i16, h: u8) -> Option<WorldPos> {
+    pub(crate) fn vecino(&self, ni: i16, h: u8) -> Option<WorldPos> {
         let n = &self.npcs[ni as usize];
         if n.flags.inmovilizado == 0 || h as i32 == n.ch.heading || self.opts.inmovilizada_se_defiende {
             let mut p = n.pos;

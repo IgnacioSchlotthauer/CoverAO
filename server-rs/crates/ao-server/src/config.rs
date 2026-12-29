@@ -670,6 +670,21 @@ pub struct Compat {
     /// El chat dice en dorado cuánto oro se agarró del piso (D-619).
     #[serde(default = "yes")]
     pub aviso_oro: bool,
+    /// La criatura va contra el primero que le pegó (D-621).
+    #[serde(default = "yes")]
+    pub foco_al_primero: bool,
+    /// El oro de las criaturas va directo al bolsillo, repartido en el grupo (D-622).
+    #[serde(default = "yes")]
+    pub oro_al_bolsillo: bool,
+    /// El sacerdote cura con efecto y cada tanto (D-623).
+    #[serde(default = "yes")]
+    pub sacerdote_con_espera: bool,
+    /// El clic sobre un portal dice a dónde lleva (D-624).
+    #[serde(default = "yes")]
+    pub clic_en_portal: bool,
+    /// Los mercaderes reponen lo que se les acaba (D-625).
+    #[serde(default = "yes")]
+    pub mercaderes_reponen: bool,
     /// Hechizos de ayuda sólo sobre el propio bando (`PuedeAyudar` de V0.9, D-260).
     #[serde(default = "yes")]
     pub ayuda_por_bando: bool,
@@ -1005,6 +1020,11 @@ impl Default for Compat {
             arma_inicial_por_clase: true,
             comienzo_con_mas: true,
             aviso_oro: true,
+            foco_al_primero: true,
+            oro_al_bolsillo: true,
+            sacerdote_con_espera: true,
+            clic_en_portal: true,
+            mercaderes_reponen: true,
             ayuda_por_bando: true,
             hechizo_defensa: true,
             buscados: true,

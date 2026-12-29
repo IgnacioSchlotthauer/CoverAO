@@ -4,6 +4,14 @@ Lo último que cambió en el juego.
 
 ## 29 de diciembre de 2026
 
+- Las criaturas van contra el primero que les pegó y no cambian con cada golpe. Lo dejan si muere, se hace invisible o se va de su vista; ahí siguen con el segundo. Los jefes también, pero ven a los invisibles.
+- El oro de las criaturas y los jefes ya no cae al piso: entra directo a tu bolsillo. En grupo se reparte en partes iguales entre los que están cerca.
+- El sacerdote te cura con efecto y sonido, y espera 10 segundos entre una curación y otra. Revivir no tiene espera.
+- Un clic en un portal, o en la salida de un mapa, te dice a dónde lleva.
+- A los mercaderes no se les acaban más las cosas: cuando venden lo último, vuelven a tener. Pasaba con las flechas y los arcos.
+- En las tiendas, la bóveda y el inventario va en rojo también lo que todavía no podés usar por nivel.
+- El Newbie Dungeon tiene un vendedor de pociones, al lado del sacerdote.
+- La ventana de misiones dice en qué ciudad y en qué coordenadas está cada personaje, por ejemplo Markman (Ullathorpe 53, 28).
 - Los personajes nuevos empiezan con 300 pociones rojas en vez de 100, comida y bebida. Los que usan magia traen 300 azules, [[Proyectil mágico]] y [[Curar veneno]]; los demás, 50 pociones amarillas en lugar de las azules.
 - El Paladín tiene maná desde el nivel 1. A los que ya existían se les suma.
 - Las armas con las que se nace pegan menos que las primeras que se compran: el Martillo de Piedra pasa de 2 a 10 de golpe a 3 a 6, y bajan también el báculo, la daga y los nudillos de novato.

@@ -432,6 +432,18 @@ pub struct GameOptions {
     pub comienzo_con_mas: bool,
     /// D-619: el chat dice en dorado cuánto oro se agarró del piso. El VB6 sólo cambia el número.
     pub aviso_oro: bool,
+    /// D-621: la criatura va contra el primero que le pegó hasta que lo pierde de vista ([`crate::foco`]). En el VB6 cambia
+    /// con cada golpe.
+    pub foco_al_primero: bool,
+    /// D-622: el oro de las criaturas va directo al que la mató, o repartido entre su grupo. El VB6 lo tira al piso.
+    pub oro_al_bolsillo: bool,
+    /// D-623: el sacerdote cura con efecto y sonido, y cada tanto. En el VB6 cura sin aviso las veces que uno quiera.
+    pub sacerdote_con_espera: bool,
+    /// D-624: el clic sobre un portal o una salida dice a qué mapa lleva.
+    pub clic_en_portal: bool,
+    /// D-625: a un mercader se le acaba lo que vendía de a más de uno y vuelve a tener 9999. En el VB6 la casilla queda vacía
+    /// hasta que se le acaba todo.
+    pub mercaderes_reponen: bool,
     /// D-260 (REFERENCIA-IMPERIUM #6, `PuedeAyudar` de V0.9 e InmortalAO): con `alineacion`, los
     /// hechizos de ayuda (curar, remover parálisis, resucitar, subir atributos...) sólo se tiran
     /// sobre el propio bando fuera de las zonas de pelea: ciudadano o Armada ayuda sólo a
@@ -772,6 +784,11 @@ impl Default for GameOptions {
             arma_inicial_por_clase: false,
             comienzo_con_mas: false,
             aviso_oro: false,
+            foco_al_primero: false,
+            oro_al_bolsillo: false,
+            sacerdote_con_espera: false,
+            clic_en_portal: false,
+            mercaderes_reponen: false,
             ayuda_por_bando: false,
             hechizo_defensa: false,
             buscados: false,

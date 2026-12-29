@@ -40,7 +40,7 @@ antes; las gemas y el Pendiente del Sacrificio siguen igual.
   Mientras resisten, el hechizo no gasta maná y dice cuántos segundos faltan.
 - Ven a los invisibles, así que el Anillo de Invisibilidad no sirve contra ellos.
 - No los afectan la Orbe Acuática (paraliza), la Orbe de la Ponzoña (envenena) ni la Orbe de Inhibición.
-- Atacan al que más daño les hizo. Lo hecho pegado al jefe pesa el triple y cada golpe suma aunque falle: el guerrero lo
+- Atacan al primero que les pegó hasta que muere o sale de su vista (D-621); después, al que más daño les hizo. Lo hecho pegado al jefe pesa el triple y cada golpe suma aunque falle: el guerrero lo
   retiene mientras los demás tiran de lejos.
 - Alternan golpes y hechizos: pegado, 25 de cada 100 turnos tira un hechizo.
 - El oro se reparte en partes iguales entre los que lo pelearon (5 % de la amenaza o más) y sus compañeros de party cerca,

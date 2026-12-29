@@ -295,6 +295,8 @@ pub struct UserFlags {
     pub resucitando: bool,
     /// D-078: lo está resucitando un sacerdote; `DarVida` le da la vida llena.
     pub resucitar_completo: bool,
+    /// D-623: tic desde el que un sacerdote lo puede volver a curar.
+    pub sacerdote_desde: u32,
     pub envenenado: u8,
     pub paralizado: u8,
     pub inmovilizado: u8,

@@ -919,9 +919,11 @@ impl App {
                 u.max_sta = max_sta;
                 u.min_sta = min_sta;
                 u.oro = gld;
-                u.nivel = elv;
                 u.elu = elu;
                 u.exp = exp;
+                if std::mem::replace(&mut u.nivel, elv) != elv {
+                    self.recalcular_usables();
+                }
             }
             // C-289: el mineral de una fundición en marcha: el clic ya se hizo.
             S::WorkRequestTarget { skill } if self.continuo_espera(skill) => {}
@@ -985,6 +987,7 @@ impl App {
                         def,
                         precio: sale_price,
                         puede_usar,
+                        no_sirve: can_use == 0,
                     };
                     if it.obj == 0 {
                         it.nombre.clear();
@@ -1551,22 +1554,24 @@ impl App {
 
 impl App {
     /// D-446 (P-72): ¿el personaje puede usar el objeto `obj`? Con la clase, raza y género de
-    /// `MiniStats` y los datos de `Init/coverao-datos.json` ([`crate::datos_juego::puede_usar`]);
-    /// sin esos datos, sí (rojo sólo si de verdad no se puede).
+    /// `MiniStats` y los datos de `Init/coverao-datos.json` ([`crate::datos_juego::puede_usar`]), y
+    /// con su nivel (P-309); sin esos datos, sí (rojo sólo si de verdad no se puede).
     pub fn usable_por_mi(&mut self, obj: i16) -> bool {
         if obj <= 0 {
             return true;
         }
         let m = &self.user.mini;
-        let (c, r, g) = (m.clase, m.raza, m.genero);
+        let (c, r, g, nivel) = (m.clase, m.raza, m.genero, self.user.nivel);
         match self.datos_juego() {
-            Some(d) => d.objeto(obj as i32).map_or(true, |o| crate::datos_juego::puede_usar(o, c, r, g)),
+            Some(d) => d
+                .objeto(obj as i32)
+                .map_or(true, |o| crate::datos_juego::puede_usar(o, c, r, g) && crate::datos_juego::alcanza_el_nivel(o, nivel)),
             None => true,
         }
     }
 
-    /// Al llegar la clase/raza (`MiniStats`): vuelve a calcular qué se puede usar en la tienda,
-    /// la bóveda y el inventario (en éste sólo puede pasar a rojo: el servidor ya mandó lo suyo).
+    /// Al llegar la clase/raza (`MiniStats`) o cambiar de nivel: vuelve a calcular qué se puede usar en la tienda, la bóveda y
+    /// el inventario (en éste cuenta también lo que mandó el servidor).
     fn recalcular_usables(&mut self) {
         for i in 0..self.v.npc_inv.len() {
             let o = self.v.npc_inv[i].obj;
@@ -1579,12 +1584,12 @@ impl App {
         for i in 0..self.inv.len() {
             let o = self.inv[i].obj;
             let u = self.usable_por_mi(o);
-            self.inv[i].puede_usar &= u;
+            self.inv[i].puede_usar = u && !self.inv[i].no_sirve;
         }
         for i in 0..self.equipo.len() {
             let o = self.equipo[i].obj;
             let u = self.usable_por_mi(o);
-            self.equipo[i].puede_usar &= u;
+            self.equipo[i].puede_usar = u && !self.equipo[i].no_sirve;
         }
     }
 }

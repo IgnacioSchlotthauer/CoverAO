@@ -149,6 +149,8 @@ pub struct Item {
     pub def: i16,
     pub precio: f32,
     pub puede_usar: bool,
+    /// El servidor dijo que no lo puede usar (`can_use` del inventario).
+    pub no_sirve: bool,
 }
 
 impl Item {

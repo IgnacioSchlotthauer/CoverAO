@@ -107,7 +107,7 @@ impl World {
         }
     }
 
-    fn al_lado(&self, ni: i16, ui: i16) -> bool {
+    pub(crate) fn al_lado(&self, ni: i16, ui: i16) -> bool {
         let (a, b) = (self.npcs[ni as usize].pos, self.users[ui as usize].pos);
         a.map == b.map && (a.x - b.x).abs() + (a.y - b.y).abs() == 1
     }
@@ -122,8 +122,12 @@ impl World {
             && self.en_vision(ni, ui, None)
     }
 
-    /// A quién ataca: el de más amenaza a la vista; si nadie le pegó todavía, el más cercano.
+    /// A quién ataca: el primero que le pegó (D-621), después el de más amenaza a la vista; si nadie le pegó todavía, el más
+    /// cercano.
     pub fn objetivo_de_jefe(&mut self, ni: i16) -> Option<i16> {
+        if let Some(primero) = self.primer_agresor(ni, |w, q| q > 0 && w.jefe_puede_con(ni, q)) {
+            return Some(primero);
+        }
         let mut lista = std::mem::take(&mut self.npcs[ni as usize].amenaza);
         lista.retain(|a| self.jefe_puede_con(ni, a.0));
         let mayor = lista.iter().max_by_key(|a| a.1).map(|a| a.0);
@@ -228,21 +232,12 @@ impl World {
             return Ok(false);
         }
         let cobran = self.cobran_del_jefe(jefe, ui);
-        let parte = jefe.give_gld / cobran.len() as i32;
-        for &u in &cobran {
-            let parte = self.colgante_oro(u, parte); // D-551
-            let st = &mut self.users[u as usize].stats;
-            st.gld = st.gld.saturating_add(parte);
-            let entre = if cobran.len() > 1 { format!(", tu parte entre {}", cobran.len()) } else { String::new() };
-            let texto = format!("¡Ganaste {} monedas de oro de {}{entre}!", crate::mercado_web::miles(parte as i64), jefe.name);
-            self.aviso_dorado(2, u, &texto);
-            self.write_update_user_stats(u)?;
-        }
+        self.repartir_oro(&cobran, jefe.give_gld, &format!(" de {}", jefe.name))?;
         Ok(true)
     }
 
     /// Un paso hacia el objetivo; si algo lo tapa, busca un camino. Devuelve si se movió.
-    fn jefe_avanza(&mut self, ni: i16, ui: i16, donde: WorldPos) -> VbResult<bool> {
+    pub(crate) fn jefe_avanza(&mut self, ni: i16, ui: i16, donde: WorldPos) -> VbResult<bool> {
         let antes = self.npcs[ni as usize].pos;
         let movio = |w: &World| (w.npcs[ni as usize].pos.x, w.npcs[ni as usize].pos.y) != (antes.x, antes.y);
         self.moverse_hacia(ni, donde)?;

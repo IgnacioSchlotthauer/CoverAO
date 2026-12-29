@@ -180,8 +180,8 @@ impl DatosJuego {
 /// al equiparlo o usarlo: la clase no está entre las prohibidas (`ClasePuedeUsarItem` con
 /// `clases_prohibidas_v09`), la ropa de cuerpo es de su altura (`CheckRazaUsaRopa`: Humano,
 /// Elfo, Drow y Orco visten la de altos; Gnomo y Enano la de bajos) y la ropa de un solo sexo es
-/// del suyo (`SexoPuedeUsarItem`). La facción y el nivel no cuentan (el nivel se ve en la
-/// descripción y se puede comprar antes). Sin el dato (clase o raza 0) no se descarta.
+/// del suyo (`SexoPuedeUsarItem`). La facción no cuenta, y el nivel va aparte ([`alcanza_el_nivel`]). Sin el dato (clase o
+/// raza 0) no se descarta.
 pub fn puede_usar(o: &ObjInfo, clase: u8, raza: u8, genero: u8) -> bool {
     if let Some(c) = crate::app::CLASES.get((clase as usize).wrapping_sub(1)) {
         let c = crate::gm_mod::normalizar(c);
@@ -200,6 +200,11 @@ pub fn puede_usar(o: &ObjInfo, clase: u8, raza: u8, genero: u8) -> bool {
     }
     // `eGenero`: 1 Hombre, 2 Mujer.
     !matches!((o.sexo.as_str(), genero), ("Mujer", 1) | ("Hombre", 2))
+}
+
+/// P-309: ¿alcanza el nivel para usarlo? Con nivel 0 (todavía no se sabe), sí.
+pub fn alcanza_el_nivel(o: &ObjInfo, nivel: u8) -> bool {
+    nivel == 0 || nivel as i32 >= o.nivel
 }
 
 /// Número con puntos de miles: `23000` → `"23.000"`.
@@ -297,6 +302,13 @@ mod tests {
     #[test]
     fn sin_archivo() {
         assert!(DatosJuego::cargar(Path::new("/no/existe")).is_none());
+    }
+
+    #[test]
+    fn el_nivel_tambien_cuenta() {
+        let o = ObjInfo { nivel: 10, ..Default::default() };
+        assert!(!alcanza_el_nivel(&o, 9) && alcanza_el_nivel(&o, 10));
+        assert!(alcanza_el_nivel(&o, 0), "sin saber el nivel no se descarta");
     }
 
     /// D-446 (P-72): con los datos reales (`Servidor/` con `datos-editados/` encima, como los

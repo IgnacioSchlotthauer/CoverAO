@@ -213,6 +213,8 @@ pub struct Npc {
     pub hechizos_sin_control: u8,
     /// D-524: daño que le hizo cada usuario a un jefe (con peso, ver `jefes.rs`).
     pub amenaza: Vec<(i16, i64)>,
+    /// D-621: quiénes le pegaron, en orden (`foco.rs`).
+    pub foco: crate::foco::Foco,
     /// D-535: las criaturas que llama en la pelea (`invocadores.rs`).
     pub invoca: crate::invocadores::Invocador,
     /// D-536: el ataque en el piso de los jefes (`zonas.rs`).
@@ -270,6 +272,7 @@ impl World {
         n.numero = npc_number;
         n.hechizos_sin_control = crate::hechizos_npc::LANZAMIENTOS_ENTRE_CONTROLES;
         n.amenaza.clear();
+        n.foco = Default::default();
         n.nacio = n.nacio.wrapping_add(1);
         n.name = g("Name");
         n.desc = g("Desc");
