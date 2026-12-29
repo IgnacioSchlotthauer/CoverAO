@@ -281,18 +281,24 @@ impl World {
 
     /// D-285: ¿acepta el paso? Crédito en ms que se recarga con el tiempo (hasta
     /// [`PASOS_RAFAGA`] pasos) y cada paso gasta [`PASO_MINIMO_MS`] ([`PASO_MONTADO_MS`]
-    /// montado o muerto). Los GMs no se controlan.
+    /// montado o muerto; en una barca premium, D-640, un poco menos que a pie). Los GMs no se controlan.
     pub(crate) fn paso_permitido(&mut self, ui: i16) -> bool {
         if !self.opts.control_velocidad {
             return true;
         }
         let t = self.tactual();
-        let u = &mut self.users[ui as usize];
+        let u = &self.users[ui as usize];
         if u.flags.privilegios & player_type::USER == 0 {
             return true;
         }
-        let rapido = u.flags.montando == 1 || u.flags.muerto == 1;
-        let costo = if rapido { PASO_MONTADO_MS } else { PASO_MINIMO_MS };
+        let costo = if u.flags.montando == 1 || u.flags.muerto == 1 {
+            PASO_MONTADO_MS
+        } else if u.flags.navegando == 1 {
+            PASO_MINIMO_MS * 100 / ao_protocol::cuerpos::velocidad(u.ch.body, self.aspecto_de(ui).cuerpo)
+        } else {
+            PASO_MINIMO_MS
+        };
+        let u = &mut self.users[ui as usize];
         let tope = PASOS_RAFAGA * PASO_MINIMO_MS;
         let c = &mut u.counters;
         let pasado = t.wrapping_sub(c.paso_ultimo).clamp(0, tope);

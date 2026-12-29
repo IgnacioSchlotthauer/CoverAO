@@ -3,7 +3,7 @@
     python3 monturas_pl.py diseno [monturas0 barcas1 ...]   cuatro monturas o cuatro barcas, cada una vista de frente, de costado y de atrás (10 generaciones)
     python3 monturas_pl.py frentes [0 1]   de frente, las cuatro primeras, que no salieron; y el draco de frente y de atrás, con su jinete (10)
     python3 monturas_pl.py barcos          el barco dragón de frente y de atrás, y el élfico de costado y de frente (10)
-    python3 monturas_pl.py iconos          los 16 íconos, cuatro versiones de cada uno (10)
+    python3 monturas_pl.py iconos          los íconos: 16 en cuatro versiones y los 8 de las premium en ocho (10 cada hoja)
     python3 monturas_pl.py caminar [corcel ...]             la caminata de cada montura en las 4 direcciones
 
 No repite lo que ya está en `pixellab/monturas/`. Cada pedido queda en `costos_pixellab.log`.
@@ -43,6 +43,11 @@ MONTURAS = {
     'ciervo': ('SACRED STAG: a big white stag with huge antlers with golden tips, a green saddle cloth made of leaves and a glowing amber jewel on the chest', 'horse'),
     'lobo': ('FROST WOLF: a giant silver grey wolf with light blue ice crystals growing along its back and tail, blue glowing eyes, dark blue harness', 'dog'),
     'draco': ('DRAKE: a wingless red dragon with four legs, long tail, dark horns, orange belly scales and a black leather saddle with golden studs', 'lion'),
+    # Las premium (P-316): van apenas más rápido.
+    'pegaso': ('PEGASUS: a noble white horse with two big folded white feather wings with golden tips at its sides, golden mane and tail, golden armor on the chest', 'horse'),
+    'tigre': ('STORM TIGER: a huge black tiger with bright electric blue glowing stripes, blue glowing eyes, long white fangs, silver harness', 'lion'),
+    'behemot': ('LAVA BEHEMOTH: a massive beast made of dark cracked stone with glowing orange lava between the cracks, two big curved horns, iron chains as harness', 'bear'),
+    'osario': ('BONE DRAGON: a wingless skeleton dragon made of pale bones, long bone tail, horned dragon skull, bright violet ghost fire burning inside its ribs and eyes', 'lion'),
 }
 BARCAS = {
     'drakar': 'VIKING LONGSHIP: long low wooden hull, a carved dragon head at the bow, a row of round shields on each side, one big square sail with red and white stripes',
@@ -53,6 +58,10 @@ BARCAS = {
     'cisne': 'ROYAL SWAN SHIP: white hull shaped like a swan with a long curved swan neck and head with a golden crown at the bow, white feather shaped sail, golden edges',
     'dragon': 'DRAGON SHIP: jade green hull covered with scales, a big golden dragon head at the bow and a dragon tail at the stern, red ribbed sail',
     'elfica': 'ELVEN SHIP: slender silver white hull with curved ends, two tall sails shaped like emerald green leaves, thin golden vines, a blue crystal at the bow',
+    'leviatan': 'LEVIATHAN SHIP: deep blue scaled hull shaped like a sea serpent, fierce serpent head with open jaws at the bow, big glowing turquoise fin as the sail',
+    'solar': 'SUN GALLEY: polished golden hull with white marble details, a radiant golden sun face at the bow, one big white sail with a huge golden sun on it',
+    'glaciar': 'ICE SHIP: hull made of big light blue ice crystals, sharp icicle at the bow, two frosted translucent pale blue sails, snow on the deck',
+    'infernal': 'INFERNAL SHIP: black iron hull with glowing red lava cracks, big horned demon skull at the bow, tattered dark red sails with burning edges',
 }
 
 
@@ -75,7 +84,8 @@ def diseno(que):
         return
     tipo, n = que[:-1], int(que[-1]); cosas = MONTURAS if tipo == 'monturas' else BARCAS; ks = list(cosas)[n * 4:n * 4 + 4]
     pedido = CAB[tipo] + '\n'.join(f'Row {i + 1}: {cosas[k][0] if tipo == "monturas" else cosas[k]}.' for i, k in enumerate(ks)); assert len(pedido) <= 2000, len(pedido)
-    est = [modelo(416, 1), modelo(416, 2), modelo(317, 1), modelo(415, 0)] if tipo == 'monturas' else [modelo(86, 1), modelo(85, 2), modelo(84, 1), modelo(86, 0)]
+    est = ([vista('pesadilla' if tipo == 'monturas' else 'pirata', d) for d in DIRS] if n > 1 else
+           [modelo(416, 1), modelo(416, 2), modelo(317, 1), modelo(415, 0)] if tipo == 'monturas' else [modelo(86, 1), modelo(85, 2), modelo(84, 1), modelo(86, 0)])
     ims = C.con_estilo(est, pedido, EST[tipo], 61 + n); o = Image.new('RGBA', (4 * L, 4 * L))
     for k, i in enumerate(ims[:16]):
         o.paste(i, (k % 4 * L, k // 4 * L))
@@ -125,22 +135,26 @@ ICONO = {'corcel': 'head of a dark brown horse in steel barding with blue cloth'
          'carabela': 'caravel, cream sails with a blue star', 'fragata': 'war frigate, three masts, white sails, black and yellow hull', 'fantasma': 'black ghost ship in green fire',
          'pirata': 'pirate ship, black sail with a white skull, dark red hull', 'cisne': 'white swan shaped ship with golden crown', 'dragon': 'jade green dragon shaped ship, red ribbed sail',
          'elfica': 'silver white elven ship, green leaf sails, blue crystal'}
+ICONO2 = {'pegaso': 'head of a white horse with golden mane and a white feather wing behind', 'tigre': 'head of a black tiger with glowing electric blue stripes and long fangs',
+          'behemot': 'head of a horned dark stone beast with glowing orange lava cracks', 'osario': 'horned dragon skull with violet ghost fire',
+          'leviatan': 'blue sea serpent shaped ship, glowing turquoise sails', 'solar': 'golden galley, white sails with a golden sun', 'glaciar': 'ship made of light blue ice crystals',
+          'infernal': 'black ship with lava cracks, horned skull at the bow, burning dark red sails'}
 
 
-def iconos(_=0):
-    p = f'{SAL}/iconos.png'
+def iconos(n=0):
+    p = f'{SAL}/iconos{"2" if n else ""}.png'; cuales, v = (ICONO2, 8) if n else (ICONO, 4)
     if os.path.exists(p):
         return
     import cuadros as Q
     pedido = ('Inventory icons of an old 2D RPG, one object per icon, filling the 32x32 square, three quarter or side view, no text, no frame, no background. '
-              'Every group of 4 consecutive icons is 4 variations of the same object:\n' + '\n'.join(f'Icons {i * 4 + 1}-{i * 4 + 4}: {t}.' for i, t in enumerate(ICONO.values())))
+              f'Every group of {v} consecutive icons is {v} variations of the same object:\n' + '\n'.join(f'Icons {i * v + 1}-{i * v + v}: {t}.' for i, t in enumerate(cuales.values())))
     est = []
     for g in (30094, 29968, 30557, 749):
         q = Image.new('RGBA', (32, 32)); i = Q.cuadro(g); q.alpha_composite(i.crop((0, 0, 32, 32))); est.append(q)
     ims = C.con_estilo(est, pedido[:2000], 'pixel art inventory icon of an old 2D RPG, soft shading, dark outline, muted natural colors, no background', 91)
-    o = Image.new('RGBA', (16 * 32, 4 * 32)); print('iconos', len(pedido), len(ims), ims[0].size, flush=True)
+    o = Image.new('RGBA', (len(cuales) * 32, v * 32)); print('iconos', len(pedido), len(ims), ims[0].size, flush=True)
     for k, i in enumerate(ims[:64]):
-        o.paste(i, (k // 4 * 32, k % 4 * 32))
+        o.paste(i, (k // v * 32, k % v * 32))
     o.save(p)
 
 
@@ -188,7 +202,7 @@ def caminar(k):
 
 def main():
     os.makedirs(SAL, exist_ok=True); que, args = sys.argv[1], sys.argv[2:]; mal = 0
-    f, lista = {'caminar': (caminar, args or list(MONTURAS)), 'diseno': (diseno, args or ['monturas0', 'monturas1', 'barcas0', 'barcas1']), 'frentes': (frentes, [int(x) for x in args] or [0, 1]), 'barcos': (barcos, [0]), 'iconos': (iconos, [0])}[que]
+    f, lista = {'caminar': (caminar, args or list(MONTURAS)), 'diseno': (diseno, args or ['monturas0', 'monturas1', 'monturas2', 'barcas0', 'barcas1', 'barcas2']), 'frentes': (frentes, [int(x) for x in args if x.isdigit()] or [0, 1]), 'barcos': (barcos, [0]), 'iconos': (iconos, [0, 1])}[que]
     with ThreadPoolExecutor(3) as ex:
         for k, r in [(k, ex.submit(f, k)) for k in lista]:
             try:

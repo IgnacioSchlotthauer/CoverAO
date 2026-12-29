@@ -19,7 +19,7 @@ pub const CANT_GRH_INDEX: usize = 40000;
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct GrhData {
     /// Cuadros (números de gráfico). Para un gráfico simple, `[self]`.
-    pub frames: Vec<u16>,
+    pub frames: Vec<u32>,
     /// `Graficos/<archivo>.bmp` (0 si es animación).
     pub archivo: u32,
     pub sx: u16,
@@ -76,7 +76,7 @@ impl Graficos {
                 let mut frames = Vec::with_capacity(nf as usize);
                 for _ in 0..nf {
                     let Some(x) = i16_en(b, p) else { break };
-                    frames.push(x.max(0) as u16);
+                    frames.push(x.max(0) as u32);
                     p += 2;
                 }
                 p += 2; // velocidad: el cliente la ignora
@@ -94,7 +94,7 @@ impl Graficos {
                 }
                 if gi < grh.len() {
                     grh[gi] = Some(GrhData {
-                        frames: vec![g as u16],
+                        frames: vec![g as u32],
                         archivo: d[0].max(0) as u32,
                         sx: d[1].max(0) as u16,
                         sy: d[2].max(0) as u16,

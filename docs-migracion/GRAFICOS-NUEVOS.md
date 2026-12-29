@@ -751,7 +751,7 @@ python3 -I tintes.py ver /tmp/v.png 1087         # los siete colores, en el íco
 python3 -I tintes.py                             # escribe cliente-editado/tintes.txt
 ```
 
-- Una skin nueva necesita su zona: sin ella no cambia de color, y `cargo test -p ao-recursos` falla. También hay que volver a correrlo si cambia el dibujo de una.
+- Las zonas elegidas quedan en `tintes.json`. Una skin nueva necesita la suya: sin ella no cambia de color, y `cargo test -p ao-recursos` falla. También hay que volver a correrlo si cambia el dibujo de una.
 - Al pedir un dibujo conviene un adorno grande y de un color distinto al del resto: es lo que se va a ver cambiar.
 - Control: `tintes.py --revisar`.
 
@@ -796,4 +796,19 @@ miraron una por una con el comando de demostración `conjuros`.
 - **Las barcas** son un dibujo por rumbo y se mecen por código: de frente se inclinan y de costado cabecean, como las del juego.
 - Cambian de color las astas, el hielo, las alas, el fuego o las velas. El Draco cambia entero: las escamas son lo suyo.
 - `monturas.py ver F.png` (o `bajos`, `barcas`) las muestra con su jinete y al lado de una del juego.
-- Después de `aspectos_armas.py` o `aspectos_ropa.py` hay que volver a correr `monturas.py`: los tres escriben `Tienda.dat`, en ese orden.
+- Las premium (D-640) son las últimas cuatro de cada lista: sus cuerpos empiezan en 1121 y 1171, y por ese número van más rápido (`ao-protocol/src/cuerpos.rs`).
+- Cuatro programas escriben `Tienda.dat`, y cada uno corta el archivo donde empieza lo suyo. Van siempre en este orden: `aspectos_armas.py`, `aspectos_ropa.py`,
+  `monturas.py`, `variantes_armas.py`. Al final, `tintes.py`.
+
+## Varias skins para cada arma (D-638, P-315)
+
+`server-rs/tools/graficos_nuevos/variantes_pl.py` pide los dibujos y `variantes_armas.py` arma los gráficos y los productos. 376 skins, unas 270 generaciones.
+
+- La lista está en `variantes.json`: para qué armas es, el nombre, el efecto de fondo y su color, el pedido y el texto de la tienda. **No se reordena ni se saca
+  ninguna**: el lugar en la lista es el número de producto. Las nuevas van al final.
+- Cada hoja de 64 íconos trae cuatro versiones de 16 skins y cuesta 10 generaciones. `variantes_pl.py ver F.png N` la muestra numerada y en `variantes_elegidas.json` se
+  anota cuál se usa (sin anotar, la primera). Las que se volvieron a pedir están en `OTRAS`.
+- Un pedido corto sale mejor: el objeto, un adorno grande de un color distinto y nada más. En los arcos hay que decir "tight straight bowstring".
+- El arma en la mano sale del ícono, con la medida de las armas del juego (`MANO`, en `aspectos.py`).
+- Los efectos de fondo están en `ao-client/src/efectos.rs`. `demo_brillos` de `bench.rs` los muestra todos.
+- Control: `variantes_armas.py --revisar`.

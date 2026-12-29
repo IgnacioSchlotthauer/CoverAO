@@ -66,7 +66,7 @@ fn datos_combinados() -> &'static Path {
 
 #[allow(dead_code)]
 /// Números de cada producto de la prueba.
-const CATALOGO: &str = "[INIT]\nNumProductos=30
+const CATALOGO: &str = "[INIT]\nNumProductos=32
 [PRODUCTO1]\nNombre=Placas\nTipo=Armadura\nPrecio=500\nCuerpo=560\nCuerpoBajo=561
 [PRODUCTO2]\nNombre=Filo\nTipo=Arma\nPrecio=200\nArma=60\nTipoArma=Espada
 [PRODUCTO3]\nNombre=Egida\nTipo=Escudo\nPrecio=200\nEscudo=40
@@ -96,7 +96,9 @@ const CATALOGO: &str = "[INIT]\nNumProductos=30
 [PRODUCTO27]\nNombre=León\nTipo=Casco\nPrecio=300\nCasco=1001\nObjetos=601
 [PRODUCTO28]\nNombre=Ciervo\nTipo=Montura\nPrecio=500\nCuerpo=1101\nCuerpoBajo=1102
 [PRODUCTO29]\nNombre=Lobo\nTipo=Montura\nPrecio=500\nCuerpo=1103\nCuerpoBajo=1104
-[PRODUCTO30]\nNombre=Pirata\nTipo=Barca\nPrecio=400\nCuerpo=1151\n";
+[PRODUCTO30]\nNombre=Pirata\nTipo=Barca\nPrecio=400\nCuerpo=1151
+[PRODUCTO31]\nNombre=Pegaso\nTipo=Montura\nPrecio=1000\nCuerpo=1121\nCuerpoBajo=1122
+[PRODUCTO32]\nNombre=Leviatan\nTipo=Barca\nPrecio=800\nCuerpo=1171\n";
 
 const DIA: i64 = 86_400;
 
@@ -107,6 +109,8 @@ struct Srv {
     reloj: Arc<AtomicU32>,
     /// Bytes recibidos por cada conexión que todavía no se miraron.
     pend: std::collections::HashMap<i32, Vec<u8>>,
+    /// La última tienda de cada conexión: las siguientes traen sólo lo que cambió.
+    tiendas: std::collections::HashMap<i32, Tienda>,
 }
 
 impl Drop for Srv {
@@ -124,6 +128,8 @@ struct Salida {
     extras: Vec<PaqueteExtra>,
     /// Personajes de `AddPJ`.
     pjs: Vec<String>,
+    /// Los productos que viajaron en cada `Tienda` (en `extras` está completa, como la arma el cliente).
+    viajaron: Vec<Vec<i16>>,
     /// (personaje, arma en la mano) de cada `CharacterCreate` y `CharacterChange`.
     armas: Vec<(i16, i16)>,
 }
@@ -208,7 +214,7 @@ impl Srv {
         );
         let reloj = Arc::new(AtomicU32::new(1_000_000));
         let w = Self::mundo(&toml, &reloj);
-        Srv { w, toml, save, reloj, pend: Default::default() }
+        Srv { w, toml, save, reloj, pend: Default::default(), tiendas: Default::default() }
     }
 
     fn mundo(toml: &str, reloj: &Arc<AtomicU32>) -> World {
@@ -379,7 +385,14 @@ impl Srv {
                     }
                     i += n;
                 }
-                DecodedServer::Extra(p, n) => {
+                DecodedServer::Extra(mut p, n) => {
+                    if let PaqueteExtra::Tienda(t) = &mut p {
+                        out.viajaron.push(t.productos.iter().map(|p| p.id).collect());
+                        if matches!(out.extras.last(), Some(PaqueteExtra::ColoresTienda { parcial: true, .. })) {
+                            t.completar(self.tiendas.get_mut(&conn).unwrap());
+                        }
+                        self.tiendas.insert(conn, (**t).clone());
+                    }
                     out.extras.push(p);
                     i += n;
                 }
@@ -423,7 +436,7 @@ fn se_cobra_una_sola_vez_y_cambia_el_dibujo_pero_no_las_estadisticas() {
     s.vestir(a);
     let m = s.cmd(a, "TIENDA");
     let t = m.tienda();
-    assert!(t.abrir && t.saldo() == 0 && t.productos.len() == 30 && t.mios.is_empty());
+    assert!(t.abrir && t.saldo() == 0 && t.productos.len() == 32 && t.mios.is_empty());
     assert!(t.productos.iter().all(|p| p.estado == estado::SE_PUEDE));
     assert!(s.comprar(a, 1, 500, "").dice("No te alcanzan los créditos"));
     s.regalar("CTA1", 2000);
@@ -655,6 +668,51 @@ fn los_aspectos_de_montura_y_de_barca() {
     assert_eq!(s.drain(b).aspectos(ci).last().map(|v| v.cuerpo), Some(0));
 }
 
+/// D-640: con una montura o una barca premium se anda apenas más rápido, y el control de velocidad lo sabe.
+#[test]
+fn las_premium_van_un_poco_mas_rapido() {
+    let mut s = Srv::nuevo();
+    let a = s.pj(1, "Ana", true);
+    s.regalar("CTA1", 5000);
+    let ui = s.ui(a);
+    for (p, precio) in [(30, 400), (31, 1000), (32, 800)] {
+        s.comprar(a, p, precio, "");
+    }
+    // Un canal de agua de diez baldosas.
+    let w = &s.w;
+    let mar = |m: i16, x: i16, y: i16| w.legal_pos(m, x, y, true, false).unwrap_or(false) && w.tile(m, x, y).unwrap().trigger == 0;
+    let (m, x, y) = (1..=120)
+        .flat_map(|m| (15..85).flat_map(move |y| (15..75).map(move |x| (m, x, y))))
+        .find(|&(m, x, y)| w.data.maps.get(m as usize).is_some() && (0..10).all(|d| mar(m, x + d, y)))
+        .unwrap();
+    // Cuántos pasos de 120 acepta, cada `ms`.
+    let pasos = |s: &mut Srv, x: i16, ms: u32, barca: bool| {
+        s.w.warp_user_char(ui, m, x + 4, y, false).unwrap();
+        let u = &mut s.w.users[ui as usize];
+        (u.flags.navegando, u.flags.montando, u.ch.body) = (barca as u8, !barca as u8, if barca { 84 } else { 416 });
+        (u.invent.barco_obj_index, u.invent.montura_obj_index) = if barca { (474, 0) } else { (0, 1342) };
+        s.pasar_ms(5000);
+        (0..120)
+            .filter(|i| {
+                s.pasar_ms(ms);
+                let antes = s.u(a).pos;
+                s.enviar(a, &ClientPacket::Walk { heading: if (i / 3) % 2 == 0 { 2 } else { 4 } });
+                s.u(a).pos != antes
+            })
+            .count()
+    };
+    // 222 ms a pie: con la barca premium, 211. El servidor deja un margen.
+    s.cmd(a, "TIENDA USAR 30");
+    assert_eq!(pasos(&mut s, x, 201, true), 120);
+    let comun = pasos(&mut s, x, 191, true);
+    assert!(comun < 120, "{comun}");
+    s.cmd(a, "TIENDA USAR 32");
+    assert_eq!(s.w.users[ui as usize].premium.puestos, [32]);
+    assert_eq!(pasos(&mut s, x, 191, true), 120);
+    let hack = pasos(&mut s, x, 150, true);
+    assert!(hack < 110, "{hack}");
+}
+
 /// Lo que está a la venta de verdad: nada mal escrito, y cada aspecto se ve en objetos que existen.
 #[test]
 fn el_catalogo_de_verdad() {
@@ -671,10 +729,16 @@ fn el_catalogo_de_verdad() {
     }
     // D-633: las de montura y las de barca tienen un cuerpo que el cliente dibuja como tal.
     use ao_data::tienda::Tipo;
-    use ao_protocol::cuerpos::{es_barca, es_montura};
+    use ao_protocol::cuerpos::{es_barca, es_montura, PREMIUM_BARCA, PREMIUM_MONTURA};
     let de = |q: Tipo| t.productos.iter().filter(move |p| p.tipo == q);
-    assert!(de(Tipo::Montura).count() == 5 && de(Tipo::Montura).all(|p| p.cuerpo.iter().all(|&c| es_montura(c))));
-    assert!(de(Tipo::Barca).count() == 5 && de(Tipo::Barca).all(|p| es_barca(p.cuerpo[0])));
+    assert!(de(Tipo::Montura).count() == 5 + 3 + 4 && de(Tipo::Montura).all(|p| p.cuerpo.iter().all(|&c| es_montura(c))));
+    assert!(de(Tipo::Barca).count() == 5 + 3 + 4 && de(Tipo::Barca).all(|p| es_barca(p.cuerpo[0])));
+    // D-640: las premium lo dicen, y las que no lo son no prometen nada.
+    let premium = |p: &ao_data::tienda::Producto| PREMIUM_MONTURA.contains(&p.cuerpo[0]) || PREMIUM_BARCA.contains(&p.cuerpo[0]);
+    assert_eq!(de(Tipo::Montura).chain(de(Tipo::Barca)).filter(|p| premium(p)).count(), 8);
+    assert!(de(Tipo::Montura).chain(de(Tipo::Barca)).all(|p| premium(p) == p.descripcion.contains('%')));
+    // Lo que se gana jugando también está a la venta como skin.
+    assert!((624..=632).all(|c| t.productos.iter().any(|p| p.cuerpo.contains(&c))));
     let nombres: std::collections::HashSet<_> = armas.iter().map(|p| &p.nombre).collect();
     assert_eq!(nombres.len(), armas.len(), "dos aspectos con el mismo nombre");
 }
@@ -707,7 +771,7 @@ fn los_aspectos_quedan_guardados_y_los_ve_el_que_llega() {
     assert_eq!(s.drain(b).aspectos(ci), [Aspecto { casco: 0, ..todo }]);
 }
 
-/// D-609: el color de un aspecto se elige gratis, se guarda y lo ven los clientes al día; los demás, como se dibujó.
+/// D-609: el color de un aspecto que se tiene se cambia gratis, se guarda y lo ven los clientes al día; los demás, como se dibujó.
 #[test]
 fn cada_aspecto_en_el_color_elegido() {
     use ao_protocol::tienda::tinte;
@@ -716,8 +780,9 @@ fn cada_aspecto_en_el_color_elegido() {
     let uc = s.ui(c);
     s.w.users[uc as usize].cliente_nuevo_version = ao_protocol::extra::VERSION_COLORES - 1;
     s.vestir(a);
-    s.regalar("CTA1", 900);
-    s.comprar(a, 5, 900, "");
+    // El conjunto sale 900, y todos los colores de sus cuatro piezas, tres cuartos más.
+    s.regalar("CTA1", 1575);
+    s.comprar(a, 5, 1575, "TODOS");
     let ci = s.u(a).ch.char_index;
     let colores = |m: &Salida| m.extras.iter().rev().find_map(|p| if let PaqueteExtra::Colores(l) = p { Some(l.clone()) } else { None });
     s.drain(b);
@@ -750,6 +815,83 @@ fn cada_aspecto_en_el_color_elegido() {
     // El 0 vuelve al original.
     let m = s.cmd(20, "TIENDA USAR 2 0");
     assert_eq!((colores(&m), s.drain(b).aspectos(ci).last()), (Some(vec![(4, 1)]), Some(&Aspecto { arma: 60, ..ve })));
+}
+
+/// D-639: la skin viene como se dibujó; cada color se compra aparte y más barato, o todo junto.
+#[test]
+fn los_colores_de_una_skin_se_compran_aparte() {
+    use ao_protocol::tienda::Colores;
+    let mut s = Srv::nuevo();
+    let (a, b) = (s.pj(1, "Ana", true), s.pj(2, "Bruno", true));
+    s.vestir(a);
+    s.regalar("CTA1", 5000);
+    let de = |m: &Salida, id: i16| m.extras.iter().rev().find_map(|p| if let PaqueteExtra::ColoresTienda { colores, .. } = p { colores.iter().find(|c| c.producto == id).copied() } else { None }).unwrap();
+    // El arma sale 200: un color, 50; con todos, 350.
+    let m = s.cmd(a, "TIENDA");
+    assert_eq!(de(&m, 2), Colores { producto: 2, uno: 50, todos: 350, tiene: 0 });
+    assert_eq!((de(&m, 5).uno, de(&m, 5).todos), (0, 1575));
+    assert!(s.comprar(a, 5, 900, "3").dice("como se dibujó o con todos"));
+    // Con el precio de la skin sola no se llevan los colores.
+    assert!(s.comprar(a, 2, 200, "TODOS").dice("ahora sale 350"));
+    let m = s.comprar(a, 2, 200, "");
+    assert_eq!(de(&m, 2), Colores { producto: 2, uno: 50, todos: 150, tiene: 0 });
+    let ci = s.u(a).ch.char_index;
+    s.drain(b);
+    assert!(s.cmd(a, "TIENDA USAR 2 4").dice("todavía no es tuyo"));
+    assert_eq!((s.drain(b).aspectos(ci), s.u(a).premium.puestos.len()), (vec![], 0));
+    for mal in ["8", "0", "azul"] {
+        assert!(s.comprar(a, 2, 50, mal).dice("No se entendió"));
+    }
+    let m = s.comprar(a, 2, 50, "4");
+    assert_eq!((de(&m, 2).tiene, s.saldo("CTA1")), (1 << 4, 4750));
+    assert!(s.comprar(a, 2, 50, "4").dice("ya es tuyo"));
+    // La skin no se devuelve sin sus colores; el color sin usar, sí, y deja de tenerlo.
+    let compra = |m: &Salida, n: &str| m.tienda().compras.iter().find(|c| c.nombre.ends_with(n) && !c.devuelta).unwrap().id;
+    let (skin, color) = (compra(&m, "Filo"), compra(&m, "(Azul)"));
+    assert!(s.cmd(a, &format!("TIENDA DEVOLVER {skin}")).dice("Primero devolvé los colores"));
+    let m = s.cmd(a, &format!("TIENDA DEVOLVER {color}"));
+    assert_eq!((de(&m, 2).tiene, s.saldo("CTA1")), (0, 4800));
+    let m = s.comprar(a, 2, 50, "4");
+    let color = compra(&m, "(Azul)");
+    // Puesta como se dibujó no gasta el color; puesta de azul, sí.
+    s.cmd(a, "TIENDA USAR 2");
+    assert!(!s.w.premium.libro.as_ref().unwrap().compra(color as i64).unwrap().unwrap().usada);
+    s.cmd(a, "TIENDA USAR 2 4");
+    assert!(s.cmd(a, &format!("TIENDA DEVOLVER {color}")).dice("Sólo se devuelve"));
+    // Los que faltan: seis de 50 salen más que todos juntos.
+    let m = s.comprar(a, 2, 150, "TODOS");
+    assert_eq!(de(&m, 2), Colores { producto: 2, uno: 50, todos: 0, tiene: 0xFE });
+    assert!(s.comprar(a, 2, 0, "TODOS").dice("todos sus colores"));
+    // Una skin con un color, de una vez. El conjunto descuenta las piezas y los colores que ya tiene.
+    let m = s.comprar(a, 4, 250, "7");
+    assert_eq!((de(&m, 4).tiene, de(&m, 4).todos), (1 << 7, 150));
+    assert_eq!((m.tienda().producto(5).unwrap().precio, de(&m, 5).todos), (700, 700 + 375 + 150 + 150));
+    // Al volver a entrar lleva lo que tenía.
+    s.salir(a);
+    s.reiniciar();
+    s.cuenta(20, 1, true);
+    s.entrar(20, 1, "Ana");
+    assert_eq!(s.u(20).premium.colores.clone().into_iter().collect::<Vec<_>>(), [(2, 4)]);
+}
+
+/// D-639: después de la primera vez viajan sólo los productos que cambiaron.
+#[test]
+fn la_tienda_manda_lo_que_cambio() {
+    let mut s = Srv::nuevo();
+    let a = s.pj(1, "Ana", true);
+    s.regalar("CTA1", 5000);
+    let ver = |m: &Salida| (m.extras.iter().rev().find_map(|p| if let PaqueteExtra::ColoresTienda { parcial, .. } = p { Some(*parcial) } else { None }).unwrap(), m.viajaron.last().unwrap().clone());
+    let (parcial, todos) = ver(&s.cmd(a, "TIENDA"));
+    assert!(!parcial && todos.len() > 5);
+    assert_eq!(ver(&s.comprar(a, 2, 200, "")), (true, vec![2]));
+    // Con otra pieza más, el conjunto sale lo que falta.
+    assert_eq!(ver(&s.comprar(a, 1, 500, "")), (true, vec![1, 5]));
+    assert_eq!(ver(&s.cmd(a, "TIENDA USAR 2")), (true, vec![]));
+    assert_eq!(ver(&s.cmd(a, "TIENDA")), (false, todos));
+    // Uno sin actualizar recibe todo, como siempre.
+    let ui = s.ui(a);
+    s.w.users[ui as usize].cliente_nuevo_version = ao_protocol::extra::VERSION_COLORES_TIENDA - 1;
+    assert!(s.cmd(a, "TIENDA USAR 2").viajaron[0].len() > 5);
 }
 
 /// D-610: el `.exe` viejo conoce 32 armas; con otro número corta la lectura del paquete.

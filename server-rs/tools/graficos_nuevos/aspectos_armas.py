@@ -29,13 +29,14 @@ from prueba_pixellab import a_rgb
 ED = F.ED
 DATOS = os.path.join(ED, '..', 'datos-editados', 'Dat')
 GRH0, ARCH0, ARMA0, PROD0 = 40001, 40000, 1001, 58
+GRH_PREVIAS = 48001                 # las de FAMILIAS y CUERVO, achicadas (D-638): para el cliente nuevo le ganan a las de `armas-nuevas.txt`
 # El dibujo elegido de los cuatro de cada arma (sin esto, el segundo).
 ELEGIDO = {1: 2, 3: 3, 5: 3, 7: 2, 8: 2, 9: 3, 15: 2, 27: 2, 29: 2, 34: 3, 36: 0, 37: 0, 38: 2, 45: 3, 47: 2, 48: 0, 50: 2, 64: 2, 66: 3, 67: 0, 69: 2, 73: 2,
            77: 2, 78: 2, 79: 3, 81: 2, 84: 2, 89: 2, 90: 0, 94: 3, 101: 2, 102: 3, 103: 3, 104: 0, 105: 3, 106: 2, 108: 0, 112: 0, 113: 0, 114: 0, 116: 0,
            117: 2, 118: 0, 119: 3, 121: 0, 122: 2, 124: 0, 127: 0, 128: 5, 129: 5, 130: 2, 131: 6, 132: 4, 133: 1,
            134: 1}
 # Lo que no va como los demás de su tipo: el punto del ícono que va en la mano, la punta, la escala a lo ancho y el tope a cada lado.
-BALLESTA = (1, (8, 23), (28, 3), 0.62, 9)
+BALLESTA = (1, (5, 26), (28, 3), 0.56, 8)
 MANO = {108: BALLESTA, 113: BALLESTA}
 # Los aspectos que ya había por tipo de arma, ahora cada uno en un arma: animación de `armas.dat`, ícono, objetos, nombre, color y nivel.
 FAMILIAS = {
@@ -91,8 +92,12 @@ F.girar = girar
 
 
 def arma(k):
-    tipo = P.ARMAS[k][0]; base, a_, b_, ancho, tope = MANO.get(k) or V.MANO[tipo]; ico = icono(k)
-    if tipo == 'arco' and k not in MANO:  # la cuerda va del lado de arriba, como en los arcos de `aspectos.py`
+    return en_mano(P.ARMAS[k][0], icono(k), k in MANO)
+
+
+def en_mano(tipo, ico, ballesta=False):
+    base, a_, b_, ancho, tope = BALLESTA if ballesta else V.MANO[tipo]
+    if tipo == 'arco' and not ballesta:  # la cuerda va del lado de arriba, como en los arcos de `aspectos.py`
         ys, xs = np.nonzero(np.array(ico)[:, :, 3])
         if (xs + ys).mean() < 31:
             ico = ico.transpose(Image.TRANSVERSE)
@@ -121,6 +126,20 @@ def guardar(img, n):
     rgb.save(f'{ED}/Graficos/{n}.bmp')
 
 
+def cuadros(fr, nombre, g):
+    """Los renglones de la caminata de un arma (`@` donde va el número de la imagen), sus cuatro animaciones y la imagen."""
+    w, h = fr[0][0].size; img = Image.new('RGBA', (w * max(map(len, fr)), h * 4)); vistos = {}; dirs = []; lineas = []
+    for r, d in enumerate(fr):
+        ids = []
+        for j, f in enumerate(d):
+            img.alpha_composite(f, (j * w, r * h)); b = f.tobytes()
+            if b not in vistos:
+                vistos[b] = next(g); lineas.append(f'{vistos[b]}=@,{j * w},{r * h},{w},{h},0 ; {nombre} {"NESO"[r]}{j + 1}')
+            ids.append(vistos[b])
+        n = next(g); dirs.append(n); lineas.append(f'{n}=anim,1,' + ','.join(map(str, ids)) + f' ; {nombre} caminar {"NESO"[r]}')
+    return lineas, dirs, img
+
+
 def nivel(lvl):
     return 1 if lvl <= 20 else 2 if lvl < 40 else 3
 
@@ -134,36 +153,29 @@ def main():
     def archivo(img):
         n = next(ar); guardar(img, n); return n
 
+    def ponerla(n, fr, nombre, g=g):
+        l, dirs, img = cuadros(fr, nombre, g); n_ar = archivo(img); lineas.extend(x.replace('=@,', f'={n_ar},') for x in l)
+        armas.append(f'arma {n}=' + ','.join(map(str, dirs)) + f' ; {nombre}')
+
     ims = [icono(k) for k in range(len(P.ARMAS))]; hoja = Image.new('RGBA', (512, 32 * -(-len(ims) // 16)))
     for k, im in enumerate(ims):
         hoja.alpha_composite(im, (k % 16 * 32, k // 16 * 32))
-    n_ic = archivo(hoja)
+    n_ic = archivo(hoja); prev = iter(range(GRH_PREVIAS, 50000))
     previas = json.load(open(os.path.join(AQUI, 'aspectos.json')))
     for fam, (precio, nv, color, cada) in FAMILIAS.items():
         for tipo, objs in cada.items():
-            ic, anim = previas[f'{fam}-{tipo}']; nombre = f'{nombre_base(obj[objs[0]][0])} {V.DUENO[fam]}'
+            ic, anim = previas[f'{fam}-{tipo}']; ponerla(anim, V.arma(fam, tipo), f'{fam} {tipo}', prev); nombre = f'{nombre_base(obj[objs[0]][0])} {V.DUENO[fam]}'
             armas.append(f'brillo {anim}={nv},{color} ; {nombre}')
             productos.append((min(obj[o][1] for o in objs), tipo, nombre, precio, ic, anim, objs, V.TEXTO[fam][tipo].replace(' Brilla al caminar.', ''), nv))
     for tipo, (objs, anim, ic) in CUERVO.items():
-        nombre = f'{nombre_base(obj[objs[0]][0])} del Cuervo'; armas.append(f'brillo {anim}=2,40D8C8 ; {nombre}')
+        ponerla(anim, C.arma(tipo), f'cuervo {tipo}', prev); nombre = f'{nombre_base(obj[objs[0]][0])} del Cuervo'; armas.append(f'brillo {anim}=2,40D8C8 ; {nombre}')
         texto = {'espada': 'La guarda son dos alas abiertas.', 'baculo': 'Madera negra con un cuervo de plata que sostiene un cristal.',
                  'daga': 'Una pluma de acero.'}[tipo]
         productos.append((obj[objs[0]][1], tipo, nombre, 300, ic, anim, objs, texto, 2))
     for k, (tipo, objs, nombre, color, _) in enumerate(P.ARMAS):
         assert all(o in obj for o in objs) and not usados & set(objs), (nombre, objs); usados |= set(objs)
         ic = next(g); lineas.append(f'{ic}={n_ic},{k % 16 * 32},{k // 16 * 32},32,32,0 ; {nombre} (ícono)')
-        fr = arma(k); w, h = fr[0][0].size; img = Image.new('RGBA', (w * max(map(len, fr)), h * 4)); vistos = {}; dirs = []; propias = []
-        for r, d in enumerate(fr):
-            ids = []
-            for j, f in enumerate(d):
-                img.alpha_composite(f, (j * w, r * h)); b = f.tobytes()
-                if b not in vistos:
-                    vistos[b] = next(g); propias.append(f'{vistos[b]}=@,{j * w},{r * h},{w},{h},0 ; {nombre} {"NESO"[r]}{j + 1}')
-                ids.append(vistos[b])
-            n = next(g); dirs.append(n); propias.append(f'{n}=anim,1,' + ','.join(map(str, ids)) + f' ; {nombre} caminar {"NESO"[r]}')
-        n_ar = archivo(img); lineas += [x.replace('=@,', f'={n_ar},') for x in propias]
-        lvl = max(obj[o][1] for o in objs); nv = nivel(min(obj[o][1] for o in objs))
-        armas.append(f'arma {ARMA0 + k}=' + ','.join(map(str, dirs)) + f' ; {nombre}'); armas.append(f'brillo {ARMA0 + k}={nv},{color} ; {nombre}')
+        ponerla(ARMA0 + k, arma(k), nombre); nv = nivel(min(obj[o][1] for o in objs)); armas.append(f'brillo {ARMA0 + k}={nv},{color} ; {nombre}')
         productos.append((min(obj[o][1] for o in objs), tipo, nombre, {1: 200, 2: 300, 3: 400}[nv], ic, ARMA0 + k, objs, P.TEXTOS[k], nv))
     cab = ['; Los aspectos de la Tienda Legión (D-596): los escribe server-rs/tools/graficos_nuevos/aspectos_armas.py. No se editan a mano.',
            '; Qué quiere decir cada renglón está en server-rs/crates/ao-recursos/src/aspectos.rs.']

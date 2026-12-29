@@ -17,14 +17,14 @@ use crate::send::{console_msg, font, Datos, SendTarget};
 use crate::sociales::ahora_unix;
 use crate::tcp::ascii_validos;
 use crate::world::World;
-use ao_creditos::{Bolsillo, Compra, Comprado, Libro, Pedido};
+use ao_creditos::{Bolsillo, Compra, Comprado, Libro, Pedido, COLOR, TODOS};
 use ao_data::accounts::normalize_name;
 use ao_data::consts::{player_type, race, MAX_BANCOINVENTORY_SLOTS};
 use ao_data::tienda::{Efecto, Producto, Tipo};
-use ao_protocol::extra::{VERSION_BENEFICIOS, VERSION_COLORES, VERSION_FOTO_ELEGIDA, VERSION_PREMIUM, VERSION_TIENDA};
-use ao_protocol::tienda as pt;
+use ao_protocol::extra::{VERSION_BENEFICIOS, VERSION_COLORES, VERSION_COLORES_TIENDA, VERSION_FOTO_ELEGIDA, VERSION_PREMIUM, VERSION_TIENDA};
+use ao_protocol::tienda::{self as pt, tinte};
 use ao_protocol::PaqueteExtra;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use vb6compat::ini::ProfileFile;
 use vb6compat::VbResult;
 
@@ -65,8 +65,8 @@ pub struct Premium {
     pub libro: Option<Libro>,
     /// Segundos hasta la próxima copia.
     copia_en: u32,
-    /// Los que tienen la tienda abierta (y su nombre, por si el lugar pasó a otro).
-    mirando: Vec<(i16, String)>,
+    /// Los que tienen la tienda abierta (y su nombre, por si el lugar pasó a otro), y cómo les llegó cada producto.
+    mirando: Vec<(i16, String, HashMap<i16, u64>)>,
     /// Los dibujos de las caras (`caras.rs`), cabeza y retrato, como viajan.
     pub(crate) caras: std::collections::HashMap<i32, [Vec<u8>; 2]>,
     /// Las fotos que mandó cada cuenta: el día y cuántas (`fotos.rs`).
@@ -95,6 +95,21 @@ pub struct EstadoPremium {
     enviado: pt::Aspecto,
 }
 
+/// Una skin, un conjunto o un color, listo para cobrar.
+struct Venta {
+    nombre: String,
+    tipo: &'static str,
+    precio: i32,
+}
+
+/// Los colores (un bit por cada uno) que dan los `datos` de una compra (D-639).
+fn colores_en(datos: &str) -> u8 {
+    if datos == TODOS {
+        return tinte::TODOS;
+    }
+    datos.parse::<usize>().ok().filter(|c| (1..tinte::NOMBRES.len()).contains(c)).map_or(0, |c| 1 << c)
+}
+
 /// Lo que la cuenta tiene de más.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 struct Extras {
@@ -110,7 +125,7 @@ fn vigentes(compras: &[Compra], tipo: Tipo) -> impl Iterator<Item = &Compra> {
 /// `Colores` de `[ASPECTOS]`: `producto:color`, separados por comas.
 pub(crate) fn leer_colores(f: &ProfileFile) -> BTreeMap<i16, u8> {
     let uno = |x: &str| x.split_once(':').and_then(|(p, c)| Some((p.trim().parse().ok()?, c.trim().parse().ok()?)));
-    f.get(SEC, "Colores").split(',').filter_map(uno).filter(|&(_, c): &(i16, u8)| (1..pt::tinte::NOMBRES.len()).contains(&(c as usize))).collect()
+    f.get(SEC, "Colores").split(',').filter_map(uno).filter(|&(_, c): &(i16, u8)| (1..tinte::NOMBRES.len()).contains(&(c as usize))).collect()
 }
 
 /// `nombre cantidad motivo`: el nombre puede tener espacios, así que manda el primer número.
@@ -289,6 +304,7 @@ impl World {
         u.banco_invent.max_slots = MAX_BANCOINVENTORY_SLOTS;
         u.cara = Default::default();
         let nombre = u.name.clone();
+        self.premium.mirando.retain(|m| m.0 != ui);
         if self.premium.libro.is_none() {
             return;
         }
@@ -299,7 +315,7 @@ impl World {
         let f = ProfileFile::load(&self.paths.charfile(&nombre));
         let puestos = f.get(SEC, "Puestos").split(',').filter_map(|x| x.trim().parse().ok()).filter(|p| tiene.contains(p)).collect();
         let mut colores = leer_colores(&f);
-        colores.retain(|p, _| tiene.contains(p));
+        colores.retain(|&p, &mut c| tiene.contains(&p) && self.colores_de(&compras, p) & (1 << c) != 0);
         self.users[ui as usize].premium = EstadoPremium { cargado: true, tiene, puestos, colores, ..Default::default() };
         if self.entiende_beneficios(ui) {
             let p = vigentes(&compras, Tipo::Boveda).count().min(MAX_PESTANIAS) as u8;
@@ -349,10 +365,62 @@ impl World {
     fn aspectos_de(&self, compras: &[Compra]) -> BTreeSet<i16> {
         compras
             .iter()
-            .filter(|c| !c.devuelta)
+            .filter(|c| !c.devuelta && c.tipo != COLOR)
             .flat_map(|c| self.data.tienda.piezas(c.producto as i16))
             .filter(|&p| self.data.tienda.producto(p).is_some_and(|p| p.tipo.se_pone()))
             .collect()
+    }
+
+    /// Los colores del aspecto `id` que son de la cuenta: un bit por cada uno.
+    fn colores_de(&self, compras: &[Compra], id: i16) -> u8 {
+        let da = |c: &&Compra| if c.tipo == COLOR { c.producto == id as i64 } else { self.data.tienda.piezas(c.producto as i16).contains(&id) };
+        compras.iter().filter(|c| !c.devuelta).filter(da).fold(0, |m, c| m | colores_en(&c.datos))
+    }
+
+    /// Lo que falta pagar para tener todos los colores de `p`, si ya se tienen los de `tiene`.
+    fn precio_de_los_que_faltan(&self, p: &Producto, tiene: u8) -> i32 {
+        let (t, faltan) = (&self.data.tienda, (tinte::TODOS & !tiene).count_ones() as i32);
+        (faltan * t.precio_color(p)).min(t.precio_colores(p))
+    }
+
+    /// Los colores de una skin o de un conjunto, como los ve la cuenta. `o`: su oferta.
+    fn colores_ofrecidos(&self, p: &Producto, o: &pt::Producto, compras: &[Compra]) -> Option<pt::Colores> {
+        let t = &self.data.tienda;
+        let mut c = pt::Colores { producto: p.id, ..Default::default() };
+        if p.tipo == Tipo::Conjunto {
+            if o.estado == pt::estado::SE_PUEDE {
+                let sueltos: i32 = t.piezas(p.id).iter().filter_map(|&x| t.producto(x)).map(|x| self.precio_de_los_que_faltan(x, self.colores_de(compras, x.id))).sum();
+                c.todos = o.precio + sueltos.min(t.precio_colores(p));
+            }
+        } else if p.tipo.es_aspecto() {
+            c.tiene = self.colores_de(compras, p.id);
+            c.uno = t.precio_color(p);
+            c.todos = self.precio_de_los_que_faltan(p, c.tiene) + if o.estado == pt::estado::SE_PUEDE { o.precio } else { 0 };
+        } else {
+            return None;
+        }
+        Some(c)
+    }
+
+    /// Lo que se compra con `dato`: la skin (o el conjunto) con un color o con todos, o sólo los colores si ya es suya.
+    fn venta_de_colores(&self, p: &Producto, o: &pt::Producto, compras: &[Compra], dato: &str) -> Result<Venta, String> {
+        let pide = colores_en(dato);
+        let c = self.colores_ofrecidos(p, o, compras).filter(|_| pide != 0).ok_or("No se entendió la compra. Volvé a intentarlo.")?;
+        let todos = dato == TODOS;
+        let nombre = if todos { format!("{} (todos los colores)", p.nombre) } else { format!("{} ({})", p.nombre, tinte::NOMBRES[pide.trailing_zeros() as usize]) };
+        if o.estado == pt::estado::SE_PUEDE {
+            if !todos && c.uno == 0 {
+                return Err("Un conjunto se compra como se dibujó o con todos los colores.".into());
+            }
+            return Ok(Venta { nombre, tipo: p.tipo.texto(), precio: if todos { c.todos } else { o.precio + c.uno } });
+        }
+        if o.estado != pt::estado::YA_LO_TIENE || p.tipo == Tipo::Conjunto {
+            return Err(o.motivo.clone());
+        }
+        if pide & !c.tiene == 0 {
+            return Err(if todos { "Ya tenés todos sus colores." } else { "Ese color ya es tuyo." }.into());
+        }
+        Ok(Venta { nombre, tipo: COLOR, precio: if todos { c.todos } else { c.uno.min(c.todos) } })
     }
 
     /// Los aspectos que compró una cuenta.
@@ -607,9 +675,6 @@ impl World {
     }
 
     fn tienda_mandar(&mut self, ui: i16, abrir: bool) {
-        let nombre = self.users[ui as usize].name.clone();
-        self.premium.mirando.retain(|m| m.0 != ui);
-        self.premium.mirando.push((ui, nombre));
         let cuenta = self.cuenta_de_usuario(ui);
         if abrir {
             self.premium_semanas(&cuenta); // Al que sigue conectado cuando empieza la semana.
@@ -620,14 +685,16 @@ impl World {
         };
         let (dia, ahora) = (self.premium_dia(), self.premium_ahora());
         let e = &self.users[ui as usize].premium;
-        let productos = self
-            .data
-            .tienda
-            .productos
-            .iter()
-            .filter(|p| p.se_vende(dia) || e.tiene.contains(&p.id))
-            .map(|p| self.oferta(ui, p, &compras, dia))
-            .collect();
+        let mut colores = Vec::new();
+        let mut productos = Vec::new();
+        for p in self.data.tienda.productos.iter().filter(|p| p.se_vende(dia) || e.tiene.contains(&p.id)) {
+            let o = self.oferta(ui, p, &compras, dia);
+            colores.extend(self.colores_ofrecidos(p, &o, &compras));
+            productos.push(o);
+        }
+        let de_a_poco = self.users[ui as usize].cliente_nuevo_version >= VERSION_COLORES_TIENDA;
+        let parcial = self.tienda_lo_nuevo(ui, &mut productos, !abrir && de_a_poco);
+        let e = &self.users[ui as usize].premium;
         let acotar = |n: i64| n.clamp(i32::MIN as i64, i32::MAX as i64) as i32;
         let t = pt::Tienda {
             abrir,
@@ -653,7 +720,30 @@ impl World {
             let c = self.users[ui as usize].premium.colores.iter().map(|(&p, &c)| (p, c)).collect();
             self.write_raw(ui, &PaqueteExtra::Colores(c).bytes());
         }
+        if de_a_poco {
+            self.write_raw(ui, &PaqueteExtra::ColoresTienda { parcial, colores }.bytes());
+        }
         self.write_raw(ui, &PaqueteExtra::Tienda(Box::new(t)).bytes());
+    }
+
+    /// Anota qué productos ve `ui`. Si ya los tenía y no se fue ninguno deja sólo los que cambiaron y devuelve `true`: son
+    /// cientos y ponerse una skin no cambia casi nada.
+    fn tienda_lo_nuevo(&mut self, ui: i16, productos: &mut Vec<pt::Producto>, puede: bool) -> bool {
+        use std::hash::{DefaultHasher, Hash, Hasher};
+        let como = |p: &pt::Producto| {
+            let mut h = DefaultHasher::new();
+            p.hash(&mut h);
+            h.finish()
+        };
+        let nombre = self.users[ui as usize].name.clone();
+        let ahora: HashMap<i16, u64> = productos.iter().map(|p| (p.id, como(p))).collect();
+        let antes = self.premium.mirando.iter().position(|m| m.0 == ui).map(|i| self.premium.mirando.swap_remove(i));
+        let antes = antes.filter(|m| puede && m.1 == nombre && m.2.keys().all(|k| ahora.contains_key(k)));
+        if let Some(m) = &antes {
+            productos.retain(|p| m.2.get(&p.id) != ahora.get(&p.id));
+        }
+        self.premium.mirando.push((ui, nombre, ahora));
+        antes.is_some()
     }
 
     pub(crate) fn premium_fecha(&self, t: i64) -> String {
@@ -760,15 +850,24 @@ impl World {
         let cuenta = self.cuenta_de_usuario(ui);
         let (dia, ahora) = (self.premium_dia(), self.premium_ahora());
         let Some(compras) = self.con_libro(|l| l.compras(&cuenta)) else { return Ok(Err(NO_ANDA.into())) };
-        let Some(p) = self.data.tienda.producto(id).filter(|p| p.se_vende(dia)).cloned() else {
+        // De una skin que ya no se vende, el que la tiene puede comprar los colores.
+        let suya = !dato.is_empty() && self.users[ui as usize].premium.tiene.contains(&id);
+        let Some(p) = self.data.tienda.producto(id).filter(|p| p.se_vende(dia) || suya).cloned() else {
             return Ok(Err("Eso ya no está a la venta.".into()));
         };
         let o = self.oferta(ui, &p, &compras, dia);
-        if o.estado != pt::estado::SE_PUEDE {
+        let venta = if (p.tipo.es_aspecto() || p.tipo == Tipo::Conjunto) && !dato.is_empty() {
+            match self.venta_de_colores(&p, &o, &compras, &dato) {
+                Ok(v) => v,
+                Err(m) => return Ok(Err(m)),
+            }
+        } else if o.estado != pt::estado::SE_PUEDE {
             return Ok(Err(o.motivo));
-        }
-        if o.precio != visto {
-            return Ok(Err(format!("El precio cambió: ahora sale {} créditos. Fijate y volvé a intentarlo.", o.precio)));
+        } else {
+            Venta { nombre: p.nombre.clone(), tipo: p.tipo.texto(), precio: o.precio }
+        };
+        if venta.precio != visto {
+            return Ok(Err(format!("El precio cambió: ahora sale {} créditos. Fijate y volvé a intentarlo.", venta.precio)));
         }
         if let Err(m) = self.premium_revisar_dato(ui, &p, &dato) {
             return Ok(Err(m));
@@ -792,9 +891,9 @@ impl World {
                     cuenta: &cuenta,
                     personaje: &nombre,
                     producto: id as i64,
-                    nombre: &p.nombre,
-                    tipo: p.tipo.texto(),
-                    precio: o.precio as i64,
+                    nombre: &venta.nombre,
+                    tipo: venta.tipo,
+                    precio: venta.precio as i64,
                     pedido: &pedido,
                     datos: &dato,
                 },
@@ -807,7 +906,7 @@ impl World {
             Some(Comprado::Repetida(_)) => return Ok(Ok("Esa compra ya estaba hecha: no se cobró de nuevo.".into())),
             Some(Comprado::Hecha(id)) => id,
         };
-        self.premium_log(&format!("{cuenta} ({nombre}) compró {} por {} créditos, compra {compra} {dato}", p.nombre, o.precio));
+        self.premium_log(&format!("{cuenta} ({nombre}) compró {} por {} créditos, compra {compra} {dato}", venta.nombre, venta.precio));
         let m = match p.tipo {
             Tipo::Cabeza | Tipo::Genero => {
                 self.premium_cabeza(ui, &dato)?;
@@ -845,10 +944,10 @@ impl World {
             }
             _ => {
                 self.premium_recargar(&cuenta);
-                "Listo: ya es de tu cuenta. Ponételo desde Mis cosas."
+                if venta.tipo == COLOR { "Listo: ya lo podés elegir cuando te la pongas." } else { "Listo: ya es de tu cuenta. Ponételo desde Mis cosas." }
             }
         };
-        Ok(Ok(format!("{} ({} créditos). {m}", p.nombre, o.precio)))
+        Ok(Ok(format!("{} ({} créditos). {m}", venta.nombre, venta.precio)))
     }
 
     /// Vuelve a leer lo que tienen los personajes conectados de la cuenta (dos a la vez, si se puede).
@@ -857,9 +956,11 @@ impl World {
         let tiene = self.aspectos_de(&compras);
         for ui in 1..=self.last_user {
             if self.users[ui as usize].flags.user_logged && self.users[ui as usize].premium.cargado && self.cuenta_de_usuario(ui) == cuenta {
+                let mut colores = std::mem::take(&mut self.users[ui as usize].premium.colores);
+                colores.retain(|&p, &mut c| tiene.contains(&p) && self.colores_de(&compras, p) & (1 << c) != 0);
                 let e = &mut self.users[ui as usize].premium;
                 e.puestos.retain(|p| tiene.contains(p));
-                e.colores.retain(|p, _| tiene.contains(p));
+                e.colores = colores;
                 e.tiene = tiene.clone();
                 self.aspecto_revisar(ui);
             }
@@ -1058,6 +1159,12 @@ impl World {
             return Err("Eso no es de tu cuenta.".into());
         }
         let Some(p) = self.data.tienda.producto(id).cloned() else { return Err(NO_ANDA.into()) };
+        let cuenta = self.cuenta_de_usuario(ui);
+        let compras = self.compras_de(&cuenta);
+        let color = color.filter(|&c| p.tipo.es_aspecto() && (c as usize) < tinte::NOMBRES.len());
+        if color.is_some_and(|c| c > 0 && self.colores_de(&compras, id) & (1 << c) == 0) {
+            return Err("Ese color todavía no es tuyo. Se compra en la Tienda Legión: si no lo ves ahí, cerrá el juego y volvé a abrirlo para que se actualice.".into());
+        }
         let mut puestos = self.users[ui as usize].premium.puestos.clone();
         // Uno por lugar y por pieza (D-586, D-596): cada arma, la armadura y la túnica, cada una con el suyo.
         puestos.retain(|&x| {
@@ -1065,9 +1172,11 @@ impl World {
         });
         if poner {
             puestos.push(id);
-            let cuenta = self.cuenta_de_usuario(ui);
-            for c in self.compras_de(&cuenta).iter().filter(|c| !c.devuelta && !c.usada) {
-                if self.data.tienda.piezas(c.producto as i16).contains(&id) {
+            // De un color comprado aparte, sólo si es el que se puso.
+            let lleva = color.or(self.users[ui as usize].premium.colores.get(&id).copied()).unwrap_or(0);
+            for c in compras.iter().filter(|c| !c.devuelta && !c.usada) {
+                let usa = c.tipo != COLOR || lleva > 0 && colores_en(&c.datos) & (1 << lleva) != 0;
+                if usa && self.data.tienda.piezas(c.producto as i16).contains(&id) {
                     self.con_libro(|l| l.marcar_usada(c.id));
                 }
             }
@@ -1078,10 +1187,10 @@ impl World {
             Some(0) => {
                 e.colores.remove(&id);
             }
-            Some(c) if p.tipo.es_aspecto() && (c as usize) < pt::tinte::NOMBRES.len() => {
+            Some(c) => {
                 e.colores.insert(id, c);
             }
-            _ => {}
+            None => {}
         }
         self.aspecto_revisar(ui);
         Ok(String::new())
@@ -1093,6 +1202,10 @@ impl World {
         let compras = self.compras_de(&cuenta);
         if let Some(m) = self.foto_sin_vuelta(&compras, &c).filter(|_| !c.usada) {
             return Err(m.into());
+        }
+        let suya = |x: &&Compra| x.tipo == COLOR && !x.devuelta && c.tipo != COLOR && self.data.tienda.piezas(c.producto as i16).contains(&(x.producto as i16));
+        if compras.iter().any(|x| suya(&x)) {
+            return Err("Primero devolvé los colores que le compraste aparte.".into());
         }
         if horas_para_devolver(&c, ahora) == 0 {
             return Err("Sólo se devuelve lo que no usaste (aspectos, colgantes y la cara que todavía no te pusiste), durante las 24 horas siguientes a la compra.".into());
@@ -1306,7 +1419,7 @@ fn premium_hasta(compras: &[Compra]) -> i64 {
 
 /// Horas que quedan para devolver la compra (0: no se puede).
 fn horas_para_devolver(c: &Compra, ahora: i64) -> u8 {
-    let sirve = Tipo::TODOS.iter().any(|t| t.1 == c.tipo && (t.0.se_pone() || matches!(t.0, Tipo::Conjunto | Tipo::Foto)));
+    let sirve = c.tipo == COLOR || Tipo::TODOS.iter().any(|t| t.1 == c.tipo && (t.0.se_pone() || matches!(t.0, Tipo::Conjunto | Tipo::Foto)));
     if !sirve || c.usada || c.devuelta {
         return 0;
     }

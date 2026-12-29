@@ -6,6 +6,8 @@
 //!   impide): el saldo es la suma, así que cualquier diferencia se puede explicar.
 //! - **`compras`**: qué se compró, con lo que salió de cada bolsillo. Lo que tiene una cuenta son sus
 //!   compras sin devolver.
+//!   De una skin, `datos` dice con qué colores: ninguno (como se dibujó), el número de uno o [`TODOS`]. Los que se compran
+//!   después van en renglones de tipo [`COLOR`] (D-639).
 //! - **`nombres`**: los cambios de nombre, para el historial y para reservar el nombre viejo.
 //! - Las ventas entre jugadores están en [`mercado`].
 //!
@@ -19,6 +21,11 @@ pub mod reclamos;
 
 use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
 use std::path::Path;
+
+/// Tipo de la compra de un color, o de los que faltaban, para una skin que ya se tiene (`producto`).
+pub const COLOR: &str = "Color";
+/// `datos` de la compra de una skin, o de un [`COLOR`], con todos los colores.
+pub const TODOS: &str = "TODOS";
 
 pub type Error = rusqlite::Error;
 pub type Res<T> = Result<T, Error>;
@@ -154,6 +161,7 @@ CREATE TABLE IF NOT EXISTS nombres(
   cuenta TEXT NOT NULL,
   viejo TEXT NOT NULL COLLATE NOCASE,
   nuevo TEXT NOT NULL COLLATE NOCASE);
+CREATE TABLE IF NOT EXISTS arreglos(nombre TEXT PRIMARY KEY);
 PRAGMA user_version = 1;
 ";
 
@@ -236,7 +244,21 @@ impl Libro {
         db.execute_batch(ESQUEMA)?;
         db.execute_batch(mercado::ESQUEMA)?;
         db.execute_batch(reclamos::ESQUEMA)?;
-        Ok(Self { db })
+        let mut l = Self { db };
+        l.colores_de_antes()?;
+        Ok(l)
+    }
+
+    /// D-639: hasta entonces cada skin venía en todos los colores. Las compradas los conservan. Se hace una sola vez.
+    fn colores_de_antes(&mut self) -> Res<()> {
+        let t = self.transaccion()?;
+        if t.execute("INSERT OR IGNORE INTO arreglos VALUES('colores')", [])? == 1 {
+            t.execute(
+                "UPDATE compras SET datos=?1 WHERE tipo IN ('Armadura','Arma','Escudo','Casco','Conjunto','Montura','Barca')",
+                [TODOS],
+            )?;
+        }
+        t.commit()
     }
 
     fn transaccion(&mut self) -> Res<Transaction<'_>> {
@@ -461,6 +483,22 @@ mod tests {
 
     const fn s(comprados: i64, regalo: i64) -> Saldo {
         Saldo { comprados, regalo }
+    }
+
+    /// D-639: a quien compró cuando venían incluidos no se le saca ningún color, y lo comprado después no los trae.
+    #[test]
+    fn las_skins_de_antes_conservan_sus_colores() {
+        let mut l = con(1000, 0);
+        let datos = |l: &Libro| l.compras("ana").unwrap().into_iter().map(|c| c.datos).collect::<Vec<_>>();
+        l.comprar(&Pedido { tipo: "Arma", ..pedido(50, "a1") }, 10).unwrap();
+        l.comprar(&Pedido { tipo: "Cabeza", datos: "12", ..pedido(50, "a2") }, 10).unwrap();
+        l.comprar(&Pedido { tipo: "Boveda", ..pedido(50, "a3") }, 10).unwrap();
+        l.db.execute("DELETE FROM arreglos", []).unwrap();
+        l.colores_de_antes().unwrap();
+        assert_eq!(datos(&l), ["", "12", TODOS]);
+        l.comprar(&Pedido { tipo: "Arma", ..pedido(50, "a4") }, 10).unwrap();
+        l.colores_de_antes().unwrap();
+        assert_eq!(datos(&l), ["", "", "12", TODOS]);
     }
 
     #[test]

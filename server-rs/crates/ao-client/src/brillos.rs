@@ -7,7 +7,7 @@ use crate::recursos::Recursos;
 use ao_protocol::brillo::{Brillo, NIVEL_MAXIMO};
 use macroquad::prelude::*;
 
-const HALO: i32 = 20176;
+pub(crate) const HALO: i32 = 20176;
 const CHISPAS: i32 = 20153;
 const ANILLO: i32 = 20170;
 /// Las figuras que no giran porque tienen arriba y abajo: la llama y el rombo.

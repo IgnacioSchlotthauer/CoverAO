@@ -903,11 +903,10 @@ impl Mundo {
 
     // ---------- Dibujo ----------
 
-    /// Fija [`Mundo::velocidad_propia`]: `montado` (y no navegando) camina a
-    /// [`VELOCIDAD_MONTADO`], nunca más que [`VELOCIDAD_MAXIMA`]; por encima, el multiplicador
+    /// Fija [`Mundo::velocidad_propia`]: `v` es la de su montura o su barca
+    /// ([`velocidad_cuerpo`]), nunca más que [`VELOCIDAD_MAXIMA`]; por encima, el multiplicador
     /// de `/VELOCIDAD` del staff (D-417).
-    pub fn fijar_velocidad_propia(&mut self, montado: bool) {
-        let v = if montado { VELOCIDAD_MONTADO } else { 1.0 };
+    pub fn fijar_velocidad_propia(&mut self, v: f32) {
         let staff = self
             .velocidad_staff
             .clamp(VELOCIDAD_STAFF_MIN, VELOCIDAD_STAFF_MAX);
@@ -1301,7 +1300,7 @@ impl Mundo {
         let velocidad = if es_user {
             velocidad_propia
         } else {
-            velocidad_cuerpo(p.cuerpo)
+            velocidad_cuerpo(p.cuerpo, p.aspecto.cuerpo)
         };
         let ticks_paso = ticks * velocidad;
         let mut movio = false;
@@ -1356,8 +1355,11 @@ impl Mundo {
 
         // D-465: aura de los rangos altos de facción (no delata a un invisible).
         if !p.invisible && !p.muerto {
-            if let Some(b) = &p.brillo {
-                crate::brillos::dibujar(r, b, x, y, get_time(), ci as f64);
+            // D-638: el de la skin, si trae uno, va en lugar del que tiene el arma de verdad.
+            match (r.brillo_del_arma(&vista).filter(crate::efectos::tiene), &p.brillo) {
+                (Some(b), _) => crate::efectos::dibujar(r, &b, (x, y), 1.0, get_time() + ci as f64 * 0.7, false),
+                (None, Some(b)) => crate::brillos::dibujar(r, b, x, y, get_time(), ci as f64),
+                _ => {}
             }
             crate::brillos::dibujar_colgante(r, &p.brillo_colgante, x, y, get_time(), ci as f64 * 0.37, false);
             for (g, c) in [insignia_aura(p.insignia, get_time()), aura_battle(p.aura_battle, get_time())].into_iter().flatten() {
@@ -1396,6 +1398,9 @@ impl Mundo {
         dibujar_partes(r, &partes(r, &vista, p.rumbo, cuadro, paso), x, y, color, brillo);
         if !p.invisible && !p.muerto {
             crate::brillos::dibujar_colgante(r, &p.brillo_colgante, x, y, get_time(), ci as f64 * 0.37, true);
+            if let Some((b, fase)) = brillo.filter(|b| crate::efectos::tiene(&b.0)) {
+                crate::efectos::dibujar(r, &b, (x, y), 1.0, get_time() + fase, true);
+            }
         }
         if es_user {
             self.silueta = Some((x, y, cuadro, paso));
@@ -1733,22 +1738,16 @@ impl Default for Mundo {
 
 pub use ao_protocol::cuerpos::{es_barca as es_cuerpo_barco, es_montura as es_cuerpo_montura};
 
-/// Montado se camina un 20 % más rápido (`velocidadMontando = 1.2` de V0.9, CoverAO Expansiones).
-pub const VELOCIDAD_MONTADO: f32 = 1.2;
 /// Tope de la velocidad montado (+30 %), por si alguna montura llega a ir más rápido.
 pub const VELOCIDAD_MAXIMA: f32 = 1.3;
-const _: () = assert!(VELOCIDAD_MONTADO <= VELOCIDAD_MAXIMA);
 /// D-417: límites del multiplicador de `/VELOCIDAD` del staff (los mismos que el servidor).
 pub const VELOCIDAD_STAFF_MIN: f32 = 0.5;
 pub const VELOCIDAD_STAFF_MAX: f32 = 4.0;
 
-/// Velocidad de desplazamiento de un personaje ajeno según su cuerpo.
-fn velocidad_cuerpo(body: i16) -> f32 {
-    if es_cuerpo_montura(body) {
-        VELOCIDAD_MONTADO
-    } else {
-        1.0
-    }
+/// Velocidad de desplazamiento de un personaje según su cuerpo y el que se le ve por la Tienda Legión: montado, un 20 % más
+/// rápido (`velocidadMontando = 1.2` de V0.9, CoverAO Expansiones); con una montura o una barca premium, apenas más (D-640).
+pub fn velocidad_cuerpo(body: i16, aspecto: i16) -> f32 {
+    ao_protocol::cuerpos::velocidad(body, aspecto) as f32 / 100.0
 }
 
 fn bgr(c: u32) -> Color {
@@ -1901,7 +1900,7 @@ mod tests {
     fn montado_camina_mas_rapido() {
         let pasos = |montado: bool| {
             let mut m = Mundo::new();
-            m.fijar_velocidad_propia(montado);
+            m.fijar_velocidad_propia(velocidad_cuerpo(if montado { 416 } else { 1 }, 0));
             m.mover_pantalla(ESTE);
             let mut n = 0;
             while m.user_moving {
@@ -1921,7 +1920,7 @@ mod tests {
         let ms_por_baldosa = |c: i16, montado: bool| {
             let mut m = Mundo::new();
             m.fijar_velocidad_staff(c);
-            m.fijar_velocidad_propia(montado);
+            m.fijar_velocidad_propia(velocidad_cuerpo(if montado { 416 } else { 1 }, 0));
             m.mover_pantalla(ESTE);
             let mut n: i32 = 0;
             while m.user_moving {
@@ -1942,8 +1941,8 @@ mod tests {
     #[test]
     fn cuerpos_de_montura_y_barco() {
         assert!(es_cuerpo_montura(416) && es_cuerpo_montura(317) && !es_cuerpo_montura(1));
-        assert_eq!(velocidad_cuerpo(412), VELOCIDAD_MONTADO);
-        assert_eq!(velocidad_cuerpo(21), 1.0);
+        assert_eq!((velocidad_cuerpo(412, 0), velocidad_cuerpo(412, 1121), velocidad_cuerpo(21, 0)), (1.2, 1.25, 1.0));
+        assert!(velocidad_cuerpo(412, 1121) <= VELOCIDAD_MAXIMA);
         for b in [84, 85, 86, 87, 189, 190, 396, 400] {
             assert!(es_cuerpo_barco(b), "{b}");
         }
@@ -2178,7 +2177,7 @@ mod tests_adelantos {
     #[test]
     fn junta_los_graficos_del_mapa() {
         use ao_recursos::indices::{Graficos, GrhData};
-        let simple = |n: u16, archivo: u32| Some(GrhData { frames: vec![n], archivo, ancho: 32, alto: 32, ..Default::default() });
+        let simple = |n: u32, archivo: u32| Some(GrhData { frames: vec![n], archivo, ancho: 32, alto: 32, ..Default::default() });
         let mut g = Graficos { grh: vec![None; 10], ..Default::default() };
         g.grh[1] = simple(1, 500);
         g.grh[2] = simple(2, 501);

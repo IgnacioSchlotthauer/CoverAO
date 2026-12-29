@@ -194,12 +194,25 @@ impl Producto {
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Tienda {
     pub productos: Vec<Producto>,
+    /// D-639: lo que sale un color de una skin que ya se tiene y lo que salen todos, en % de su precio (`PorcentajeColor` y
+    /// `PorcentajeColores` de `[INIT]`).
+    pub por_color: i32,
+    pub por_colores: i32,
     pub problemas: Vec<String>,
 }
 
 impl Tienda {
     pub fn producto(&self, id: i16) -> Option<&Producto> {
         self.productos.iter().find(|p| p.id == id)
+    }
+
+    /// Un color suelto de `p`, y todos juntos: de a 5 créditos.
+    pub fn precio_color(&self, p: &Producto) -> i32 {
+        de_a_5(p.precio, self.por_color)
+    }
+
+    pub fn precio_colores(&self, p: &Producto) -> i32 {
+        de_a_5(p.precio, self.por_colores)
     }
 
     /// Las piezas que da comprar `id`: las del conjunto, o él mismo.
@@ -210,6 +223,10 @@ impl Tienda {
             None => Vec::new(),
         }
     }
+}
+
+fn de_a_5(precio: i32, por: i32) -> i32 {
+    ((precio as i64 * por as i64 + 250) / 500 * 5) as i32
 }
 
 /// Días desde 1970 de `AAAA-MM-DD`.
@@ -235,7 +252,8 @@ pub fn load_tienda(paths: &DataPaths) -> Tienda {
 /// Como [`load_tienda`], de un archivo ya abierto. Lo que está mal escrito queda en `problemas` y
 /// ese producto no se vende.
 pub fn load_tienda_from(f: &ProfileFile) -> Tienda {
-    let mut t = Tienda::default();
+    let por = |k: &str, defecto: i32| if f.get("INIT", k).trim().is_empty() { defecto } else { val(&f.get("INIT", k)).clamp(1.0, 1000.0) as i32 };
+    let mut t = Tienda { por_color: por("PorcentajeColor", 25), por_colores: por("PorcentajeColores", 75), ..Default::default() };
     let n = val(&f.get("INIT", "NumProductos")).clamp(0.0, 2000.0) as i16;
     for id in 1..=n {
         let sec = format!("PRODUCTO{id}");
@@ -321,6 +339,15 @@ mod tests {
 
     fn leer(s: &str) -> Tienda {
         load_tienda_from(&ProfileFile::parse(&s.replace('\n', "\r\n")))
+    }
+
+    #[test]
+    fn los_colores_van_aparte() {
+        let p = |precio| Producto { precio, ..Default::default() };
+        let t = leer("[INIT]\nNumProductos=0\n");
+        assert_eq!([200, 300, 400, 500, 700].map(|n| (t.precio_color(&p(n)), t.precio_colores(&p(n)))), [(50, 150), (75, 225), (100, 300), (125, 375), (175, 525)]);
+        let t = leer("[INIT]\nNumProductos=0\nPorcentajeColor=10\nPorcentajeColores=50\n");
+        assert_eq!((t.precio_color(&p(400)), t.precio_colores(&p(400))), (40, 200));
     }
 
     #[test]

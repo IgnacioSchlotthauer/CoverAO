@@ -150,6 +150,9 @@ pub const VERSION_PREMIUM: u8 = 43;
 /// ID de [`PaqueteExtra::EsperaHechizos`] y versión del saludo desde la que se entiende (D-637).
 pub const ID_ESPERA_HECHIZOS: u8 = 188;
 pub const VERSION_ESPERA_HECHIZOS: u8 = 44;
+/// ID de [`PaqueteExtra::ColoresTienda`] y versión del saludo desde la que se entiende (D-639).
+pub const ID_COLORES_TIENDA: u8 = 187;
+pub const VERSION_COLORES_TIENDA: u8 = 45;
 /// Cuántos hechizos lleva como mucho.
 const MAX_ESPERA_HECHIZOS: usize = 60;
 /// D-611: desde esta versión se sabe que la compra ya elegida sigue abierta.
@@ -762,6 +765,9 @@ pub enum PaqueteExtra {
     /// D-637: cuánto falta para poder lanzar cualquiera de estos hechizos del libro (los que dañan en área).
     /// Formato: long, byte y un integer por hechizo.
     EsperaHechizos { espera_ms: i32, hechizos: Vec<i16> },
+    /// D-639: qué colores tiene la cuenta de cada skin y cuánto salen, antes de cada `Tienda`. `parcial`: en esa `Tienda`
+    /// vienen sólo los productos que cambiaron. Formato: boolean, integer y por cada uno integer, dos longs y un byte.
+    ColoresTienda { parcial: bool, colores: Vec<crate::tienda::Colores> },
     /// Horas de Premium que le quedan a la cuenta, y lo que cuesta suelta una cara de Premium y una de la tienda (D-626).
     /// Sin este paquete se puede elegir cualquiera.
     Premium { horas: i32, cara_premium: i32, cara_tienda: i32 },
@@ -1076,6 +1082,7 @@ impl PaqueteExtra {
             PaqueteExtra::Premium { .. } => ID_PREMIUM,
             PaqueteExtra::Habilidad { .. } => ID_HABILIDAD,
             PaqueteExtra::EsperaHechizos { .. } => ID_ESPERA_HECHIZOS,
+            PaqueteExtra::ColoresTienda { .. } => ID_COLORES_TIENDA,
             PaqueteExtra::CaraDe { .. } => ID_CARA_DE,
             PaqueteExtra::CaraDibujo { .. } => ID_CARA_DIBUJO,
             PaqueteExtra::CaraMia { .. } => ID_CARA_MIA,
@@ -1131,6 +1138,7 @@ impl PaqueteExtra {
             PaqueteExtra::Premium { .. } => VERSION_PREMIUM,
             PaqueteExtra::Habilidad { .. } => VERSION_HABILIDAD,
             PaqueteExtra::EsperaHechizos { .. } => VERSION_ESPERA_HECHIZOS,
+            PaqueteExtra::ColoresTienda { .. } => VERSION_COLORES_TIENDA,
             PaqueteExtra::CaraDe { .. } | PaqueteExtra::CaraDibujo { .. } | PaqueteExtra::CaraMia { .. } => VERSION_CARA,
             PaqueteExtra::CaraFoto { .. } => VERSION_FOTO,
             PaqueteExtra::CodigoCuenta { .. } => VERSION_CODIGO_CUENTA,
@@ -1196,6 +1204,7 @@ impl PaqueteExtra {
                 | ID_PREMIUM
                 | ID_HABILIDAD
                 | ID_ESPERA_HECHIZOS
+                | ID_COLORES_TIENDA
                 | ID_CARA_DE
                 | ID_CARA_DIBUJO
                 | ID_CARA_MIA
@@ -1537,6 +1546,17 @@ impl PaqueteExtra {
             PaqueteExtra::Brillo { char_index, brillo } | PaqueteExtra::BrilloColgante { char_index, brillo } => {
                 q.write_integer(*char_index)?;
                 brillo.escribir(q)?;
+            }
+            PaqueteExtra::ColoresTienda { parcial, colores } => {
+                q.write_boolean(*parcial)?;
+                let n = colores.len().min(i16::MAX as usize);
+                q.write_integer(n as i16)?;
+                for c in &colores[..n] {
+                    q.write_integer(c.producto)?;
+                    q.write_long(c.uno)?;
+                    q.write_long(c.todos)?;
+                    q.write_byte(c.tiene)?;
+                }
             }
             PaqueteExtra::Colores(l) => {
                 let n = l.len().min(u8::MAX as usize);
@@ -2219,6 +2239,11 @@ impl PaqueteExtra {
                 particula: r.integer()?,
             },
             ID_BRILLO => PaqueteExtra::Brillo { char_index: r.integer()?, brillo: crate::brillo::Brillo::leer(r)? },
+            ID_COLORES_TIENDA => {
+                let parcial = r.boolean()?;
+                let uno = |r: &mut Reader| Ok(crate::tienda::Colores { producto: r.integer()?, uno: r.long()?, todos: r.long()?, tiene: r.byte()? });
+                PaqueteExtra::ColoresTienda { parcial, colores: (0..r.integer()?).map(|_| uno(r)).collect::<QResult<_>>()? }
+            }
             ID_COLORES => {
                 let n = r.byte()?;
                 PaqueteExtra::Colores((0..n).map(|_| Ok((r.integer()?, r.byte()?))).collect::<QResult<_>>()?)
@@ -3174,12 +3199,12 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 60);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 61);
     }
 
     #[test]
     fn tienda_ida_y_vuelta() {
-        use crate::tienda::{Aspecto, Compra, Mio, Producto, Tienda};
+        use crate::tienda::{Aspecto, Colores, Compra, Mio, Producto, Tienda};
         let t = Tienda {
             abrir: true,
             comprados: 700,
@@ -3217,6 +3242,7 @@ mod tests {
             PaqueteExtra::Premium { horas: 720, cara_premium: 250, cara_tienda: 400 },
             PaqueteExtra::Habilidad { char_index: 700, hechizo: 167, queda_ms: 6000, aciertos: 3, defensa: -20, espera_ms: 60_000, comun_ms: 10_000 },
             PaqueteExtra::EsperaHechizos { espera_ms: 5000, hechizos: vec![15, 23, 78] },
+            PaqueteExtra::ColoresTienda { parcial: true, colores: vec![Colores { producto: 700, uno: 100, todos: 300, tiene: 0x82 }, Colores::default()] },
             PaqueteExtra::CaraDe { char_index: -2, id: 70_000 },
             PaqueteExtra::CaraDibujo { id: 3, parte: 1, datos: crate::cara::de_prueba(true).retrato.unwrap().bytes() },
             PaqueteExtra::CaraMia { id: 3, puesta: true, sin_casco: false },
@@ -3233,7 +3259,8 @@ mod tests {
             let colores = matches!(p, PaqueteExtra::Colores(_));
             let premium = matches!(p, PaqueteExtra::Premium { .. } | PaqueteExtra::Habilidad { .. });
             let espera = matches!(p, PaqueteExtra::EsperaHechizos { .. });
-            assert_eq!(p.version_minima(), if espera { VERSION_ESPERA_HECHIZOS } else if premium { VERSION_PREMIUM } else if colores { VERSION_COLORES } else if colgante { VERSION_BRILLO_COLGANTE } else if conjuro { VERSION_CONJURO } else if brillo { VERSION_BRILLO } else if beneficios { VERSION_BENEFICIOS } else if foto { VERSION_FOTO } else if cara { VERSION_CARA } else { VERSION_TIENDA });
+            let a_la_venta = matches!(p, PaqueteExtra::ColoresTienda { .. });
+            assert_eq!(p.version_minima(), if a_la_venta { VERSION_COLORES_TIENDA } else if espera { VERSION_ESPERA_HECHIZOS } else if premium { VERSION_PREMIUM } else if colores { VERSION_COLORES } else if colgante { VERSION_BRILLO_COLGANTE } else if conjuro { VERSION_CONJURO } else if brillo { VERSION_BRILLO } else if beneficios { VERSION_BENEFICIOS } else if foto { VERSION_FOTO } else if cara { VERSION_CARA } else { VERSION_TIENDA });
             let mut r = Reader::new(&b);
             assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p));
             assert_eq!(r.consumed(), b.len());

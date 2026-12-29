@@ -8,6 +8,7 @@
 //! * `TIENDA COMPRAR <producto> <pedido> <precio> [dato]`: `pedido` es un texto al azar que se
 //!   repite si hay que reintentar (así no cobra dos veces); si `precio` no es el del servidor, la
 //!   compra no se hace; `dato` es la cabeza o el nombre elegido.
+//!   En una skin, `dato` es el número de un color de [`tinte`] o `TODOS` (D-639): la skin con eso, o sólo eso si ya es suya.
 //! * `TIENDA USAR <producto>` y `TIENDA SACAR <producto>`: ponerse o sacarse un aspecto.
 //! * `TIENDA DEVOLVER <compra>`.
 
@@ -157,6 +158,9 @@ pub mod tinte {
     /// Hasta acá llegan los números de cuerpos, armas, escudos y cascos.
     pub const SALTO: i16 = 4000;
 
+    /// Un bit por color, sin el original, que viene con la skin (D-639).
+    pub const TODOS: u8 = 0xFE;
+
     /// El número `n` de ese `color`. Hasta el 2 (nada) no se tiñen.
     pub fn con(n: i16, color: u8) -> i16 {
         if (3..SALTO).contains(&n) && (color as usize) < NOMBRES.len() { n + SALTO * color as i16 } else { n }
@@ -192,7 +196,7 @@ pub const PESTANIAS_BOVEDA: u8 = 3;
 pub const LISTAS_COMPRAS: u8 = 3;
 
 /// Lo que se ve en lugar del equipo real (0: lo real).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct Aspecto {
     pub cuerpo: i16,
     pub arma: i16,
@@ -208,7 +212,7 @@ pub mod estado {
     pub const NO: u8 = 2;
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct Producto {
     pub id: i16,
     pub tipo: u8,
@@ -230,6 +234,25 @@ pub struct Producto {
     pub incluye: Vec<i16>,
     pub estado: u8,
     pub motivo: String,
+}
+
+/// D-639: los colores de una skin o de un conjunto.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Colores {
+    pub producto: i16,
+    /// Lo que sale uno solo (0: no se vende suelto).
+    pub uno: i32,
+    /// Lo que sale tenerlo con todos: la skin y sus colores, o los que faltan si ya es suya. 0: no hay nada para comprar.
+    pub todos: i32,
+    /// Los que ya son de la cuenta: un bit por color ([`tinte::TODOS`]).
+    pub tiene: u8,
+}
+
+impl Colores {
+    /// Si puede ponerse ese color. El original viene con la skin.
+    pub fn es_suyo(&self, color: u8) -> bool {
+        color == 0 || color < 8 && self.tiene & (1 << color) != 0
+    }
 }
 
 /// Un aspecto que ya es de la cuenta.
@@ -389,6 +412,16 @@ impl Tienda {
     /// Si el aspecto `p` tapa a la pieza que se llama `nombre`.
     pub fn tapa(p: &Producto, nombre: &str) -> bool {
         !nombre.is_empty() && if p.sobre.is_empty() { clase::tapa(p.tipo, p.clase, nombre) } else { p.sobre.iter().any(|n| n == nombre) }
+    }
+
+    /// Llegó sólo lo que cambió: lo demás sigue como en `antes`.
+    pub fn completar(&mut self, antes: &mut Self) {
+        for p in std::mem::replace(&mut self.productos, std::mem::take(&mut antes.productos)) {
+            match self.productos.iter_mut().find(|x| x.id == p.id) {
+                Some(x) => *x = p,
+                None => self.productos.push(p),
+            }
+        }
     }
 
     pub fn producto(&self, id: i16) -> Option<&Producto> {

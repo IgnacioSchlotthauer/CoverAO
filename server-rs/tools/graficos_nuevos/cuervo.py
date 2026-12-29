@@ -159,7 +159,7 @@ def escudo():
 
 # ------------------------------------------------------------------ armas: (animación del juego que da la mano,
 # guarda y punta en el ícono, escala a lo ancho y tope a cada lado). Ver `faccion.MANO`.
-MANO = {'espada': (1, (10, 21), (30, 2), 0.66, 6), 'daga': (8, (11, 20), (27, 1), 0.7, 5), 'baculo': (23, (1, 30), (28, 5), 0.72, 11)}
+MANO = {'espada': (1, (5, 26), (30, 2), 0.60, 6), 'daga': (8, (7, 24), (27, 1), 0.52, 5), 'baculo': (23, (1, 30), (28, 5), 0.62, 9)}  # achicadas en D-638
 
 
 def arma(tipo):

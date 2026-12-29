@@ -54,6 +54,8 @@ pub struct Recursos {
     pub aditivo: Option<Material>,
     /// Suma luz de un solo color con la forma del dibujo: el brillo de los aspectos de armas (D-596).
     pub silueta: Option<Material>,
+    /// D-638: los dibujos de los efectos de fondo de las skins, desde la primera vez que se ven.
+    efectos: Option<std::rc::Rc<crate::efectos::Hoja>>,
     /// C-251: las caras hechas con una foto.
     pub caras: crate::caras::Caras,
 }
@@ -249,6 +251,7 @@ impl Recursos {
             cascos,
             armas,
             brillos_arma,
+            efectos: None,
             escudos,
             fxs,
             streams,
@@ -338,6 +341,10 @@ impl Recursos {
         let b = self.brillos_arma.get(&v.arma).copied()?;
         let color = (v.tintes[1] as usize).checked_sub(1).and_then(|i| tinte::COLORES.get(i));
         Some(color.map_or(b, |&rgb| ao_recursos::aspectos::Brillo { rgb, ..b }))
+    }
+
+    pub fn hoja_efectos(&mut self) -> std::rc::Rc<crate::efectos::Hoja> {
+        self.efectos.get_or_insert_with(|| std::rc::Rc::new(crate::efectos::Hoja::nueva())).clone()
     }
 
     /// ¿Ya se cargó (o se sabe que no existe) `Graficos/<n>.bmp`?

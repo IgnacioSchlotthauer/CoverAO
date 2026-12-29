@@ -325,6 +325,8 @@ colores. Lo que cuesta en PixelLab, con lo medido en las tandas anteriores (una 
 | ✅ Skins de casco y gorro (D-631) | 16 | 60 |
 | ✅ Skins de armadura y túnica, para altos y bajos (D-631) | 16 | 260 |
 | ✅ Armadura de Cuero de Basilisco y Túnica del Archimago (D-632) | 2 | 36 |
+| ✅ Más skins para cada arma, con efecto de fondo propio (D-638) | 376 | 270 |
+| ✅ Monturas y barcas premium (D-640) | 8 | 90 |
 
 El plan se subió el 29/12 (3.839 generaciones). Se hicieron 16 de cada una y no 8: cada hoja de diseños da 16 dibujos al mismo costo.
 
@@ -332,7 +334,10 @@ El plan se subió el 29/12 (3.839 generaciones). Se hicieron 16 de cada una y no
   sobre cualquier montura o barca.
 - **El de fábrica y el comprado:** el de fábrica sale del ícono del arma, sin brillo propio; la skin tiene más detalle, brillo y colores a elegir.
   Es el incentivo a comprarlas (P-245).
-- **Colores:** se elige al ponerse la skin y se cambia cuando se quiera, sin volver a pagar. Así se combinan piezas de conjuntos distintos.
+- **Colores (D-639):** la skin viene en el suyo. Un color más sale el 25 % de la skin y los siete, el 75 %; se compran juntos o después y se cambian cuando se quiera. Así
+  se combinan piezas de conjuntos distintos. Quien compró antes de este cambio conserva los ocho.
+- **Las premium (D-640):** cuatro monturas a 1000 créditos y cuatro barcas a 800. La única ventaja es la velocidad: 125 contra 120 de cualquier montura, 105 contra 100 de
+  cualquier barca. No suman golpe ni defensa.
 - Los cuerpos van en `cliente-editado/cuerpos-cliente.txt`, que tiene lugar de sobra (D-599).
 
 ---

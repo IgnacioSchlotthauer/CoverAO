@@ -3,12 +3,13 @@
 //!
 //! A la izquierda lo que se vende; a la derecha el probador: el personaje con lo elegido puesto, que
 //! gira y camina. *Aspectos* abre con los que sirven para lo que el personaje lleva puesto (C-275): cada
-//! uno tapa sólo las piezas de su clase, y viene en varios colores que se eligen en el probador (C-293). *Mis cosas* tiene los aspectos propios, para ponérselos y sacárselos, y las compras.
+//! uno tapa sólo las piezas de su clase. Los colores se prueban ahí mismo (C-293) y se compran aparte, de a uno o todos
+//! juntos (C-303). *Mis cosas* tiene los aspectos propios, para ponérselos y sacárselos, y las compras.
 //!
 //! El precio, el saldo y qué se puede comprar los decide el servidor (`ao-game/src/premium.rs`). Cada
 //! compra lleva un número al azar que se repite si hubo que reintentar, así no se cobra dos veces.
 
-use ao_protocol::tienda::{cabezas, cabezas_para, clase, estado, nivel_cara, nivel_de_cara, tinte, tipo, Aspecto, Compra, Mio, Producto, Tienda, LUGARES_PESTANIA};
+use ao_protocol::tienda::{cabezas, cabezas_para, clase, estado, nivel_cara, nivel_de_cara, tinte, tipo, Aspecto, Colores, Compra, Mio, Producto, Tienda, LUGARES_PESTANIA};
 use macroquad::prelude::*;
 use std::collections::HashMap;
 
@@ -290,13 +291,44 @@ fn nombre_mal(nuevo: &str, actual: &str) -> Option<&'static str> {
     }
 }
 
-/// La pregunta antes de pagar.
-fn pregunta(p: &Producto, dato: &str, saldo: i64) -> String {
+/// Una forma de comprar una skin: qué es, cuánto sale y lo que se le manda al servidor (D-639).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+struct Opcion {
+    que: String,
+    precio: i32,
+    dato: String,
+}
+
+/// Lo que se puede comprar de una skin o de un conjunto con ese `color` elegido en el probador. La primera es la que se está
+/// viendo; la otra, con todos los colores.
+fn opciones(p: &Producto, c: Option<&Colores>, color: u8) -> Vec<Opcion> {
+    let c = c.copied().unwrap_or_default();
+    let nombre = tinte::NOMBRES[color as usize % tinte::NOMBRES.len()];
+    let todos = |que: &str| Opcion { que: que.into(), precio: c.todos, dato: "TODOS".into() };
+    let mut v = Vec::new();
+    match p.estado {
+        estado::SE_PUEDE if color > 0 && c.uno > 0 => v.push(Opcion { que: format!("En color {}", nombre.to_lowercase()), precio: p.precio + c.uno, dato: color.to_string() }),
+        estado::SE_PUEDE => v.push(Opcion { que: "Como se dibujó".into(), precio: p.precio, dato: String::new() }),
+        estado::YA_LO_TIENE if c.uno > 0 && !c.es_suyo(color) => v.push(Opcion { que: format!("Color {}", nombre.to_lowercase()), precio: c.uno.min(c.todos), dato: color.to_string() }),
+        _ => {}
+    }
+    match p.estado {
+        estado::SE_PUEDE if c.todos > 0 => v.push(todos(&format!("Con los {} colores", tinte::NOMBRES.len()))),
+        // Con uno solo por comprar es lo mismo que comprarlo.
+        estado::YA_LO_TIENE if c.todos > 0 && (tinte::TODOS & !c.tiene).count_ones() > 1 => v.push(todos("Todos los que faltan")),
+        _ => {}
+    }
+    v
+}
+
+/// La pregunta antes de pagar `precio`.
+fn pregunta(p: &Producto, o: &Opcion, saldo: i64) -> String {
     let que = match p.tipo {
-        tipo::NOMBRE => format!("Vas a llamarte {dato}"),
-        _ => p.nombre.clone(),
+        tipo::NOMBRE => format!("Vas a llamarte {}", o.dato),
+        _ if o.que.is_empty() => p.nombre.clone(),
+        _ => format!("{}. {}", p.nombre, o.que),
     };
-    let queda = saldo - p.precio as i64;
+    let queda = saldo - o.precio as i64;
     let despues = match p.tipo {
         tipo::NOMBRE => "Tu personaje sale un momento del juego y volvés a entrar con el nombre nuevo. No se puede devolver.",
         tipo::CABEZA | tipo::GENERO => "Se aplica ahora y no se puede devolver.",
@@ -305,10 +337,10 @@ fn pregunta(p: &Producto, dato: &str, saldo: i64) -> String {
         tipo::PREMIUM => "Dura 30 días, es para toda la cuenta y no se puede devolver.",
         _ => "Es para toda la cuenta y no se puede devolver.",
     };
-    if p.precio == 0 {
+    if o.precio == 0 {
         return format!("{que}, gratis con Premium.\n{despues}");
     }
-    format!("{que} por {} créditos.\nTenés {} y te quedan {}.\n{despues}", miles(p.precio as i64), miles(saldo), miles(queda))
+    format!("{que} por {} créditos.\nTenés {} y te quedan {}.\n{despues}", miles(o.precio as i64), miles(saldo), miles(queda))
 }
 
 /// El personaje de la vista previa: el suyo, sin lo que tapa el equipo (la barca, la montura, muerto).
@@ -328,7 +360,7 @@ fn girar(rumbo: u8, a_la_derecha: bool) -> u8 {
 }
 
 enum Pregunta {
-    Comprar { producto: i16, dato: String },
+    Comprar { producto: i16, opcion: Opcion },
     Devolver { compra: i32 },
     BorrarCara,
 }
@@ -453,13 +485,19 @@ impl VTienda {
 
 impl App {
     /// Llegó [`ao_protocol::PaqueteExtra::Tienda`]: la pidió el jugador o cambió algo.
-    pub fn recibir_tienda(&mut self, d: Tienda) {
+    pub fn recibir_tienda(&mut self, mut d: Tienda) {
         if self.compra_pendiente.as_ref().is_some_and(|c| c.en_camino) {
             self.compra_pendiente = None;
         }
         let abrir = d.abrir;
+        let parcial = std::mem::take(&mut self.colores_tienda.0);
         match self.v.tienda.as_mut() {
-            Some(v) => v.al_dia(d),
+            Some(v) => {
+                if parcial {
+                    d.completar(&mut v.d);
+                }
+                v.al_dia(d);
+            }
             None if abrir => self.v.tienda = Some(VTienda::nueva(d)),
             None => return,
         }
@@ -487,7 +525,7 @@ impl App {
         v.ir_a(Solapa::Cara);
         v.sel = Some(id);
         if e == estado::SE_PUEDE && v.d.saldo() >= precio as i64 && !self.compra_pendiente.as_ref().is_some_and(|c| c.en_camino) {
-            v.pregunta = Some(Pregunta::Comprar { producto: id, dato: String::new() });
+            v.pregunta = Some(Pregunta::Comprar { producto: id, opcion: Opcion { precio, ..Default::default() } });
         }
         self.v.al_frente(Vid::Tienda);
     }
@@ -694,6 +732,11 @@ impl App {
         let (tx, ty) = (caja.x + caja.w / 2.0 - 16.0 * s, caja.y + caja.h * 5.0 / 6.0 - 32.0 * s);
         self.ui.recortar(Some(recorte));
         let brillo = self.r.brillo_del_arma(v);
+        let fondo = brillo.filter(crate::efectos::tiene);
+        let en = (self.ui.x(tx), self.ui.y(ty));
+        if let Some(b) = &fondo {
+            crate::efectos::dibujar(&mut self.r, b, en, self.ui.escala * s, get_time(), false);
+        }
         for (i, (g, n, dx, dy)) in mundo::partes(&self.r, v, rumbo, cuadro, cuadro).into_iter().enumerate() {
             if g < 0 {
                 let (px, py) = (self.ui.x(tx + (dx + 8.0) * s), self.ui.y(ty + (dy + 16.0) * s));
@@ -713,13 +756,18 @@ impl App {
                 crate::brillos::sobre_el_arma(&mut self.r, b, (g, n), (px, py), e, get_time());
             }
         }
+        if let Some(b) = &fondo {
+            crate::efectos::dibujar(&mut self.r, b, en, self.ui.escala * s, get_time(), true);
+        }
         self.ui.recortar(None);
     }
 
     fn tl_probador(&mut self, a: R, v: &mut VTienda, vista: &Vista) {
         self.ui.rect_degradado(a, Color::new(0.16, 0.14, 0.11, 0.95), Color::new(0.03, 0.03, 0.02, 0.95));
         self.ui.borde(a, O_DORADO_OSC);
-        let s = if a.h >= 170.0 { 2.0 } else { 1.5 };
+        // Las monturas y las barcas son más altas: al doble no entran.
+        let alto = ao_protocol::cuerpos::es_montura(vista.cuerpo) || ao_protocol::cuerpos::es_barca(vista.cuerpo);
+        let s = if a.h >= 170.0 && !alto { 2.0 } else { 1.5 };
         // La sombra en el piso.
         let (cx, cy) = (self.ui.x(a.x + a.w / 2.0), self.ui.y(a.y + a.h * 5.0 / 6.0 - 3.0));
         draw_ellipse(cx, cy, 15.0 * s * self.ui.escala, 5.0 * s * self.ui.escala, 0.0, Color::new(0.0, 0.0, 0.0, 0.45));
@@ -738,8 +786,8 @@ impl App {
         }
     }
 
-    /// Los colores del aspecto, al pie del probador.
-    fn tl_colores(&mut self, a: R, v: &mut VTienda) {
+    /// Los colores del aspecto, al pie del probador. Los que todavía no son suyos llevan un candado.
+    fn tl_colores(&mut self, a: R, v: &mut VTienda, suyos: Option<&Colores>) {
         const LADO: f32 = 20.0;
         let n = tinte::NOMBRES.len() as f32;
         let x0 = a.x + (a.w - n * LADO - (n - 1.0) * 4.0) / 2.0;
@@ -753,12 +801,24 @@ impl App {
                     self.tl_texto("—", c, O_TEXTO, Alin::Centro, 12.0);
                 }
             }
+            let falta = suyos.filter(|s| s.uno > 0 && !s.es_suyo(i as u8));
+            if falta.is_some() {
+                let k = r(c.x + 5.5, c.y + 9.0, 9.0, 7.0);
+                self.ui.borde(r(k.x + 1.5, k.y - 4.0, 6.0, 6.0), Color::new(0.0, 0.0, 0.0, 0.85));
+                self.ui.rect(k, Color::new(0.0, 0.0, 0.0, 0.85));
+                self.ui.rect(r(k.x + 4.0, k.y + 2.0, 1.0, 3.0), O_TITULO);
+            }
             let elegido = v.color as usize == i;
             self.ui.borde(c, if elegido { O_TITULO } else { O_DORADO_OSC });
             if elegido {
                 self.ui.borde(r(c.x - 2.0, c.y - 2.0, c.w + 4.0, c.h + 4.0), O_TITULO);
             }
-            self.ui.ayuda_si(c, if i == 0 { "Como se dibujó" } else { nombre });
+            let ayuda = match falta {
+                _ if i == 0 => "Como se dibujó".to_string(),
+                Some(s) => format!("{nombre}: {} créditos", miles(s.uno as i64)),
+                None => nombre.to_string(),
+            };
+            self.ui.ayuda_si(c, &ayuda);
             if self.ui.click && !self.ui.click_usado && c.contiene(self.ui.mouse) {
                 self.ui.click_usado = true;
                 v.color = i as u8;
@@ -807,6 +867,7 @@ impl App {
         let mut y = a.y;
         let mut falta: Option<&str> = None;
         let mut dato = String::new();
+        let colores = self.colores_tienda.1.get(&p.id).copied();
         match p.tipo {
             t if es_aspecto(t) => {
                 if v.color_de != Some(p.id) {
@@ -816,11 +877,11 @@ impl App {
                         v.color = self.colores.get(&p.id).copied().unwrap_or(0);
                     }
                 }
-                let caja = r(a.x, y, a.w, 210.0);
+                let caja = r(a.x, y, a.w, 192.0);
                 let vista = probar(v.con_lo_mio(base, &self.colores), &p, v.color);
                 self.tl_probador(caja, v, &vista);
-                self.tl_colores(caja, v);
-                y += 218.0;
+                self.tl_colores(caja, v, colores.as_ref());
+                y += 200.0;
             }
             tipo::CABEZA | tipo::GENERO => {
                 let g = if p.tipo == tipo::GENERO { 3 - genero } else { genero };
@@ -908,7 +969,7 @@ impl App {
             self.tl_parrafo(&t, r(a.x, y + 3.0, a.w, 30.0), O_APAGADO, Alin::Izq, 11.0);
         }
         let aclara = match p.tipo {
-            t if es_aspecto(t) => Some(format!("{} Pega y defiende lo mismo. El adorno viene en {} colores, y lo cambiás cuando quieras.", sobre_que(&v.d, &p, &v.puesto), tinte::NOMBRES.len())),
+            t if es_aspecto(t) => Some(format!("{} Pega y defiende lo mismo.", sobre_que(&v.d, &p, &v.puesto))),
             tipo::COLGANTE => Some("Sólo cuenta contra criaturas, nunca contra otros jugadores. No ocupa lugar en el inventario ni se cae al morir, y va junto con tu anillo.".into()),
             _ => None,
         };
@@ -918,10 +979,13 @@ impl App {
 
         // Precio y botón, siempre abajo.
         let b = r(a.x + a.w - 130.0, a.y + a.h - 30.0, 130.0, 30.0);
+        if es_aspecto(p.tipo) {
+            return self.tl_comprar_skin(a, v, &p, colores.as_ref());
+        }
         if p.estado == estado::YA_LO_TIENE {
             self.tl_parrafo(&p.motivo, r(a.x, b.y + 7.0, a.w - 140.0, 30.0), BIEN, Alin::Izq, 12.0);
             if let Some(m) = v.mio(p.id).copied() {
-                self.tl_poner(b, m, es_aspecto(p.tipo).then_some(v.color));
+                self.tl_poner(b, m, None);
             }
             return;
         }
@@ -950,7 +1014,45 @@ impl App {
         }
         if self.cm_boton(b, "Comprar", no.is_none()) {
             self.ui.foco = None;
-            v.pregunta = Some(Pregunta::Comprar { producto: p.id, dato });
+            v.pregunta = Some(Pregunta::Comprar { producto: p.id, opcion: Opcion { que: String::new(), precio: p.precio, dato } });
+        }
+    }
+
+    /// Los botones de una skin: ponérsela, y un renglón por cada forma de comprarla.
+    fn tl_comprar_skin(&mut self, a: R, v: &mut VTienda, p: &Producto, colores: Option<&Colores>) {
+        const ALTO: f32 = 26.0;
+        let esperando = self.compra_pendiente.as_ref().is_some_and(|c| c.en_camino);
+        let ops = opciones(p, colores, v.color);
+        let mio = v.mio(p.id).copied();
+        // Ponerse el que se está viendo, si ya es suyo.
+        let puede = mio.filter(|_| colores.map_or(true, |c| c.es_suyo(v.color)));
+        let renglones = ops.len() + (puede.is_some() || ops.is_empty()) as usize;
+        let mut y = a.y + a.h - renglones as f32 * (ALTO + 4.0) + 4.0;
+        let aviso = match p.estado {
+            _ if esperando => Some(("Esperando la respuesta del servidor...".to_string(), O_APAGADO)),
+            estado::NO => Some((p.motivo.clone(), MAL)),
+            _ => ops.first().map(|o| o.precio as i64 - v.d.saldo()).filter(|&f| f > 0).map(|f| (format!("Te faltan {} créditos.", miles(f)), MAL)),
+        };
+        if let Some((t, c)) = aviso {
+            self.tl_texto(&t, r(a.x, y - 18.0, a.w, 16.0), c, Alin::Der, 12.0);
+        }
+        if let Some(m) = puede {
+            self.tl_parrafo(&p.motivo, r(a.x, y + 6.0, a.w - 140.0, ALTO), BIEN, Alin::Izq, 12.0);
+            self.tl_poner(r(a.x + a.w - 130.0, y, 130.0, ALTO), m, Some(v.color));
+            y += ALTO + 4.0;
+        } else if ops.is_empty() {
+            self.tl_parrafo(&p.motivo, r(a.x, y + 6.0, a.w, ALTO), BIEN, Alin::Izq, 12.0);
+        }
+        for o in ops {
+            let f = r(a.x, y, a.w, ALTO);
+            self.tl_texto(&o.que, r(f.x, f.y, 150.0, f.h), O_TEXTO, Alin::Izq, 12.0);
+            let t = format!("{} créditos", miles(o.precio as i64));
+            self.ui.texto_caja(&t, r(f.x + 120.0, f.y, f.w - 120.0 - 100.0, f.h), Alin::Der, 14.0, O_TITULO, true, Trazo::Sombra);
+            if self.cm_boton(r(f.x + f.w - 90.0, f.y, 90.0, f.h), "Comprar", !esperando && o.precio as i64 <= v.d.saldo()) {
+                self.ui.foco = None;
+                v.pregunta = Some(Pregunta::Comprar { producto: p.id, opcion: o });
+            }
+            y += ALTO + 4.0;
         }
     }
 
@@ -970,8 +1072,8 @@ impl App {
 
     fn tl_pregunta(&mut self, v: &mut VTienda) {
         let (titulo, texto, si) = match &v.pregunta {
-            Some(Pregunta::Comprar { producto, dato }) => match v.d.producto(*producto) {
-                Some(p) => ("Confirmar la compra", pregunta(p, dato, v.d.saldo()), "Comprar"),
+            Some(Pregunta::Comprar { producto, opcion }) => match v.d.producto(*producto) {
+                Some(p) => ("Confirmar la compra", pregunta(p, opcion, v.d.saldo()), "Comprar"),
                 None => return v.pregunta = None,
             },
             Some(Pregunta::Devolver { compra }) => match v.d.compras.iter().find(|c| c.id == *compra) {
@@ -994,7 +1096,7 @@ impl App {
         let cancela = std::mem::take(&mut self.ui.escape);
         if toco == Some(0) {
             match v.pregunta.take() {
-                Some(Pregunta::Comprar { producto, dato }) => self.tl_comprar(v, producto, &dato),
+                Some(Pregunta::Comprar { producto, opcion }) => self.tl_comprar(producto, &opcion),
                 Some(Pregunta::Devolver { compra }) => self.comando_extra(format!("TIENDA DEVOLVER {compra}")),
                 Some(Pregunta::BorrarCara) => self.comando_extra("CARA BORRAR".to_string()),
                 None => {}
@@ -1006,10 +1108,9 @@ impl App {
         self.ui.click_usado |= self.ui.click;
     }
 
-    fn tl_comprar(&mut self, v: &VTienda, producto: i16, dato: &str) {
-        let Some(p) = v.d.producto(producto) else { return };
-        let c = CompraPendiente::para(self.compra_pendiente.as_ref(), producto, dato);
-        self.comando_extra(format!("TIENDA COMPRAR {producto} {} {} {dato}", c.pedido, p.precio).trim_end().to_string());
+    fn tl_comprar(&mut self, producto: i16, o: &Opcion) {
+        let c = CompraPendiente::para(self.compra_pendiente.as_ref(), producto, &o.dato);
+        self.comando_extra(format!("TIENDA COMPRAR {producto} {} {} {}", c.pedido, o.precio, o.dato).trim_end().to_string());
         self.compra_pendiente = Some(c);
     }
 
@@ -1126,6 +1227,18 @@ pub fn demo(app: &mut App, arg: &str) {
         let t = if cuerpo < 1150 { tipo::MONTURA } else { tipo::BARCA };
         Producto { icono: 46001 + i as i32, aspecto: as_(cuerpo, 0, 0, 0), ..p(340 + i as i16, t, nombre, texto, precio) }
     });
+    let premium = [("Pegaso", 1121), ("Tigre de la Tormenta", 1123), ("Behemot de Lava", 1125), ("Dragón de Hueso", 1127), ("Leviatán", 1171), ("Galera del Sol", 1172), ("Barco de Hielo", 1173), ("Barco Infernal", 1174)];
+    let premium = premium.into_iter().enumerate().map(|(i, (nombre, cuerpo))| {
+        let (t, precio, texto) = if cuerpo < 1150 { (tipo::MONTURA, 1000, "Corre un 25 % más que a pie; las otras monturas, un 20 %.") } else { (tipo::BARCA, 800, "Navega un 5 % más rápido que las otras.") };
+        Producto { icono: 46011 + i as i32, aspecto: as_(cuerpo, 0, 0, 0), ..p(356 + i as i16, t, nombre, texto, precio) }
+    });
+    // Las de `tools/graficos_nuevos/variantes_armas.py`.
+    let garveloth = ["del Último Huevo", "del Colmillo", "del Árbol Caído", "del Eclipse"].into_iter().enumerate().map(|(i, nombre)| Producto {
+        icono: 77334 + 27 * i as i32,
+        sobre: vec!["Báculo de Garveloth".into()],
+        aspecto: as_(0, 1475 + i as i16, 0, 0),
+        ..p(674 + i as i16, tipo::ARMA, &format!("Báculo de Garveloth {nombre}"), "Otro dibujo y otro efecto de fondo.", 300)
+    });
     let mut productos = vec![
         Producto { destacado: true, antes: 1100, incluye: vec![2, 4, 5, 6], dias: 12, icono: 12810, aspecto: as_(542, 65, 58, 62), ..p(1, tipo::CONJUNTO, "Conjunto del Cuervo", "La armadura, la espada, el escudo y el yelmo.", 900) },
         Producto { clase: 1, estado: estado::YA_LO_TIENE, motivo: "Ya es de tu cuenta.".into(), ..pieza(2, tipo::ARMADURA, "Armadura del Cuervo", 12811, as_(542, 0, 0, 0)) },
@@ -1150,7 +1263,7 @@ pub fn demo(app: &mut App, arg: &str) {
         p(30, tipo::FOTO, "Personaje con tu foto", "Dibujamos la cabeza de este personaje y su retrato con una foto tuya. Elegí la foto, mirá cómo queda y ponétela.", 600),
         Producto { icono: 12821, ..p(24, tipo::BOVEDA, "Pestaña de bóveda", "40 lugares más en la bóveda de todos los personajes de tu cuenta. Se pueden comprar dos.", 400) },
     ];
-    productos.extend(viaje);
+    productos.extend(viaje.chain(premium).chain(garveloth));
     let c = |id, nombre: &str, precio, devuelta, horas| Compra { id, fecha: "27/12 18:40".into(), nombre: nombre.into(), personaje: "Rustico".into(), precio, devuelta, horas };
     let d = Tienda {
         abrir: true,
@@ -1161,6 +1274,11 @@ pub fn demo(app: &mut App, arg: &str) {
         compras: vec![c(14, "Armadura del Cuervo", 500, false, 0), c(12, "Escudo del Cuervo", 200, false, 19), c(9, "Espada del Cuervo", 200, true, 0)],
     };
     app.v.tienda = None;
+    let colores = |p: &Producto| {
+        let (suyo, conjunto) = (p.estado == estado::YA_LO_TIENE, p.tipo == tipo::CONJUNTO);
+        Colores { producto: p.id, uno: if conjunto { 0 } else { p.precio / 4 }, todos: p.precio * 3 / 4 + if suyo { 0 } else { p.precio }, tiene: if suyo { 0x12 } else { 0 } }
+    };
+    app.colores_tienda = (false, d.productos.iter().filter(|p| es_aspecto(p.tipo)).map(|p| (p.id, colores(p))).collect());
     app.recibir_tienda(d);
     let mut a = arg.split_whitespace().filter_map(|x| x.parse::<usize>().ok());
     if let (Some(v), Some(s)) = (app.v.tienda.as_mut(), a.next()) {
@@ -1173,7 +1291,10 @@ pub fn demo(app: &mut App, arg: &str) {
         }
         (v.color, v.color_de) = (a.next().filter(|&c| c < tinte::NOMBRES.len()).unwrap_or(0) as u8, v.sel);
         if a.next().is_some() {
-            v.pregunta = v.sel.map(|producto| Pregunta::Comprar { producto, dato: "Ana Paz".into() });
+            v.pregunta = v.sel.and_then(|id| v.d.producto(id)).map(|p| {
+                let o = opciones(p, app.colores_tienda.1.get(&p.id), v.color).pop();
+                Pregunta::Comprar { producto: p.id, opcion: o.unwrap_or(Opcion { que: String::new(), precio: p.precio, dato: "Ana Paz".into() }) }
+            });
         }
     }
 }
@@ -1279,6 +1400,28 @@ mod tests {
         assert!(v.ids().contains(&2));
     }
 
+    /// C-303: la skin como se dibujó, con el color que se está viendo o con todos; si ya es suya, los colores que faltan.
+    #[test]
+    fn las_formas_de_comprar_una_skin() {
+        let c = Colores { producto: 1, uno: 100, todos: 700, tiene: 0 };
+        let p = Producto { precio: 400, ..prod(1, tipo::ARMA) };
+        let de = |p: &Producto, c: &Colores, color| opciones(p, Some(c), color).into_iter().map(|o| (o.precio, o.dato)).collect::<Vec<_>>();
+        let x = |precio: i32, dato: &str| (precio, dato.to_string());
+        assert_eq!(de(&p, &c, 0), [x(400, ""), x(700, "TODOS")]);
+        assert_eq!(de(&p, &c, 3), [x(500, "3"), x(700, "TODOS")]);
+        // Un conjunto no se vende con un solo color, y sin los precios de los colores queda la skin.
+        assert_eq!(de(&p, &Colores { uno: 0, ..c }, 3), [x(400, ""), x(700, "TODOS")]);
+        assert_eq!(opciones(&p, None, 3).len(), 1);
+        let p = Producto { estado: estado::YA_LO_TIENE, ..p };
+        let c = Colores { todos: 300, tiene: 1 << 3, ..c };
+        assert_eq!((de(&p, &c, 3), de(&p, &c, 4)), (vec![x(300, "TODOS")], vec![x(100, "4"), x(300, "TODOS")]));
+        // El último que falta, y con todos.
+        let c = Colores { todos: 100, tiene: tinte::TODOS & !(1 << 4), ..c };
+        assert_eq!((de(&p, &c, 4), de(&p, &c, 3)), (vec![x(100, "4")], vec![]));
+        assert!(de(&p, &Colores { todos: 0, tiene: tinte::TODOS, ..c }, 5).is_empty());
+        assert!(de(&Producto { estado: estado::NO, ..p }, &c, 4).is_empty());
+    }
+
     /// D-633: las de montura y las de barca van juntas, y no se ven en el que está probando otra cosa.
     #[test]
     fn los_aspectos_para_viajar() {
@@ -1326,8 +1469,10 @@ mod tests {
     #[test]
     fn textos_de_la_compra() {
         let p = Producto { precio: 1500, ..prod(1, tipo::ARMADURA) };
-        assert_eq!(pregunta(&p, "", 2000), "X por 1.500 créditos.\nTenés 2.000 y te quedan 500.\nSi no te lo ponés, lo podés devolver durante 24 horas.");
-        assert!(pregunta(&prod(1, tipo::NOMBRE), "Ana Paz", 500).starts_with("Vas a llamarte Ana Paz por 500 créditos."));
+        let o = |precio, dato: &str| Opcion { que: String::new(), precio, dato: dato.into() };
+        assert_eq!(pregunta(&p, &o(1500, ""), 2000), "X por 1.500 créditos.\nTenés 2.000 y te quedan 500.\nSi no te lo ponés, lo podés devolver durante 24 horas.");
+        assert!(pregunta(&p, &Opcion { que: "En color rojo".into(), ..o(1875, "1") }, 2000).starts_with("X. En color rojo por 1.875 créditos."));
+        assert!(pregunta(&prod(1, tipo::NOMBRE), &o(500, "Ana Paz"), 500).starts_with("Vas a llamarte Ana Paz por 500 créditos."));
         let c = |antes, dias| cartelito(&Producto { antes, dias, ..prod(1, tipo::ARMA) });
         assert_eq!((c(0, -1), c(1000, -1), c(1000, 0), c(0, 5)), (None, Some("50 % menos".into()), Some("Último día".into()), Some("Quedan 5 días".into())));
         assert_eq!((nombre_mal("", "Ana"), nombre_mal("ana ", "Ana"), nombre_mal("Ana Paz", "Ana")), (Some("Escribí el nombre nuevo."), Some("Ya te llamás así."), None));

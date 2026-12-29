@@ -228,7 +228,11 @@ Descripcion=Lo que lee el jugador.
 - Los aspectos de ropa, cascos y escudos (del `[PRODUCTO219]` en adelante) y sus conjuntos (desde el 300) los escribe `tools/graficos_nuevos/aspectos_ropa.py`, con lo
   que pidió `aspectos_ropa_pl.py`. Después también hay que elegir la zona de color.
 - `Montura` y `Barca` llevan `Cuerpo` (y `CuerpoBajo` la montura) y se ven sobre cualquier montura o barca. Los que hay (del `[PRODUCTO340]` en adelante) los
-  escribe `tools/graficos_nuevos/monturas.py`, junto con las que se consiguen jugando.
+  escribe `tools/graficos_nuevos/monturas.py`, junto con las que se consiguen jugando. Con un `Cuerpo` de 1121 a 1149 (montura) o de 1171 a 1199
+  (barca) va apenas más rápido: son las premium.
+- Las otras skins de cada arma, con su efecto de fondo (del `[PRODUCTO400]` en adelante), las escribe `tools/graficos_nuevos/variantes_armas.py`: para sumar
+  una, un renglón al final de `variantes.json` (`docs-migracion/GRAFICOS-NUEVOS.md`, "Varias skins para cada arma").
+- En `[INIT]`, `PorcentajeColor` y `PorcentajeColores` son lo que sale un color de una skin y los siete juntos, en % de su precio (25 y 75).
 - Los aspectos de armas con brillo (del `[PRODUCTO58]` en adelante) los escribe `tools/graficos_nuevos/aspectos_armas.py`: para sumar uno, un
   renglón al final de `ARMAS` en `aspectos_armas_pl.py`. Después hay que elegir qué parte cambia de color, con `tintes.py`
   (`docs-migracion/GRAFICOS-NUEVOS.md`, "Las skins en varios colores").

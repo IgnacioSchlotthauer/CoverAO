@@ -114,12 +114,12 @@ impl Graficos {
             if let Some(slot) = g.grh.get_mut(n.grh as usize) {
                 *slot = Some(if n.es_animacion() {
                     GrhData {
-                        frames: n.cuadros.iter().map(|&c| c as u16).collect(),
+                        frames: n.cuadros.iter().map(|&c| c as u32).collect(),
                         ..Default::default()
                     }
                 } else {
                     GrhData {
-                        frames: vec![n.grh as u16],
+                        frames: vec![n.grh as u32],
                         archivo: n.archivo as u32,
                         sx: n.x as u16,
                         sy: n.y as u16,
@@ -392,7 +392,7 @@ impl Graficos {
         self.imagenes.insert(archivo as u32, p_bmp);
         self.cache.remove(&(archivo as u32));
         self.g.grh[grh as usize] = Some(GrhData {
-            frames: vec![grh as u16],
+            frames: vec![grh as u32],
             archivo: archivo as u32,
             sx: 0,
             sy: 0,

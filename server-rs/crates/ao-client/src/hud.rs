@@ -854,15 +854,15 @@ impl App {
         clear_background(BLACK);
         // Montado se camina más rápido. Además de `EquitateToggle` se mira el cuerpo, por si el
         // personaje entró montado o se perdió un aviso.
-        let cuerpo = self
+        let (mut cuerpo, aspecto) = self
             .mundo
             .personajes
             .get(&self.mundo.user_char)
-            .map(|p| p.cuerpo)
-            .unwrap_or(0);
-        let montado = !self.user.navegando
-            && (mundo::es_cuerpo_montura(cuerpo) || (self.user.montando && !self.user.muerto()));
-        self.mundo.fijar_velocidad_propia(montado);
+            .map_or((0, 0), |p| (p.cuerpo, p.aspecto.cuerpo));
+        if self.user.montando && !self.user.navegando && !self.user.muerto() && !mundo::es_cuerpo_montura(cuerpo) {
+            cuerpo = ao_protocol::cuerpos::MONTURAS[0];
+        }
+        self.mundo.fijar_velocidad_propia(mundo::velocidad_cuerpo(cuerpo, aspecto));
         // C-210 (P-88): la opción se lee en cada cuadro (cambia al aceptar Opciones).
         self.mundo.textos_animados = self.cfg.juego.textos_animados;
         self.mundo.tiempo_paralisis = self.cfg.juego.tiempo_paralisis;

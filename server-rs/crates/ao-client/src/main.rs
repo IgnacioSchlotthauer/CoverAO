@@ -11,6 +11,7 @@ mod arrastre;
 mod atajos;
 mod bandos;
 mod brillos;
+mod efectos;
 mod conjuros;
 mod clan_mundo;
 mod voz;

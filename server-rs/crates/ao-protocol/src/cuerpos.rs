@@ -9,6 +9,27 @@ pub const BARCAS: [i16; 6] = [84, 85, 86, 630, 631, 632];
 pub const ASPECTOS_MONTURA: std::ops::RangeInclusive<i16> = 1101..=1149;
 pub const ASPECTOS_BARCA: std::ops::RangeInclusive<i16> = 1151..=1199;
 
+/// D-640: los premium, que además van apenas más rápido.
+pub const PREMIUM_MONTURA: std::ops::RangeInclusive<i16> = 1121..=1149;
+pub const PREMIUM_BARCA: std::ops::RangeInclusive<i16> = 1171..=1199;
+/// A cuánto se camina, en % de lo que se camina a pie: montado, como `velocidadMontando` de V0.9; en barca, igual que a pie.
+pub const A_PIE: i32 = 100;
+pub const MONTADO: i32 = 120;
+pub const MONTADO_PREMIUM: i32 = 125;
+pub const EN_BARCA_PREMIUM: i32 = 105;
+
+/// La velocidad del que lleva el cuerpo `cuerpo` (el de verdad) y se ve con el de `aspecto` (0: ninguno).
+pub fn velocidad(cuerpo: i16, aspecto: i16) -> i32 {
+    let (aspecto, _) = crate::tienda::tinte::partir(aspecto);
+    if es_montura(cuerpo) {
+        if PREMIUM_MONTURA.contains(&aspecto) { MONTADO_PREMIUM } else { MONTADO }
+    } else if es_barca(cuerpo) && PREMIUM_BARCA.contains(&aspecto) {
+        EN_BARCA_PREMIUM
+    } else {
+        A_PIE
+    }
+}
+
 pub fn es_montura(cuerpo: i16) -> bool {
     MONTURAS.contains(&cuerpo) || ASPECTOS_MONTURA.contains(&cuerpo)
 }
@@ -28,6 +49,9 @@ mod tests {
         let (m, b): (Vec<i16>, Vec<i16>) = ((1..1300).filter(|&n| es_montura(n)).collect(), (1..1300).filter(|&n| es_barca(n)).collect());
         assert_eq!((m.len(), b.len()), (17 + 49, 6 + 49 + 8));
         assert!(m.iter().all(|n| !b.contains(n)));
+        // Los premium apenas cambian la velocidad, y sólo mientras se los usa.
+        assert_eq!([velocidad(1, 0), velocidad(1, 1121), velocidad(416, 0), velocidad(416, 1101), velocidad(416, 1121)], [100, 100, 120, 120, 125]);
+        assert_eq!([velocidad(416, 1121 + 4000 * 3), velocidad(84, 0), velocidad(84, 1151), velocidad(84, 1171), velocidad(84, 1121)], [125, 100, 100, 105, 100]);
         assert!(es_montura(416) && es_barca(84) && !es_montura(1) && !es_barca(1) && !es_barca(88));
     }
 }

@@ -4,13 +4,18 @@ Lo último que cambió en el juego.
 
 ## 29 de diciembre de 2026
 
+- Tienda Legión: 376 skins nuevas de armas, varias para cada una. Cada skin es otro dibujo y tiene su propio efecto de fondo: llamas, escarcha, rayos, plumas, hojas, almas y varios más. El [[Báculo de Garveloth (DM +20)|Báculo de Garveloth]], por ejemplo, puede ser un huevo de dragón, un colmillo, un árbol que rebrota o un eclipse.
+- Tienda Legión: los colores de una skin ahora se compran aparte y salen menos. Un color cuesta la cuarta parte de la skin, y los siete juntos, tres cuartas partes. Se pueden comprar con la skin o después. Las skins que ya compraste conservan sus ocho colores.
+- Tienda Legión: ocho monturas y barcas premium, que van apenas más rápido. Pegaso, Tigre de la Tormenta, Behemot de Lava y Dragón de Hueso corren un 25 % más que a pie, contra un 20 % de las otras monturas. Leviatán, Galera del Sol, Barco de Hielo y Barco Infernal navegan un 5 % más rápido.
+- Tienda Legión: el Corcel de Batalla, el Oso de Guerra, el León Blanco, el Drakar, la Carabela y la Fragata de Guerra también se venden como skins, para verlos sobre cualquier montura o barca. Se siguen consiguiendo jugando.
+- Las skins de armas se veían más grandes que las armas comunes. Ahora tienen la misma medida.
 - Las hachas pegan en área: en manos de un Guerrero, un Mercenario o un Gladiador, el 35 % del golpe alcanza hasta a tres criaturas pegadas a la que atacás. Lo mismo la [[Flecha Eléctrica]] del Cazador. No afecta a jugadores, guardias ni jefes.
 - Los hechizos que dañan en área tienen 5 segundos de espera entre uno y otro. Los segundos que faltan se ven en los atajos y en la lista de hechizos. Los demás se pueden lanzar igual.
 - El Mago, el Nigromante, el Druida, el Clérigo y el Bardo hacen menos daño a las criaturas, así ninguna clase sube de nivel más rápido que las otras. Contra jugadores no cambia nada.
 - Tres monturas nuevas en los establos, para altos y bajos y para todas las clases: [[Corcel de Batalla (Altos)|Corcel de Batalla]] (nivel 34), [[Oso de Guerra (Altos)|Oso de Guerra]] (nivel 40) y [[León Blanco (Altos)|León Blanco]] (nivel 46).
 - Tres barcas nuevas, que hacen los carpinteros: [[Drakar]], [[Carabela]] y [[Fragata de Guerra]]. Y cada barca se ve como es: la Galera y el Galeón se veían igual que la Barca.
-- Tienda Legión: skins de montura (ciervo, lobo, grifo, caballo de fuego y draco) y de barca (pirata, cisne, élfica, fantasma y dragón). Se ven sobre cualquier montura o barca que uses, en ocho colores, y se prueban antes de comprar.
-- Tienda Legión: 48 skins nuevas. Hay 16 de ropa, para altos y bajos, 16 de cascos y gorros y 16 de escudos. Cada una es para una prenda y sus mejoras, viene en ocho colores y se puede probar antes de comprar. También hay 15 conjuntos, que cuestan un 20 % menos.
+- Tienda Legión: skins de montura (ciervo, lobo, grifo, caballo de fuego y draco) y de barca (pirata, cisne, élfica, fantasma y dragón). Se ven sobre cualquier montura o barca que uses, y se prueban antes de comprar.
+- Tienda Legión: 48 skins nuevas. Hay 16 de ropa, para altos y bajos, 16 de cascos y gorros y 16 de escudos. Cada una es para una prenda y sus mejoras, y se puede probar antes de comprar. También hay 15 conjuntos, que cuestan un 20 % menos.
 - La [[Túnica del Archimago]] y la Armadura de Cuero de Basilisco tienen dibujo propio, puestas y en el inventario.
 - Tienda Legión: al elegir el color de una skin cambia sólo el adorno. En un báculo, la bola o el cristal; en una espada, las runas, la gema o la tela del puño. La madera y el metal quedan como son.
 - Las clases guerreras aprenden habilidades de combate desde el nivel 16. Son 22: tres propias para el Guerrero, el Mercenario, el Gladiador, el Cazador, el Paladín, el Asesino y el Ladrón, y [[Romper cadenas]] para soltarse de una parálisis. No gastan maná: cuestan vida o energía, duran hasta 6 segundos y casi todas tienen una contra. Las enseña Manuales; las del Paladín, Magia Paladín, y las del Asesino, Magia General. Está todo en [Controles](wiki/guias/controles.html).
@@ -30,7 +35,7 @@ Lo último que cambió en el juego.
 - Cuando agarrás oro del piso, el chat lo dice en dorado y con la cantidad. Antes sólo cambiaba el número.
 - La barca ya no viene de regalo: es el premio de una tarea nueva del nivel 4, que enseña a trabajar.
 - Cada arma se ve en la mano como su ícono. Antes 92 armas compartían 9 dibujos: el [[Báculo del Deseo (DM +10)]] parecía el de un principiante. Son 83 dibujos nuevos, de báculos, espadas, dagas, hachas, mazas, arcos y ballestas.
-- Tienda Legión: las skins de armas, ropa, cascos y escudos vienen en ocho colores. Se elige al ponértela y se cambia cuando quieras, sin pagar de nuevo. En las armas cambia también el brillo.
+- Tienda Legión: las skins de armas, ropa, cascos y escudos se pueden llevar en ocho colores. El color se elige al ponértela y se cambia cuando quieras. En las armas cambia también el brillo.
 - En el probador de la tienda, el personaje se ve con las demás skins que llevás puestas, para ver cómo combinan.
 - Personaje con tu foto: trae tres dibujos en vez de dos, y si no te ponés ninguno te devolvemos los créditos (dentro de las 24 horas y una vez cada 30 días).
 - Los clanes son sólo de los ejércitos: Armada Real, Milicia o Caos, y todos los de un clan están en el mismo. Los clanes que ya existían conservan todo; para sumar gente, el líder los pasa a su ejército desde la ventana del clan.

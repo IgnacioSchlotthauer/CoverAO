@@ -32,6 +32,7 @@ import aspectos_armas as W
 import aspectos_armas_pl as P
 import cuervo as C
 import faccion as F
+import variantes_armas as VA
 
 ED = F.ED
 REGLAS, SALIDA = os.environ.get('TINTES_JSON') or os.path.join(AQUI, 'tintes.json'), f'{ED}/tintes.txt'
@@ -41,7 +42,7 @@ NOMBRES = ('Rojo', 'Dorado', 'Verde', 'Azul', 'Violeta', 'Blanco', 'Negro')
 RAMPAS = (((92, 8, 14), (214, 44, 40), (255, 170, 150)), ((110, 62, 8), (240, 178, 48), (255, 244, 180)), ((10, 72, 24), (70, 190, 80), (200, 255, 190)),
           ((14, 36, 110), (60, 120, 240), (180, 225, 255)), ((54, 14, 92), (170, 80, 225), (240, 200, 255)), ((120, 126, 146), (212, 218, 232), (255, 255, 255)),
           ((14, 14, 20), (52, 52, 66), (150, 152, 176)))
-LISTAS = ('graficos-nuevos.txt', 'armas-nuevas.txt', 'escudos-nuevos.txt', 'cascos-nuevos.txt', 'cuerpos-nuevos.txt', 'aspectos.txt', 'aspectos-ropa.txt', 'monturas.txt')
+LISTAS = ('graficos-nuevos.txt', 'armas-nuevas.txt', 'escudos-nuevos.txt', 'cascos-nuevos.txt', 'cuerpos-nuevos.txt', 'aspectos.txt', 'aspectos-ropa.txt', 'aspectos-armas2.txt', 'monturas.txt')
 
 
 def leer(n):
@@ -51,7 +52,12 @@ def leer(n):
 def numeros():
     """Los cuadros {gráfico: (archivo, x, y, ancho, alto)}, las animaciones y dónde está cada skin: {clave: [norte, este, sur, oeste]}."""
     cuadros, anims, donde = {}, {}, {}
-    for lista in ('graficos-nuevos.txt', 'aspectos.txt', 'aspectos-ropa.txt', 'monturas.txt'):
+    for lista, pre in (('armas-nuevas.txt', ''), ('escudos-nuevos.txt', 'escudo'), ('cascos-nuevos.txt', 'casco'), ('cuerpos-nuevos.txt', 'cuerpo')):
+        for l in leer(lista):
+            m = re.match(r'(\d+)=([^;]*)', l)
+            if m:
+                donde[pre + m[1]] = [int(x) for x in m[2].split(',')[:4]]
+    for lista in ('graficos-nuevos.txt', 'aspectos.txt', 'aspectos-ropa.txt', 'aspectos-armas2.txt', 'monturas.txt'):
         for l in leer(lista):
             m = re.match(r'(\d+)=([^;]*)', l)
             if not m:
@@ -64,11 +70,6 @@ def numeros():
                 anims[int(m[1])] = [int(x) for x in v[2:]]
             else:
                 cuadros[int(m[1])] = tuple(int(x) for x in v[:5])
-    for lista, pre in (('armas-nuevas.txt', ''), ('escudos-nuevos.txt', 'escudo'), ('cascos-nuevos.txt', 'casco'), ('cuerpos-nuevos.txt', 'cuerpo')):
-        for l in leer(lista):
-            m = re.match(r'(\d+)=([^;]*)', l)
-            if m:
-                donde[pre + m[1]] = [int(x) for x in m[2].split(',')[:4]]
     return cuadros, anims, donde
 
 
@@ -105,6 +106,8 @@ CUERVO = {65: 'espada', 66: 'baculo', 67: 'daga'}
 
 
 def icono(n):
+    if n >= VA.ARMA0:
+        return VA.icono(n - VA.ARMA0)
     if n >= W.ARMA0:
         return W.icono(n - W.ARMA0)
     return C.icono(CUERVO[n]) if n in CUERVO else V.icono(*PREVIAS[n])
@@ -112,6 +115,8 @@ def icono(n):
 
 def en_mano(n, ico):
     """Los cuadros del arma `n` hechos con otro dibujo, por el mismo camino que el suyo."""
+    if n >= VA.ARMA0:
+        return VA.en_mano(n - VA.ARMA0, ico)
     if n >= W.ARMA0:
         orig, W.icono = W.icono, lambda _: ico
         try:
@@ -246,9 +251,9 @@ def grupos(m, salida, claves):
 def poner(m, k, regla):
     regl = json.load(open(REGLAS)) if os.path.exists(REGLAS) else {}; assert k in m.donde and set(regla) <= {'grupos', 'caja', 'mas', 'menos'}, (k, regla)
     cs = regl.get(k, {}).get('centros') or centros(np.concatenate([d[visibles(d)][:, :3] for d in dibujos(m, k)])); regl[k] = {'centros': cs, **regla}
-    if k.startswith('cuerpo') and 1000 < int(k[6:]) < 1150:  # la de los bajos es el mismo dibujo con menos filas (`aspectos_ropa.py`)...
+    if k.startswith('cuerpo') and (1000 < int(k[6:]) < 1150 or int(k[6:]) in (624, 626, 628)):  # la de los bajos es el mismo dibujo con menos filas (`aspectos_ropa.py`)...
         q = regl[f'cuerpo{int(k[6:]) + 1}'] = dict(regl[k])
-        if int(k[6:]) > 1100:  # ...y en las monturas, más chico (`monturas.py`)
+        if int(k[6:]) > 1100 or int(k[6:]) < 1000:  # ...y en las monturas, más chico (`monturas.py`)
             f = lambda b: [round(v * .84) if isinstance(v, int) else v for v in b]; q.update({c: [f(b) for b in regla[c]] for c in ('caja', 'mas', 'menos') if c in regla})
     orden = sorted(regl, key=lambda k: (not k.isdigit(), int(k) if k.isdigit() else 0, k))
     open(REGLAS, 'w').write('{\n' + ',\n'.join(f'"{k}": {json.dumps(regl[k])}' for k in orden) + '\n}\n')

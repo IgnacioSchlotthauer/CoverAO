@@ -40,9 +40,10 @@ ELEGIDOS = {
 }
 # Animación del juego que da la mano, el punto del ícono que va en la mano y la punta, la escala a lo ancho y el tope a cada lado.
 MANO = {
-    'espada': (1, (10, 21), (30, 2), 0.66, 7), 'hacha': (1, (8, 23), (28, 3), 0.72, 11), 'maza': (1, (8, 23), (29, 2), 0.78, 9),
-    'lanza': (23, (1, 30), (30, 1), 0.7, 9), 'daga': (8, (11, 20), (29, 2), 0.7, 6), 'baculo': (23, (1, 30), (28, 4), 0.72, 11),
-    'arco': (7, (1, 29), (29, 1), 0.55, 9),
+    # Achicadas en D-638: medían de un 20 a un 50 % más que las armas del juego y casi el doble de puntos.
+    'espada': (1, (5, 26), (30, 2), 0.60, 6), 'hacha': (1, (4, 27), (28, 3), 0.62, 9), 'maza': (1, (4, 27), (29, 2), 0.62, 8),
+    'lanza': (23, (1, 30), (30, 1), 0.60, 7), 'daga': (8, (7, 24), (29, 2), 0.52, 5), 'baculo': (23, (1, 30), (29, 3), 0.62, 9),
+    'arco': (7, (1, 29), (29, 1), 0.50, 8),
 }
 
 

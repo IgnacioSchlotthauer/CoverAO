@@ -11,6 +11,7 @@
 //! arma 1001=40009,40010,40011,40012 ; Espada Larga del Heraldo (norte, este, sur, oeste)
 //! escudo 1001=44009,44010,44011,44012 ; igual, y `casco` lo mismo
 //! brillo 1001=2,7FB4FF ; cuánto brilla (1 a 3) y de qué color
+//! brillo 1201=2,FF8030,llamas ; además, su propio efecto de fondo (uno de [`ESTILOS`])
 //! cuerpo 557=40009,40010,40011,40012,0,-28 ; una ropa: norte, este, sur, oeste y dónde va la cabeza
 //! ```
 //!
@@ -23,19 +24,25 @@ use std::collections::HashMap;
 use std::path::Path;
 
 /// En `cliente-editado/` y en la carpeta del cliente. Los números de gráfico no se repiten entre ellas.
-pub const LISTAS: [(&str, &str); 5] = [
+pub const LISTAS: [(&str, &str); 6] = [
     ("aspectos.txt", "Init/coverao-aspectos.txt"),
     ("aspectos-ropa.txt", "Init/coverao-aspectos-ropa.txt"),
+    ("aspectos-armas2.txt", "Init/coverao-aspectos-armas2.txt"),
     ("monturas.txt", "Init/coverao-monturas.txt"),
     ("cuerpos-cliente.txt", "Init/coverao-cuerpos.txt"),
     ("armas-cliente.txt", "Init/coverao-armas.txt"),
 ];
 pub const DESDE: i32 = 40000;
-/// Los cuadros de una animación se guardan en 16 bits.
-pub const HASTA: i32 = 65535;
+/// Sobra lugar: el tope es para que un número mal escrito se note.
+pub const HASTA: i32 = 199_999;
 /// Primer número de los aspectos: los de menos son los `Anim` y `NumRopaje` de `obj.dat`.
 pub const PRIMERO: i16 = 1001;
 pub const NIVEL_MAXIMO: u8 = 3;
+/// D-638: los efectos de fondo de las skins de armas. Se dibujan en `ao-client/src/efectos.rs`, en este orden.
+pub const ESTILOS: [&str; 18] = [
+    "llamas", "escarcha", "rayos", "humo", "plumas", "hojas", "sangre", "estrellas", "runas", "burbujas", "agua", "almas", "petalos", "engranajes", "brasas",
+    "destellos", "cristales", "notas",
+];
 
 /// El brillo de un aspecto, sobre el arma misma.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -43,6 +50,8 @@ pub struct Brillo {
     /// 1: un contorno que late; 2: además lo recorre un reflejo; 3: además suelta chispas.
     pub nivel: u8,
     pub rgb: [u8; 3],
+    /// Su efecto de fondo: el lugar en [`ESTILOS`], desde 1. 0: el del arma de verdad.
+    pub estilo: u8,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -90,10 +99,14 @@ pub fn leer(de: &str, texto: &str) -> Result<Aspectos, String> {
             }
         } else if let Some(r) = datos.strip_prefix("brillo ") {
             let (n, v) = partir(r).ok_or_else(mal)?;
-            let [nivel, color] = &v[..] else { return Err(mal()) };
+            let (nivel, color, estilo) = match &v[..] {
+                [n, c] => (n, c, 0),
+                [n, c, e] => (n, c, ESTILOS.iter().position(|x| x == e).ok_or_else(mal)? as u8 + 1),
+                _ => return Err(mal()),
+            };
             let nivel = nivel.parse().ok().filter(|n| (1..=NIVEL_MAXIMO).contains(n)).ok_or_else(mal)?;
             let c = u32::from_str_radix(color, 16).ok().filter(|_| color.len() == 6).ok_or_else(mal)?;
-            a.brillos.insert(n, Brillo { nivel, rgb: [(c >> 16) as u8, (c >> 8) as u8, c as u8] });
+            a.brillos.insert(n, Brillo { nivel, rgb: [(c >> 16) as u8, (c >> 8) as u8, c as u8], estilo });
         } else if let Some(r) = datos.strip_prefix("cuerpo ") {
             let (n, v) = partir(r).ok_or_else(mal)?;
             let v: Vec<i32> = v.iter().map(|x| x.parse()).collect::<Result<_, _>>().map_err(|_| mal())?;
@@ -149,7 +162,7 @@ impl Aspectos {
         }
         for g in self.graficos.iter().filter(|g| !g.es_animacion()) {
             graficos.grh[g.grh as usize] = Some(GrhData {
-                frames: vec![g.grh as u16],
+                frames: vec![g.grh as u32],
                 archivo: g.archivo as u32,
                 sx: g.x as u16,
                 sy: g.y as u16,
@@ -160,7 +173,7 @@ impl Aspectos {
         for g in self.graficos.iter().filter(|g| g.es_animacion()) {
             let (ancho, alto) = graficos.get(g.cuadros[0]).map_or((0, 0), |c| (c.ancho, c.alto));
             graficos.grh[g.grh as usize] =
-                Some(GrhData { frames: g.cuadros.iter().map(|&c| c as u16).collect(), ancho, alto, ..Default::default() });
+                Some(GrhData { frames: g.cuadros.iter().map(|&c| c as u32).collect(), ancho, alto, ..Default::default() });
         }
         for (&n, c) in &self.cuerpos {
             if cuerpos.len() <= n as usize {
@@ -202,14 +215,14 @@ mod tests {
     use super::*;
 
     const BIEN: &str = "; comentario\r\n40001=40000,0,0,40,52,0 ; a\r\n40002=40000,40,0,40,52,0 ; b\r\n\
-                        40003=anim,1,40001,40002 ; a caminar\r\narma 1001=40003,40003,40003,40001 ; Filo\r\nbrillo 1001=2,7FB4FF ; Filo\r\nbrillo 82=3,FFA030\r\n\
+                        40003=anim,1,40001,40002 ; a caminar\r\narma 1001=40003,40003,40003,40001 ; Filo\r\nbrillo 1001=2,7FB4FF ; Filo\r\nbrillo 82=3,FFA030,runas\r\n\
                         cuerpo 3=40003,7,40003,40003,0,-28 ; Cota\r\nescudo 1001=40003,40003,40003,40003 ; Rodela\r\ncasco 2=40001,40001,40002,40001 ; Yelmo\r\n";
 
     #[test]
     fn se_suman_a_los_del_cliente() {
         let a = leer("x", BIEN).unwrap();
-        assert_eq!(a.brillos[&1001], Brillo { nivel: 2, rgb: [0x7F, 0xB4, 0xFF] });
-        assert_eq!(a.brillos[&82].nivel, 3);
+        assert_eq!(a.brillos[&1001], Brillo { nivel: 2, rgb: [0x7F, 0xB4, 0xFF], estilo: 0 });
+        assert_eq!((a.brillos[&82].nivel, ESTILOS[a.brillos[&82].estilo as usize - 1]), (3, "runas"));
         let mut g = Graficos { grh: vec![None; 11], minimapa: vec![] };
         let mut p = Puesto { armas: vec![[0; 4], [1, 2, 3, 4]], escudos: vec![[0; 4]], cascos: de_16_bits(vec![[5; 4]; 4]) };
         let mut cuerpos = vec![Cuerpo::default(), Cuerpo { caminar: [1; 4], ..Default::default() }];
@@ -235,6 +248,7 @@ mod tests {
             ("40001=40000,0,0,40,52,0\nescudo 9=40001,40001,40001,40001\nescudo 9=40001,40001,40001,40001\n", "dos veces"),
             ("brillo 82=4,FFFFFF\n", "no se entiende"),
             ("brillo 82=1,FFF\n", "no se entiende"),
+            ("brillo 82=1,FFFFFF,nieve\n", "no se entiende"),
             ("cuerpo 5=1,2,3,4,0\n", "no se entiende"),
             ("cuerpo 5=1,2,3,40001,0,-38\n", "cuerpo 5"),
             ("cuerpo 5=1,2,3,4,0,-38\ncuerpo 5=1,2,3,4,0,-38\n", "repetido"),
@@ -248,18 +262,20 @@ mod tests {
     #[test]
     fn las_del_repositorio() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../cliente-editado");
-        let [a, puesta, monturas, ropa, armas] = LISTAS.map(|(l, _)| leer(l, &vb6compat::encoding::decode_text_file(&std::fs::read(dir.join(l)).unwrap())).unwrap());
+        let [a, puesta, mas, monturas, ropa, armas] = LISTAS.map(|(l, _)| leer(l, &vb6compat::encoding::decode_text_file(&std::fs::read(dir.join(l)).unwrap())).unwrap());
         assert!(a.armas.len() >= 128 && a.armas.keys().all(|n| a.brillos.contains_key(n)));
-        assert!(a.armas.keys().all(|n| *n >= PRIMERO) && armas.armas.keys().all(|n| *n < PRIMERO));
+        assert!(armas.armas.keys().all(|n| *n < PRIMERO && !a.armas.contains_key(n)));
+        // D-638: más skins para cada arma, todas con su efecto de fondo.
+        assert!(mas.armas.len() >= 376 && mas.armas.keys().all(|n| *n >= PRIMERO && !a.armas.contains_key(n) && mas.brillos.get(n).is_some_and(|b| b.estilo > 0)));
         assert!(armas.armas.len() >= 83, "{}", armas.armas.len());
         assert!(ropa.cuerpos.len() > 100, "{}", ropa.cuerpos.len());
         assert!(puesta.cuerpos.len() >= 32 && puesta.cascos.len() >= 16 && puesta.escudos.len() >= 16);
         assert!(puesta.cuerpos.keys().chain(puesta.cascos.keys()).chain(puesta.escudos.keys()).all(|n| *n >= PRIMERO));
         use ao_protocol::cuerpos::{es_barca, es_montura};
-        assert!(monturas.cuerpos.len() == 6 + 3 + 10 + 5 && monturas.cuerpos.keys().all(|&n| es_montura(n) || es_barca(n)));
+        assert!(monturas.cuerpos.len() == 6 + 3 + 10 + 5 + 8 + 4 && monturas.cuerpos.keys().all(|&n| es_montura(n) || es_barca(n)));
         let mut vistos = std::collections::HashSet::new();
         let mut medidas = HashMap::new();
-        for g in a.graficos.iter().chain(&puesta.graficos).chain(&monturas.graficos).chain(&ropa.graficos).chain(&armas.graficos) {
+        for g in a.graficos.iter().chain(&puesta.graficos).chain(&mas.graficos).chain(&monturas.graficos).chain(&ropa.graficos).chain(&armas.graficos) {
             assert!(vistos.insert(g.grh), "{} está en dos listas", g.grh);
             if g.es_animacion() {
                 continue;

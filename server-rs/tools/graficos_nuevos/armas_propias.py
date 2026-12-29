@@ -55,8 +55,9 @@ PARECIDA = (('Báculo', 6), ('Cayado', 6), ('Arco', 7), ('Daga', 8), ('Kris', 8)
             ('Alabarda', 3), ('Partesana', 9), ('Tridente', 9), ('Lanza', 9))
 TIPO = {1: 'espada', 4: 'espada', 6: 'baculo', 7: 'arco', 8: 'daga', 10: 'hacha', 23: 'baculo', 25: 'daga', 29: 'baculo'}
 # Animación del juego que da la pose, dónde va la mano (parte del largo), escala a lo ancho y tope a cada lado.
-MANO = dict(espada=(1, .27, .66, 7), daga=(8, .3, .7, 6), hacha=(1, .22, .72, 11), maza=(1, .22, .78, 9), ballesta=(1, .22, .62, 9),
-            baculo=(23, 0, .72, 11), arco=(7, 0, .55, 9))
+# Achicadas en D-638 para que midan como las del juego.
+MANO = dict(espada=(1, .13, .60, 6), daga=(8, .17, .52, 5), hacha=(1, .11, .62, 9), maza=(1, .11, .62, 8), ballesta=(1, .11, .56, 8),
+            baculo=(23, 0, .62, 9), arco=(7, 0, .50, 8))
 
 
 def tipo(o):

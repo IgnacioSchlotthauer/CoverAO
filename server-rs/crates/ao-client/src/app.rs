@@ -872,6 +872,8 @@ pub struct App {
     pub caras: crate::tienda::Caras,
     /// D-609: el color de cada aspecto propio que no va como se dibujó.
     pub colores: std::collections::HashMap<i16, u8>,
+    /// D-639: qué colores tiene de cada skin y cuánto salen, y si la `Tienda` que viene trae sólo lo que cambió.
+    pub colores_tienda: (bool, std::collections::HashMap<i16, ao_protocol::tienda::Colores>),
     /// C-251: el retrato del que se tocó.
     pub ficha_cara: Option<crate::caras::Ficha>,
     /// C-252: cómo va la cara con su foto, y qué hacer cuando llegue la tienda.
@@ -1066,6 +1068,7 @@ impl App {
             beneficios: Default::default(),
             caras: Default::default(),
             colores: Default::default(),
+            colores_tienda: Default::default(),
             ficha_cara: None,
             foto: Default::default(),
             foto_al_abrir: None,

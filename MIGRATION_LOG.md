@@ -8675,3 +8675,49 @@ corriendo si el personaje sale y vuelve a entrar. Se apaga con `espera_hechizos_
 
 `PaqueteExtra::EsperaHechizos` (188, versión 44): cuánto falta y para cuáles de los hechizos del libro. Se muestra igual que en las habilidades: sombra con los
 segundos en los atajos y el nombre en gris con lo que falta en la lista. El `.exe` viejo recibe el aviso por consola al intentarlo.
+
+## D-638 — Más skins para cada arma, con su propio efecto de fondo
+
+Pedido P-315: "busco que hagas las skins de cada arma, por ejemplo el báculo de Garveloth, que tenga distinta variedad de skins, distintos efectos de fondo, que se
+muestre distinto; también noto que son muy grandes muchas veces a comparación de los personajes". Las que había se quedan.
+
+- **376 skins nuevas** (productos 400 a 775): de dos a cinco por cada arma que se puede conseguir. Cada una es otro dibujo y no otro color: el Báculo de Garveloth
+  tiene un huevo de dragón, un colmillo, un árbol que rebrota y un eclipse. 200, 300 o 400 créditos según el nivel del arma.
+- **18 efectos de fondo** (llamas, escarcha, rayos, humo, plumas, hojas, sangre, estrellas, runas, burbujas, agua, almas, pétalos, engranajes, brasas, destellos,
+  cristales y notas): tercer dato de `brillo` en las listas de `ao-recursos/src/aspectos.rs`, dibujados en `ao-client/src/efectos.rs`. Van detrás del personaje.
+- **Tamaño**: medidas contra las armas de siempre, las skins en la mano eran entre un 20 y un 50 % más grandes. Se achicaron todas, también las que ya estaban a la
+  venta y las armas de cada una de `armas_propias.py`. El dibujo es el mismo.
+- Los dibujos, `tools/graficos_nuevos/variantes_pl.py` y `variantes_armas.py`. El `.exe` viejo no ve skins.
+
+## D-639 — Los colores de una skin se compran aparte
+
+Pedido P-315: "la skin puede tener un precio y el chroma otro precio más económico si ya adquiriste la skin, y si no el combo completo".
+
+- Una skin viene en su color original. **Un color** sale el 25 % de su precio y **los siete**, el 75 % (`PorcentajeColor` y `PorcentajeColores` en `[INIT]` de
+  `Dat/Tienda.dat`), redondeado a 5 créditos: en una de 200, 50 y 150. Se compran con la skin, en el mismo paso, o después.
+- El que ya tiene alguno paga por todos sólo los que le faltan. Un conjunto suma lo de sus piezas.
+- **Lo que ya se había vendido conserva los ocho colores**: al abrir el libro de créditos por primera vez con esta versión se le anotan a cada compra anterior.
+- El servidor cobra y decide qué color se puede poner. Un color sin usar se devuelve dentro de las 24 horas, igual que una skin; la skin no se devuelve mientras
+  tenga colores comprados aparte.
+- `PaqueteExtra::ColoresTienda` (187, versión 45). Desde esa versión la tienda manda completa sólo la primera vez y después lo que cambió: con 376 productos más,
+  mandarla entera en cada compra era demasiado.
+
+## D-640 — Monturas y barcas premium, apenas más rápidas
+
+Pedido P-316: que las monturas y barcas nuevas sean también aspectos con precio, y que algunas premium den "un leve aumento en la velocidad, no tiene que ser pay to
+win".
+
+- **Las seis que se consiguen jugando también son skins** (productos 350 a 355): Corcel de Batalla, Oso de Guerra, León Blanco, Drakar, Carabela y Fragata de Guerra, de
+  300 a 500 créditos. Siguen en el establo y en la carpintería como siempre.
+- **Ocho premium** (356 a 363): Pegaso, Tigre de la Tormenta, Behemot de Lava y Dragón de Hueso, a 1000 créditos; Leviatán, Galera del Sol, Barco de Hielo y Barco
+  Infernal, a 800.
+- **Velocidad**: a pie es 100. Montado, 120, como siempre; con una montura premium, **125**. En barca, 100; con una premium, **105**. Está en
+  `ao-protocol/src/cuerpos.rs`, por el número de cuerpo, igual para el servidor y el cliente. No dan defensa ni golpe, y hay que tener una montura o una barca de
+  verdad para usarlas.
+- El control de velocidad (D-285) ya aceptaba hasta un 30 % montado; en barca, el paso mínimo de una premium baja de 200 a 190 ms.
+- Los colores se compran aparte, como en las otras skins (D-639).
+
+## C-303 — La tienda muestra los colores y cuánto sale cada forma de comprar
+
+En el probador, los colores que no se tienen llevan un candado y se pueden mirar igual. Debajo hay un renglón por cada forma de comprar: la skin sola, con el color
+elegido o con todos; si ya es suya, el color o los que faltan. La pregunta antes de pagar dice qué se lleva y cuánto queda.
