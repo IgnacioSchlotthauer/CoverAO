@@ -29,6 +29,8 @@ pub struct Recursos {
     texturas: Vec<Option<Option<Lugar>>>,
     /// D-609: los que se pidieron de otro color.
     tenidos: HashMap<(u32, u8), Option<Lugar>>,
+    /// Qué parte de cada skin cambia de color (D-630).
+    tintes: tinte::Zonas,
     /// Cuántos gráficos hay cargados (para [`Self::liberar_texturas_si_hace_falta`]).
     cargadas: usize,
     /// C-206: hojas grandes donde se juntan los gráficos chicos (ver [`Atlas`]).
@@ -211,6 +213,11 @@ impl Recursos {
                 Err(e) => crate::registro::error(&e),
             }
         }
+        // Sin esto se juega igual: las skins se ven todas del color en que se dibujaron.
+        let tintes = tinte::Zonas::leer(&texto(tinte::LISTA.1)).unwrap_or_else(|e| {
+            crate::registro::error(&e);
+            Default::default()
+        });
         let escudos = indices::leer_anims_dat(&texto("Init/escudos.dat"), "ESC", "NumEscudos");
         let streams = indices::leer_streams(&texto("Init/particulas.ini"));
         let fuente = load_ttf_font_from_bytes(include_bytes!("../assets/DejaVuSans.ttf"))
@@ -243,6 +250,7 @@ impl Recursos {
             streams,
             texturas: Vec::new(),
             tenidos: HashMap::new(),
+            tintes,
             cargadas: 0,
             hojas: Vec::new(),
             mascaras: Vec::new(),
@@ -313,7 +321,7 @@ impl Recursos {
         let img = leer(&self.dir, &format!("Graficos/{archivo}.bmp")).and_then(|b| ao_recursos::imagen::decodificar_con_negro_transparente(&b));
         let l = img.ok().map(|mut img| {
             self.anotar_mascara(archivo, &img);
-            tinte::tenir(&mut img.px, color);
+            self.tintes.tenir(archivo, img.ancho, &mut img.px, color);
             self.subir(img.ancho, img.alto, &img.px)
         });
         self.tenidos.insert((archivo, color), l.clone());

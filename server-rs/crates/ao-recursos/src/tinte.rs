@@ -1,16 +1,31 @@
-//! D-609: un aspecto de la Tienda Legión en otro color. No hay un dibujo por color: se tiñe el del aspecto al cargarlo.
+//! D-609 y D-630: una skin de la Tienda Legión en otro color. No hay un dibujo por color: se tiñe el de la skin al cargarlo.
 //!
-//! Lo que más color tiene pasa al elegido, lo demás queda cerca y los grises toman un poco. La luz de cada punto no
-//! cambia, salvo en el blanco y el negro. El color viaja en los bits de arriba del número de gráfico ([`con`]), que los
-//! [`crate::indices::Graficos`] no miran.
+//! Sólo cambia el adorno: la bola de un báculo y no la madera, la tela de una empuñadura y no la hoja. Qué puntos son lo
+//! dice, imagen por imagen, `cliente-editado/tintes.txt` ([`Zonas`]), que escribe `tools/graficos_nuevos/tintes.py`.
+//! El color viaja en los bits de arriba del número de gráfico ([`con`]), que los [`crate::indices::Graficos`] no miran.
+
+use std::collections::HashMap;
+use std::path::Path;
 
 const BITS: i32 = 24;
 
 /// Los colores, desde el 1 (0: como se dibujó). Los nombres están en `ao_protocol::tienda::tinte`, en el mismo orden.
 pub const COLORES: [[u8; 3]; 7] =
     [[214, 44, 40], [240, 178, 48], [70, 190, 80], [60, 120, 240], [170, 80, 225], [232, 236, 244], [58, 58, 70]];
-const BLANCO: u8 = 6;
-const NEGRO: u8 = 7;
+
+/// De la sombra a la luz de cada color. Son las mismas de `tintes.py`, que las usa para mirar cómo queda.
+const RAMPAS: [[[i32; 3]; 3]; 7] = [
+    [[92, 8, 14], [214, 44, 40], [255, 170, 150]],
+    [[110, 62, 8], [240, 178, 48], [255, 244, 180]],
+    [[10, 72, 24], [70, 190, 80], [200, 255, 190]],
+    [[14, 36, 110], [60, 120, 240], [180, 225, 255]],
+    [[54, 14, 92], [170, 80, 225], [240, 200, 255]],
+    [[120, 126, 146], [212, 218, 232], [255, 255, 255]],
+    [[14, 14, 20], [52, 52, 66], [150, 152, 176]],
+];
+
+/// La lista, y cómo se llama en el cliente publicado.
+pub const LISTA: (&str, &str) = ("tintes.txt", "Init/coverao-tintes.txt");
 
 /// El gráfico `grh` teñido.
 pub fn con(grh: i32, color: u8) -> i32 {
@@ -22,46 +37,93 @@ pub fn partir(grh: i32) -> (i32, u8) {
     if grh <= 0 { (grh, 0) } else { (grh & ((1 << BITS) - 1), (grh >> BITS) as u8) }
 }
 
-fn a_yiq([r, g, b]: [f32; 3]) -> [f32; 3] {
-    [0.299 * r + 0.587 * g + 0.114 * b, 0.5959 * r - 0.2746 * g - 0.3213 * b, 0.2115 * r - 0.5227 * g + 0.3112 * b]
+/// Qué se tiñe de una imagen: de a filas, cuántos puntos quedan como están, cuántos se tiñen, y así. Después del último
+/// número no se tiñe nada.
+#[derive(Debug, PartialEq)]
+struct Zona {
+    ancho: u32,
+    alto: u32,
+    tramos: Vec<u32>,
 }
 
-fn a_rgb([y, i, q]: [f32; 3]) -> [u8; 3] {
-    [y + 0.956 * i + 0.619 * q, y - 0.272 * i - 0.647 * q, y - 1.106 * i + 1.703 * q].map(|v| v.round().clamp(0.0, 255.0) as u8)
-}
+/// Lo que se tiñe de cada imagen (`Graficos/<n>.bmp`). Una que no está acá no cambia de color.
+#[derive(Default)]
+pub struct Zonas(HashMap<u32, Zona>);
 
-/// Tiñe una imagen RGBA entera: el tono que manda se busca en toda, así los cuadros de una animación quedan iguales.
-pub fn tenir(px: &mut [u8], color: u8) {
-    let Some(&c) = (color as usize).checked_sub(1).and_then(|i| COLORES.get(i)) else { return };
-    let yiq = |p: &[u8]| a_yiq([p[0] as f32, p[1] as f32, p[2] as f32]);
-    // El tono más pintado, pesado por su color.
-    const PASOS: usize = 24;
-    let vuelta = std::f32::consts::TAU;
-    let mut cuanto = [0f32; PASOS];
-    for p in px.chunks_exact(4).filter(|p| p[3] > 0) {
-        let [_, i, q] = yiq(p);
-        cuanto[(q.atan2(i).rem_euclid(vuelta) / vuelta * PASOS as f32) as usize % PASOS] += i * i + q * q;
-    }
-    let junto = |k: usize| cuanto[(k + PASOS - 1) % PASOS] + 2.0 * cuanto[k] + cuanto[(k + 1) % PASOS];
-    let manda = (0..PASOS).max_by(|&a, &b| junto(a).total_cmp(&junto(b))).unwrap_or(0);
-    let manda = (manda as f32 + 0.5) / PASOS as f32 * vuelta;
-    let [_, ci, cq] = a_yiq(c.map(|v| v as f32));
-    let hacia = cq.atan2(ci);
-    for p in px.chunks_exact_mut(4).filter(|p| p[3] > 0) {
-        let [y, i, q] = yiq(p);
-        let croma = i.hypot(q);
-        let n = match color {
-            BLANCO => [255.0 - (255.0 - y) * 0.72, i * 0.12, q * 0.12],
-            NEGRO => [y * 0.5, i * 0.18, q * 0.18 + 2.0],
-            _ => {
-                let lejos = (q.atan2(i) - manda + vuelta / 2.0).rem_euclid(vuelta) - vuelta / 2.0;
-                let gris = (1.0 - croma / 60.0).clamp(0.0, 1.0);
-                let (tono, base) = (hacia + lejos * 0.18 * (1.0 - gris), y.min(255.0 - y) * 0.55 * gris);
-                [y, croma * tono.cos() + base * hacia.cos(), croma * tono.sin() + base * hacia.sin()]
+impl Zonas {
+    /// Lee [`LISTA`]: `archivo=ancho,alto,tramos separados por espacios`.
+    pub fn leer(texto: &str) -> Result<Self, String> {
+        let mut m = HashMap::new();
+        for (i, l) in texto.lines().enumerate() {
+            let l = l.split(';').next().unwrap_or("").trim();
+            if l.is_empty() {
+                continue;
             }
-        };
-        p[..3].copy_from_slice(&a_rgb(n));
+            let uno = || {
+                let (n, resto) = l.split_once('=')?;
+                let mut v = resto.splitn(3, ',');
+                let (ancho, alto): (u32, u32) = (v.next()?.trim().parse().ok()?, v.next()?.trim().parse().ok()?);
+                let tramos = v.next()?.split_whitespace().map(|t| t.parse().ok()).collect::<Option<Vec<u32>>>()?;
+                let suma: u64 = tramos.iter().map(|&t| t as u64).sum();
+                (suma <= ancho as u64 * alto as u64).then_some((n.trim().parse::<u32>().ok()?, Zona { ancho, alto, tramos }))
+            };
+            let (n, z) = uno().ok_or_else(|| format!("{}, línea {}: no se entiende", LISTA.0, i + 1))?;
+            if m.insert(n, z).is_some() {
+                return Err(format!("{}, línea {}: la imagen {n} está repetida", LISTA.0, i + 1));
+            }
+        }
+        Ok(Zonas(m))
     }
+
+    /// Tiñe la imagen `archivo` entera, así los cuadros de una animación quedan iguales.
+    pub fn tenir(&self, archivo: u32, ancho: u32, px: &mut [u8], color: u8) {
+        let Some(rampa) = (color as usize).checked_sub(1).and_then(|i| RAMPAS.get(i)) else { return };
+        let Some(z) = self.0.get(&archivo) else { return };
+        if (z.ancho, z.ancho as usize * z.alto as usize * 4) != (ancho, px.len()) {
+            return;
+        }
+        let mut puntos = Vec::new();
+        let mut i = 0;
+        for (k, &t) in z.tramos.iter().enumerate() {
+            if k % 2 == 1 {
+                puntos.extend((i..i + t as usize).filter(|&p| px[p * 4 + 3] > 0));
+            }
+            i += t as usize;
+        }
+        pintar(px, &puntos, rampa);
+    }
+}
+
+/// Lleva los `puntos` a la `rampa`: el más oscuro a la sombra y el más claro a la luz.
+fn pintar(px: &mut [u8], puntos: &[usize], rampa: &[[i32; 3]; 3]) {
+    if puntos.is_empty() {
+        return;
+    }
+    let luz = |px: &[u8], p: usize| (px[p * 4] as i32 * 299 + px[p * 4 + 1] as i32 * 587 + px[p * 4 + 2] as i32 * 114) / 1000;
+    let mut v: Vec<i32> = puntos.iter().map(|&p| luz(px, p)).collect();
+    v.sort_unstable();
+    // Sin las puntas, para que un punto suelto no apague a los demás. Y con poco contraste no se inventa más.
+    let (mut lo, mut hi) = (v[v.len() * 5 / 100], v[v.len() * 95 / 100]);
+    if hi - lo < 60 {
+        let medio = (lo + hi) / 2;
+        (lo, hi) = (medio - 30, medio + 30);
+    }
+    let [sombra, tono, claro] = rampa;
+    for &p in puntos {
+        let t = ((luz(px, p) - lo) * 256 / (hi - lo)).clamp(0, 256);
+        for c in 0..3 {
+            let n = if t < 140 { sombra[c] + (tono[c] - sombra[c]) * t / 140 } else { tono[c] + (claro[c] - tono[c]) * (t - 140) / 116 };
+            px[p * 4 + c] = n.clamp(0, 255) as u8;
+        }
+    }
+}
+
+/// Copia la lista a la carpeta del cliente que se publica.
+pub fn aplicar(cliente: &Path, nuevos: &Path) -> Result<(), String> {
+    let Ok(b) = std::fs::read(nuevos.join(LISTA.0)) else { return Ok(()) };
+    Zonas::leer(&vb6compat::encoding::decode_text_file(&b))?;
+    let p = crate::buscar(cliente, LISTA.1);
+    std::fs::write(&p, b).map_err(|e| format!("{}: {e}", p.display()))
 }
 
 #[cfg(test)]
@@ -77,30 +139,78 @@ mod tests {
         assert_eq!((partir(-5), partir(0)), ((-5, 0), (0, 0)));
     }
 
+    /// P-312: la bola cambia y el palo no.
     #[test]
-    fn cada_color_se_parece_al_que_dice() {
-        // Una hoja celeste, un puño de cuero, acero gris y lo transparente.
-        let dibujo: Vec<u8> = [[80, 170, 230, 255]; 20].into_iter().chain([[150, 90, 40, 255]; 4]).chain([[130, 130, 134, 255]; 6]).chain([[0, 0, 0, 0]; 2]).flatten().collect();
+    fn solo_cambia_la_zona() {
+        const MADERA: [u8; 4] = [150, 90, 40, 255];
+        let bola = [[20, 40, 120, 255], [40, 80, 200, 255], [90, 150, 240, 255], [255, 255, 255, 255]];
+        // Dos filas de 5: madera, la bola, y abajo lo transparente, que está en la zona por error, y más madera.
+        let dibujo: Vec<u8> = [MADERA].into_iter().chain(bola).chain([[0; 4]]).chain([MADERA; 4]).flatten().collect();
+        let z = Zonas::leer("; comentario\r\n7=5,2,1 5 ; Báculo\r\n").unwrap();
         for (k, c) in COLORES.iter().enumerate() {
             let mut p = dibujo.clone();
-            tenir(&mut p, k as u8 + 1);
-            assert_eq!(&p[30 * 4..], [0; 8], "lo transparente no se toca");
-            let hoja = &p[..3];
-            let orden = |v: &[u8]| (0..3).max_by_key(|&i| v[i]).unwrap();
-            match k as u8 + 1 {
-                BLANCO => assert!(hoja.iter().all(|&v| v > 150), "{hoja:?}"),
-                NEGRO => assert!(hoja.iter().all(|&v| v < 100), "{hoja:?}"),
-                _ => {
-                    assert_eq!(orden(hoja), orden(c), "{hoja:?} para {c:?}");
-                    // El acero también cambia, y el puño no se va a otro color.
-                    assert_eq!(orden(&p[24 * 4..24 * 4 + 3]), orden(c));
-                    assert_eq!(orden(&p[20 * 4..20 * 4 + 3]), orden(c));
-                }
-            }
+            z.tenir(7, 5, &mut p, k as u8 + 1);
+            assert_eq!((&p[..4], &p[20..]), (&dibujo[..4], &dibujo[20..]), "la madera y lo transparente no se tocan");
+            let punto = |i: usize| [p[i * 4] as i32, p[i * 4 + 1] as i32, p[i * 4 + 2] as i32];
+            // El del medio se parece al color pedido, y la luz sigue yendo de la sombra al brillo.
+            let cerca = (0..4).map(|i| punto(i + 1)).map(|q| (0..3).map(|j| (q[j] - c[j] as i32).abs()).sum::<i32>()).min().unwrap();
+            assert!(cerca < 120, "{c:?}: {cerca}");
+            assert!((1..4).all(|i| punto(i).iter().sum::<i32>() < punto(i + 1).iter().sum::<i32>()), "{c:?}");
         }
-        let mut p = dibujo.clone();
-        tenir(&mut p, 0);
-        tenir(&mut p, 99);
-        assert_eq!(p, dibujo);
+        // Sin color, con uno que no existe, sin zona o con otra medida, queda como estaba.
+        for (archivo, ancho, color) in [(7, 5, 0), (7, 5, 99), (8, 5, 1), (7, 10, 1)] {
+            let mut p = dibujo.clone();
+            z.tenir(archivo, ancho, &mut p, color);
+            assert_eq!(p, dibujo);
+        }
+    }
+
+    #[test]
+    fn lo_mal_escrito_se_avisa() {
+        for (mal, dice) in [("7=5,2", "línea 1"), ("\n7=5,2,1 x", "línea 2"), ("7=5,2,6 5", "línea 1"), ("7=5,2,1\n7=5,2,1", "repetida"), ("hola", "no se entiende")] {
+            let e = Zonas::leer(mal).err().unwrap();
+            assert!(e.contains(dice), "{mal}: {e}");
+        }
+    }
+
+    #[test]
+    fn se_publica_con_el_cliente() {
+        let d = std::env::temp_dir().join(format!("tintes-{}", std::process::id()));
+        let (cliente, nuevos) = (d.join("cliente"), d.join("nuevos"));
+        std::fs::create_dir_all(cliente.join("Init")).unwrap();
+        std::fs::create_dir_all(&nuevos).unwrap();
+        aplicar(&cliente, &nuevos).unwrap();
+        assert!(!cliente.join(LISTA.1).exists(), "sin la lista no hay nada para copiar");
+        std::fs::write(nuevos.join(LISTA.0), "7=5,2,1 5\r\n").unwrap();
+        aplicar(&cliente, &nuevos).unwrap();
+        assert_eq!(std::fs::read(cliente.join(LISTA.1)).unwrap(), b"7=5,2,1 5\r\n");
+        std::fs::write(nuevos.join(LISTA.0), "7=5,2,99\r\n").unwrap();
+        assert!(aplicar(&cliente, &nuevos).is_err());
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// La lista del repositorio va con sus imágenes, y todo lo que tiñe se ve.
+    #[test]
+    fn la_lista_del_juego() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../cliente-editado");
+        let z = Zonas::leer(&vb6compat::encoding::decode_text_file(&std::fs::read(dir.join(LISTA.0)).unwrap())).unwrap();
+        // Una skin nueva sin su zona no cambiaría de color. La primera imagen de `aspectos.txt` es la de los íconos.
+        let (lista, _) = crate::aspectos::LISTAS[0];
+        let a = crate::aspectos::leer(lista, &vb6compat::encoding::decode_text_file(&std::fs::read(dir.join(lista)).unwrap())).unwrap();
+        let mut de_skins: Vec<i32> = a.graficos.iter().filter(|g| !g.es_animacion()).map(|g| g.archivo).collect();
+        de_skins.sort_unstable();
+        de_skins.dedup();
+        assert!(de_skins.len() > 100);
+        for n in &de_skins[1..] {
+            assert!(z.0.contains_key(&(*n as u32)), "la imagen {n} no tiene zona: tools/graficos_nuevos/tintes.py");
+        }
+        for (&n, zona) in &z.0 {
+            let img = crate::imagen::decodificar_con_negro_transparente(&std::fs::read(dir.join(format!("Graficos/{n}.bmp"))).unwrap()).unwrap();
+            assert_eq!((img.ancho, img.alto), (zona.ancho, zona.alto), "imagen {n}");
+            let mut p = img.px.clone();
+            z.tenir(n, img.ancho, &mut p, 3);
+            let (vis, cambian) = img.px.chunks_exact(4).zip(p.chunks_exact(4)).filter(|(a, _)| a[3] > 0).fold((0, 0), |(v, c), (a, b)| (v + 1, c + (a != b) as usize));
+            assert!(cambian * 100 >= vis * 3 && cambian * 100 <= vis * 85, "imagen {n}: cambian {cambian} de {vis}");
+        }
     }
 }

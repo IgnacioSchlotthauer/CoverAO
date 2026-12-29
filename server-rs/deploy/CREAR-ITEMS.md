@@ -226,7 +226,8 @@ Descripcion=Lo que lee el jugador.
 - En vez de `Objetos`, `TipoArma` (`Espada`, `Hacha`, `Maza`, `Lanza`, `Daga`, `Baculo` o `Arco`) lo hace valer para todas las de ese tipo. Si
   alguien tiene los dos, se ve el de esa arma.
 - Los aspectos de armas con brillo (del `[PRODUCTO58]` en adelante) los escribe `tools/graficos_nuevos/aspectos_armas.py`: para sumar uno, un
-  renglón al final de `ARMAS` en `aspectos_armas_pl.py`.
+  renglón al final de `ARMAS` en `aspectos_armas_pl.py`. Después hay que elegir qué parte cambia de color, con `tintes.py`
+  (`docs-migracion/GRAFICOS-NUEVOS.md`, "Las skins en varios colores").
 - `Clase=Metal` o `Clase=Tela`, en una armadura o un casco: si se ve sobre armaduras y cotas o sobre túnicas y ropa; sobre cascos y yelmos o
   sobre gorros y capuchas. Sin `Clase`, sobre todos.
 - `Colgante` lleva `Efecto` (`Vida`, `Mana`, `Oro` o `Botin`) y `Cuanto` (el porcentaje, de 1 a 100). Se lleva uno por vez.

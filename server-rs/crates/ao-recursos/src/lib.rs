@@ -8,7 +8,7 @@
 //!   cuadros, cuerpos, cabezas, cascos, armas, escudos, FX, partículas, colores del minimapa).
 //! * [`imagen`]: carga de `.bmp` (negro = transparente) y `.jpg`.
 //! * [`aspectos`]: los dibujos de los aspectos de la Tienda Legión, sólo para el cliente nuevo.
-//! * [`tinte`]: esos dibujos en otros colores.
+//! * [`tinte`]: esos dibujos con el adorno de otro color.
 //! * [`nuevos`]: gráficos agregados con el editor de datos (`cliente-editado/`).
 
 pub mod aspectos;

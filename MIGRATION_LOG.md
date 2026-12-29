@@ -8481,6 +8481,17 @@ uno mismo, cuestan `VidaPct` o `EnergiaPct` de la barra máxima y los aprende cu
 - El tope del 85 % de la vida está porque con la suba varias clases mataban a un mago de un golpe.
 - El paquete nuevo `Habilidad` le dice al dueño cuánto falta y a los demás qué tiene activo. El `.exe` viejo las lanza igual y se guía por la consola.
 
+## D-630 — El color de una skin va sólo en el adorno
+
+P-312. D-609 teñía el dibujo entero: un báculo blanco era todo blanco, con madera y oro incluidos. Ahora cada skin tiene anotado qué parte cambia: la bola, la gema,
+la llama, las runas, la tela de la empuñadura, el campo de un escudo. La madera, el hueso, el cuero y el metal quedan como se dibujaron.
+
+- `cliente-editado/tintes.txt` (`Init/coverao-tintes.txt`) dice, imagen por imagen, qué puntos se tiñen. Lo escribe `tools/graficos_nuevos/tintes.py` con las
+  zonas de `tintes.json`. En las armas se elige sobre el ícono y se lleva a la mano con la misma cuenta que lleva el arma, así coinciden en cada paso.
+- El adorno se pinta con una rampa de la sombra a la luz de cada color, según lo claro que era cada punto. Por eso sirve igual para una bola azul, una negra o una blanca.
+- Una imagen que no está en la lista no cambia de color, y una prueba avisa si una skin se queda sin zona.
+- El `.exe` viejo no ve skins. El que tenía un color elegido lo conserva.
+
 ## D-629 — Las ventas del mercado las aprueban sólo los nombrados
 
 - `mercado_es_del_staff` aceptaba a cualquier Dios o Admin además de `[Mercado] Aprueba1..20`: al sumar un GM para pruebas, también podía aprobar ventas. Con alguien
@@ -8577,3 +8588,7 @@ dejan crear, y la pantalla dice por qué. En la Tienda Legión, *Tu cara* tiene 
 F11 y la lista de conjuros muestran el ícono de su libro, y mientras no se puede usar, una sombra con los segundos. Al lado de cada personaje se ve un escudo si recibe
 menos daño y una flecha roja para abajo si recibe más: el rival tiene que saber cuándo bajaste la guardia. Lanzar una habilidad no gasta el clic del mouse ni corre las
 esperas de los hechizos. La guía de clase las incluye, con lo que cuestan.
+
+## C-299 — El adorno, y no el arma entera
+
+El cliente y la web tiñen con `tinte::Zonas` (D-630). El texto de la tienda dice que lo que cambia de color es el adorno. El brillo del arma sigue yendo del color elegido.

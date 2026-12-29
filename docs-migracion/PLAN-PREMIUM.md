@@ -318,7 +318,7 @@ colores. Lo que cuesta en PixelLab, con lo medido en las tandas anteriores (una 
 | Qué | Cuántos | Generaciones |
 |---|---|---|
 | ✅ Dibujo propio en la mano para cada arma que compartía (D-608) | 83 | 0: salió del ícono |
-| ✅ Cada skin en ocho colores (D-609) | todas | 0: se tiñen |
+| ✅ Cada skin en ocho colores (D-609); cambia sólo el adorno (D-630) | todas | 0: se tiñen |
 | Barcas | 6 | 20 |
 | Monturas, para altos y bajos | 6 | 98 |
 | Skins de escudo | 8 | 20 |

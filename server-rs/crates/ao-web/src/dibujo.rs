@@ -66,6 +66,7 @@ struct Recursos {
     cascos: Vec<Cabeza>,
     armas: Vec<[i32; 4]>,
     escudos: Vec<[i16; 4]>,
+    tintes: tinte::Zonas,
     datos: HashMap<String, Objeto>,
     /// Los gráficos de los objetos: los únicos que se dan sueltos.
     de_objetos: HashSet<i32>,
@@ -180,6 +181,12 @@ impl Recursos {
                 Err(e) => tracing::warn!("Los gráficos de {f} no se van a ver: {e}"),
             }
         }
+        // Sin esto, las skins se ven del color en que se dibujaron.
+        let tintes = abrir(tinte::LISTA.1.trim_start_matches("Init/")).and_then(|b| tinte::Zonas::leer(&encoding_rs::WINDOWS_1252.decode(&b).0));
+        let tintes = tintes.unwrap_or_else(|e| {
+            tracing::warn!("Las skins se van a ver sin su color: {e}");
+            Default::default()
+        });
         // Sin esto se ven los personajes igual.
         let datos = abrir("coverao-datos.json").and_then(|b| serde_json::from_slice::<Datos>(&b).map_err(|e| format!("coverao-datos.json: {e}")));
         let datos = datos.unwrap_or_else(|e| {
@@ -192,6 +199,7 @@ impl Recursos {
             iconos: Default::default(),
             graficos,
             cuerpos,
+            tintes,
             cabezas: leer_cabezas(&abrir("cabezas.ind")?),
             cascos: leer_cabezas(&abrir("cascos.ind")?),
             armas,
@@ -216,7 +224,7 @@ impl Recursos {
             .and_then(|sha| std::fs::read(self.objetos.join(sha)).ok())
             .and_then(|b| decodificar_con_negro_transparente(&b).ok())
             .map(|mut i| {
-                tinte::tenir(&mut i.px, clave.1);
+                self.tintes.tenir(archivo, i.ancho, &mut i.px, clave.1);
                 Arc::new(i)
             });
         if m.len() >= MAX_IMAGENES {

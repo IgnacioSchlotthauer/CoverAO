@@ -4,6 +4,7 @@ Lo último que cambió en el juego.
 
 ## 29 de diciembre de 2026
 
+- Tienda Legión: al elegir el color de una skin cambia sólo el adorno. En un báculo, la bola o el cristal; en una espada, las runas, la gema o la tela del puño. La madera y el metal quedan como son.
 - Las clases guerreras aprenden habilidades de combate desde el nivel 16. Son 22: tres propias para el Guerrero, el Mercenario, el Gladiador, el Cazador, el Paladín, el Asesino y el Ladrón, y [[Romper cadenas]] para soltarse de una parálisis. No gastan maná: cuestan vida o energía, duran hasta 6 segundos y casi todas tienen una contra. Las enseña Manuales; las del Paladín, Magia Paladín, y las del Asesino, Magia General. Está todo en [Controles](wiki/guias/controles.html).
 - Al crear un personaje se eligen las caras de siempre, que son gratis. Las nuevas van en dos niveles: las de Premium (250 créditos, o gratis con Premium) y las de la tienda, que son las de mago, asesino y nigromante (400). El que ya tenía una la conserva.
 - Tienda Legión: Premium, 500 créditos por 30 días para toda la cuenta. Las caras de Premium salen gratis y cada semana recibís 75 créditos, 300 en total.

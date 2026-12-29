@@ -877,7 +877,7 @@ impl App {
             self.tl_parrafo(&t, r(a.x, y + 3.0, a.w, 30.0), O_APAGADO, Alin::Izq, 11.0);
         }
         let aclara = match p.tipo {
-            t if es_aspecto(t) => Some(format!("{} Pega y defiende lo mismo. Viene en {} colores, y lo cambiás cuando quieras.", sobre_que(&v.d, &p, &v.puesto), tinte::NOMBRES.len())),
+            t if es_aspecto(t) => Some(format!("{} Pega y defiende lo mismo. El adorno viene en {} colores, y lo cambiás cuando quieras.", sobre_que(&v.d, &p, &v.puesto), tinte::NOMBRES.len())),
             tipo::COLGANTE => Some("Sólo cuenta contra criaturas, nunca contra otros jugadores. No ocupa lugar en el inventario ni se cae al morir, y va junto con tu anillo.".into()),
             _ => None,
         };
@@ -1064,7 +1064,7 @@ impl App {
     }
 }
 
-/// `premium SOLAPA [PRODUCTO]` en las pruebas de pantalla (`bench.rs`): la tienda con datos de mentira.
+/// `premium SOLAPA [PRODUCTO [COLOR [PREGUNTA]]]` en las pruebas de pantalla (`bench.rs`): la tienda con datos de mentira.
 pub fn demo(app: &mut App, arg: &str) {
     let p = |id, t, nombre: &str, descripcion: &str, precio| Producto {
         id,
@@ -1086,6 +1086,7 @@ pub fn demo(app: &mut App, arg: &str) {
         pieza(5, tipo::ESCUDO, "Escudo del Cuervo", 12818, as_(0, 0, 58, 0)),
         Producto { clase: 1, ..pieza(6, tipo::CASCO, "Yelmo del Cuervo", 12816, as_(0, 0, 0, 62)) },
         Producto { clase: 6, ..pieza(7, tipo::ARMA, "Báculo del Cuervo", 12814, as_(0, 66, 0, 0)) },
+        Producto { icono: 42302, sobre: vec!["Báculo de Larzüll".into()], aspecto: as_(0, 1087, 0, 0), ..p(170, tipo::ARMA, "Báculo de Larzüll del Gran Mago", "Un zafiro enorme sobre oro trenzado.", 400) },
         Producto { clase: 5, ..pieza(8, tipo::ARMA, "Daga del Cuervo", 12815, as_(0, 67, 0, 0)) },
         Producto { clase: 2, ..pieza(9, tipo::CASCO, "Capucha del Cuervo", 12817, as_(0, 0, 0, 63)) },
         Producto { antes: 900, incluye: vec![3, 7, 9], icono: 12812, aspecto: as_(544, 66, 0, 63), ..p(10, tipo::CONJUNTO, "Conjunto del Cuervo Sabio", "El manto, el báculo y la capucha.", 750) },
@@ -1115,7 +1116,11 @@ pub fn demo(app: &mut App, arg: &str) {
         v.ir_a(SOLAPAS[s.min(SOLAPAS.len() - 1)].0);
         if let Some(id) = a.next() {
             v.sel = Some(id as i16);
+            if v.solapa == Solapa::Aspectos {
+                v.mostrar(id as i16);
+            }
         }
+        (v.color, v.color_de) = (a.next().filter(|&c| c < tinte::NOMBRES.len()).unwrap_or(0) as u8, v.sel);
         if a.next().is_some() {
             v.pregunta = v.sel.map(|producto| Pregunta::Comprar { producto, dato: "Ana Paz".into() });
         }

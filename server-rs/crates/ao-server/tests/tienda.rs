@@ -532,6 +532,9 @@ fn cada_aspecto_tapa_solo_su_clase() {
     assert_eq!(ve(&mut s, "Báculo Arcano", "Túnica de Mago"), Some((572, 61)));
     // Sin aspecto de hacha ni de nada parecido, el arma de verdad.
     assert_eq!(ve(&mut s, "Hacha de Batalla", "Túnica de Mago"), Some((572, 0)));
+    // P-313: la mejor túnica de tienda (la que da el Battle) y la mejor de sastre. Con otra arma cada vez: si no cambia nada, no se avisa.
+    assert_eq!(ve(&mut s, "Báculo Arcano", "Túnica de Druida"), Some((572, 61)));
+    assert_eq!(ve(&mut s, "Hacha de Batalla", "Túnica Dorada"), Some((572, 0)));
     // Ponerse otro de la misma clase saca al anterior y deja el de la otra.
     s.comprar(a, 1, 500, "");
     s.cmd(a, "TIENDA USAR 1");

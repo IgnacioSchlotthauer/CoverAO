@@ -327,6 +327,7 @@ pub fn aplicar(cliente: &Path, nuevos: &Path) -> Result<usize, String> {
     }
     // D-596: los de los aspectos de la tienda, en su propio archivo.
     total += crate::aspectos::aplicar(cliente, nuevos)?;
+    crate::tinte::aplicar(cliente, nuevos)?;
     // D-436: sonidos nuevos (`cliente-editado/WAV/<n>.wav`).
     total += crate::sonidos::aplicar(cliente, nuevos)?;
     Ok(total)

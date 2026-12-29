@@ -738,10 +738,22 @@ Control: `ropa_puesta.py --revisar`, `alinear_cuerpos.py --revisar`.
   número de `AnimViejo` (D-610), entre 1 y 32. Un arma nueva con `Anim` mayor a 32 lo necesita; `armas_propias.py` lo pone solo.
 - Si cambia el ícono de una de esas armas, hay que volver a correrlo. Control: `armas_propias.py --revisar`.
 
-## Las skins en varios colores (D-609, P-276)
+## Las skins en varios colores (D-609, D-630, P-312)
 
-No llevan imágenes: `ao-recursos/src/tinte.rs` tiñe el dibujo de la skin al cargarlo. Una skin nueva ya viene en los ocho colores, sin hacer nada. Conviene dibujarla con
-un color que se note: el gris toma menos.
+No llevan imágenes: `ao-recursos/src/tinte.rs` tiñe el dibujo de la skin al cargarlo. Cambia sólo el adorno (la bola, la gema, la llama, la tela), nunca la madera, el
+hueso, el cuero ni el metal. Qué parte es se elige a mano para cada skin, con `server-rs/tools/graficos_nuevos/tintes.py`:
+
+```bash
+cd server-rs/tools/graficos_nuevos
+python3 -I tintes.py grupos /tmp/g.png 1087      # el dibujo en grande, con sus colores separados en grupos
+python3 -I tintes.py poner 1087 '{"grupos": [0, 4]}'
+python3 -I tintes.py ver /tmp/v.png 1087         # los siete colores, en el ícono y en la mano
+python3 -I tintes.py                             # escribe cliente-editado/tintes.txt
+```
+
+- Una skin nueva necesita su zona: sin ella no cambia de color, y `cargo test -p ao-recursos` falla. También hay que volver a correrlo si cambia el dibujo de una.
+- Al pedir un dibujo conviene un adorno grande y de un color distinto al del resto: es lo que se va a ver cambiar.
+- Control: `tintes.py --revisar`.
 
 ## Las habilidades de las clases guerreras (D-627, P-292)
 
