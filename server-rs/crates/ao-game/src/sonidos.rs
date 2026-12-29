@@ -144,6 +144,21 @@ pub const RESPALDO: &[(u16, u8)] = &[
     (517, 217),  // Destello que ciega (D-536)
     (518, 27),   // Fuego en el piso (D-536)
     (519, 64),   // Temblor (D-536)
+    (520, 245), // Metamorfosis: Gólem (D-597)
+    (521, 245), // Metamorfosis: Dragón (D-597)
+    (522, 245), // Metamorfosis: Lobo (D-597)
+    (523, 245), // Metamorfosis: Ogro (D-597)
+    (524, 245), // Metamorfosis: Jabalí (D-597)
+    (525, 245), // Metamorfosis: Árbol (D-597)
+    (526, 245), // Metamorfosis: Oso Pardo (D-597)
+    (528, 245), // Metamorfosis: Araña (D-597)
+    (529, 245), // Metamorfosis: Demonio (D-597)
+    (530, 245), // Metamorfosis: Serpiente (D-597)
+    (531, 245), // Metamorfosis: Murciélago (D-597)
+    (532, 245), // Metamorfosis: Tigre (D-597)
+    (533, 130), // Materializar: Bebida (D-597)
+    (534, 203), // Mirada penetrante (D-597)
+    (535, 75),  // Bomba mágica (D-597)
 ];
 
 /// Boleadoras en el aire (D-523).

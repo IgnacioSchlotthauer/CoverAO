@@ -1,0 +1,167 @@
+; P-257 (C-286): cómo se ve cada hechizo en el cliente nuevo. Una línea por hechizo de Dat/Hechizos.dat:
+;
+;   numero = palabra palabra ...
+;
+;   vuela=dibujo*3      sale del que lanza y llega al objetivo (con *n, varios seguidos)
+;   cae=dibujo*3        cae del cielo sobre el objetivo
+;   fx=7 o fx=9#80FF80  la animación de siempre (Init/fxs.ind), si se quiere teñida
+;   particula=45        la partícula de siempre (Init/particulas.ini), también teñida: particula=45#8030C0
+;   sube=dibujo*4       dibujos chicos que suben alrededor;  baja=dibujo*3  los mismos, bajando
+;   medalla=dibujo      uno solo que aparece sobre el pecho;  gira=dibujo*3  dan vueltas sobre la cabeza
+;   circulo=nombre      un círculo mágico en el piso
+;   chispas=FF8020      chispas de ese color al llegar (si vuela o cae, ya las tiene del color del dibujo)
+;
+; Vuelan:   fuego hielo rayo calavera hueso espina lanza nota viento roca agua veneno avispas vacio arcano daga
+; Símbolos: cruz corazon ala fuerza flecha_arriba flecha_abajo estrella ojo ojo_tapado pluma craneo huella escudo cadena hoja destello
+; Círculos: arcano sagrado natural sombrio fuego hielo demonio agua
+;
+; El que no está acá se ve como en el cliente viejo. No puede haber dos iguales.
+1=sube=hoja*4 circulo=natural chispas=60FF60
+2=vuela=arcano particula=9
+3=particula=12 sube=cruz*2
+4=vuela=veneno particula=32
+5=fx=9 sube=cruz*4
+6=vuela=fuego particula=92
+7=vuela=rayo fx=25
+8=vuela=arcano fx=10#C8A0FF
+9=fx=8 circulo=arcano
+10=medalla=cadena chispas=80C0FF
+11=fx=9#FFE8A0 circulo=sagrado sube=pluma*4
+12=medalla=craneo chispas=60FF80
+13=particula=29 circulo=demonio
+14=fx=46 chispas=A0B8D0
+15=cae=fuego*5 fx=7
+16=sube=nota*5 chispas=FF90C0
+17=circulo=natural sube=hoja*6
+18=medalla=ala chispas=FFE070
+19=baja=ala*2 chispas=C04040
+20=medalla=fuerza chispas=FFA040
+21=baja=fuerza*2 chispas=C04040
+22=particula=70 circulo=arcano medalla=cadena
+23=vuela=rayo particula=46
+24=fx=12 circulo=natural
+26=circulo=fuego fx=7
+27=circulo=agua fx=50
+28=circulo=natural sube=roca*4 fx=46
+29=circulo=sagrado sube=pluma*5
+30=medalla=ojo_tapado chispas=8040C0
+31=gira=estrella*3
+32=particula=28 sube=corazon*3
+33=fx=24 medalla=fuerza
+35=cae=avispas*4 particula=51
+36=vuela=fuego fx=7
+37=vuela=veneno fx=14
+38=fx=30 sube=roca*3
+39=fx=30 sube=fuego*3
+40=fx=30 medalla=huella chispas=A0C0FF
+41=fx=30 medalla=fuerza chispas=80FF60
+42=fx=30 medalla=huella chispas=C08040
+43=fx=30 sube=hoja*4
+44=fx=30 medalla=huella chispas=FFC080
+45=fx=30 medalla=escudo chispas=40C080
+46=fx=30 medalla=huella chispas=A040C0
+47=fx=30 circulo=demonio chispas=FF2020
+48=fx=30 medalla=huella chispas=C0FF40
+49=fx=30 medalla=huella chispas=6040FF
+50=fx=30 medalla=huella chispas=FFA020
+51=vuela=rayo fx=11
+52=fx=20 circulo=demonio
+53=particula=52 circulo=arcano
+54=fx=8#FFF0C0 circulo=sagrado sube=pluma*6
+55=fx=17 sube=destello*3
+56=vuela=fuego*3 particula=6
+57=cae=veneno*4 fx=32
+58=fx=24 medalla=craneo
+59=circulo=arcano sube=huella*3
+60=fx=17 sube=agua*3
+61=medalla=huella chispas=60FF80
+62=particula=82 medalla=ojo
+64=vuela=veneno*3 fx=3
+65=vuela=viento*3 gira=viento*4 fx=50
+67=particula=119 circulo=sagrado sube=cruz*6
+68=particula=18 circulo=sagrado
+69=vuela=fuego particula=84
+70=particula=27 circulo=sagrado
+71=particula=5 sube=destello*4
+72=particula=70 medalla=flecha_arriba
+73=particula=10 sube=destello*5
+74=fx=57 circulo=natural
+75=particula=17 circulo=natural sube=cruz*3
+76=vuela=fuego*2 particula=43
+77=cae=lanza particula=44
+78=cae=roca*3 fx=46
+79=fx=9#80FF80 circulo=natural sube=huella*2
+80=circulo=arcano fx=46#A0C0FF
+81=fx=8 medalla=ojo
+82=particula=20 medalla=craneo
+83=particula=20 medalla=escudo
+84=vuela=calavera particula=120#B090FF
+85=particula=2 sube=nota*3
+86=fx=9 circulo=sagrado sube=pluma*3
+87=cae=lanza particula=118
+88=particula=78 circulo=agua sube=corazon*4
+89=particula=19 sube=cruz*2
+90=fx=9#A0C0FF medalla=escudo
+91=gira=daga*3 chispas=A060FF
+92=vuela=arcano*3 fx=10
+93=vuela=rayo particula=49
+94=vuela=fuego*3 particula=11
+95=circulo=sombrio sube=hueso*4
+96=circulo=sombrio sube=craneo*3
+97=vuela=vacio fx=50
+98=vuela=roca fx=7
+99=particula=82 gira=destello*4
+100=vuela=fuego particula=83
+101=cae=rayo*3 particula=91
+102=fx=46 circulo=arcano
+103=vuela=hielo fx=10
+104=vuela=rayo*2 particula=49
+105=vuela=fuego*2 particula=83#C050FF chispas=FF80FF
+106=cae=hielo fx=55
+107=vuela=arcano*4 particula=46
+108=vuela=calavera particula=32#9040E0
+109=vuela=hueso fx=10#FFF0D0
+110=baja=hoja*3 particula=114
+111=vuela=daga particula=116#9050FF
+112=particula=45#8030C0 circulo=sombrio
+113=vuela=espina fx=25#80FF60
+114=vuela=avispas particula=51
+115=particula=70 circulo=natural
+116=vuela=espina*3 fx=12
+117=particula=44#60FF60 circulo=natural sube=roca*3
+118=vuela=lanza particula=118
+119=particula=84#584830 circulo=sagrado
+120=particula=5 gira=destello*4
+122=vuela=vacio particula=116#D03030
+123=vuela=calavera*2 particula=114
+125=cae=lanza particula=122
+126=vuela=hueso*2 fx=14
+127=vuela=rayo*2 particula=46
+128=cae=espina*4 fx=12
+129=vuela=lanza particula=44#FFF0A0
+130=cae=fuego*2 particula=84 circulo=sagrado
+131=vuela=nota particula=120#FFB0D0
+132=vuela=nota*2 fx=45
+133=vuela=viento particula=120#C0FFD0
+134=vuela=nota particula=49
+135=vuela=nota*3 particula=120#A060FF circulo=sombrio
+136=vuela=arcano*2 particula=83 circulo=fuego
+137=cae=roca*2 particula=91 circulo=fuego
+138=vuela=lanza*2 particula=118
+139=cae=lanza*2 particula=84#605020
+140=vuela=daga particula=32#7060FF
+141=vuela=viento particula=114#8040C0 chispas=8040C0
+142=vuela=hielo fx=55
+143=particula=116#7030D0 fx=24
+144=vuela=espina*2 fx=12 circulo=natural
+145=cae=rayo*2 particula=84#404868
+146=vuela=agua fx=45
+147=cae=lanza*3 particula=118
+148=vuela=daga particula=114#6040D0
+149=particula=118 gira=destello*3
+150=vuela=espina particula=32#C040C0 chispas=8040C0
+151=cae=daga particula=84#384860 chispas=FFF0A0
+152=vuela=vacio particula=45#6040FF
+153=vuela=espina fx=12
+154=medalla=cadena chispas=60FF60
+155=vuela=roca fx=12

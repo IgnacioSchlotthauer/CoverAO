@@ -4,6 +4,11 @@ Lo último que cambió en el juego.
 
 ## 29 de diciembre de 2026
 
+- Casi todos los hechizos tienen ahora su propio efecto: los de ataque salen del que los lanza y llegan al objetivo, otros caen del cielo, y las curas, mejoras e invocaciones tienen su símbolo o su círculo en el piso. El daño y los tiempos no cambian.
+- Apocalipsis, Implosión, Lamento de la Banshee y Terror se ven como siempre. Si preferís todos los efectos de antes, desmarcá "Un efecto por hechizo" en Opciones, solapa Jugabilidad.
+- Corregido: las partículas del juego nuevo tenían el rojo y el azul cambiados, y el fuego se veía celeste. También en las antorchas de los mapas.
+- Quince hechizos que repetían sonido tienen uno propio, entre ellos doce metamorfosis, cada una con el de su animal.
+- Los efectos de sonido más fuertes suenan más bajo, y los hechizos que duraban hasta seis segundos ya no se amontonan en una pelea.
 - El Guerrero y el Mercenario pegan a dos casillas con lanzas y alabardas, si adelante no hay nadie ni nada. Pegan un poco menos que las otras armas de su nivel y son de dos manos. El Mercenario ya puede usar la [[Lanza]] y la [[Lanza +1]].
 - Tienda Legión: ahora cada aspecto es de un arma en particular. Hay 159: para cada espada, hacha, maza, lanza, daga, báculo, arco y ballesta que se consigue en el juego, y también para la [[Daga Arrojadiza]], el [[Shuriken]] y la [[Jabalina]]. El arma se sigue reconociendo.
 - Los aspectos de armas brillan: un contorno que late, en los más caros un reflejo que recorre el arma y, en los de 400 créditos, chispas.

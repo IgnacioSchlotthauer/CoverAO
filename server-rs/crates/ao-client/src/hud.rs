@@ -848,6 +848,7 @@ impl App {
         self.mundo.textos_animados = self.cfg.juego.textos_animados;
         self.mundo.tiempo_paralisis = self.cfg.juego.tiempo_paralisis;
         self.mundo.ver_aspectos = self.cfg.juego.ver_aspectos;
+        self.mundo.efectos_hechizos = self.cfg.juego.efectos_hechizos;
         self.caras_cuadro();
         self.foto_cuadro();
         self.mundo.nombres_criaturas = self.cfg.juego.nombres_criaturas;

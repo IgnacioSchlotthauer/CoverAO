@@ -356,6 +356,8 @@ pub fn demo_cuadro(app: &mut App) {
             }
             // D-591: cada fila, los cinco niveles de efecto: espadas, báculos, arcos y dagas.
             "brillos" => demo_brillos(app),
+            // C-286: `conjuros 6,101` repite esos hechizos (hasta ocho) cada dos segundos, de a pares de personajes.
+            "conjuros" => demo_conjuros(app, arg),
             "cerrar" => cerrar_todo(app),
             "skills" => app.user.skill_pts = arg.parse().unwrap_or(10),
             // P-17: `gmmod SOLAPA [texto]` abre el panel de /MOD (ver `gm_mod::demo`).
@@ -474,6 +476,32 @@ fn demo_brillos(app: &mut App) {
             let brillo = ao_protocol::brillo::Brillo::desde_texto(brillo);
             app.paquete_extra(ao_protocol::PaqueteExtra::Brillo { char_index: ci, brillo });
         }
+    }
+}
+
+/// `conjuros`: ver [`demo_cuadro`].
+fn demo_conjuros(app: &mut App, arg: &str) {
+    let lista: Vec<i16> = arg.split(',').filter_map(|n| n.trim().parse().ok()).take(8).collect();
+    let (ux, uy) = (app.mundo.user_x, app.mundo.user_y);
+    for (k, &hechizo) in lista.iter().enumerate() {
+        let (x, y) = (ux - 7 + k as i32 % 2 * 8, uy - 5 + k as i32 / 2 * 3);
+        let (desde, hacia) = (900 + k as i16 * 2, 901 + k as i16 * 2);
+        if !app.mundo.personajes.contains_key(&hacia) {
+            for (ci, dx, rumbo) in [(desde, 0, 2), (hacia, 5, 4)] {
+                let mut p = app.mundo.personajes.get(&app.mundo.user_char).cloned().unwrap_or_default();
+                (p.x, p.y, p.rumbo) = (x + dx, y, rumbo);
+                p.nombre = if ci == hacia { hechizo.to_string() } else { String::new() };
+                p.dialogo = None;
+                app.mundo.personajes.insert(ci, p);
+                if let Some(b) = app.mundo.bm(x + dx, y) {
+                    b.personaje = ci;
+                }
+            }
+        }
+        if let Some(p) = app.mundo.personajes.get_mut(&hacia) {
+            p.nombre = hechizo.to_string();
+        }
+        app.mundo.conjurar(&app.r, &crate::conjuros::Aviso { hechizo, desde, hacia, vueltas: 0 }, 0, 0);
     }
 }
 

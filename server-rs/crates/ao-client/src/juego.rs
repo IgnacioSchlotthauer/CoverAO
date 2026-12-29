@@ -199,6 +199,9 @@ impl App {
                     p.aspecto = aspecto;
                 }
             }
+            ao_protocol::PaqueteExtra::Conjuro { hechizo, desde, hacia, fx, vueltas, particula } => {
+                self.mundo.conjurar(&self.r, &crate::conjuros::Aviso { hechizo, desde, hacia, vueltas }, fx, particula);
+            }
             ao_protocol::PaqueteExtra::Brillo { char_index, brillo } => {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
                     p.brillo = Some(brillo);
@@ -1473,14 +1476,7 @@ impl App {
                 char_index,
                 ..
             } => {
-                if particle >= 1 && (particle as usize) < self.r.streams.len() {
-                    if let Some(g) = Grupo::nuevo(&self.r, particle as usize, 0) {
-                        if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
-                            p.particulas.retain(|x| x.tipo != particle as usize);
-                            p.particulas.push(g);
-                        }
-                    }
-                }
+                self.mundo.poner_particula(&self.r, char_index, particle);
             }
             S::DestParticle { x, y, particle } => {
                 let g = if particle >= 1 {

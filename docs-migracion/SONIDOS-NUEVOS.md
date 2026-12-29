@@ -80,8 +80,7 @@ Si faltan, suenan los pasos de siempre (23/24).
 
 Volumen como los pasos 23/24 (pico -12,5 dB, bastante más bajo que los hechizos).
 
-Compartidos a propósito: 245 (las 13 Metamorfosis) y 203 (Paralizar y Mirada penetrante, que
-también paraliza). La poción violeta usa el sonido de "Curar veneno" (D-420), así que suena con
+Desde D-597 no se comparten el 245 (queda para Metamorfosis: Tortuga) ni el 203 (Paralizar). La poción violeta usa el sonido de "Curar veneno" (D-420), así que suena con
 el 216.
 
 ## Sin sonidos repetidos (D-448)
@@ -114,10 +113,8 @@ las pociones sonaban igual (46).
 **Casos puntuales que siguen compartiendo** (los controla
 `ao-server/tests/sonidos_unicos.rs`, `EXCEPCIONES`):
 
-- el mismo hechizo con distinto resultado o rango: las 13 Metamorfosis (245), Paralizar y
-  Mirada penetrante (203), Materializar comida y bebida (130), las dos Bomba mágica (8 y 97:
-  el 97 pasa de `WAV=138`, copia del 65, a 75 como el 8), Furia de Uhkrul y su copia de
-  eventos "Campeón de eventos" (73);
+- Furia de Uhkrul y su copia de eventos "Campeón de eventos" (73). Las 13 Metamorfosis, Mirada penetrante, Materializar
+  bebida y la segunda Bomba mágica tienen el suyo desde D-597 (`server-rs/tools/sonidos/generar_p257.py`);
 - familias de criaturas: dragones (30/31/32, y "Terror Rey Dragón", su rugido como hechizo),
   lobos (el 545 pasa de `SND2=33` a 9), zombies, arañas gigantes, serpientes, gallos y gallinas,
   murciélagos, ogros, hechiceros (de fuego, agua, viento, tierra, Profeta arcano y Garveloth),
@@ -261,3 +258,18 @@ Las bebidas (agua, vino…) siguen con el 46.
 | 513 | Centurión Maldito (muerte) — NPC 650 SND3 (D-535) | 142 | 0,96 | Fantasy RPG undead roman centurion boss dying: a hollow groan and heavy armor and shield clattering on stone |
 | 514 | Heraldo de la Ceniza (muerte) — NPC 652 SND3 (D-535) | 142 | 2,0 | Fantasy RPG hooded ash specter boss dying: a deep whispering wail collapsing into a gust of embers |
 | 515 | Un jefe llama criaturas — `INVOCADOR` (D-535) | 98 | 1,36 | Fantasy RPG dark summoning: a short low horn-like magical swell and creatures emerging from the ground |
+| 520 | Metamorfosis: Gólem — hechizo 38 (D-597) | 245 | 1,60 | Fantasy RPG shapeshift into a stone golem spell: magical swell, heavy rocks grinding and locking together, one deep stone thud |
+| 521 | Metamorfosis: Dragón — hechizo 39 (D-597) | 245 | 1,76 | Fantasy RPG shapeshift into a dragon spell: magical swell turning into a powerful dragon roar |
+| 522 | Metamorfosis: Lobo — hechizo 40 (D-597) | 245 | 1,60 | Fantasy RPG shapeshift into a wolf spell: magical swell turning into a wolf howl |
+| 523 | Metamorfosis: Ogro — hechizo 41 (D-597) | 245 | 1,36 | Fantasy RPG shapeshift into an ogre spell: magical swell turning into a deep brutish ogre grunt |
+| 524 | Metamorfosis: Jabalí — hechizo 42 (D-597) | 245 | 0,92 | Fantasy RPG shapeshift into a wild boar spell: magical swell turning into an angry boar snort and squeal |
+| 525 | Metamorfosis: Árbol — hechizo 43 (D-597) | 245 | 1,32 | Fantasy RPG shapeshift into a tree spell: magical swell, wood creaking and stretching, leaves rustling |
+| 526 | Metamorfosis: Oso Pardo — hechizo 44 (D-597) | 245 | 1,18 | Fantasy RPG shapeshift into a brown bear spell: magical swell turning into a big bear growl |
+| 528 | Metamorfosis: Araña — hechizo 46 (D-597) | 245 | 1,00 | Fantasy RPG shapeshift into a giant spider spell: magical swell turning into chittering and quick clicking legs |
+| 529 | Metamorfosis: Demonio — hechizo 47 (D-597) | 245 | 1,13 | Fantasy RPG shapeshift into a demon spell: dark magical swell turning into a deep demonic growl with fire crackle |
+| 530 | Metamorfosis: Serpiente — hechizo 48 (D-597) | 245 | 1,28 | Fantasy RPG shapeshift into a snake spell: magical swell turning into a long snake hiss and a rattle |
+| 531 | Metamorfosis: Murciélago — hechizo 49 (D-597) | 245 | 0,71 | Fantasy RPG shapeshift into a bat spell: magical swell turning into fast leathery wing flaps and a high squeak |
+| 532 | Metamorfosis: Tigre — hechizo 50 (D-597) | 245 | 1,03 | Fantasy RPG shapeshift into a tiger spell: magical swell turning into a fierce tiger roar |
+| 533 | Materializar: Bebida — hechizo 60 (D-597) | 130 | 0,50 | Fantasy RPG conjure drink spell: a soft magical twinkle and water pouring into a goblet |
+| 534 | Mirada penetrante — hechizo 81 (D-597) | 203 | 1,28 | Fantasy RPG petrifying gaze spell: an eerie rising glare tone and stone cracking frozen still |
+| 535 | Bomba mágica — hechizo 97 (D-597) | 75 | 1,48 | Fantasy RPG magic bomb spell: a violet orb sucking air inwards and bursting in a round magical explosion |

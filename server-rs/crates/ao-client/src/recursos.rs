@@ -611,6 +611,34 @@ impl Recursos {
         }
     }
 
+    /// Varios gráficos con un color por esquina (arriba a la izquierda y en el sentido del reloj), como los vértices de
+    /// `Device_Box_Textured_Render`.
+    pub fn dibujar_cuadros(&mut self, cuadros: &[Cuadro], colores: [Color; 4]) {
+        /// Los que entran en un pedido de macroquad.
+        const JUNTOS: usize = 512;
+        let mut m = Mesh { vertices: Vec::new(), indices: Vec::new(), texture: None };
+        for c in cuadros {
+            let Some(g) = self.graficos.cuadro(c.grh, c.cuadro).cloned() else { continue };
+            let Some(l) = self.lugar(g.archivo) else { continue };
+            if m.texture.as_ref() != Some(&l.tex) || m.vertices.len() >= JUNTOS * 4 {
+                draw_mesh(&m);
+                m.vertices.clear();
+                m.indices.clear();
+            }
+            let (sx, sy) = (l.x + g.sx as f32, l.y + g.sy as f32);
+            let (tw, th) = (l.tex.width(), l.tex.height());
+            let (medio, gira) = (c.en.center(), Vec2::from_angle(c.giro));
+            let n = m.vertices.len() as u16;
+            for (k, (a, b)) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)].into_iter().enumerate() {
+                let p = medio + gira.rotate(vec2((a - 0.5) * c.en.w, (b - 0.5) * c.en.h));
+                m.vertices.push(Vertex::new(p.x, p.y, 0.0, (sx + a * g.ancho as f32) / tw, (sy + b * g.alto as f32) / th, colores[k]));
+            }
+            m.indices.extend([n, n + 1, n + 2, n, n + 2, n + 3]);
+            m.texture = Some(l.tex);
+        }
+        draw_mesh(&m);
+    }
+
     /// Como [`Self::dibujar_grh`] pero escalado a `ancho`×`alto` (íconos del inventario,
     /// partículas con `resize`) y con rotación en radianes.
     #[allow(clippy::too_many_arguments)]
@@ -819,6 +847,14 @@ fn con_borde(ancho: u32, alto: u32, px: &[u8]) -> Vec<u8> {
     out
 }
 
+/// Un gráfico para [`Recursos::dibujar_cuadros`]: el cuadro, dónde y girado cuánto (radianes, alrededor del centro).
+pub struct Cuadro {
+    pub grh: i32,
+    pub cuadro: usize,
+    pub en: Rect,
+    pub giro: f32,
+}
+
 /// Estado de animación de un gráfico (`Grh` del VB6: `FrameCounter`, `Started`, `Loops`).
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Anim {
@@ -882,7 +918,8 @@ impl Anim {
 
 /// Nombres de las imágenes incrustadas (ver [`Recursos::incrustada`]).
 #[cfg(test)]
-const INCRUSTADAS: [&str; 16] = [
+const INCRUSTADAS: [&str; 17] = [
+    "conjuros",
     "cargando",
     "modocombate",
     "nomodocombate",
@@ -930,6 +967,8 @@ pub fn textura_incrustada(nombre: &str) -> Option<Texture2D> {
 
 fn bytes_incrustada(nombre: &str) -> &'static [u8] {
     match nombre {
+        // C-286: los efectos de los hechizos (`tools/graficos_nuevos/conjuros.py`).
+        "conjuros" => include_bytes!("../assets/conjuros.png"),
         "modocombate" => include_bytes!("../assets/clasica/modocombate.bmp"),
         "nomodocombate" => include_bytes!("../assets/clasica/nomodocombate.bmp"),
         "modoseguro" => include_bytes!("../assets/clasica/modoseguro.bmp"),

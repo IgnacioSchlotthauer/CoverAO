@@ -357,6 +357,8 @@ pub struct Juego {
     pub vida_grupo: bool,
     /// C-248: ver a los demás con lo que compraron en la tienda; si no, con su equipo de verdad.
     pub ver_aspectos: bool,
+    /// C-286: cada hechizo con su propio efecto; si no, los del cliente viejo.
+    pub efectos_hechizos: bool,
     /// Los 10 mensajes predefinidos (`frmMessageTxt`): Alt+Mayús+1 ... Alt+Mayús+0 los dicen.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub mensajes: Vec<String>,
@@ -384,6 +386,7 @@ impl Default for Juego {
             tiempo_paralisis: true,
             vida_grupo: true,
             ver_aspectos: true,
+            efectos_hechizos: true,
             mensajes: Vec::new(),
             web: String::new(),
             foro: String::new(),

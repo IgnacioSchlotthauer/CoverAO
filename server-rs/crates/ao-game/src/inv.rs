@@ -1493,7 +1493,7 @@ impl World {
                         self.quitar_user_inv_item(ui, slot, 1)?;
                         // D-420: el mismo efecto y sonido que el hechizo "Curar veneno" (1).
                         match self.data.spells.get(HECHIZO_CURAR_VENENO).ok().cloned() {
-                            Some(sp) => self.fx_y_particula_pc(ui, &sp),
+                            Some(sp) => self.fx_y_particula_pc(0, ui, &sp),
                             None => self.play_wave_pc_area(ui, snd::BEBER, pos.x, pos.y),
                         }
                     }

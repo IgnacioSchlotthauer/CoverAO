@@ -73,10 +73,6 @@ fn codigo() -> Vec<(&'static str, i32)> {
 /// Los "casos puntuales": grupos que pueden compartir un sonido.
 const EXCEPCIONES: &[(&str, &[Uso])] = &[
     // El mismo hechizo con distinto resultado o rango.
-    ("Metamorfosis (las 13)", &[Hechizo(38), Hechizo(39), Hechizo(40), Hechizo(41), Hechizo(42), Hechizo(43), Hechizo(44), Hechizo(45), Hechizo(46), Hechizo(47), Hechizo(48), Hechizo(49), Hechizo(50)]),
-    ("Paralizar y Mirada penetrante", &[Hechizo(9), Hechizo(81)]),
-    ("Materializar comida y bebida", &[Hechizo(55), Hechizo(60)]),
-    ("Bomba mágica (dos rangos)", &[Hechizo(8), Hechizo(97)]),
     ("Furia de Uhkrul y su copia de eventos", &[Hechizo(13), Hechizo(121)]),
     // Familias de criaturas (y el rugido del Rey Dragón como hechizo).
     ("Dragones", &[Npc(511), Npc(542), Npc(547), Npc(570), Npc(582), Npc(590), Npc(597), Hechizo(66)]),

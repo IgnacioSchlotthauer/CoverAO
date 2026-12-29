@@ -1590,7 +1590,7 @@ impl App {
 
         let f2 = r(c.x + col + 10.0, c.y, col, 182.0);
         self.ui.marco(f2, "General");
-        let casillas_der: [(&str, &mut bool); 6] = [
+        let casillas_der: [(&str, &mut bool); 7] = [
             ("Mostrar FPS", &mut o.cfg.video.mostrar_fps),
             (
                 "Preguntar cantidad al tirar",
@@ -1606,6 +1606,8 @@ impl App {
             ),
             ("Las flechas caminan", &mut o.cfg.teclas.flechas_tambien),
             ("WASD también camina", &mut o.cfg.teclas.wasd),
+            // C-286.
+            ("Un efecto por hechizo", &mut o.cfg.juego.efectos_hechizos),
         ];
         for (k, (t, v)) in casillas_der.into_iter().enumerate() {
             self.ui

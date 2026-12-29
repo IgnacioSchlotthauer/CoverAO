@@ -23,7 +23,8 @@ pub struct Grupo {
     pub tipo: usize,
     s: Stream,
     particulas: Vec<Particula>,
-    color: Color,
+    /// Arriba a la izquierda, arriba a la derecha, abajo a la derecha y abajo a la izquierda. `None`: la luz del mapa.
+    colores: [Option<Color>; 4],
     contador: f32,
     /// Momento de creación (segundos) y vida en ms (-1 = infinita).
     nacio: f64,
@@ -48,6 +49,24 @@ fn azar_f(a: f32, b: f32) -> f32 {
     }
 }
 
+/// C-287: los `ColorSet` del `.ini`, uno por esquina. El original los arma con `RGB()` de VB6, que deja el rojo en el byte
+/// de abajo, y se los pasa a Direct3D, que ahí espera el azul: se ven con el rojo y el azul cambiados, y así están elegidos
+/// ("Fire" es `0,146,255`, naranja). El negro es "sin color": la luz del mapa (`Device_Box_Textured_Render`). Los que se
+/// agrandan van siempre en blanco (`Device_Box_Textured_Render_Advance`).
+fn esquinas(s: &Stream) -> [Option<Color>; 4] {
+    // `Geometry_Create_Box`: abajo a la izquierda, arriba a la izquierda, abajo a la derecha, arriba a la derecha.
+    [1, 3, 2, 0].map(|k| {
+        let [r, g, b] = s.colores[k];
+        if s.resize {
+            Some(WHITE)
+        } else if (r, g, b) == (0, 0, 0) {
+            None
+        } else {
+            Some(Color::from_rgba(b, g, r, 255))
+        }
+    })
+}
+
 impl Grupo {
     /// `General_Particle_Create`: `vida_ms = 0` usa el `life_counter` del `.ini`.
     pub fn nuevo(r: &Recursos, tipo: usize, vida_ms: i32) -> Option<Grupo> {
@@ -55,15 +74,7 @@ impl Grupo {
         if s.num_particulas <= 0 || s.grh_list.is_empty() {
             return None;
         }
-        let mut cr = 0.0;
-        let mut cg = 0.0;
-        let mut cb = 0.0;
-        for c in &s.colores {
-            cr += c[0] as f32;
-            cg += c[1] as f32;
-            cb += c[2] as f32;
-        }
-        let color = Color::new(cr / 1020.0, cg / 1020.0, cb / 1020.0, 1.0);
+        let colores = esquinas(&s);
         let vida = if vida_ms == 0 {
             s.life_counter
         } else {
@@ -73,11 +84,16 @@ impl Grupo {
             tipo,
             particulas: vec![Particula::default(); s.num_particulas.min(2000) as usize],
             s,
-            color,
+            colores,
             contador: 0.0,
             nacio: get_time(),
             vida_ms: vida,
         })
+    }
+
+    /// La misma partícula, toda de otro color.
+    pub fn tenir(&mut self, color: Color) {
+        self.colores = [Some(color); 4];
     }
 
     /// ¿Terminó su vida?
@@ -86,7 +102,7 @@ impl Grupo {
     }
 
     /// `Particle_Group_Render` en (x, y) de la pantalla del mundo.
-    pub fn dibujar(&mut self, r: &mut Recursos, x: f32, y: f32, ms: f32) {
+    pub fn dibujar(&mut self, r: &mut Recursos, (x, y): (f32, f32), luz: Color, ms: f32) {
         self.contador += ms * VELOCIDAD_BASE;
         let mover = if self.contador > self.s.speed {
             self.contador = 0.0;
@@ -101,6 +117,8 @@ impl Grupo {
             }
         }
         let s = &self.s;
+        let colores = self.colores.map(|c| c.unwrap_or(luz));
+        let mut dibujos = Vec::with_capacity(self.particulas.len());
         for p in self.particulas.iter_mut() {
             if mover {
                 if p.vida <= 0 {
@@ -140,18 +158,19 @@ impl Grupo {
             }
             let (w, h) = r.tamano(p.grh);
             let (dw, dh) = if s.resize && s.rx > 0 && s.ry > 0 {
-                (s.rx as f32, s.ry as f32)
+                // `Particle_Render` le pasa `rx` al alto y `ry` al ancho.
+                (s.ry as f32, s.rx as f32)
             } else {
                 (w, h)
             };
             let mut px = x + p.x;
             let mut py = y + p.y;
             // Centrado de `Grh_Render`.
-            if dw != 32.0 {
-                px = px - (dw / 32.0 * 16.0).floor() + 16.0;
+            if w != 32.0 {
+                px = px - (w / 32.0 * 16.0).floor() + 16.0;
             }
-            if dh != 32.0 {
-                py = py - dh + 32.0;
+            if h != 32.0 {
+                py = py - h + 32.0;
             }
             let cuadro = if r.cuadros(p.grh) > 1 {
                 ((get_time() * 8.0) as usize) % r.cuadros(p.grh)
@@ -159,10 +178,40 @@ impl Grupo {
                 0
             };
             let rot = if s.spin { p.angulo } else { 0.0 };
-            r.dibujar_grh_escalado(p.grh, cuadro, px, py, dw, dh, self.color, rot);
+            dibujos.push(crate::recursos::Cuadro { grh: p.grh, cuadro, en: Rect::new(px, py, dw, dh), giro: rot });
         }
+        r.dibujar_cuadros(&dibujos, colores);
         if aditivo {
             gl_use_default_material();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn stream(colores: [[u8; 3]; 4], resize: bool) -> Stream {
+        Stream { colores, resize, ..Default::default() }
+    }
+
+    /// C-287: "Fire" es `0,146,255` en el `.ini` y en el Argentum se ve naranja.
+    #[test]
+    fn los_colores_van_con_el_rojo_y_el_azul_cambiados() {
+        let naranja = Color::from_rgba(255, 146, 0, 255);
+        assert_eq!(esquinas(&stream([[0, 146, 255]; 4], false)), [Some(naranja); 4]);
+    }
+
+    /// `ColorSet1..4` son abajo-izquierda, arriba-izquierda, abajo-derecha y arriba-derecha; el negro es la luz del mapa.
+    #[test]
+    fn cada_esquina_tiene_su_color() {
+        let c = esquinas(&stream([[0, 0, 1], [0, 0, 2], [0, 0, 3], [0, 0, 0]], false));
+        let rojo = |r| Some(Color::from_rgba(r, 0, 0, 255));
+        assert_eq!(c, [rojo(2), None, rojo(3), rojo(1)]);
+    }
+
+    #[test]
+    fn los_que_se_agrandan_van_en_blanco() {
+        assert_eq!(esquinas(&stream([[9, 9, 9]; 4], true)), [Some(WHITE); 4]);
     }
 }

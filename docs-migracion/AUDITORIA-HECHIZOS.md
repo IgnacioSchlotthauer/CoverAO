@@ -120,6 +120,9 @@ V0.9 (los buffs y las invocaciones no tienen efecto en V0.9 tampoco) y no se toc
 estaba Desencantar (arreglado). Sin palabras mágicas: las metamorfosis (como V0.9), los de NPC y
 eventos, y 14/62/99 (arreglados).
 
+Desde D-597 el cliente nuevo le da un efecto propio a casi todos, también a estos (`ao-client/assets/conjuros.txt`). El `.exe` viejo sigue como
+dice arriba.
+
 ## Pruebas
 
 `server-rs/crates/ao-server/tests/auditoria_hechizos.rs`:

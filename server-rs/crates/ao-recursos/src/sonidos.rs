@@ -254,16 +254,10 @@ mod tests {
             assert!(esta, "HECHIZO{} ({}): falta {}.wav", i + 1, s.nombre, s.wav);
             por_wav.entry(s.wav).or_default().push((i + 1, s.nombre.trim().to_string()));
         }
-        // Sonidos nuevos compartidos a propósito (mismo efecto).
-        let compartido = |w: i16, hs: &[(usize, String)]| match w {
-            245 => hs.iter().all(|(_, n)| n.starts_with("Metamorfosis")),
-            203 => hs.iter().all(|(n, _)| [9, 81].contains(n)), // Paralizar y Mirada penetrante
-            _ => false,
-        };
         for &n in nuevos.iter().filter(|&&n| n <= MAXIMO_SERVIDOR) {
             let hs = por_wav.get(&(n as i16)).cloned().unwrap_or_default();
             assert!(!hs.is_empty(), "cliente-editado/WAV/{n}.wav no lo usa ningún hechizo");
-            assert!(hs.len() == 1 || compartido(n as i16, &hs), "{n}.wav lo comparten {hs:?}");
+            assert!(hs.len() == 1, "{n}.wav lo comparten {hs:?}");
         }
         // La poción violeta suena como "Curar veneno" (D-420), que ahora tiene sonido propio.
         assert!(nuevos.contains(&(db.spells[0].wav as u16)), "Curar veneno: WAV={}", db.spells[0].wav);

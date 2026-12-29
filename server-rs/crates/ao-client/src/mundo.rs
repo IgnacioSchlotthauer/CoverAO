@@ -184,6 +184,9 @@ pub struct Mundo {
     pub tiempo_paralisis: bool,
     /// Mostrar lo que los demás compraron en la tienda (C-248): `juego.ver_aspectos`.
     pub ver_aspectos: bool,
+    /// C-286: cada hechizo con su propio efecto (`juego.efectos_hechizos`), y los que se están viendo.
+    pub efectos_hechizos: bool,
+    conjuros: crate::conjuros::Conjuros,
     /// Los que hablan por voz en este momento, y con qué modo (C-238).
     pub hablan: Vec<(i16, u8)>,
     pub lluvia: bool,
@@ -464,6 +467,8 @@ impl Mundo {
             textos_animados: true,
             tiempo_paralisis: true,
             ver_aspectos: true,
+            efectos_hechizos: true,
+            conjuros: Default::default(),
             hablan: Vec::new(),
             lluvia: false,
             noche: false,
@@ -497,6 +502,7 @@ impl Mundo {
         let m = Mapa::leer(&b).map_err(|e| format!("El mapa {n} está dañado: {e}"))?;
         r.liberar_texturas_si_hace_falta();
         self.personajes.clear();
+        self.conjuros.limpiar();
         let mut bs = vec![Baldosa::default(); 10000];
         let (ancho, x0, y0) = (m.ancho(), m.tam[1] as i32, m.tam[3] as i32);
         for (i, &g) in m.l1.iter().enumerate() {
@@ -834,6 +840,36 @@ impl Mundo {
         p.fx = Some((fx as usize, a));
     }
 
+    /// `CharParticleCreate`.
+    pub fn poner_particula(&mut self, r: &Recursos, ci: i16, particula: i16) {
+        if particula < 1 || particula as usize >= r.streams.len() {
+            return;
+        }
+        let Some(p) = self.personajes.get_mut(&ci) else { return };
+        if let Some(g) = crate::particulas::Grupo::nuevo(r, particula as usize, 0) {
+            p.particulas.retain(|x| x.tipo != particula as usize);
+            p.particulas.push(g);
+        }
+    }
+
+    /// C-286: un hechizo que se ve. El que no tiene efecto propio, o con la opción apagada, con el `fx` y la
+    /// `particula` de siempre.
+    pub fn conjurar(&mut self, r: &Recursos, a: &crate::conjuros::Aviso, fx: i16, particula: i16) {
+        match crate::conjuros::efecto_de(a.hechizo).filter(|_| self.efectos_hechizos) {
+            Some(e) => {
+                if let Some(c) = crate::conjuros::Conjuro::nuevo(e, a, &self.personajes, get_time()) {
+                    self.conjuros.sumar(c);
+                }
+            }
+            None => {
+                if fx > 0 {
+                    self.poner_fx(r, a.hacia, fx, a.vueltas);
+                }
+                self.poner_particula(r, a.hacia, particula);
+            }
+        }
+    }
+
     pub fn decir(&mut self, ci: i16, texto: &str, color: Color) {
         let Some(p) = self.personajes.get_mut(&ci) else {
             return;
@@ -965,6 +1001,10 @@ impl Mundo {
             p.dibujar(ahora, px, py);
         }
 
+        // C-286: los círculos de los hechizos.
+        let origen = vec2(px(0), py(0));
+        self.conjuros.piso(r, &self.personajes, origen, ms);
+
         // Objetos, capa 3 y personajes, fila por fila. Se anotan los árboles y demás de la
         // capa 3 que se dibujan después del propio personaje (los de más abajo o a su derecha):
         // si alguno lo tapa, al final se lo vuelve a dibujar semitransparente encima (C-142).
@@ -1019,7 +1059,7 @@ impl Mundo {
             for x in min_x..=max_x {
                 let i = idx(x, y);
                 let muerto = if let Some(g) = self.baldosas[i].particula.as_mut() {
-                    g.dibujar(r, px(x) + 16.0, py(y) + 16.0, ms);
+                    g.dibujar(r, (px(x) + 16.0, py(y) + 16.0), luz, ms);
                     g.muerto()
                 } else {
                     false
@@ -1029,6 +1069,8 @@ impl Mundo {
                 }
             }
         }
+
+        self.conjuros.dibujar(r, origen, luz, ms);
 
         crate::perfil::sumar(crate::perfil::Fase::Particulas, t_fase);
         let t_fase = std::time::Instant::now();
@@ -1530,7 +1572,7 @@ impl Mundo {
         // Partículas del personaje.
         p.particulas.retain(|g| !g.muerto());
         for g in p.particulas.iter_mut() {
-            g.dibujar(r, x + 16.0, y, ms);
+            g.dibujar(r, (x + 16.0, y), luz, ms);
         }
 
         // FX (mezcla aditiva).

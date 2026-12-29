@@ -372,6 +372,9 @@ pub struct GameOptions {
     /// que reemplazan (`sonidos::respaldo`) con `PlayWave`. Sin la opción todos reciben el de
     /// respaldo.
     pub sonidos_ext: bool,
+    /// D-597 (P-257): los hechizos se le avisan al cliente nuevo (saludo 39 o más) con `PaqueteExtra::Conjuro`, para que
+    /// cada uno tenga su efecto. Sin la opción, todos reciben el FX y la partícula del VB6.
+    pub conjuros: bool,
     /// D-454 (P-89): al cliente nuevo (saludo 13 o más) se le manda `PaqueteExtra::EstadoNpc`
     /// con cuánto le queda paralizada o inmovilizada a cada criatura que ve, para que dibuje
     /// la cuenta regresiva. El VB6 no recibe nada nuevo.
@@ -741,6 +744,7 @@ impl Default for GameOptions {
             casa_subastas: false,
             clanes_con_roles: false,
             sonidos_ext: false,
+            conjuros: false,
             timers_paralisis: false,
             quests: false,
             tutorial: false,

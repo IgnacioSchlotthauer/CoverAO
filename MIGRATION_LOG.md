@@ -8188,3 +8188,34 @@ Pedido P-254: los aspectos eran por tipo de arma y tenían que ser de cada bácu
   contorno que late; 2, más ancho y con un reflejo que recorre el arma; 3, además chispas. El efecto de fondo (D-591) sigue diciendo qué arma es de verdad.
 - No se ve invisible ni muerto. En el probador de la tienda se ve igual que en el mapa.
 - *Aspectos*: "Para mí" muestra los del arma que se lleva, y en las demás solapas esos van primero. El texto dice de qué arma es cada uno.
+
+## D-597 — El cliente nuevo sabe qué hechizo ve
+
+Pedido P-257: "revisar los efectos de hechizos, los sonidos de hechizos a ver si se pueden mejorar".
+
+- `PaqueteExtra::Conjuro` (ID 193): qué hechizo es, quién lo lanza, a quién le cae y el FX y la partícula de siempre. Va en lugar de `CreateFX` y
+  `CharParticleCreate`, en el mismo momento (`ao-game/src/conjuros.rs`). Es sólo el dibujo: no cambia el daño, el maná ni los tiempos.
+- El `.exe` viejo recibe los mismos bytes que antes. `VERSION_CLIENTE_NUEVO` es 39; `[compat] conjuros = false` lo apaga para todos.
+- Al que está invisible u oculto no lo delata: va sin decir quién lanza y el proyectil no sale de nadie.
+- Los que no le caen a nadie (invocar, detectar) antes no mostraban nada; ahora se ven alrededor del que los lanza, sólo en el cliente nuevo.
+- Quince sonidos nuevos (520 a 535, sin el 527) para hechizos que compartían uno: doce Metamorfosis, Materializar Bebida, Mirada penetrante y la
+  segunda Bomba mágica. El VB6 sigue oyendo el de antes (`RESPALDO`). Sólo queda repetido Furia de Uhkrul con su copia de eventos.
+
+## C-286 — Un efecto por hechizo
+
+- `assets/conjuros.txt` dice cómo se ve cada uno (149): proyectil, caída del cielo, símbolos, círculo en el piso, chispas, y el FX o la partícula de
+  siempre, que se pueden teñir. Un test controla que no haya dos iguales. El que no está en la lista se ve como antes: Apocalipsis, Implosión,
+  Lamento de la Banshee y Terror quedan como son a propósito (P-263).
+- Los dibujos (`assets/conjuros.png`) son tres hojas de PixelLab: `tools/graficos_nuevos/conjuros_pl.py` y `conjuros.py`.
+- Opciones → Jugabilidad → "Un efecto por hechizo": sin marcar, se ven los del cliente viejo.
+
+## C-287 — Los colores de las partículas estaban cruzados
+
+El cliente nuevo mostraba todas las partículas con el rojo y el azul cambiados: el fuego salía celeste. El original arma el color con `RGB()` de VB6
+(0x00BBGGRR) y Direct3D lo lee como ARGB, así que los `ColorSet` del `.ini` están elegidos al revés. Además cada esquina tiene su color (se promediaban
+las cuatro), el negro es la luz del mapa y las que se agrandan van en blanco. Afecta también a las antorchas y demás partículas de los mapas.
+
+## C-288 — Volumen y largo de los efectos de sonido
+
+`nivel.rs`: al cargar un sonido se mide su medio segundo más fuerte y, si pasa de -13 dB, se toca más bajo; ninguno se sube. A diez hechizos de pelea que
+duraban hasta 6 segundos se les apaga la cola a los 2,8. Los archivos no se tocan, y los sonidos ambientales en bucle siguen igual.

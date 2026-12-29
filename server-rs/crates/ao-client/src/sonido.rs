@@ -102,6 +102,8 @@ pub struct Sonido {
     /// Ruido del barco (`SND_NAVEGANDO`); ver [`crate::config::Sonido::navegacion`].
     pub navegacion: bool,
     cache: HashMap<String, Option<Sound>>,
+    /// C-288: por cuánto se baja cada efecto cargado ([`crate::nivel`]).
+    ganancias: HashMap<String, f32>,
     ultimo_inicio: HashMap<String, f64>,
     pendientes: Vec<(String, f32, bool)>,
     pistas: Pistas,
@@ -149,6 +151,7 @@ impl Sonido {
             volumen_musica: cfg.volumen_musica.min(100) as f32 / 100.0,
             navegacion: cfg.navegacion,
             cache: HashMap::new(),
+            ganancias: HashMap::new(),
             ultimo_inicio: HashMap::new(),
             pendientes: Vec::new(),
             pistas: Pistas::cargar(dir),
@@ -252,7 +255,11 @@ impl Sonido {
             None => ruta.and_then(|r| std::fs::read(r).ok()),
         };
         let s = match bytes {
-            Some(bytes) => {
+            Some(mut bytes) => {
+                if !nombre.starts_with("bucle-") {
+                    bytes = crate::nivel::recortar(nombre, bytes);
+                    self.ganancias.insert(nombre.to_string(), crate::nivel::ganancia(&bytes));
+                }
                 let s = cargar_seguro(&bytes);
                 if s.is_none() {
                     registro::error(&format!("no se pudo cargar el sonido {nombre} (archivo dañado o formato no soportado)"));
@@ -289,6 +296,7 @@ impl Sonido {
             }
             let ruta = self.ruta_wav(&nombre);
             if let Some(s) = self.cargar(&nombre, ruta) {
+                let vol = vol * self.ganancias.get(&nombre).copied().unwrap_or(1.0);
                 audio::play_sound(
                     &s,
                     PlaySoundParams {

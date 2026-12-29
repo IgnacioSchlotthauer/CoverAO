@@ -616,6 +616,9 @@ pub struct Compat {
     /// Sonidos propios (número > 255) para el cliente nuevo; el VB6 oye el original (D-448).
     #[serde(default = "yes")]
     pub sonidos_ext: bool,
+    /// Un efecto propio por hechizo en el cliente nuevo; el VB6 ve el de siempre (D-597).
+    #[serde(default = "yes")]
+    pub conjuros: bool,
     /// Cuenta regresiva de la parálisis de las criaturas en el cliente nuevo (D-454).
     #[serde(default = "yes")]
     pub timers_paralisis: bool,
@@ -975,6 +978,7 @@ impl Default for Compat {
             casa_subastas: true,
             clanes_con_roles: true,
             sonidos_ext: true,
+            conjuros: true,
             timers_paralisis: true,
             quests: true,
             tutorial: true,

@@ -676,3 +676,9 @@ Los números de cada pieza quedan en `aspectos.json`.
 - `brillo 1001=2,7FB4FF`: nivel (1 contorno, 2 también reflejo, 3 también chispas) y color. Lo dibuja `ao-client/src/brillos.rs`.
 - Para sumar un arma: un renglón al final de `ARMAS` y de `TEXTOS`, su pedido, y correr los dos. Al final, porque el orden da los números de los
   productos y cada compra guarda el suyo.
+
+## Efectos de hechizos (C-286, P-257)
+
+`server-rs/tools/graficos_nuevos/conjuros_pl.py` pide las tres hojas (16 proyectiles, 16 símbolos y 8 círculos; 30 generaciones en total) y `conjuros.py`
+arma con ellas `server-rs/crates/ao-client/assets/conjuros.png`, de 256×448, que va adentro del cliente nuevo. Qué usa cada hechizo está en
+`assets/conjuros.txt`, con las palabras explicadas arriba de todo: combinar o teñir lo que ya hay no gasta generaciones.

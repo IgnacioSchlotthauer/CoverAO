@@ -10,6 +10,8 @@ use vb6compat::{VbError, VbResult};
 /// `tHechizo` (Declares.bas:595). `Morph` no se lee del archivo.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Hechizo {
+    /// Su número en `Hechizos.dat`.
+    pub numero: i16,
     pub nombre: String,
     pub desc: String,
     pub palabras_magicas: String,
@@ -251,6 +253,7 @@ pub fn load_spells_from(leer: &IniReader) -> SpellDb {
 fn load_one(leer: &IniReader, i: i32, h: &mut Hechizo) -> VbResult<()> {
     let sec = format!("Hechizo{i}");
     let sec_lc = format!("hechizo{i}");
+    h.numero = i as i16;
     h.nombre = leer.get_value(&sec, "Nombre");
     h.desc = leer.get_value(&sec, "Desc");
     h.palabras_magicas = leer.get_value(&sec, "PalabrasMagicas");

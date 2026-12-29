@@ -160,6 +160,9 @@ pub const VERSION_COMPRAS: u8 = 36;
 /// ID de [`PaqueteExtra::Brillo`] (D-591) y la versión del cliente nuevo desde la que se manda.
 pub const ID_BRILLO: u8 = 194;
 pub const VERSION_BRILLO: u8 = 37;
+/// ID de [`PaqueteExtra::Conjuro`] (D-597) y la versión del cliente nuevo desde la que se manda.
+pub const ID_CONJURO: u8 = 193;
+pub const VERSION_CONJURO: u8 = 39;
 
 /// Qué muestra el cliente del tutorial ([`GuiaTutorial::fase`]).
 pub mod fase_tutorial {
@@ -769,6 +772,10 @@ pub enum PaqueteExtra {
     /// D-591: el efecto de fondo del arma de un jugador, apenas se lo ve y cuando cambia. Formato: CharIndex
     /// (integer), nivel (byte, 0 sin efecto), figura (integer), rojo, verde y azul (bytes).
     Brillo { char_index: i16, brillo: crate::brillo::Brillo },
+    /// D-597: un hechizo que se ve, en lugar de `CreateFX` y `CharParticleCreate`: qué hechizo es, el CharIndex del que
+    /// lo lanza (0 si no se tiene que saber) y el del que lo recibe, y su FX, vueltas y partícula de siempre, para el que
+    /// no tiene un efecto propio en el cliente. Formato: seis integers.
+    Conjuro { hechizo: i16, desde: i16, hacia: i16, fx: i16, vueltas: i16, particula: i16 },
     /// D-457: cada cuántos ms puede el personaje pegar, lanzar hechizos, tirar flechas, alternar
     /// golpe y hechizo (`combo`) y tomar pociones, según `Server.ini` y su clase. Al entrar y si
     /// cambia de clase. Formato: cinco integers.
@@ -1037,6 +1044,7 @@ impl PaqueteExtra {
             PaqueteExtra::Grupo { .. } => ID_GRUPO,
             PaqueteExtra::Compras { .. } => ID_COMPRAS,
             PaqueteExtra::Brillo { .. } => ID_BRILLO,
+            PaqueteExtra::Conjuro { .. } => ID_CONJURO,
         }
     }
 
@@ -1084,6 +1092,7 @@ impl PaqueteExtra {
             PaqueteExtra::Grupo { .. } => VERSION_GRUPO,
             PaqueteExtra::Compras { .. } => VERSION_COMPRAS,
             PaqueteExtra::Brillo { .. } => VERSION_BRILLO,
+            PaqueteExtra::Conjuro { .. } => VERSION_CONJURO,
         }
     }
 
@@ -1145,6 +1154,7 @@ impl PaqueteExtra {
                 | ID_GRUPO
                 | ID_COMPRAS
                 | ID_BRILLO
+                | ID_CONJURO
         )
     }
 
@@ -1451,6 +1461,11 @@ impl PaqueteExtra {
             PaqueteExtra::Brillo { char_index, brillo } => {
                 q.write_integer(*char_index)?;
                 brillo.escribir(q)?;
+            }
+            PaqueteExtra::Conjuro { hechizo, desde, hacia, fx, vueltas, particula } => {
+                for n in [hechizo, desde, hacia, fx, vueltas, particula] {
+                    q.write_integer(*n)?;
+                }
             }
             PaqueteExtra::Compras { abrir, max_objetos, banco, productos, listas } => {
                 q.write_boolean(*abrir)?;
@@ -2097,6 +2112,14 @@ impl PaqueteExtra {
                 PaqueteExtra::CodigoCuenta { paso, para, correo: r.string()?, confirmado, activo, disponible, aviso: r.string()? }
             }
             ID_BATTLE_ARENA => PaqueteExtra::BattleArena { otros: r.integer()? },
+            ID_CONJURO => PaqueteExtra::Conjuro {
+                hechizo: r.integer()?,
+                desde: r.integer()?,
+                hacia: r.integer()?,
+                fx: r.integer()?,
+                vueltas: r.integer()?,
+                particula: r.integer()?,
+            },
             ID_BRILLO => PaqueteExtra::Brillo { char_index: r.integer()?, brillo: crate::brillo::Brillo::leer(r)? },
             ID_COMPRAS => {
                 let (abrir, max_objetos, banco) = (r.boolean()?, r.byte()?, r.long()?);
@@ -3048,7 +3071,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 54);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 55);
     }
 
     #[test]
@@ -3083,6 +3106,7 @@ mod tests {
             PaqueteExtra::Tienda(Box::default()),
             PaqueteExtra::Aspecto { char_index: 512, aspecto: Aspecto { cuerpo: 1, arma: 2, escudo: 3, casco: 4 } },
             PaqueteExtra::Brillo { char_index: 513, brillo: crate::brillo::Brillo::desde_texto("4,20133,FF3300") },
+            PaqueteExtra::Conjuro { hechizo: 101, desde: 7, hacia: 10_001, fx: 0, vueltas: 1, particula: 91 },
             PaqueteExtra::Beneficios { personajes: 11, boveda: 80, atajos: 3 },
             PaqueteExtra::CaraDe { char_index: -2, id: 70_000 },
             PaqueteExtra::CaraDibujo { id: 3, parte: 1, datos: crate::cara::de_prueba(true).retrato.unwrap().bytes() },
@@ -3095,7 +3119,8 @@ mod tests {
             let foto = matches!(p, PaqueteExtra::CaraFoto { .. });
             let brillo = matches!(p, PaqueteExtra::Brillo { .. });
             let beneficios = matches!(p, PaqueteExtra::Beneficios { .. });
-            assert_eq!(p.version_minima(), if brillo { VERSION_BRILLO } else if beneficios { VERSION_BENEFICIOS } else if foto { VERSION_FOTO } else if cara { VERSION_CARA } else { VERSION_TIENDA });
+            let conjuro = matches!(p, PaqueteExtra::Conjuro { .. });
+            assert_eq!(p.version_minima(), if conjuro { VERSION_CONJURO } else if brillo { VERSION_BRILLO } else if beneficios { VERSION_BENEFICIOS } else if foto { VERSION_FOTO } else if cara { VERSION_CARA } else { VERSION_TIENDA });
             let mut r = Reader::new(&b);
             assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p));
             assert_eq!(r.consumed(), b.len());

@@ -11,6 +11,7 @@ pub mod areas;
 pub mod arrojadizas;
 pub mod ayuda;
 pub mod brillo;
+mod conjuros;
 pub mod buscados;
 pub mod banco;
 pub mod battle;

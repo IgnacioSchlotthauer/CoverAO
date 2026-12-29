@@ -17,7 +17,6 @@
 
 use ao_data::consts::heading;
 use ao_data::maps::WorldPos;
-use ao_protocol::ServerPacket;
 use vb6compat::VbResult;
 
 use crate::gamelogic::head_to_pos;
@@ -208,10 +207,8 @@ impl World {
         let ci = self.npcs[ni as usize].ch.char_index;
         self.send_data(SendTarget::ToNPCArea, ni, &chat_over_head(&sp.palabras_magicas, ci, COLOR_HECHIZO));
         self.npc_wave(otra, sp.wav as i32);
-        if sp.fx_grh != 0 {
-            let char_index = self.npcs[otra as usize].ch.char_index;
-            self.send_data(SendTarget::ToNPCArea, otra, &ServerPacket::CreateFX { char_index, fx: sp.fx_grh, fx_loops: sp.loops as i16 });
-        }
+        let hacia = self.npcs[otra as usize].ch.char_index;
+        self.conjuro_fx(SendTarget::ToNPCArea, otra, (ci, hacia), &sp);
     }
 
     /// Un paso contra `ui`, según cómo pelee la criatura.

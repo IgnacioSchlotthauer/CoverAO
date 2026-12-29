@@ -1125,17 +1125,12 @@ impl World {
         self.users[ui as usize].familiar.invocando = Some(Invocacion { inicio, pos, hp });
         self.users[ui as usize].familiar.volver = false;
         let ci = self.users[ui as usize].ch.char_index;
-        let (fx, wav) = self
-            .data
-            .spells
-            .get(self.hechizo_familiar() as i32)
-            .map(|h| (h.fx_grh, h.wav))
-            .unwrap_or((0, 0));
-        if fx > 0 {
-            self.send_data(SendTarget::ToPCArea, ui, &ServerPacket::CreateFX { char_index: ci, fx, fx_loops: 0 });
-        }
-        if wav > 0 {
-            self.play_wave(SendTarget::ToPCArea, ui, wav as i32, pos.x, pos.y);
+        if let Ok(mut h) = self.data.spells.get(self.hechizo_familiar() as i32).cloned() {
+            h.loops = 0;
+            self.conjuro_fx(SendTarget::ToPCArea, ui, (0, ci), &h);
+            if h.wav > 0 {
+                self.play_wave(SendTarget::ToPCArea, ui, h.wav as i32, pos.x, pos.y);
+            }
         }
         let m = format!(
             "Llamando a tu familiar... ({} segundos; moverte o recibir daño lo interrumpe)",
@@ -1394,18 +1389,14 @@ impl World {
         self.data.spells.get(h.hechizo as i32).ok().cloned()
     }
 
-    /// Sonido, FX y partícula de un hechizo sobre una criatura.
-    fn fx_hechizo_npc(&mut self, t: i16, sp: &Hechizo) {
+    /// Sonido, FX y partícula de un hechizo de `ni` sobre una criatura.
+    fn fx_hechizo_npc(&mut self, ni: i16, t: i16, sp: &Hechizo) {
         let (ci, p) = (self.npcs[t as usize].ch.char_index, self.npcs[t as usize].pos);
         if sp.wav > 0 {
             self.play_wave(SendTarget::ToNPCArea, t, sp.wav as i32, p.x, p.y);
         }
-        if sp.fx_grh > 0 {
-            self.send_data(SendTarget::ToNPCArea, t, &ServerPacket::CreateFX { char_index: ci, fx: sp.fx_grh, fx_loops: sp.loops as i16 });
-        }
-        if sp.particle > 0 {
-            self.send_data(SendTarget::ToNPCArea, t, &ServerPacket::CharParticleCreate { particle: sp.particle, char_index: ci });
-        }
+        self.conjuro_fx(SendTarget::ToNPCArea, t, (self.npcs[ni as usize].ch.char_index, ci), sp);
+        self.conjuro_particula(SendTarget::ToNPCArea, t, ci, sp);
     }
 
     /// El familiar le hace `dano` a la criatura `v`: si no peleaba con nadie, se le vuelve en
@@ -1433,7 +1424,7 @@ impl World {
     fn familiar_hechizo_dano(&mut self, ui: i16, ni: i16, h: &Habilidad) -> bool {
         let (Some(t), Some(sp)) = (self.objetivo_hechizo(ni), self.hechizo_familiar_de(h)) else { return false };
         let dano = self.rng.random_number(sp.min_h_p as i32, (sp.max_h_p as i32).max(sp.min_h_p as i32)) * h.potencia / 100;
-        self.fx_hechizo_npc(t, &sp);
+        self.fx_hechizo_npc(ni, t, &sp);
         self.familiar_dana(ui, ni, t, dano);
         true
     }
@@ -1449,7 +1440,7 @@ impl World {
                 return false;
             }
         }
-        self.fx_hechizo_npc(t, &sp);
+        self.fx_hechizo_npc(ni, t, &sp);
         let ip = self.tics_de_hechizo_npc(&Default::default());
         let n = &mut self.npcs[t as usize];
         let verbo = if sp.paraliza == 1 {
@@ -1486,12 +1477,12 @@ impl World {
                 u.flags.inmovilizado = 0;
                 u.counters.paralisis = 0;
                 self.write(ui, &ServerPacket::ParalizeOK);
-                self.fx_y_particula_pc(ui, &sp);
+                self.fx_y_particula_pc(self.npcs[ni as usize].ch.char_index, ui, &sp);
                 self.msg_familiar(ui, &format!("{nombre} te quitó la parálisis."));
             }
             Efecto::CuraVeneno if envenenado => {
                 self.users[ui as usize].flags.envenenado = 0;
-                self.fx_y_particula_pc(ui, &sp);
+                self.fx_y_particula_pc(self.npcs[ni as usize].ch.char_index, ui, &sp);
                 self.msg_familiar(ui, &format!("{nombre} te curó el veneno."));
             }
             Efecto::Cura { umbral } if max > 0 && hp * 100 < max * umbral => {
@@ -1500,7 +1491,7 @@ impl World {
                     let st = &mut self.users[ui as usize].stats;
                     st.min_hp = (hp + d).min(max) as i16;
                 }
-                self.fx_y_particula_pc(ui, &sp);
+                self.fx_y_particula_pc(self.npcs[ni as usize].ch.char_index, ui, &sp);
                 self.msg_familiar(ui, &format!("{nombre} te curó {d} puntos de vida."));
                 if let Err(e) = self.write_update_user_stats(ui) {
                     tracing::error!("familiar_ayuda_duenio: {e}");
@@ -1593,7 +1584,7 @@ impl World {
             }
             let dano = self.rng.random_number(min, max.max(min)) * h.potencia / 100;
             if let Some(sp) = &sp {
-                self.fx_hechizo_npc(v, sp);
+                self.fx_hechizo_npc(ni, v, sp);
             }
             self.familiar_dana(ui, ni, v, dano);
         }
@@ -1804,9 +1795,7 @@ impl World {
         }
         self.decir_palabras_magicas(&sp.palabras_magicas, ui);
         let ci = self.users[tu as usize].ch.char_index;
-        if sp.fx_grh > 0 {
-            self.send_data(SendTarget::ToPCArea, tu, &ServerPacket::CreateFX { char_index: ci, fx: sp.fx_grh, fx_loops: sp.loops as i16 });
-        }
+        self.conjuro_fx(SendTarget::ToPCArea, tu, (0, ci), &sp);
         let p = self.users[tu as usize].pos;
         if sp.wav > 0 {
             self.play_wave(SendTarget::ToPCArea, tu, sp.wav as i32, p.x, p.y);

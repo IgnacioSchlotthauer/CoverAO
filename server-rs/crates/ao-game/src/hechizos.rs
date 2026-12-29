@@ -139,33 +139,15 @@ impl World {
         u.stats.hechizo(u.flags.hechizo as i32)
     }
 
-    pub(crate) fn fx_y_particula_pc(&mut self, ui: i16, sp: &Hechizo) {
+    /// `desde`: el CharIndex del que lo lanza, 0 si no hay o no se sabe.
+    pub(crate) fn fx_y_particula_pc(&mut self, desde: i16, ui: i16, sp: &Hechizo) {
         let (ci, pos) = {
             let u = &self.users[ui as usize];
             (u.ch.char_index, u.pos)
         };
         self.play_wave(SendTarget::ToPCArea, ui, sp.wav as i32, pos.x, pos.y);
-        if sp.fx_grh != 0 {
-            self.send_data(
-                SendTarget::ToPCArea,
-                ui,
-                &ServerPacket::CreateFX {
-                    char_index: ci,
-                    fx: sp.fx_grh,
-                    fx_loops: sp.loops as i16,
-                },
-            );
-        }
-        if sp.particle != 0 {
-            self.send_data(
-                SendTarget::ToPCArea,
-                ui,
-                &ServerPacket::CharParticleCreate {
-                    particle: sp.particle,
-                    char_index: ci,
-                },
-            );
-        }
+        self.conjuro_fx(SendTarget::ToPCArea, ui, (desde, ci), sp);
+        self.conjuro_particula(SendTarget::ToPCArea, ui, ci, sp);
     }
 
     /// `NpcLanzaSpellSobreUser` (modHechizos.bas:36).
@@ -202,7 +184,7 @@ impl World {
 
         if sp.sube_h_p == 1 {
             let dano = long_to_int(self.rng.random_number(sp.min_h_p as i32, sp.max_h_p as i32))?;
-            self.fx_y_particula_pc(ui, &sp);
+            self.fx_y_particula_pc(self.npcs[ni as usize].ch.char_index, ui, &sp);
             {
                 let st = &mut self.users[ui as usize].stats;
                 st.min_hp = long_to_int(st.min_hp as i32 + dano as i32)?;
@@ -248,7 +230,7 @@ impl World {
                 dano = 0;
             }
             self.subir_resistencia(ui)?;
-            self.fx_y_particula_pc(ui, &sp);
+            self.fx_y_particula_pc(self.npcs[ni as usize].ch.char_index, ui, &sp);
             {
                 let st = &mut self.users[ui as usize].stats;
                 st.min_hp = long_to_int(st.min_hp as i32 - dano as i32)?;
@@ -274,7 +256,7 @@ impl World {
             }
         } else if sp.sube_h_p == 2 && self.opts.hechizos_npc_variados {
             // D-423: al staff no le saca vida (como el VB6), pero ve que le tiraron daño.
-            self.fx_y_particula_pc(ui, &sp);
+            self.fx_y_particula_pc(self.npcs[ni as usize].ch.char_index, ui, &sp);
             self.write_console_msg(
                 1,
                 ui,
@@ -287,7 +269,7 @@ impl World {
             && self.users[ui as usize].flags.paralizado == 0
             && !self.en_pausa_de_paralisis(ui)
         {
-            self.fx_y_particula_pc(ui, &sp);
+            self.fx_y_particula_pc(self.npcs[ni as usize].ch.char_index, ui, &sp);
             if self.users[ui as usize].invent.anillo_eqp_obj_index == SUPERANILLO {
                 self.write_console_msg(
                     1,
@@ -345,7 +327,7 @@ impl World {
                 tocado = true;
             }
             if tocado {
-                self.fx_y_particula_pc(ui, &sp);
+                self.fx_y_particula_pc(self.npcs[ni as usize].ch.char_index, ui, &sp);
                 self.write_console_msg(
                     1,
                     ui,
@@ -357,7 +339,7 @@ impl World {
         }
 
         if sp.estupidez == 1 && self.users[ui as usize].flags.estupidez == 0 {
-            self.fx_y_particula_pc(ui, &sp);
+            self.fx_y_particula_pc(self.npcs[ni as usize].ch.char_index, ui, &sp);
             if self.users[ui as usize].invent.anillo_eqp_obj_index == SUPERANILLO {
                 self.write_console_msg(
                     1,
@@ -394,27 +376,9 @@ impl World {
                 (n.ch.char_index, n.pos)
             };
             self.play_wave(SendTarget::ToNPCArea, target, sp.wav as i32, pos.x, pos.y);
-            if sp.fx_grh != 0 {
-                self.send_data(
-                    SendTarget::ToNPCArea,
-                    target,
-                    &ServerPacket::CreateFX {
-                        char_index: ci,
-                        fx: sp.fx_grh,
-                        fx_loops: sp.loops as i16,
-                    },
-                );
-            }
-            if sp.particle != 0 {
-                self.send_data(
-                    SendTarget::ToNPCArea,
-                    target,
-                    &ServerPacket::CharParticleCreate {
-                        particle: sp.particle,
-                        char_index: ci,
-                    },
-                );
-            }
+            let desde = self.npcs[ni as usize].ch.char_index;
+            self.conjuro_fx(SendTarget::ToNPCArea, target, (desde, ci), &sp);
+            self.conjuro_particula(SendTarget::ToNPCArea, target, ci, &sp);
             let n = &mut self.npcs[target as usize];
             n.stats.min_hp = n
                 .stats
@@ -559,27 +523,8 @@ impl World {
                         // D-505: a quien lleva la Sortija de la Verdad no se lo detecta.
                         let sortija = self.anillo_con(tui, ao_data::objs::efecto_magico::NADIE_DETECTA);
                         if inv == 1 && adm == 0 && !sortija {
-                            if sp.fx_grh != 0 {
-                                self.send_data(
-                                    SendTarget::ToPCArea,
-                                    ui,
-                                    &ServerPacket::CreateFX {
-                                        char_index: ci,
-                                        fx: sp.fx_grh,
-                                        fx_loops: sp.loops as i16,
-                                    },
-                                );
-                            }
-                            if sp.particle != 0 {
-                                self.send_data(
-                                    SendTarget::ToPCArea,
-                                    ui,
-                                    &ServerPacket::CharParticleCreate {
-                                        particle: sp.particle,
-                                        char_index: ci,
-                                    },
-                                );
-                            }
+                            self.conjuro_fx(SendTarget::ToPCArea, ui, (0, ci), &sp);
+                            self.conjuro_particula(SendTarget::ToPCArea, ui, ci, &sp);
                         }
                     }
                 }
@@ -1682,10 +1627,12 @@ impl World {
         };
         if tu > 0 {
             self.user(tu as i32)?;
-            self.fx_y_particula_pc_orden_info(tu, &sp, SendTarget::ToPCArea, true)?;
+            self.fx_y_particula_pc_orden_info((ui, tu), &sp, SendTarget::ToPCArea, true)?;
         } else if tn > 0 {
             self.npc(tn as i32)?;
-            self.fx_y_particula_pc_orden_info(tn, &sp, SendTarget::ToNPCArea, false)?;
+            self.fx_y_particula_pc_orden_info((ui, tn), &sp, SendTarget::ToNPCArea, false)?;
+        } else {
+            self.conjuro_en_el_lugar(ui, &sp);
         }
         if tu > 0 {
             if ui != tu {
@@ -1715,10 +1662,10 @@ impl World {
         Ok(())
     }
 
-    /// FX → sonido → partícula, en el orden de `InfoHechizo`.
+    /// FX → sonido → partícula, en el orden de `InfoHechizo`. `ui` lo lanza y `idx` lo recibe.
     fn fx_y_particula_pc_orden_info(
         &mut self,
-        idx: i16,
+        (ui, idx): (i16, i16),
         sp: &Hechizo,
         route: SendTarget,
         es_user: bool,
@@ -1730,28 +1677,9 @@ impl World {
             let n = &self.npcs[idx as usize];
             (n.ch.char_index, n.pos)
         };
-        if sp.fx_grh != 0 {
-            self.send_data(
-                route,
-                idx,
-                &ServerPacket::CreateFX {
-                    char_index: ci,
-                    fx: sp.fx_grh,
-                    fx_loops: sp.loops as i16,
-                },
-            );
-        }
+        self.conjuro_fx(route, idx, (self.char_que_lanza(ui), ci), sp);
         self.play_wave(route, idx, sp.wav as i32, pos.x, pos.y);
-        if sp.particle != 0 {
-            self.send_data(
-                route,
-                idx,
-                &ServerPacket::CharParticleCreate {
-                    particle: sp.particle,
-                    char_index: ci,
-                },
-            );
-        }
+        self.conjuro_particula(route, idx, ci, sp);
         Ok(())
     }
 
