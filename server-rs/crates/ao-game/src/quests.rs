@@ -526,7 +526,7 @@ impl World {
     }
 
     /// ¿Hay lugar para estos objetos en el inventario?
-    fn entra_premio(&self, ui: i16, objs: &[(i16, i16)]) -> bool {
+    pub(crate) fn entra_premio(&self, ui: i16, objs: &[(i16, i16)]) -> bool {
         let inv = &self.users[ui as usize].invent;
         let inv = &inv.object[..inv.max_slots as usize];
         let libres = inv.iter().filter(|o| o.obj_index == 0).count();

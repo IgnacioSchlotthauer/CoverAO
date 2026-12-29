@@ -336,3 +336,12 @@ hechizos.
   con -14 en el medio; éstos quedan en -16 o menos. También les corta la cola que no se oye. Nunca sube ninguno y se puede volver a correr.
 - Siete se generaron de nuevo porque salían cortados, muy graves o casi mudos (567, 570, 573, 576, 580, 584 y 585). El plan tiene el pedido que quedó.
 - Control: `nivelar.py plan_p292.json --revisar` y `ao-server/tests/sonidos_unicos.rs`.
+
+### El Cofre de Pociones (D-641, P-317)
+
+| Número | Para qué | Respaldo | Segundos | Pedido |
+|---|---|---|---|---|
+| 586 | Aparece un cofre (sólo lo oye quien lo encontró) | 46 | 0,36 | Fantasy RPG game sound: a small wooden chest drops on the ground with one soft thud, glass potion bottles clink inside |
+| 587 | Se abre un cofre | 46 | 0,42 | Fantasy RPG game sound: small wooden chest lid creaks open quickly, then several small glass bottles clink gently |
+
+Salen de `server-rs/tools/sonidos/plan_p317.json`, con los mismos pasos que los de P-292.

@@ -9,6 +9,9 @@
 //! [DROP1]
 //! UnaCada=1300000     ' una de cada tantas criaturas suelta uno de estos objetos
 //! Objetos=406,408     ' todos con la misma chance
+//! [COFRE]             ' D-641: el Cofre de Pociones
+//! Objeto=2089
+//! PorHora=2           ' cuántos caen, en promedio, por hora de caza seguida
 //! ```
 
 use crate::paths::DataPaths;
@@ -37,6 +40,8 @@ pub struct DropGlobal {
     pub nivel_minimo: f64,
     pub diferencia_maxima: f64,
     pub drops: Vec<Drop>,
+    /// D-641: el objeto y cuántos caen por hora de caza.
+    pub cofre: Option<(i16, f64)>,
 }
 
 impl DropGlobal {
@@ -76,10 +81,13 @@ pub fn load_drop_global_from(f: &ProfileFile) -> Option<DropGlobal> {
                 .then_some(Drop { una_cada: una_cada as u32, objetos })
         })
         .collect();
-    (!drops.is_empty()).then(|| DropGlobal {
+    let cofre = (val(&f.get("COFRE", "Objeto")) as i16, val(&f.get("COFRE", "PorHora")));
+    let cofre = (cofre.0 > 0 && cofre.1 > 0.0).then_some(cofre);
+    (!drops.is_empty() || cofre.is_some()).then(|| DropGlobal {
         nivel_minimo: num("NivelMinimo", 1.0),
         diferencia_maxima: num("DiferenciaMaxima", 60.0),
         drops,
+        cofre,
     })
 }
 

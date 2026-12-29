@@ -309,6 +309,8 @@ pub mod obj_type {
     pub const OT_POTS_INVI: i32 = 50;
     /// D-523: boleadoras (`InmovilizaMs`). No está en el VB6.
     pub const OT_BOLEADORAS: i32 = 52;
+    /// D-641: Cofre de Pociones (`CofreMinimo`). No está en el VB6.
+    pub const OT_COFRES: i32 = 53;
     pub const OT_CUALQUIERA: i32 = 1000;
 }
 

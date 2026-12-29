@@ -4,6 +4,7 @@ Lo último que cambió en el juego.
 
 ## 29 de diciembre de 2026
 
+- Las criaturas dejan [[Cofre de Pociones|cofres de pociones]] en vez de una o dos pociones sueltas. Cada cofre trae entre 100 y 500: azules y rojas si tu clase usa maná, o rojas con algunas amarillas y verdes si no. Salen unos dos por hora de caza en cualquier nivel, más seguido con las criaturas que más experiencia dan. Va derecho a tu inventario y se abre con doble clic; en grupo, cada uno tiene su propia suerte.
 - Tienda Legión: 376 skins nuevas de armas, varias para cada una. Cada skin es otro dibujo y tiene su propio efecto de fondo: llamas, escarcha, rayos, plumas, hojas, almas y varios más. El [[Báculo de Garveloth (DM +20)|Báculo de Garveloth]], por ejemplo, puede ser un huevo de dragón, un colmillo, un árbol que rebrota o un eclipse.
 - Tienda Legión: los colores de una skin ahora se compran aparte y salen menos. Un color cuesta la cuarta parte de la skin, y los siete juntos, tres cuartas partes. Se pueden comprar con la skin o después. Las skins que ya compraste conservan sus ocho colores.
 - Tienda Legión: ocho monturas y barcas premium, que van apenas más rápido. Pegaso, Tigre de la Tormenta, Behemot de Lava y Dragón de Hueso corren un 25 % más que a pie, contra un 20 % de las otras monturas. Leviatán, Galera del Sol, Barco de Hielo y Barco Infernal navegan un 5 % más rápido.

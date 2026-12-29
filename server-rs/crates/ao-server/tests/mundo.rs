@@ -742,6 +742,65 @@ fn drop_global() {
     assert!(matar(&mut w, &otra, 1, 20_000).is_empty(), "las de nivel bajo");
 }
 
+/// D-641: cuántos cofres caen depende de la experiencia que da la criatura, no de cuál sea, y ya nadie tira
+/// pociones sueltas de las que trae el cofre.
+#[test]
+fn cofres_de_pociones_por_hora_de_caza() {
+    let mut w = mundo();
+    for n in w.npcs.iter().skip(1).filter(|n| n.flags.npc_active && n.hostile == 1) {
+        assert!(!n.invent.object.iter().any(|o| (36..=39).contains(&o.obj_index)), "{} tira pociones sueltas", n.name);
+    }
+    let (cofre, por_hora) = w.data.drop_global.as_ref().unwrap().cofre.unwrap();
+    assert_eq!((cofre, por_hora), (2089, 2.0));
+    w.users[1].flags.user_logged = true;
+    w.users[1].name = "Cazador".into();
+    w.users[1].invent.max_slots = 25;
+    let mut npc = w.npcs.iter().skip(1).find(|n| n.flags.npc_active && n.hostile == 1 && n.attackable == 1 && n.npc_type == 0).unwrap().clone();
+    for nivel in [1u8, 12, 30, 50, 60] {
+        w.users[1].stats.elv = nivel;
+        let n = nivel.min(59);
+        // Sin la rebaja por diferencia de nivel (como un jefe) y de una centésima de hora.
+        npc.flags.reaparece_min = 1;
+        let hora = w.elu_nivel(n) as f64 / ao_game::pelea_bajos::horas_de_nivel(n);
+        npc.give_exp = (hora / 100.0).round() as i32;
+        let c = w.chance_de_cofre(&npc, 1).unwrap();
+        assert!((c - 0.02).abs() < 0.0005, "nivel {nivel}: {c}");
+        npc.give_exp = (hora * 3.0).min(2.0e9) as i32;
+        assert!(w.chance_de_cofre(&npc, 1).unwrap() <= 1.0);
+    }
+    // Con ayuda contra una muy por encima se cobra menos experiencia, y la chance baja igual (D-532).
+    w.users[1].stats.elv = 10;
+    npc.give_exp = 10_000;
+    let bien = w.chance_de_cofre(&npc, 1).unwrap();
+    npc.flags.reaparece_min = 0;
+    (npc.stats.max_hp, npc.stats.max_hit) = (84_000, 100);
+    assert!(w.chance_de_cofre(&npc, 1).unwrap() < bien * 0.6);
+    w.users[1].stats.elv = 50;
+    // El sorteo da lo que dice la chance.
+    npc.flags.reaparece_min = 1;
+    npc.give_exp = (w.elu_nivel(50) as f64 / ao_game::pelea_bajos::horas_de_nivel(50) / 20.0) as i32;
+    let tiene = |w: &World| -> i32 { w.users[1].invent.object.iter().filter(|o| o.obj_index == cofre).map(|o| o.amount as i32).sum() };
+    for _ in 0..5_000 {
+        w.npc_cofre(&npc, 1).unwrap();
+    }
+    let salieron = tiene(&w);
+    assert!((400..=600).contains(&salieron), "{salieron} cofres de unos 500");
+    // Los guardias, las de los entrenadores y las que no mató nadie no dejan nada.
+    npc.maestro_npc = 1;
+    for _ in 0..500 {
+        w.npc_cofre(&npc, 1).unwrap();
+    }
+    npc.maestro_npc = 0;
+    for _ in 0..500 {
+        w.npc_cofre(&npc, 0).unwrap();
+    }
+    npc.npc_type = 2;
+    for _ in 0..500 {
+        w.npc_cofre(&npc, 1).unwrap();
+    }
+    assert_eq!(tiene(&w), salieron);
+}
+
 /// D-462 (M-50): cada entrada a un dungeon desde la superficie, una ciudad o el mar tiene cerca un
 /// cartel que se puede leer y dice el nivel recomendado.
 #[test]

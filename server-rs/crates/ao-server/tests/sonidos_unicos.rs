@@ -51,6 +51,8 @@ fn codigo() -> Vec<(&'static str, i32)> {
         ("declarar la guerra", ao_game::guilds::sonido::DECLAREWAR as i32),
         ("beber", snd::BEBER as i32),
         ("boleadoras", ao_game::sonidos::BOLEADORAS),
+        ("aparece un cofre de pociones", ao_game::cofres::SND_APARECE),
+        ("se abre un cofre de pociones", ao_game::cofres::SND_ABRE),
         ("un jefe llama criaturas", ao_game::sonidos::INVOCADOR),
         ("cae veneno en el piso", ao_game::sonidos::ZONA[0]),
         ("cae un destello en el piso", ao_game::sonidos::ZONA[1]),

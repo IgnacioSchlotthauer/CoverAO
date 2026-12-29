@@ -702,7 +702,6 @@
 32711=anim,1,32689,32690,32691,32692,32693,32694 ; Armadura de Placas Completa +2 (Bajos) caminar N
 32712=anim,1,32695,32696,32697,32698,32699 ; Armadura de Placas Completa +2 (Bajos) caminar E
 32713=anim,1,32700,32701,32702,32703,32704,32705 ; Armadura de Placas Completa +2 (Bajos) caminar S
-32714=anim,1,32706,32707,32708,32709,32710 ; Armadura de Placas Completa +2 (Bajos) caminar O
 32715=19128,0,0,16,32,2854577 ; Gorro Sacro IV (casco) N
 32716=19128,16,0,16,32,2722734 ; Gorro Sacro IV (casco) E
 32717=19128,32,0,16,32,2788269 ; Gorro Sacro IV (casco) S
@@ -5972,3 +5971,4 @@
 32764=20010,96,0,32,32,4477300 ; Drakar (ícono) (D-633)
 32765=20010,128,0,32,32,6057077 ; Carabela (ícono) (D-633)
 32766=20010,160,0,32,32,6582392 ; Fragata de Guerra (ícono) (D-633)
+32714=20011,0,0,32,32,3555935 ; Cofre de Pociones (D-641)

@@ -21,6 +21,8 @@ Empezás con ropa, un arma de tu clase, 300 pociones rojas (curan vida), comida,
 - Si tu clase usa magia: 300 pociones azules (dan maná) y dos hechizos, [[Proyectil mágico]] y [[Curar veneno]].
 - Si no usa magia: 50 pociones amarillas, que te suben la agilidad por un rato.
 
+Cazando también vas a encontrar algún [[Cofre de Pociones]]: aparece en tu inventario y se abre con doble clic. Trae entre 100 y 500 pociones de las que usa tu clase.
+
 - La **runa** te lleva a tu ciudad de hogar. Se usa desde una ciudad y sin haber peleado en los últimos 10 segundos. Muerto la podés usar en cualquier lado: te deja con el sacerdote.
 - La **barca** te la ganás en el nivel 4, con la tarea que te enseña a trabajar: comprás un hacha y sacás 5 leñas de un árbol. Navegar pide nivel 16 y Navegación.
 

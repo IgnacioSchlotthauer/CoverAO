@@ -310,6 +310,7 @@ fn tipo_nombre(t: i32) -> &'static str {
         OT_REMUEVE => "Remueve",
         OT_POTS_INVI => "Poción",
         OT_BOLEADORAS => "Boleadoras",
+        OT_COFRES => "Cofre",
         _ => "Objeto",
     }
 }
@@ -381,6 +382,9 @@ pub fn efecto(
             partes.push(format!("Quita {} de sed", o.min_sed))
         }
         OT_BOTELLA_VACIA => partes.push("Se llena con agua".into()),
+        OT_COFRES => partes.extend(o.cofre.as_ref().map(|c| {
+            format!("Se abre con doble clic y trae entre {} y {} pociones, según tu clase: rojas y azules si usás maná, o rojas, amarillas y verdes si no", c.minimo, c.maximo)
+        })),
         OT_WEAPON => {
             // Herramientas (UseInvItem, InvUsuario.bas:1054), reconocidas por el nombre.
             match o.name.trim() {

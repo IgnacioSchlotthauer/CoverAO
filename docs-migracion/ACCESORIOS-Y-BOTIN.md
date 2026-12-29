@@ -82,6 +82,23 @@ mata (`Dat/DropGlobal.dat`). Al que le toca se le avisa.
 El Pendiente vale 300.000 (antes 5.000.000): los mercaderes pagan la tercera parte y con el valor de antes
 sería la mejor forma de hacer oro.
 
+## Cofres de pociones (D-641, P-317)
+
+Las pociones sueltas (roja, azul, amarilla y verde) que tiraban 98 criaturas eran unas 100 por hora de caza: nada, contra las 300 a 1300 rojas y
+las 1500 a 7000 azules que se gastan. En su lugar, cada tanto queda un **Cofre de Pociones** (objeto 2089) con entre 100 y 500.
+La poción violeta sigue suelta en los bichos que envenenan.
+
+- **Cuántos caen**: `[COFRE] PorHora=2` en `Dat/DropGlobal.dat`. La chance de cada criatura es la parte de una hora de caza que vale
+  su experiencia para quien la mata, así que da igual a qué nivel se cace y con qué bicho: uno cada 200 criaturas al nivel 1, cada 45 al 21, cada 35 al
+  40 y cada 9 al 50. Con lo que caza cada clase en las pruebas (D-635) salen de 1,8 a 2,8 por hora. Matar criaturas muy por debajo del nivel propio no conviene, porque
+  dan menos experiencia.
+- **Qué trae**, según quien lo abre: con maná, 67 azules y 33 rojas de cada 100; sin maná, 90 rojas, 5 amarillas y 5 verdes. Está en el objeto (`ConMana` y `SinMana`).
+- **Comprar sigue valiendo la pena**: un cofre promedio vale 7.000 de oro (11.000 sin maná). Dos por hora son 400 azules, entre el 6 y el 28 % de las que
+  gasta una clase mágica desde el nivel 5. A las clases sin maná les cubre buena parte de las rojas cazando, que para ellas siempre fue el gasto más chico.
+- **En grupo**: cada uno de los que cobran la experiencia tiene su propio sorteo, con la chance dividida entre todos. Nadie le saca el cofre a nadie.
+- Va al inventario; si no entra, queda en el piso. Se puede comerciar y subastar. El Colgante del Buscador suma su 5 %.
+- No lo dejan los guardias, las criaturas de los entrenadores, las que no atacan ni las del Battle.
+
 ## Jefes que vuelven solos
 
 Cuatro jefes no volvían hasta reiniciar el servidor y los otros volvían en el momento. Ahora cada

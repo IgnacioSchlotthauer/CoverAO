@@ -1215,6 +1215,13 @@ impl World {
                 self.quitar_user_inv_item(ui, slot, 1)?;
                 self.update_user_inv(false, ui, slot)?;
             }
+            ot::OT_COFRES => {
+                if muerto {
+                    self.write_console_msg(1, ui, MUERTO, font::INFO);
+                    return Ok(());
+                }
+                self.abrir_cofre(ui, slot)?;
+            }
             ot::OT_GUITA => {
                 if muerto {
                     self.write_console_msg(1, ui, MUERTO, font::INFO);
@@ -2199,20 +2206,13 @@ impl World {
     }
 
     /// D-528, D-529: lo que puede soltar cualquier criatura (`Dat/DropGlobal.dat`). Al que la mató se
-    /// le avisa, porque queda en el piso. No usa `Rnd`: con sus 24 bits no hay chances de una en
-    /// millones que sean parejas.
+    /// le avisa, porque queda en el piso.
     pub fn npc_drop_global(&mut self, npc: &crate::npc::Npc, ui: i16) {
-        use std::hash::{BuildHasher, Hasher};
+        use crate::cofres::azar;
         let Some(d) = self.data.drop_global.clone() else {
             return;
         };
-        if ui <= 0
-            || self.en_battle()
-            || npc.hostile != 1
-            || npc.attackable != 1
-            || npc.maestro_npc > 0
-            || [npc_type::GUARDIA_REAL, npc_type::GUARDIAS_CAOS].contains(&(npc.npc_type as i16))
-        {
+        if !self.suelta_de_todo(npc, ui) {
             return;
         }
         let nivel = ao_data::drop_global::nivel_criatura(npc.stats.max_hp, npc.stats.max_hit as i32);
@@ -2221,7 +2221,6 @@ impl World {
         }
         let mas = self.colgante_botin(ui) as u64;
         for g in &d.drops {
-            let azar = || std::collections::hash_map::RandomState::new().build_hasher().finish();
             // D-551: con el colgante, `mas` % de las veces se sortea de nuevo.
             let otra = azar() % 100 < mas;
             let Some(obj_index) = g.tirar(azar()).or_else(|| otra.then(|| g.tirar(azar())).flatten()) else {

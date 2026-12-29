@@ -47,7 +47,7 @@ del repo hace que Git suba los archivos de `datos-editados/` siempre con LF.
 | Archivo | Qué define |
 |---|---|
 | `datos-editados/Dat/Niveles.dat` | Cuánta experiencia pide cada nivel (la velocidad general y el oro: `MultiplicadorExperiencia` y `MultiplicadorOro` en `Server.ini`) |
-| `datos-editados/Dat/DropGlobal.dat` | Lo que puede soltar cualquier criatura (las gemas) y con qué chance |
+| `datos-editados/Dat/DropGlobal.dat` | Lo que puede soltar cualquier criatura (las gemas) y con qué chance, y cuántos Cofres de Pociones caen por hora de caza (lo que trae el cofre está en el objeto 2089) |
 | `datos-editados/Dat/Clanes.dat` | Los clanes: qué hace falta para fundar, cuánto entra en la bóveda y cuántos miembros (y lo que cuesta agrandarlos), la espera para sacar cosas y la sede |
 | `datos-editados/Dat/Tutorial.dat` | El tutorial de los personajes nuevos y las tareas por nivel: textos, premios y adónde manda (el formato está explicado arriba en el archivo) |
 | `datos-editados/Dat/Trabajo.dat` | El trabajo: cuánto dura la energía, cuánto se descansa, desde qué carga se avisa y cuántos personajes pueden trabajar por conexión |

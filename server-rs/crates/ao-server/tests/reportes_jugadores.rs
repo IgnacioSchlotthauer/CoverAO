@@ -1387,6 +1387,103 @@ fn el_oro_de_la_criatura_va_al_bolsillo_y_se_reparte_en_el_grupo() {
     assert_eq!((gano, piso), ([0, 0], 1001));
 }
 
+// ------------------------------------------------------------------ D-641 cofres de pociones
+
+const COFRE: i16 = 2089;
+
+fn cuantos(s: &Srv, ui: i16, obj: i16) -> i32 {
+    s.w.users[ui as usize].invent.object.iter().filter(|o| o.obj_index == obj).map(|o| o.amount as i32).sum()
+}
+
+#[test]
+fn el_cofre_de_pociones_se_abre_segun_la_clase() {
+    let mut s = Srv::nuevo("");
+    let r = reloj(&mut s);
+    let (mut menos, mut mas) = (i32::MAX, 0);
+    for (k, nombre, clase, trae) in [(1, "Mago", 2, vec![37, 38]), (2, "Guerrero", 3, vec![38, 36, 39])] {
+        let (c, ui) = s.pj(k, nombre, clase, 30);
+        for _ in 0..60 {
+            s.w.users[ui as usize].invent.object.fill(Default::default());
+            s.w.users[ui as usize].invent.nro_items = 0;
+            assert!(s.w.meter_item_en_inventario(ui, ao_game::inv::Obj { obj_index: COFRE, amount: 2 }));
+            r.fetch_add(2_000, Ordering::SeqCst);
+            s.drain(c);
+            // El doble clic manda los dos, como en el VB6.
+            s.enviar(c, &ClientPacket::EquipItem { item_slot: 1 });
+            let m = s.enviar(c, &ClientPacket::UseItem { slot: 1 });
+            assert!(dice(&m, "El cofre traía"), "{nombre}: {m:?}");
+            assert_eq!(cuantos(&s, ui, COFRE), 1);
+            let hay: Vec<i32> = trae.iter().map(|&o| cuantos(&s, ui, o)).collect();
+            let total: i32 = hay.iter().sum();
+            assert!((100..=500).contains(&total) && hay.iter().all(|&h| h > 0) && hay[0] > total / 2, "{nombre}: {hay:?}");
+            assert_eq!((36..=39).map(|o| cuantos(&s, ui, o)).sum::<i32>(), total, "trae algo que no es de {nombre}");
+            (menos, mas) = (menos.min(total), mas.max(total));
+        }
+        // Sin lugar no se gasta; con la casilla del último cofre libre, a veces alcanza.
+        let lleno = |s: &mut Srv, cofres: i16, libres: usize| {
+            let u = &mut s.w.users[ui as usize];
+            let max = u.invent.max_slots as usize;
+            for i in 0..max {
+                u.invent.object[i] = Default::default();
+                if i < max - libres {
+                    u.invent.object[i].obj_index = 100 + i as i16;
+                    u.invent.object[i].amount = 1;
+                }
+            }
+            u.invent.object[0].obj_index = COFRE;
+            u.invent.object[0].amount = cofres;
+            r.fetch_add(2_000, Ordering::SeqCst);
+            s.drain(c);
+            let m = s.enviar(c, &ClientPacket::UseItem { slot: 1 });
+            (cuantos(s, ui, COFRE), m)
+        };
+        let (queda, m) = lleno(&mut s, 1, 0);
+        assert!(queda == 1 && dice(&m, "No tenés lugar"), "{m:?}");
+        assert_eq!(lleno(&mut s, 2, trae.len() - 1).0, 2);
+        assert_eq!(lleno(&mut s, 1, trae.len() - 1).0, 0);
+        assert_eq!(lleno(&mut s, 2, trae.len()).0, 1);
+        // Muerto no se abre.
+        s.w.users[ui as usize].flags.muerto = 1;
+        assert_eq!(lleno(&mut s, 2, 5).0, 2);
+    }
+    assert!(menos < 160 && mas > 440, "de {menos} a {mas}");
+}
+
+#[test]
+fn en_grupo_cada_uno_tiene_su_cofre() {
+    let caza = |grupo: bool, lejos: bool| {
+        let (mut s, _, ni, [ana, beto], c) = lobo_entre_dos("");
+        if grupo {
+            let u = &mut s.w.users[ana as usize];
+            u.stats.user_atributos[3] = 18;
+            u.stats.user_skills[16] = 100;
+            s.w.crear_party(ana).unwrap();
+            s.w.users[beto as usize].flags.target_user = ana;
+            s.w.solicitar_ingreso_a_party(beto).unwrap();
+            s.w.handle_party_accept_member(ana, "Beto").unwrap();
+        }
+        if lejos {
+            s.llevar(beto, s.libre(1, Some(WorldPos { x: 90, y: 90, ..c })));
+        }
+        let mut npc = s.w.npcs[ni as usize].clone();
+        npc.flags.reaparece_min = 1; // sin la rebaja por diferencia de nivel
+        npc.give_exp = (s.w.elu_nivel(30) as f64 / ao_game::pelea_bajos::horas_de_nivel(30) / 4.0) as i32; // la mitad de las veces
+        for _ in 0..1_000 {
+            s.w.npc_cofre(&npc, ana).unwrap();
+            s.w.flush_buffer(ana);
+            s.w.flush_buffer(beto);
+            s.w.take_outbox();
+        }
+        [ana, beto].map(|u| cuantos(&s, u, COFRE))
+    };
+    let [a, b] = caza(false, false);
+    assert!((420..=580).contains(&a) && b == 0, "{a} {b}");
+    let [a, b] = caza(true, false);
+    assert!((180..=320).contains(&a) && (180..=320).contains(&b), "{a} {b}");
+    let [a, b] = caza(true, true);
+    assert!((420..=580).contains(&a) && b == 0, "{a} {b}");
+}
+
 // ------------------------------------------------------------------ D-623 el sacerdote
 
 #[test]

@@ -130,6 +130,7 @@ impl World {
             self.npc_tirar_oro(&mi_npc, ui)?;
             self.npc_tirar_items(&mi_npc, ui);
             self.npc_drop_global(&mi_npc, ui);
+            self.npc_cofre(&mi_npc, ui)?;
             let luego = self.jefe_reaparece_luego(&mi_npc) || mi_npc.flags.respawn == 0
                 && self.guardia_muerto_reaparece_luego(
                     faccion_guardia,
@@ -214,13 +215,7 @@ impl World {
         if ui <= 0 || mi_npc.give_gld <= 0 {
             return Ok(true);
         }
-        let p = mi_npc.pos;
-        let mut cobran = match self.users[ui as usize].party_index {
-            pi if pi > 0 => self.miembros_de(pi),
-            _ => Vec::new(),
-        };
-        cobran.retain(|&o| o != ui && self.comparte_exp(o, p.map, p.x, p.y));
-        cobran.push(ui);
+        let cobran = self.los_que_cobran(mi_npc, ui);
         self.repartir_oro(&cobran, mi_npc.give_gld, "")?;
         Ok(true)
     }

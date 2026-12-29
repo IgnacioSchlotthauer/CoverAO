@@ -17,3 +17,9 @@ Objetos=406,408,410,409
 [DROP2]
 UnaCada=10000
 Objetos=1081
+
+'D-641: Cofre de Pociones (entre 100 y 500, según la clase de quien lo abre). PorHora: cuántos caen, en promedio, por
+'hora de caza seguida, en cualquier nivel. La chance de cada criatura sale de su experiencia; en grupo se reparte.
+[COFRE]
+Objeto=2089
+PorHora=2

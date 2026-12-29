@@ -8721,3 +8721,16 @@ win".
 
 En el probador, los colores que no se tienen llevan un candado y se pueden mirar igual. Debajo hay un renglón por cada forma de comprar: la skin sola, con el color
 elegido o con todos; si ya es suya, el color o los que faltan. La pregunta antes de pagar dice qué se lleva y cuánto queda.
+
+## D-641 — Cofres de pociones en vez de pociones sueltas
+
+Pedido P-317: "Cuando mato bichos dropean pocas potas, porque no hacemos probabilidad de drop y que sea un cofre que tenga entre 100 y 500 potas". No existe en el VB6.
+
+- **Datos**: se sacaron las pociones roja, azul, amarilla y verde de lo que tiran 98 criaturas (150 renglones de `NPCs.dat`); el resto de lo que tiran no cambió. El cofre
+  es el objeto 2089, de un tipo nuevo (`ObjType=53`), con `CofreMinimo`, `CofreMaximo`, `ConMana` y `SinMana`. Se abre con doble clic también desde el `.exe` viejo.
+- **Chance por hora y no por criatura**: `[COFRE] PorHora=2` en `DropGlobal.dat`. La chance es `PorHora × horas del nivel × experiencia que cobra / experiencia que pide el
+  nivel`, con las mismas horas de las que sale `Niveles.dat` (D-532). Medido con la caza de D-635: de 1,8 a 2,8 cofres por hora entre el nivel 1 y el 50.
+- **Al inventario y no al piso**, como el oro (D-622). En grupo cada uno sortea con la chance dividida entre los que cobran.
+- Antes de abrirlo se mira que entre lo que traería el más lleno: si no hay lugar, avisa y no lo gasta.
+- Como el drop global, el sorteo no usa `Rnd`. Lo que trae, sí.
+- Las cuentas y la tabla están en `docs-migracion/ACCESORIOS-Y-BOTIN.md`.

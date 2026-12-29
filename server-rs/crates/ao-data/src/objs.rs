@@ -5,6 +5,7 @@
 //! **deja de cargar** (los objetos siguientes quedan en cero); [`load_objs`] devuelve el error y
 //! los objetos cargados hasta ahí.
 
+use vb6compat::strings::val;
 use crate::consts::{clase_to_enum, obj_type::*, NUMCLASES};
 use crate::conv::{vb, vi, vl};
 use crate::paths::DataPaths;
@@ -55,6 +56,49 @@ pub mod efecto_magico {
     pub const GOLPE: u8 = 24;
     /// Suma `CuantoAumento` al daño de cada hechizo, contra criaturas y usuarios.
     pub const PODER_MAGICO: u8 = 25;
+}
+
+/// Lo que trae un cofre (D-641): entre `minimo` y `maximo` pociones, repartidas según si la clase usa maná.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Cofre {
+    pub minimo: i16,
+    pub maximo: i16,
+    /// `ConMana=37-67,38-33`: (objeto, de cada 100) para quien tiene maná.
+    pub con_mana: Vec<(i16, i32)>,
+    pub sin_mana: Vec<(i16, i32)>,
+}
+
+impl Cofre {
+    fn leer(g: &dyn Fn(&str) -> String) -> Option<Cofre> {
+        let partes = |clave: &str| -> Vec<(i16, i32)> {
+            g(clave)
+                .split(',')
+                .filter_map(|p| p.split_once('-').map(|(o, c)| (val(o) as i16, val(c) as i32)))
+                .filter(|&(o, c)| o > 0 && c > 0)
+                .collect()
+        };
+        let c = Cofre {
+            minimo: (val(&g("CofreMinimo")) as i16).max(1),
+            maximo: val(&g("CofreMaximo")) as i16,
+            con_mana: partes("ConMana"),
+            sin_mana: partes("SinMana"),
+        };
+        (c.maximo >= c.minimo && !c.con_mana.is_empty() && !c.sin_mana.is_empty()).then_some(c)
+    }
+
+    /// Cuánto de cada poción cuando salen `total`: lo que sobra de redondear va a la primera.
+    pub fn repartir(&self, total: i16, con_mana: bool) -> Vec<(i16, i16)> {
+        let partes = if con_mana { &self.con_mana } else { &self.sin_mana };
+        let suma: i32 = partes.iter().map(|p| p.1).sum();
+        let mut out: Vec<(i16, i16)> =
+            partes.iter().map(|&(o, c)| (o, (total as i32 * c / suma.max(1)) as i16)).collect();
+        let falta = total - out.iter().map(|p| p.1).sum::<i16>();
+        if let Some(p) = out.first_mut() {
+            p.1 += falta;
+        }
+        out.retain(|p| p.1 > 0);
+        out
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -117,6 +161,8 @@ pub struct ObjData {
     pub nivel_maximo: u8,
     /// D-523 `EsperaMs`: milisegundos entre un uso y otro (pociones). El VB6 no la lee.
     pub espera_ms: i32,
+    /// D-641: lo que trae un cofre que se abre con doble clic. El VB6 no lo lee.
+    pub cofre: Option<Cofre>,
     /// D-523 `InmovilizaMs`: boleadoras, milisegundos que inmovilizan al acertar. El VB6 no la lee.
     pub inmoviliza_ms: i32,
     /// D-578 `InmovilizaNpcMs`: lo mismo, contra criaturas (0 = `InmovilizaMs`). El VB6 no la lee.
@@ -492,6 +538,9 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
     o.nivel_maximo = vb(&g("NivelMaximo")).unwrap_or(0);
     o.espera_ms = vl(&g("EsperaMs")).unwrap_or(0);
     o.inmoviliza_ms = vl(&g("InmovilizaMs")).unwrap_or(0);
+    if o.obj_type == OT_COFRES {
+        o.cofre = Cofre::leer(&g);
+    }
     o.inmoviliza_npc_ms = vl(&g("InmovilizaNpcMs")).unwrap_or(0);
     o.no_se_cae = vi(&g("NoSeCae"))?;
     o.jerarquia = vb(&g("Jerarquia")).unwrap_or(0);
