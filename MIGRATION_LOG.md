@@ -8060,3 +8060,51 @@ lanza, daga, báculo y arco) y un escudo, en tres familias.
 ## C-278 — Los aspectos, del más simple al más trabajado
 
 En *Aspectos* de la tienda las piezas salen agrupadas (armas, ropa, cascos, escudos, conjuntos) y, en cada grupo, de la más barata a la más cara.
+
+## D-591 — El efecto de fondo de un arma depende de lo buena que es
+
+Pedido P-253. El cliente elegía el efecto por el dibujo del arma (`poner_aura`): el Báculo de Larzul brillaba más que báculos mejores, y la mayoría
+de las armas no tenía nada.
+
+- `Brillo=nivel,figura,RRGGBB` en `obj.dat`, de 1 a 5. Lo escribe `tools/brillo_armas.py`, que ordena cada tipo (de mano, dagas, arcos, báculos y
+  nudillos) por rendimiento. Son 77 armas, de nivel 30 para arriba; las matadragones y exorcistas tienen su propia figura. El Báculo de Larzüll,
+  de nivel 24, queda sin efecto.
+- El servidor manda el del arma que se lleva puesta (`PaqueteExtra::Brillo`, id 194, versión 37), aunque tenga un aspecto encima: así se sabe con
+  qué pelea el otro. No se ve muerto, navegando, montado ni transformado.
+- El `.exe` viejo y las criaturas siguen con el efecto por dibujo.
+
+## D-592 — El Proveedor de Nix, donde se pueda llegar
+
+Pedido P-252. Estaba detrás de un mostrador, en un lugar al que sólo se entraba por la casa de al lado. Se mudó a (16, 46) del mapa 34. Tanto
+`tools/proveedor_datos.py` como `tests/tiendas_por_ciudad.rs` exigen ahora que quede a 12 pasos o menos de donde se habla con el banquero, en las
+13 ciudades.
+
+## D-593 — Inmovilizar, paralizar y los jefes
+
+Pedido P-258, regla del dueño.
+
+| | Camina | Pega | Lanza hechizos |
+|---|---|---|---|
+| Inmovilizada | no | a quien tenga al lado, mire donde mire | sí, a quien vea |
+| Paralizada | no | no | no |
+
+- `[compat] inmovilizada_se_defiende`. En el VB6 la inmovilizada sólo veía y pegaba hacia donde miraba (`AI_NPC.bas`): por la espalda no hacía nada.
+  Cambia D-330 para los guardias. Tampoco les tira a los invisibles, que en el VB6 sí.
+- `[compat] jefes_se_paralizan`. A un jefe Paralizar e Inmovilizar lo frenan 3 segundos, una vez por minuto entre todos
+  (`jefes::PARALISIS_JEFE_MS` y `PARALISIS_JEFE_CADA_MS`). Cambia D-524, que los hacía inmunes. Garveloth, inmune en los datos, sigue la misma regla.
+  Los golpes, las boleadoras y los familiares siguen sin frenarlos.
+- La descripción de los hechizos lo cuenta (`ficha_hechizo.rs`).
+
+## C-279 — El efecto de fondo, por niveles
+
+`brillos.rs`: nivel 1, un reflejo quieto; 2, late; 3, gira y suma un halo; 4, chispas; 5, un anillo. Los dibujos son los de las auras del juego.
+La orden `brillos` de la demostración (`bench.rs`) muestra los cinco niveles.
+
+## C-280 — Las 13 caras nuevas, para todos
+
+Pedido P-255. Cada personaje veía una sola cara nueva, la de su clase, mezclada con las de siempre. Ahora la creación, el cambio de cabeza y el
+de género ofrecen las 13 de su raza y género, primero la de su clase, y dicen el nombre de cada una.
+
+## C-281 — El borde de lo elegido
+
+Pedido P-251. En el inventario, los mercaderes y la bóveda es de un punto, con un relleno suave, y la cantidad se dibuja encima.

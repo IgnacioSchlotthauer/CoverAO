@@ -354,6 +354,8 @@ pub fn demo_cuadro(app: &mut App) {
                     }
                 }
             }
+            // D-591: cada fila, los cinco niveles de efecto: espadas, báculos, arcos y dagas.
+            "brillos" => demo_brillos(app),
             "cerrar" => cerrar_todo(app),
             "skills" => app.user.skill_pts = arg.parse().unwrap_or(10),
             // P-17: `gmmod SOLAPA [texto]` abre el panel de /MOD (ver `gm_mod::demo`).
@@ -439,6 +441,39 @@ fn demo_insignias(app: &mut App, nivel: u8) {
             privileges: privilegios,
         });
         app.paquete_extra(ao_protocol::PaqueteExtra::InsigniaFaccion { char_index: ci, ejercito, nivel });
+    }
+}
+
+fn demo_brillos(app: &mut App) {
+    let (x, y) = (app.mundo.user_x, app.mundo.user_y);
+    let armas = [
+        [(4, "1,20152,B8C8E0"), (32, "2,16134,2FA8FF"), (41, "3,20128,FFE08A"), (26, "4,20185,FF0000"), (61, "5,20146,8FB4FF")],
+        [(37, "1,20153,5CD65C"), (59, "2,20152,FF8C14"), (39, "3,20147,FF5A1E"), (34, "4,16134,2FA8FF"), (46, "5,20133,9A3CFF")],
+        [(7, "1,20152,B8C8E0"), (40, "2,20147,FF5A1E"), (43, "3,20128,FFE08A"), (35, "4,16134,2FA8FF"), (63, "5,20146,8FB4FF")],
+        [(8, "1,20152,B8C8E0"), (8, "2,20147,FF5A1E"), (44, "3,20128,FFE08A"), (25, "4,20152,FF0000"), (64, "5,20146,8FB4FF")],
+    ];
+    for (f, fila) in armas.into_iter().enumerate() {
+        for (c, (weapon, brillo)) in fila.into_iter().enumerate() {
+            let ci = 910 + (f * 5 + c) as i16;
+            app.paquete(S::CharacterCreate {
+                char_index: ci,
+                body: 169,
+                head: 1,
+                heading: 3,
+                x: (x - 6 + 3 * c as i32) as u8,
+                y: (y - 4 + 3 * f as i32) as u8,
+                weapon,
+                shield: 2,
+                helmet: 2,
+                fx: 0,
+                fx_loops: 0,
+                name: String::new(),
+                criminal: 0,
+                privileges: 0,
+            });
+            let brillo = ao_protocol::brillo::Brillo::desde_texto(brillo);
+            app.paquete_extra(ao_protocol::PaqueteExtra::Brillo { char_index: ci, brillo });
+        }
     }
 }
 

@@ -622,10 +622,18 @@ impl App {
             self.destino_arrastre(c, crate::arrastre::Destino::Inventario(i));
             self.marca_destino(c);
             let it = self.inv[i].clone();
+            // P-251: la casilla elegida (en el VB6, el marco del gráfico 2 encima de todo, que tapaba la cantidad).
+            let elegida = self.inv_sel == Some(i);
+            if elegida && (it.vacio() || it.grh <= 0) {
+                self.ui.elegida(c);
+            }
             if !it.vacio() && it.grh > 0 {
                 let col = if it.puede_usar { WHITE } else { rgb(255, 0, 0) };
                 if chica {
                     self.grh_ui(it.grh as i32, c.x, c.y, c.w, c.h, col);
+                    if elegida {
+                        self.ui.elegida(c);
+                    }
                     self.ui.texto_contorno(
                         &it.cantidad.to_string(),
                         c.x + 1.0,
@@ -636,6 +644,9 @@ impl App {
                     );
                 } else {
                     self.grh_ui(it.grh as i32, c.x - 1.0, c.y - 1.0, 32.0, 32.0, col);
+                    if elegida {
+                        self.ui.elegida(r(c.x - 1.0, c.y - 1.0, 32.0, 32.0));
+                    }
                     self.ui.texto_contorno(
                         &it.cantidad.to_string(),
                         c.x,
@@ -676,20 +687,6 @@ impl App {
                         equipar = true;
                     }
                 }
-            }
-        }
-        // Casilla elegida: el marco del gráfico 2 (`DrawInventory`).
-        if let Some(s) = self.inv_sel.filter(|&s| s < self.inv.len()) {
-            let c = crate::equipo::celda(a, cols, s);
-            let c = if chica {
-                c
-            } else {
-                r(c.x - 1.0, c.y - 1.0, 32.0, 32.0)
-            };
-            if self.r.graficos.get(2).is_some() {
-                self.grh_ui(2, c.x, c.y, c.w, c.h, WHITE);
-            } else {
-                self.ui.borde(c, rgb(255, 255, 255));
             }
         }
         // D-439: las ranuras de equipo, en fila debajo del inventario (donde estaba el nombre).
@@ -2049,6 +2046,11 @@ impl App {
             if !it.vacio() && it.grh > 0 {
                 let col = if it.puede_usar { WHITE } else { rgb(255, 0, 0) };
                 self.grh_ui(it.grh as i32, c.x, c.y, lado, lado, col);
+            }
+            if sel == Some(i) {
+                self.ui.elegida(c);
+            }
+            if !it.vacio() && it.grh > 0 {
                 self.ui.texto_contorno(&it.cantidad.to_string(), c.x + 1.0, c.y, 9.0, BLANCO, false);
             } else if !it.vacio() {
                 let ini: String = it
@@ -2058,16 +2060,6 @@ impl App {
                     .take(3)
                     .collect();
                 self.ui.texto_caja(&ini, c, ui::Alin::Centro, 10.0, LISTA_LETRA, true, ui::Trazo::Sombra);
-            }
-            if sel == Some(i) {
-                if self.ui.oscuro {
-                    self.ui.borde(c, crate::oscuro::O_TITULO);
-                    self.ui.borde(r(c.x + 1.0, c.y + 1.0, c.w - 2.0, c.h - 2.0), crate::oscuro::O_TITULO);
-                } else if self.r.graficos.get(2).is_some() {
-                    self.grh_ui(2, c.x, c.y, lado, lado, WHITE);
-                } else {
-                    self.ui.borde(c, WHITE);
-                }
             }
             self.tutorial_en_casilla(c, it);
             if c.contiene(self.ui.mouse) {
@@ -2312,6 +2304,11 @@ impl App {
                 // D-446 (P-72): la bóveda también (antes siempre blanca: no venía el dato).
                 let col = if it.puede_usar { WHITE } else { rgb(255, 0, 0) };
                 self.grh_ui(it.grh as i32, c.x, c.y, lado, lado, col);
+            }
+            if sel == Some(i) {
+                self.ui.elegida(c);
+            }
+            if !it.vacio() && it.grh > 0 {
                 self.ui.texto_contorno(
                     &it.cantidad.to_string(),
                     c.x + 1.0,
@@ -2346,16 +2343,6 @@ impl App {
                     true,
                     ui::Trazo::Sombra,
                 );
-            }
-            if sel == Some(i) {
-                if self.ui.oscuro {
-                    self.ui.borde(c, crate::oscuro::O_TITULO);
-                    self.ui.borde(r(c.x + 1.0, c.y + 1.0, c.w - 2.0, c.h - 2.0), crate::oscuro::O_TITULO);
-                } else if self.r.graficos.get(2).is_some() {
-                    self.grh_ui(2, c.x, c.y, lado, lado, WHITE);
-                } else {
-                    self.ui.borde(c, WHITE);
-                }
             }
             let d = if banco {
                 Destino::Boveda(i)

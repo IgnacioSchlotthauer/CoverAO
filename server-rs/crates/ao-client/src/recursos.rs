@@ -564,6 +564,22 @@ impl Recursos {
         }
     }
 
+    /// Varios con mezcla aditiva, uno tras otro: dibujo, centro, escala, giro y color.
+    pub fn dibujar_aditivos(&mut self, capas: impl Iterator<Item = (i32, f32, f32, f32, f32, Color)>) {
+        let material = self.aditivo.clone();
+        if let Some(m) = &material {
+            gl_use_material(m);
+        }
+        for (grh, cx, cy, escala, giro, color) in capas {
+            let Some(g) = self.graficos.cuadro(grh, 0) else { continue };
+            let (w, h) = (g.ancho as f32 * escala, g.alto as f32 * escala);
+            self.dibujar_grh_escalado(grh, 0, cx - w / 2.0, cy - h / 2.0, w, h, color, giro);
+        }
+        if material.is_some() {
+            gl_use_default_material();
+        }
+    }
+
     /// Como [`Self::dibujar_grh`] pero escalado a `ancho`×`alto` (íconos del inventario,
     /// partículas con `resize`) y con rotación en radianes.
     #[allow(clippy::too_many_arguments)]

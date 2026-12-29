@@ -179,6 +179,8 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         paralisis_criaturas_ms: cfg.compat.paralisis_criaturas_segundos.clamp(0, 600) * 1000,
         pelea_niveles_bajos: cfg.compat.pelea_niveles_bajos,
         jefes_para_grupos: cfg.compat.jefes_para_grupos,
+        jefes_se_paralizan: cfg.compat.jefes_se_paralizan,
+        inmovilizada_se_defiende: cfg.compat.inmovilizada_se_defiende,
         jefes_que_invocan: cfg.compat.jefes_que_invocan,
         jefes_ataques_zona: cfg.compat.jefes_ataques_zona,
         criaturas_astutas: cfg.compat.criaturas_astutas,

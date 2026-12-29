@@ -155,6 +155,9 @@ pub const VERSION_GRUPO: u8 = 35;
 /// ID de [`PaqueteExtra::Compras`] (D-585) y la versión del cliente nuevo desde la que se manda.
 pub const ID_COMPRAS: u8 = 195;
 pub const VERSION_COMPRAS: u8 = 36;
+/// ID de [`PaqueteExtra::Brillo`] (D-591) y la versión del cliente nuevo desde la que se manda.
+pub const ID_BRILLO: u8 = 194;
+pub const VERSION_BRILLO: u8 = 37;
 
 /// Qué muestra el cliente del tutorial ([`GuiaTutorial::fase`]).
 pub mod fase_tutorial {
@@ -761,6 +764,9 @@ pub enum PaqueteExtra {
     /// el banco (long), cantidad de productos (integer) y por cada uno objeto (integer) y precio (single); cantidad de
     /// listas (byte) y por cada una cantidad (byte) y objeto y cuántos (integers).
     Compras { abrir: bool, max_objetos: u8, banco: i32, productos: Vec<(i16, f32)>, listas: Vec<Vec<(i16, i16)>> },
+    /// D-591: el efecto de fondo del arma de un jugador, apenas se lo ve y cuando cambia. Formato: CharIndex
+    /// (integer), nivel (byte, 0 sin efecto), figura (integer), rojo, verde y azul (bytes).
+    Brillo { char_index: i16, brillo: crate::brillo::Brillo },
     /// D-457: cada cuántos ms puede el personaje pegar, lanzar hechizos, tirar flechas, alternar
     /// golpe y hechizo (`combo`) y tomar pociones, según `Server.ini` y su clase. Al entrar y si
     /// cambia de clase. Formato: cinco integers.
@@ -1028,6 +1034,7 @@ impl PaqueteExtra {
             PaqueteExtra::BattleArena { .. } => ID_BATTLE_ARENA,
             PaqueteExtra::Grupo { .. } => ID_GRUPO,
             PaqueteExtra::Compras { .. } => ID_COMPRAS,
+            PaqueteExtra::Brillo { .. } => ID_BRILLO,
         }
     }
 
@@ -1073,6 +1080,7 @@ impl PaqueteExtra {
             PaqueteExtra::BattleArena { .. } => VERSION_BATTLE_ARENA,
             PaqueteExtra::Grupo { .. } => VERSION_GRUPO,
             PaqueteExtra::Compras { .. } => VERSION_COMPRAS,
+            PaqueteExtra::Brillo { .. } => VERSION_BRILLO,
         }
     }
 
@@ -1133,6 +1141,7 @@ impl PaqueteExtra {
                 | ID_BATTLE_ARENA
                 | ID_GRUPO
                 | ID_COMPRAS
+                | ID_BRILLO
         )
     }
 
@@ -1436,6 +1445,10 @@ impl PaqueteExtra {
                 q.write_ascii_string(aviso)?;
             }
             PaqueteExtra::BattleArena { otros } => q.write_integer(*otros)?,
+            PaqueteExtra::Brillo { char_index, brillo } => {
+                q.write_integer(*char_index)?;
+                brillo.escribir(q)?;
+            }
             PaqueteExtra::Compras { abrir, max_objetos, banco, productos, listas } => {
                 q.write_boolean(*abrir)?;
                 q.write_byte(*max_objetos)?;
@@ -2081,6 +2094,7 @@ impl PaqueteExtra {
                 PaqueteExtra::CodigoCuenta { paso, para, correo: r.string()?, confirmado, activo, disponible, aviso: r.string()? }
             }
             ID_BATTLE_ARENA => PaqueteExtra::BattleArena { otros: r.integer()? },
+            ID_BRILLO => PaqueteExtra::Brillo { char_index: r.integer()?, brillo: crate::brillo::Brillo::leer(r)? },
             ID_COMPRAS => {
                 let (abrir, max_objetos, banco) = (r.boolean()?, r.byte()?, r.long()?);
                 let mut productos = Vec::new();
@@ -3031,7 +3045,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 53);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 54);
     }
 
     #[test]
@@ -3064,6 +3078,7 @@ mod tests {
             PaqueteExtra::Tienda(Box::new(t.clone())),
             PaqueteExtra::Tienda(Box::default()),
             PaqueteExtra::Aspecto { char_index: 512, aspecto: Aspecto { cuerpo: 1, arma: 2, escudo: 3, casco: 4 } },
+            PaqueteExtra::Brillo { char_index: 513, brillo: crate::brillo::Brillo::desde_texto("4,20133,FF3300") },
             PaqueteExtra::Beneficios { personajes: 11, boveda: 80, atajos: 3 },
             PaqueteExtra::CaraDe { char_index: -2, id: 70_000 },
             PaqueteExtra::CaraDibujo { id: 3, parte: 1, datos: crate::cara::de_prueba(true).retrato.unwrap().bytes() },
@@ -3074,7 +3089,8 @@ mod tests {
             assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
             let cara = matches!(p, PaqueteExtra::CaraDe { .. } | PaqueteExtra::CaraDibujo { .. } | PaqueteExtra::CaraMia { .. });
             let foto = matches!(p, PaqueteExtra::CaraFoto { .. });
-            assert_eq!(p.version_minima(), if foto { VERSION_FOTO } else if cara { VERSION_CARA } else { VERSION_TIENDA });
+            let brillo = matches!(p, PaqueteExtra::Brillo { .. });
+            assert_eq!(p.version_minima(), if brillo { VERSION_BRILLO } else if foto { VERSION_FOTO } else if cara { VERSION_CARA } else { VERSION_TIENDA });
             let mut r = Reader::new(&b);
             assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p));
             assert_eq!(r.consumed(), b.len());
@@ -3097,7 +3113,14 @@ mod tests {
         vistas.dedup();
         assert_eq!((vistas.len(), vistas.contains(&500)), (n, false));
         assert_eq!(crate::tienda::cabeza_de_clase(1, 1, 19), None);
-        assert_eq!(crate::tienda::cabezas_para(6, 2, 2), [582, 570, 571, 572, 573]);
+        // C-280: las 13 nuevas de su raza, la de su clase adelante, y después las de siempre.
+        let v = crate::tienda::cabezas_para(6, 2, 2);
+        assert_eq!((v.len(), &v[..3], &v[12..]), (17, &[582, 581, 583][..], &[593, 570, 571, 572, 573][..]));
+        for c in 1..=18 {
+            let k = crate::tienda::cabeza_de_clase(3, 1, c).unwrap();
+            assert_eq!(crate::tienda::clase_de_cabeza(k), Some(if (11..=16).contains(&c) { 11 } else { c }));
+        }
+        assert_eq!(crate::tienda::clase_de_cabeza(570), None);
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_TIENDA) };
     }
 

@@ -11,6 +11,7 @@
 
 pub mod atributos;
 pub mod battle;
+pub mod brillo;
 pub mod bytequeue;
 pub mod cara;
 pub mod foto;
@@ -139,8 +140,8 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// 31: `CaraFoto`, el jugador manda su foto (D-554).
 /// 32: `CodigoCuenta`, el código por mail (D-561). 33: `Tutorial`, el tutorial guiado (D-562).
 /// 34: `BattleArena`, cuántos hay en el Coliseo (D-567). 35: `Grupo`, el estado de cada uno y las invitaciones (D-584).
-/// 36: `Compras`, el Proveedor y las listas de compras (D-585).
-pub const VERSION_CLIENTE_NUEVO: u8 = 36;
+/// 36: `Compras`, el Proveedor y las listas de compras (D-585). 37: `Brillo`, el efecto de fondo de las armas (D-591).
+pub const VERSION_CLIENTE_NUEVO: u8 = 37;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

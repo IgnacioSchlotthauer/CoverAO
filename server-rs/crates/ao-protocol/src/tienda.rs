@@ -356,7 +356,25 @@ pub fn cabeza_de_clase(raza: i32, genero: i32, clase: i32) -> Option<i16> {
     Some(if genero == 2 { m } else { h } + k as i16)
 }
 
-/// Las que puede elegir un personaje: primero la de su clase y después las de su raza.
+/// Las 13 nuevas de su raza y género: primero la de su clase (C-280).
+pub fn cabezas_nuevas(raza: i32, genero: i32, clase: i32) -> Vec<i16> {
+    let (h, m) = CABEZAS_CLASE[(raza - 1).clamp(0, 5) as usize];
+    let a = if genero == 2 { m } else { h };
+    let suya = cabeza_de_clase(raza, genero, clase);
+    suya.into_iter().chain((a..a + 13).filter(|&c| Some(c) != suya)).collect()
+}
+
+/// De qué clase es una de las nuevas (1 a 18; de las que comparten los trabajadores, la primera).
+pub fn clase_de_cabeza(cabeza: i16) -> Option<i32> {
+    let k = CABEZAS_CLASE.iter().flat_map(|&(h, m)| [h, m]).map(|a| cabeza - a).find(|k| (0..13).contains(k))? as i32;
+    Some(match k {
+        0..=9 => k + 1,
+        12 => 11,
+        _ => k + 7,
+    })
+}
+
+/// Las que puede elegir un personaje: primero las nuevas y después las de siempre.
 pub fn cabezas_para(raza: i32, genero: i32, clase: i32) -> Vec<i16> {
-    cabeza_de_clase(raza, genero, clase).into_iter().chain(cabezas(raza, genero)).collect()
+    cabezas_nuevas(raza, genero, clase).into_iter().chain(cabezas(raza, genero)).collect()
 }

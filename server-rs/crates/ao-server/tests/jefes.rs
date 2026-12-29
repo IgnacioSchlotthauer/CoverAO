@@ -1,4 +1,4 @@
-//! D-524 (P-131, P-132; `jefes.rs`): los jefes no se paralizan por ningún camino, ven a los
+//! D-524 (P-131, P-132; `jefes.rs`): a los jefes no los dejan quietos los golpes, y los hechizos apenas (D-593); ven a los
 //! invisibles, no los frenan las orbes y van contra el que más daño les hizo. Con la opción
 //! apagada, como el VB6. Sobre los datos con `datos-editados/` encima.
 #![allow(dead_code)]
@@ -1133,4 +1133,138 @@ fn el_chaman_cura_a_la_mas_herida() {
     s.w.npcs[c as usize].can_attack = 1;
     s.w.npc_ai(c);
     assert_eq!(s.w.npcs[herida as usize].stats.min_hp, max / 4 + max * 10 / 100);
+}
+
+// ------------------------------------------------------------------ D-593: frenar criaturas y jefes con hechizos
+
+const PARALIZAR: i16 = 9;
+const INMOVILIZAR: i16 = 24;
+/// Pega y lanza; no guarda distancia.
+const YUAN_TI: i16 = 604;
+
+impl Escena {
+    /// Le lanza el hechizo a la criatura; lo que dijo la consola y el maná que gastó.
+    fn lanzar(&self, s: &mut Srv, hechizo: i16) -> (Vec<String>, i32) {
+        self.r.fetch_add(2000, Ordering::SeqCst);
+        let u = &mut s.w.users[self.ui as usize];
+        (u.stats.user_hechizos[0], u.stats.max_man, u.stats.min_man) = (hechizo, 3000, 3000);
+        u.stats.min_sta = u.stats.max_sta;
+        u.stats.user_skills = [100; 27];
+        let p = s.w.npcs[self.jefe as usize].pos;
+        s.enviar(self.c, &ClientPacket::CastSpell { spell: 1 });
+        let v = s.enviar(self.c, &ClientPacket::WorkLeftClick { x: p.x as u8, y: p.y as u8, skill: ao_data::consts::skill::MAGIA });
+        (v, 3000 - s.w.users[self.ui as usize].stats.min_man as i32)
+    }
+
+    /// Pasan `n` turnos de IA: los que le pegó y los que le lanzó.
+    fn turnos(&self, s: &mut Srv, n: u32) -> (u32, u32) {
+        let (mut golpes, mut hechizos) = (0, 0);
+        for _ in 0..n {
+            let u = &mut s.w.users[self.ui as usize];
+            // Que ningún golpe lo mate: a un muerto no lo atacan.
+            (u.stats.max_hp, u.stats.min_hp) = (30_000, 30_000);
+            (u.flags.paralizado, u.flags.inmovilizado) = (0, 0);
+            self.r.fetch_add(380, Ordering::SeqCst);
+            s.w.npc_ataca_timer();
+            s.w.timer_ai();
+            let v = s.paquetes(self.c);
+            let golpe = v.iter().any(|p| matches!(p, ServerPacket::NPCHitUser { .. }));
+            let u = &s.w.users[self.ui as usize];
+            if golpe {
+                golpes += 1;
+            } else if u.stats.min_hp < u.stats.max_hp {
+                hechizos += 1;
+            }
+            assert_eq!(s.w.users[self.ui as usize].flags.muerto, 0);
+        }
+        (golpes, hechizos)
+    }
+}
+
+#[test]
+fn a_un_jefe_se_lo_frena_tres_segundos_por_minuto() {
+    // Sin zonas: las termina `game_timer`, que acá no corre.
+    let mut s = Srv::nuevo("jefes_ataques_zona = false");
+    let e = escena(&mut s, class::MAGO, JEFE);
+    // Lo que ataca sin que lo frenen, para comparar.
+    let suelto = e.turnos(&mut s, 200);
+    let cada = ao_game::jefes::PARALISIS_JEFE_CADA_MS as u32;
+    let (_, gasto) = e.lanzar(&mut s, PARALIZAR);
+    assert!(quieto(&s, e.jefe) && gasto > 0);
+    // Mientras dura no hace nada; a los tres segundos vuelve a pelear.
+    assert_eq!(e.turnos(&mut s, 7), (0, 0));
+    e.turnos(&mut s, 2);
+    assert!(!quieto(&s, e.jefe));
+    let (g, h) = e.turnos(&mut s, 120);
+    assert!(g + h > 0 && 5 * (g + h) > suelto.0 + suelto.1, "{g} {h}, suelto {suelto:?}");
+    // Dentro del minuto resiste, con cualquiera de los dos, y no se gasta maná.
+    for h in [PARALIZAR, INMOVILIZAR] {
+        let (v, gasto) = e.lanzar(&mut s, h);
+        assert!(dice(&v, "Resiste: recién en"), "{v:?}");
+        assert_eq!((gasto, quieto(&s, e.jefe)), (0, false));
+    }
+    e.r.fetch_add(cada, Ordering::SeqCst);
+    e.lanzar(&mut s, INMOVILIZAR);
+    assert_eq!(s.w.npcs[e.jefe as usize].flags.inmovilizado, 1);
+    // Inmovilizado no camina.
+    let p = s.w.npcs[e.jefe as usize].pos;
+    s.llevar(e.ui, WorldPos { x: e.p.x - 2, ..e.p });
+    e.turnos(&mut s, 6);
+    assert_eq!(s.w.npcs[e.jefe as usize].pos, p);
+}
+
+#[test]
+fn apagado_un_jefe_nunca_se_frena() {
+    let mut s = Srv::nuevo("jefes_se_paralizan = false");
+    let e = escena(&mut s, class::MAGO, JEFE);
+    let (v, gasto) = e.lanzar(&mut s, PARALIZAR);
+    assert!(dice(&v, "inmune") && gasto == 0 && !quieto(&s, e.jefe), "{v:?}");
+}
+
+#[test]
+fn la_inmovilizada_lanza_y_pega_al_lado_y_la_paralizada_nada() {
+    let mut s = Srv::nuevo("");
+    let e = escena(&mut s, class::MAGO, YUAN_TI);
+    let ni = e.jefe as usize;
+    s.w.npcs[ni].stats.max_hp = 1_000_000;
+    s.w.npcs[ni].stats.min_hp = 1_000_000;
+    let p = s.w.npcs[ni].pos;
+    let frenar = |s: &mut Srv, h: i16| {
+        s.w.npcs[ni].flags.paralizado = 0;
+        s.w.npcs[ni].flags.inmovilizado = 0;
+        e.lanzar(s, h);
+        assert!(quieto(s, e.jefe));
+        s.w.npcs[ni].contadores.paralisis = 10_000;
+        s.w.npcs[ni].ch.heading = heading::EAST as i32;
+    };
+    // Paralizada, ni una cosa ni la otra.
+    frenar(&mut s, PARALIZAR);
+    assert_eq!(e.turnos(&mut s, 60), (0, 0));
+    // Inmovilizada y mirando para el otro lado: al de al lado le pega y le lanza.
+    frenar(&mut s, INMOVILIZAR);
+    s.w.npcs[ni].flags.lanza_spells = 0;
+    let (g, _) = e.turnos(&mut s, 60);
+    assert!(g > 5, "{g}");
+    s.w.npcs[ni].flags.lanza_spells = 1;
+    assert!(e.turnos(&mut s, 60).1 > 0);
+    // A tres baldosas, en diagonal: sólo hechizos, y no se mueve.
+    s.llevar(e.ui, WorldPos { x: e.p.x - 1, y: e.p.y + 2, ..e.p });
+    s.w.npcs[ni].ch.heading = heading::EAST as i32;
+    let (g, h) = e.turnos(&mut s, 60);
+    assert!(g == 0 && h > 3, "{g} {h}");
+    assert_eq!(s.w.npcs[ni].pos, p);
+}
+
+#[test]
+fn apagado_la_inmovilizada_solo_mira_adelante_como_en_el_vb6() {
+    let mut s = Srv::nuevo("inmovilizada_se_defiende = false");
+    let e = escena(&mut s, class::MAGO, YUAN_TI);
+    e.lanzar(&mut s, INMOVILIZAR);
+    let n = &mut s.w.npcs[e.jefe as usize];
+    (n.contadores.paralisis, n.ch.heading) = (10_000, heading::EAST as i32);
+    assert_eq!(e.turnos(&mut s, 60), (0, 0));
+    // Mirándolo, sí.
+    s.w.npcs[e.jefe as usize].ch.heading = heading::WEST as i32;
+    let (g, h) = e.turnos(&mut s, 60);
+    assert!(g + h > 5, "{g} {h}");
 }

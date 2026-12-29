@@ -634,8 +634,18 @@ impl App {
         }
         self.ui.rect(a, Color::new(0.0, 0.0, 0.0, 0.55));
         self.ui.borde(a, O_DORADO_OSC);
-        let (celdas, _) = crate::arrastre::celdas_grilla(r(a.x + 3.0, a.y + 3.0, a.w - 6.0, a.h - 6.0), rango.len(), 36.0);
-        for (c, h) in celdas.into_iter().zip(rango) {
+        // Arriba las nuevas y abajo las de siempre, cada grupo con su título.
+        let nuevas = rango.iter().filter(|&&h| ao_protocol::tienda::clase_de_cabeza(h).is_some()).count();
+        let alto = ((a.h - 34.0) * nuevas as f32 / rango.len() as f32).clamp(40.0, a.h - 74.0);
+        let grupo = |y: f32, h: f32, n: usize| crate::arrastre::celdas_grilla(r(a.x + 3.0, y, a.w - 6.0, h), n, 36.0).0;
+        let (arriba, abajo) = (a.y + 16.0, a.y + 32.0 + alto);
+        self.tl_texto("Nuevas", r(a.x + 6.0, a.y + 1.0, a.w - 12.0, 14.0), O_TITULO, Alin::Izq, 11.5);
+        if let Some(n) = crate::personaje::nombre_de_cabeza(v.cabeza) {
+            self.tl_texto(&n, r(a.x + 6.0, a.y + 1.0, a.w - 12.0, 14.0), O_APAGADO, Alin::Der, 11.5);
+        }
+        self.tl_texto("De siempre", r(a.x + 6.0, abajo - 15.0, a.w - 12.0, 14.0), O_APAGADO, Alin::Izq, 11.5);
+        let celdas = grupo(arriba, alto, nuevas).into_iter().chain(grupo(abajo, a.y + a.h - 2.0 - abajo, rango.len() - nuevas));
+        for (c, h) in celdas.zip(rango) {
             let c = r(c.x + 1.0, c.y + 1.0, c.w - 2.0, c.h - 2.0);
             let sobre = c.contiene(self.ui.mouse);
             if v.cabeza == h || sobre {

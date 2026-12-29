@@ -147,6 +147,7 @@ impl World {
         self.write(snd_index, &p);
         self.write_insignia(snd_index, ui);
         self.write_aspecto(snd_index, ui);
+        self.write_brillo(snd_index, ui);
         self.write_cara(snd_index, ui);
         self.battle_write_marca(snd_index, ui);
         self.battle_write_adorno(snd_index, ui);
@@ -219,6 +220,7 @@ impl World {
         };
         self.send_data(SendTarget::ToPCArea, ui, &p);
         self.aspecto_revisar(ui);
+        self.brillo_revisar(ui);
         self.cara_revisar(ui);
     }
 

@@ -1,0 +1,126 @@
+"""El efecto de fondo de las armas (P-253, D-591): a mejor arma, mejor efecto.
+
+    python3 tools/brillo_armas.py             # escribe `Brillo=nivel,figura,RRGGBB` en datos-editados/Dat/obj.dat
+    python3 tools/brillo_armas.py --revisar   # sólo mira que los datos estén como los deja este programa
+
+En el VB6 el efecto dependía del dibujo del arma (`PonerAura`): el Báculo de Larzüll, de nivel 24, brillaba, y la Espada
+Astral no. Acá sale de lo que rinde: el golpe promedio o, en los báculos, el daño mágico. Se compara cada arma con las de su
+tipo, así que una mejor nunca tiene menos efecto que una peor. Las cazadoras (`MataFamilia`) llevan al menos el nivel 1.
+La figura es un `Grh` de los del juego (`Graficos/10093.bmp` a `10097.bmp`) y el nivel dice cuánto brilla y si se mueve
+(`ao-client/src/brillos.rs`). Correrlo dos veces da lo mismo.
+"""
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import guia_datos as D  # noqa: E402
+
+OBJ = os.path.join(D.REPO, 'datos-editados', 'Dat', 'obj.dat')
+# Desde cuánto rinde un arma para cada nivel, del 1 al 5.
+ESCALA = {
+    'mano': (20, 21.5, 22.5, 24.5, 26.5),
+    'daga': (12, 13.5, 15.5, 16.5, 17.5),
+    'arco': (18, 20, 22, 24, 26),
+    'baculo': (3, 7, 10, 11, 12),
+    'nudillos': (8, 9, 9.5, 10, 11),
+}
+RESPLANDOR, REMOLINO, POLVO, ESPIRAL, ESTRELLA = 20152, 20146, 20153, 20133, 20128
+LLAMA, ROMBO, CHISPAS, CRUZ, ESQUIRLAS, COPO = 20147, 20151, 20200, 20155, 20185, 16134
+ACERO, FUEGO, HIELO, BOSQUE = 'B8C8E0', 'FF5A1E', '2FA8FF', '5CD65C'
+CELESTIAL, ABISMO, ASTRAL, ORO = 'FFE08A', '9A3CFF', '8FB4FF', 'FFC22E'
+IMPERIO, CAOS, MILICIA, ARCANO = '3C78FF', 'E61E1E', 'FF8C14', 'C060FF'
+# Las que tienen algo propio. Las demás llevan el resplandor del acero.
+FIGURA = {
+    402: (CRUZ, 'FF0000'), 668: (ESQUIRLAS, 'FF0000'), 740: (RESPLANDOR, 'FF0000'), 905: (COPO, HIELO),
+    1095: (LLAMA, '3050FF'), 1147: (ESPIRAL, 'FF3300'), 1257: (ROMBO, 'FFFF00'), 1259: (REMOLINO, ORO),
+    710: (ESTRELLA, 'FFCC33'), 1181: (ESTRELLA, 'FFCC33'), 1693: (ESPIRAL, ARCANO), 1694: (ESPIRAL, ARCANO),
+    904: (LLAMA, FUEGO), 1261: (LLAMA, FUEGO), 1689: (LLAMA, FUEGO), 1596: (LLAMA, FUEGO), 1797: (LLAMA, FUEGO), 1798: (LLAMA, FUEGO),
+    1766: (COPO, HIELO), 1774: (COPO, HIELO), 1775: (COPO, HIELO), 1192: (REMOLINO, 'A8E0FF'),
+    1785: (POLVO, BOSQUE), 1786: (POLVO, BOSQUE), 1787: (POLVO, BOSQUE),
+    1808: (ESTRELLA, CELESTIAL), 1809: (ESTRELLA, CELESTIAL), 1810: (ESTRELLA, CELESTIAL), 1811: (ESTRELLA, CELESTIAL),
+    1818: (ESPIRAL, ABISMO), 1819: (ESPIRAL, ABISMO), 1820: (ESPIRAL, ABISMO), 1821: (ESPIRAL, ABISMO),
+    1988: (REMOLINO, ASTRAL), 1989: (REMOLINO, ASTRAL), 1990: (REMOLINO, ASTRAL), 1991: (REMOLINO, ASTRAL), 1996: (REMOLINO, ASTRAL),
+    655: (RESPLANDOR, IMPERIO), 979: (RESPLANDOR, IMPERIO), 1249: (RESPLANDOR, IMPERIO), 1962: (RESPLANDOR, IMPERIO),
+    564: (RESPLANDOR, CAOS), 978: (RESPLANDOR, CAOS), 1250: (RESPLANDOR, CAOS), 1967: (RESPLANDOR, CAOS),
+    1972: (RESPLANDOR, MILICIA), 1973: (RESPLANDOR, MILICIA), 1974: (RESPLANDOR, MILICIA), 1975: (RESPLANDOR, MILICIA),
+    666: (CRUZ, 'FF7800'), 1900: (CRUZ, CELESTIAL), 1901: (CRUZ, 'D89050'), 1902: (CRUZ, CELESTIAL),
+    1691: (ESTRELLA, CELESTIAL), 1692: (ESTRELLA, CELESTIAL), 1690: (RESPLANDOR, '6FE0D0'), 1995: (RESPLANDOR, '6FE0D0'),
+    1610: (ESPIRAL, ARCANO), 1611: (POLVO, 'BFF4FF'), 1679: (RESPLANDOR, 'FFB040'), 1680: (RESPLANDOR, '9060C0'),
+    744: (RESPLANDOR, '4C7CFF'), 747: (RESPLANDOR, '4C7CFF'),
+}
+
+
+def num(o, k):
+    m = re.match(r'\s*-?\d+', o.get(k, ''))
+    return int(m.group()) if m else 0
+
+
+def tipo(o):
+    """El tipo con el que se compara; None si no es un arma (las herramientas tampoco)."""
+    if num(o, 'OBJTYPE') == 46:
+        return 'nudillos'
+    if num(o, 'OBJTYPE') != 2 or num(o, 'HERRAMIENTA'):
+        return None
+    if num(o, 'PROYECTIL'):
+        return 'arco'
+    if num(o, 'EFECTOMAGICO') == 14 or 'culo' in o['NAME'] or 'Cayado' in o['NAME']:
+        return 'baculo'
+    return 'daga' if num(o, 'APUÑALA') else 'mano'
+
+
+def rinde(o):
+    if tipo(o) == 'baculo':
+        return num(o, 'CUANTOAUMENTO') if num(o, 'EFECTOMAGICO') == 14 else 0
+    return (num(o, 'MINHIT') + num(o, 'MAXHIT')) / 2
+
+
+def nivel(o):
+    t = tipo(o)
+    if t is None:
+        return 0
+    n = sum(rinde(o) >= x for x in ESCALA[t])
+    return max(n, 1) if o.get('MATAFAMILIA') else n
+
+
+def brillos():
+    return {i: (nivel(o), *FIGURA.get(i, (RESPLANDOR, ACERO))) for i, o in D.OBJ.items() if nivel(o)}
+
+
+def poner(s, tabla):
+    """`obj.dat` con la clave de cada arma, al final de lo suyo."""
+    s = re.sub(r'(?m)^Brillo=.*\r?\n', '', s)
+    partes = re.split(r'(?m)^(?=\[OBJ\d+\])', s)
+    faltan = dict(tabla)
+    for k, p in enumerate(partes):
+        m = re.match(r'\[OBJ(\d+)\]', p)
+        if m and int(m.group(1)) in faltan:
+            n, g, c = faltan.pop(int(m.group(1)))
+            lineas = p.split('\r\n')
+            j = max(i for i, l in enumerate(lineas) if re.match(r'\w[^=]*=', l))
+            lineas.insert(j + 1, f'Brillo={n},{g},{c}')
+            partes[k] = '\r\n'.join(lineas)
+    assert not faltan, faltan
+    return ''.join(partes)
+
+
+def main():
+    with open(OBJ, encoding='utf-16', newline='') as f:
+        s = f.read()
+    t = brillos()
+    nuevo = poner(s, t)
+    if '--revisar' in sys.argv:
+        if nuevo != s:
+            sys.exit('obj.dat: el efecto de alguna arma no corresponde a lo que rinde; corré tools/brillo_armas.py')
+        print(f'{len(t)} armas con efecto')
+        return
+    with open(OBJ, 'wb') as f:
+        f.write(b'\xff\xfe' + nuevo.encode('utf-16-le'))
+    for x in ESCALA:
+        print(x)
+        for n in range(1, 6):
+            print(f'  {n}:', ', '.join(f'{D.OBJ[i]["NAME"]} ({num(D.OBJ[i], "MINELV")})' for i in sorted(t, key=lambda i: rinde(D.OBJ[i])) if t[i][0] == n and tipo(D.OBJ[i]) == x))
+
+
+if __name__ == '__main__':
+    main()

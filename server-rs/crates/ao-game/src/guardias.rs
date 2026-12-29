@@ -463,9 +463,10 @@ impl World {
         if h != 0 {
             // D-330: inmovilizado sólo pega hacia donde mira, como los NPC del VB6 (AI_NPC.bas:71:
             // `If .flags.Inmovilizado = 0 Or headingloop = .Char.heading`). Antes giraba y pegaba
-            // al que estuviera al lado: inmovilizarlo no servía para pegarle por la espalda.
+            // al que estuviera al lado: inmovilizarlo no servía para pegarle por la espalda. D-593: con
+            // `inmovilizada_se_defiende`, otra vez al que tenga al lado, como lo pidió el dueño.
             let n = &self.npcs[ni as usize];
-            if n.flags.inmovilizado == 1 && n.ch.heading != h as i32 {
+            if n.flags.inmovilizado == 1 && n.ch.heading != h as i32 && !self.opts.inmovilizada_se_defiende {
                 return Ok(());
             }
             if self.npcs[ni as usize].can_attack == 1 {

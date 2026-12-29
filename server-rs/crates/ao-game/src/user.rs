@@ -554,6 +554,8 @@ pub struct User {
     pub premium: crate::premium::EstadoPremium,
     /// D-553: la cara propia.
     pub cara: crate::caras::EstadoCara,
+    /// D-591: el último efecto de fondo del arma que se avisó.
+    pub brillo_enviado: ao_protocol::brillo::Brillo,
     /// D-554: la foto con la que la está haciendo.
     pub foto: crate::fotos::EstadoFoto,
     /// D-430: invocación en curso, esperas y criaturas invocadas (no se guarda).
@@ -624,6 +626,7 @@ impl Default for User {
             familiar: Default::default(),
             premium: Default::default(),
             cara: Default::default(),
+            brillo_enviado: Default::default(),
             foto: Default::default(),
             invocacion: Default::default(),
         }

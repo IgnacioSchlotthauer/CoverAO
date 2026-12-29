@@ -56,6 +56,12 @@ fn fila_est(i: usize) -> (R, R, R, R) {
     (f, menos, num, mas)
 }
 
+/// "Guerrero", si es una de las cabezas nuevas (C-280).
+pub(crate) fn nombre_de_cabeza(cabeza: i16) -> Option<String> {
+    let c = ao_protocol::tienda::clase_de_cabeza(cabeza)?;
+    Some(if c == 11 { "Trabajador".into() } else { CLASES[c as usize - 1].to_string() })
+}
+
 impl App {
     /// Texto en una caja con la letra y la sombra de estas ventanas.
     fn letra(&self, t: &str, a: R, al: Alin, tam: f32, c: Color, negrita: bool) {
@@ -302,9 +308,11 @@ impl App {
         // Cabeza.
         let y = p.y + 160.0;
         c.ajustar_cabeza();
-        let propia = ao_protocol::tienda::cabeza_de_clase(c.raza as i32 + 1, c.genero as i32 + 1, c.clase as i32 + 1) == Some(c.cabeza);
-        let t = if propia { format!("Cabeza de {}", CLASES[c.clase]) } else { "Cabeza".into() };
-        self.letra(&t, r(p.x, y, p.w, 15.0), Alin::Centro, 11.5, if propia { O_TITULO } else { O_APAGADO }, true);
+        let lista = c.cabezas();
+        let i = lista.iter().position(|&h| h == c.cabeza).unwrap_or(0);
+        let nueva = nombre_de_cabeza(c.cabeza);
+        let t = format!("Cabeza {} de {}{}", i + 1, lista.len(), nueva.as_ref().map_or(String::new(), |n| format!(": {n}")));
+        self.letra(&t, r(p.x, y, p.w, 15.0), Alin::Centro, 11.5, if nueva.is_some() { O_TITULO } else { O_APAGADO }, true);
         let marco = r(p.x + p.w / 2.0 - 20.0, y + 17.0, 40.0, 40.0);
         self.ui.rect(marco, Color::new(0.0, 0.0, 0.0, 0.8));
         self.ui.borde(marco, O_DORADO_OSC);

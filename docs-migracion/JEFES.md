@@ -33,8 +33,11 @@ antes; las gemas y el Pendiente del Sacrificio siguen igual.
 
 ## Qué cambió (`[compat] jefes_para_grupos`)
 
-- No se paralizan ni se inmovilizan por ningún camino. En el original cada golpe los dejaba quietos unos 3 minutos con
-  probabilidad Artes Marciales / 4 %: un guerrero solo los mataba sin recibir un golpe.
+- Los golpes, las boleadoras y los familiares no los dejan quietos. En el original cada golpe los frenaba unos 3 minutos
+  con probabilidad Artes Marciales / 4 %: un guerrero solo los mataba sin recibir un golpe.
+- Paralizar e Inmovilizar los frenan 3 segundos, y recién un minuto después se puede otra vez, sea quien sea el que lance
+  (`jefes_se_paralizan`, D-593). Alcanza para curar o levantar a uno; el resto de la pelea alguien aguanta los golpes.
+  Mientras resisten, el hechizo no gasta maná y dice cuántos segundos faltan.
 - Ven a los invisibles, así que el Anillo de Invisibilidad no sirve contra ellos.
 - No los afectan la Orbe Acuática (paraliza), la Orbe de la Ponzoña (envenena) ni la Orbe de Inhibición.
 - Atacan al que más daño les hizo. Lo hecho pegado al jefe pesa el triple y cada golpe suma aunque falle: el guerrero lo

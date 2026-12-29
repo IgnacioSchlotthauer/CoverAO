@@ -10,6 +10,7 @@ pub mod ai_npc;
 pub mod areas;
 pub mod arrojadizas;
 pub mod ayuda;
+pub mod brillo;
 pub mod buscados;
 pub mod banco;
 pub mod battle;

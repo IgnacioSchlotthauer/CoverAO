@@ -199,6 +199,11 @@ impl App {
                     p.aspecto = aspecto;
                 }
             }
+            ao_protocol::PaqueteExtra::Brillo { char_index, brillo } => {
+                if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
+                    p.brillo = Some(brillo);
+                }
+            }
             ao_protocol::PaqueteExtra::CodigoCuenta { paso, para, correo, confirmado, activo, disponible, aviso } => {
                 self.recibir_codigo(paso, para, crate::codigo::Estado { correo, confirmado, activo, disponible }, aviso);
             }

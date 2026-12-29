@@ -762,6 +762,12 @@ pub struct Compat {
     /// al que más daño les hizo.
     #[serde(default = "yes")]
     pub jefes_para_grupos: bool,
+    /// D-593: a un jefe Paralizar e Inmovilizar lo frenan 3 segundos, una vez por minuto.
+    #[serde(default = "yes")]
+    pub jefes_se_paralizan: bool,
+    /// D-593: la criatura inmovilizada lanza hechizos y pega a quien tenga al lado, mire donde mire.
+    #[serde(default = "yes")]
+    pub inmovilizada_se_defiende: bool,
     /// D-535: los jefes con `InvocaNpc=` en `NPCs.dat` llaman criaturas en la pelea.
     #[serde(default = "yes")]
     pub jefes_que_invocan: bool,
@@ -1010,6 +1016,8 @@ impl Default for Compat {
             paralisis_criaturas_segundos: sesenta(),
             pelea_niveles_bajos: true,
             jefes_para_grupos: true,
+            jefes_se_paralizan: true,
+            inmovilizada_se_defiende: true,
             jefes_que_invocan: true,
             jefes_ataques_zona: true,
             criaturas_astutas: true,

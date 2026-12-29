@@ -193,6 +193,9 @@ pub struct ObjData {
     /// D-440: `MultiplicadorFamilia=`: en %, cuánto multiplica el golpe (o el daño de los
     /// hechizos, en un báculo) contra la familia de `MataFamilia`. 0 o vacío = 100.
     pub multiplicador_familia: i16,
+    /// D-591: `Brillo=nivel,figura,RRGGBB`, el efecto de fondo del arma (nivel 0: ninguno). Lo pone
+    /// `tools/brillo_armas.py` según lo que rinde.
+    pub brillo: ao_protocol::brillo::Brillo,
 }
 
 /// Valores de `Herramienta=` en `obj.dat` (D-161). Un objeto nuevo con una de estas claves hace
@@ -531,6 +534,7 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
     o.piel_oso_polar = n("PielOsoPolar");
     o.mata_familia = crate::consts::familia::desde_texto(&g("MataFamilia"));
     o.multiplicador_familia = n("MultiplicadorFamilia");
+    o.brillo = ao_protocol::brillo::Brillo::desde_texto(&g("Brillo"));
     Ok(())
 }
 

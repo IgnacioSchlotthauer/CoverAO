@@ -405,6 +405,7 @@ pub static OBJ: &[Campo] = &[
         c("MataFamilia", "Cazador de", O_COMBATE, Texto, "Armas y báculos cazadores (D-440, [compat] armas_contra_familias): familia de criaturas (Familia= de NPCs.dat) contra la que el golpe, o el daño de los hechizos con el báculo, se multiplica por MultiplicadorFamilia."),
         FAMILIAS,
     ),
+    c("Brillo", "Efecto de fondo", O_COMBATE, Texto, "Armas: nivel (1 a 5), figura (número de gráfico) y color, separados por comas: 3,20133,FF3300. A mejor arma, más nivel (D-591). tools/brillo_armas.py lo calcula de nuevo para todas."),
     c("MultiplicadorFamilia", "Multiplicador contra la familia", O_COMBATE, Entero, "En %: 250 = dos veces y media el daño contra la familia de MataFamilia. Vacío = 100."),
     op(
         c("EfectoMagico", "Efecto mágico", O_MAGIA, Byte, "Anillos (tipo 18) y armas, como CoverAO V0.9 (con [compat] efecto_magico). Usa CuantoAumento, QueSkill y QueAtributo."),

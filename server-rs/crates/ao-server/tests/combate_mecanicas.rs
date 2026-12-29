@@ -761,11 +761,67 @@ fn invisible_y_oculto_atacando_y_al_morir() {
     assert_eq!(s.w.users[d.b as usize].flags.invisible, 0);
 }
 
+/// P-250: a las criaturas también se las apuñala, tan seguido como a un jugador, y con el doble del golpe de más (el
+/// `DoApuñalar` del VB6). Se ve el total en amarillo.
+#[test]
+fn a_las_criaturas_se_las_apunala() {
+    let mut s = Srv::nuevo("");
+    let r = reloj(&mut s);
+    let (c, ui) = s.pj(1, "Sombra", class::ASESINO, 30);
+    let p = s.plaza_pk();
+    s.llevar(ui, p);
+    let ni = s.w.spawn_npc(502, WorldPos { y: p.y - 1, ..p }, false, false).unwrap();
+    let daga = (1..=s.w.data.objs.num()).find(|&i| s.w.obj(i).is_ok_and(|o| o.name == "Daga de Plata")).unwrap();
+    s.dar(ui, &[(daga, 1)]);
+    let slot = s.w.users[ui as usize].invent.object.iter().position(|o| o.obj_index == daga).unwrap() as u8 + 1;
+    s.enviar(c, &ClientPacket::EquipItem { item_slot: slot });
+    assert_eq!(s.w.users[ui as usize].invent.weapon_eqp_obj_index, daga);
+    s.enviar(c, &ClientPacket::ChangeHeading { heading: heading::NORTH });
+    let (mut golpes, mut punaladas) = (0, 0);
+    for _ in 0..3000 {
+        r.fetch_add(2000, Ordering::SeqCst);
+        let n = &mut s.w.npcs[ni as usize];
+        (n.stats.max_hp, n.stats.min_hp, n.flags.inmovilizado, n.contadores.paralisis) = (30_000, 30_000, 1, 10_000);
+        let u = &mut s.w.users[ui as usize];
+        (u.stats.min_sta, u.stats.user_skills[ao_data::consts::skill::APUNALAR as usize - 1]) = (900, 100);
+        s.w.data(c, &{
+            let mut q = ByteQueue::with_capacity(usize::MAX);
+            ClientPacket::Attack.encode(&mut q).unwrap();
+            q.as_slice().to_vec()
+        });
+        let v = s.paquetes(c);
+        let golpe = v.iter().find_map(|p| if let ServerPacket::UserHitNPC { damage } = p { Some(*damage) } else { None });
+        golpes += golpe.is_some() as i32;
+        let de_mas = v.iter().find_map(|p| match p {
+            ServerPacket::ConsoleMsg { chat, .. } => chat.strip_prefix("Has apuñalado la criatura por ")?.parse::<i32>().ok(),
+            _ => None,
+        });
+        let total = v.iter().find_map(|p| match p {
+            ServerPacket::ChatOverHead { chat, red: 255, green: 255, blue: 0, .. } => chat.trim_matches(['¡', '!']).parse::<i32>().ok(),
+            _ => None,
+        });
+        punaladas += de_mas.is_some() as i32;
+        assert_eq!(de_mas, golpe.filter(|_| de_mas.is_some()).map(|g| g * 2));
+        assert_eq!(total, de_mas.map(|d| d * 3 / 2), "{v:?}");
+        if let Some(d) = de_mas {
+            assert_eq!(s.w.npcs[ni as usize].stats.min_hp, 30_000 - d * 3 / 2);
+        }
+    }
+    let t = punaladas as f64 / golpes as f64;
+    assert!(golpes > 500 && (0.18..0.30).contains(&t), "{punaladas} de {golpes}: {t}");
+}
+
 // ------------------------------------------------------------------ guardias
 
 #[test]
-fn guardia_inmovilizado_solo_pega_hacia_donde_mira() {
-    let mut s = Srv::nuevo("");
+fn guardia_inmovilizado_pega_a_los_lados() {
+    // VB6: sólo hacia donde mira. D-593: a quien tenga al lado.
+    guardia_inmovilizado("inmovilizada_se_defiende = false", 0);
+    guardia_inmovilizado("", 1);
+}
+
+fn guardia_inmovilizado(compat: &str, de_espaldas: i16) {
+    let mut s = Srv::nuevo(compat);
     let r = reloj(&mut s);
     let (c, ui) = s.pj(1, "Intruso", class::GUERRERO, 45);
     s.bando(ui, Faccion::Caos);
@@ -807,7 +863,7 @@ fn guardia_inmovilizado_solo_pega_hacia_donde_mira() {
         }
         0
     };
-    assert_eq!(ronda(&mut s, heading::NORTH), 0, "inmovilizado mirando al norte le pegó al del este");
+    assert_eq!(ronda(&mut s, heading::NORTH), de_espaldas, "inmovilizado, mirando al norte, al del este");
     assert_eq!(s.w.users[ui as usize].pos.x, p.x + 1);
     assert_eq!(ronda(&mut s, heading::EAST), 1, "mirando al intruso nunca le pegó");
 }

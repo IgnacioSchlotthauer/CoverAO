@@ -198,7 +198,7 @@ impl Default for CrearPj {
 }
 
 impl CrearPj {
-    /// Las cabezas para elegir: la de la clase y las de la raza.
+    /// Las cabezas para elegir: las nuevas (la de la clase primero) y las de siempre.
     pub fn cabezas(&self) -> Vec<i16> {
         ao_protocol::tienda::cabezas_para(self.raza as i32 + 1, self.genero as i32 + 1, self.clase as i32 + 1)
     }
@@ -243,9 +243,13 @@ impl CrearPj {
     pub fn cambiar_clase(&mut self, d: i32) {
         let nueva = ((self.clase as i32 + d).rem_euclid(CLASES.len() as i32)) as usize;
         if nueva != self.clase {
+            let suya = self.cabeza == self.cabezas()[0];
             self.clase = nueva;
             self.familiar = None;
-            // La cabeza propia de la clase anterior pasa a ser la de la nueva.
+            // La cabeza de la clase anterior pasa a ser la de la nueva.
+            if suya {
+                self.cabeza = 0;
+            }
             self.ajustar_cabeza();
         }
     }
@@ -1696,20 +1700,21 @@ mod tests {
         c.genero = 1;
         c.raza = 5;
         c.ajustar_cabeza();
-        // La de su clase, y al cambiar de clase, la de la nueva. Después vienen las de la raza.
+        // La de su clase, y al cambiar de clase, la de la nueva. Después vienen las otras nuevas y las de siempre.
         assert_eq!(c.cabeza, 583);
         c.cambiar_clase(-2);
         assert_eq!(c.cabeza, 581);
         c.cambiar_clase(1);
         assert_eq!(c.cabeza, 582);
         c.mover_cabeza(1);
-        assert_eq!(c.cabeza, 570);
+        assert_eq!(c.cabeza, 581);
+        // La que eligió queda.
         c.cambiar_clase(1);
-        assert_eq!(c.cabeza, 570);
-        c.mover_cabeza(-1);
-        assert_eq!(c.cabeza, 583);
+        assert_eq!(c.cabeza, 581);
+        c.cabeza = 583;
         c.mover_cabeza(-1);
         assert_eq!(c.cabeza, 573);
+        assert_eq!(c.cabezas().len(), 17);
     }
 
     #[test]

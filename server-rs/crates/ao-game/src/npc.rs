@@ -65,6 +65,8 @@ pub struct NpcCounters {
     /// D-454: `(paralizado, inmovilizado, paralisis)` del último `EstadoNpc` avisado
     /// (`estado_npc`).
     pub paralisis_avisada: (u8, u8, i16),
+    /// D-593: hasta cuándo (`TActual`) un jefe no se deja frenar otra vez.
+    pub resiste_hasta: Option<i32>,
 }
 
 /// `NPCFlags`.

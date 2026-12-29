@@ -545,6 +545,11 @@ pub struct GameOptions {
     /// D-524 (P-131/P-132, regla del dueño): los jefes no se paralizan, ven a los invisibles, no
     /// los frenan las orbes y atacan al que más daño les hizo (`jefes.rs`).
     pub jefes_para_grupos: bool,
+    /// D-593 (P-258, regla del dueño): a un jefe los hechizos lo frenan 3 segundos, una vez por minuto. Apagado, nunca.
+    pub jefes_se_paralizan: bool,
+    /// D-593 (P-258, regla del dueño): la criatura inmovilizada no camina, pero lanza hechizos y pega a quien tenga al
+    /// lado, mire donde mire. Apagado, sólo hacia donde mira (VB6).
+    pub inmovilizada_se_defiende: bool,
     /// D-535 (P-155/P-156, pedido del dueño): jefes que llaman criaturas en la pelea, según
     /// `InvocaNpc=` de `NPCs.dat` (`invocadores.rs`). Necesita `jefes_para_grupos`.
     pub jefes_que_invocan: bool,
@@ -780,6 +785,8 @@ impl Default for GameOptions {
             paralisis_criaturas_ms: 0,
             pelea_niveles_bajos: false,
             jefes_para_grupos: false,
+            jefes_se_paralizan: false,
+            inmovilizada_se_defiende: false,
             jefes_que_invocan: false,
             jefes_ataques_zona: false,
             criaturas_astutas: false,

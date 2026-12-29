@@ -126,9 +126,6 @@ impl App {
         elegido: bool,
     ) {
         let icono = r(c.x + 1.0, c.y + 1.0, 32.0, 32.0);
-        if elegido {
-            self.ui.rect(icono, ui::C_SELEC);
-        }
         if grh > 0 && self.r.graficos.get(grh).is_some() {
             self.grh_ui(grh, icono.x, icono.y, 32.0, 32.0, WHITE);
         } else {
@@ -147,6 +144,9 @@ impl App {
                 ui::Trazo::Sombra,
             );
         }
+        if elegido {
+            self.ui.elegida(icono);
+        }
         if let Some((t, col)) = cantidad {
             self.ui
                 .texto_contorno(t, c.x + 2.0, c.y + 1.0, 9.0, col, false);
@@ -161,14 +161,6 @@ impl App {
                 AMARILLO,
                 true,
             );
-        }
-        if elegido {
-            // El marco del inventario clásico (`DrawInventory`, gráfico 2).
-            if self.cfg.clasica() && self.r.graficos.get(2).is_some() {
-                self.grh_ui(2, icono.x, icono.y, 32.0, 32.0, WHITE);
-            } else {
-                self.ui.borde(icono, ui::C_BORDE);
-            }
         }
     }
 }

@@ -124,6 +124,8 @@ pub struct Personaje {
     pub aspecto: Aspecto,
     /// D-553: la cara propia, en lugar de su cabeza (0: ninguna).
     pub cara: i32,
+    /// D-591: el efecto de fondo de su arma. `None` (las criaturas): el del dibujo ([`poner_aura`]).
+    pub brillo: Option<ao_protocol::brillo::Brillo>,
 }
 
 /// Un texto a dibujar encima del mundo (nombres, diálogos), en píxeles de la vista.
@@ -670,6 +672,7 @@ impl Mundo {
         p.precio = 0;
         p.aspecto = Aspecto::default();
         p.cara = 0;
+        p.brillo = None;
         if let Some(c) = color_faccion(p.privilegios) {
             p.color_nombre = Some(c);
         }
@@ -1281,7 +1284,7 @@ impl Mundo {
         // el fondo casi negro del gráfico se veía como un círculo negro alrededor del personaje.
         for k in [2usize, 0, 1] {
             let (g, c) = p.aura[k];
-            if g != 0 {
+            if g != 0 && (k != 0 || p.brillo.is_none()) {
                 let n = r.cuadros(g).max(1);
                 let f = ((get_time() * 9.0) as usize) % n;
                 r.dibujar_grh_aditivo(g, f, x, y + 32.0, c, true);
@@ -1290,6 +1293,9 @@ impl Mundo {
 
         // D-465: aura de los rangos altos de facción (no delata a un invisible).
         if !p.invisible && !p.muerto {
+            if let Some(b) = &p.brillo {
+                crate::brillos::dibujar(r, b, x, y, get_time(), ci as f64);
+            }
             for (g, c) in [insignia_aura(p.insignia, get_time()), aura_battle(p.aura_battle, get_time())].into_iter().flatten() {
                 r.dibujar_grh_aditivo(g, 0, x, y + 32.0, c, true);
             }

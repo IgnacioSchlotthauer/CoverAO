@@ -1495,31 +1495,35 @@ impl World {
             self.npcs[ni as usize].flags.bendicion = 1;
             *b = true;
         }
-        if sp.paraliza == 1 {
-            if !self.npc_inmune_a_paralisis(ni) {
-                if !self.puede_atacar_npc(ui, ni)? {
+        if sp.paraliza == 1 || sp.inmoviliza == 1 {
+            let tics = match self.freno_a_criatura(ni, &sp) {
+                Ok(t) => t,
+                Err(m) => {
+                    self.write_console_msg(1, ui, &m, font::INFO);
                     *b = false;
                     return Ok(());
                 }
-                // D-578: el mismo hechizo renueva el tiempo; el otro no se suma.
-                if self.npc_ya_quieta(ni) && self.npcs[ni as usize].flags.inmovilizado != 0 {
-                    self.write_console_msg(1, ui, "Ya está inmovilizada: esperá a que se le pase.", font::INFO);
-                    *b = false;
-                    return Ok(());
-                }
-                self.npc_atacado(ni, ui)?;
-                self.info_hechizo(ui)?;
-                let ip = self.tics_de_hechizo_npc(&sp);
-                let n = &mut self.npcs[ni as usize];
-                n.flags.paralizado = 1;
-                n.flags.inmovilizado = 0;
-                n.contadores.paralisis = ip;
-                *b = true;
-            } else {
-                self.write_console_msg(1, ui, "El NPC es inmune a este hechizo.", font::INFO);
+            };
+            if !self.puede_atacar_npc(ui, ni)? {
                 *b = false;
                 return Ok(());
             }
+            // D-578: el mismo hechizo renueva el tiempo; el otro no se suma.
+            let f = &self.npcs[ni as usize].flags;
+            let otra = if sp.paraliza == 1 { f.inmovilizado } else { f.paralizado };
+            if self.npc_ya_quieta(ni) && otra != 0 {
+                let m = if sp.paraliza == 1 { "Ya está inmovilizada: esperá a que se le pase." } else { "Ya está paralizada: inmovilizar no se suma." };
+                self.write_console_msg(1, ui, m, font::INFO);
+                *b = false;
+                return Ok(());
+            }
+            self.npc_atacado(ni, ui)?;
+            self.info_hechizo(ui)?;
+            let n = &mut self.npcs[ni as usize];
+            (n.flags.paralizado, n.flags.inmovilizado) = if sp.paraliza == 1 { (1, 0) } else { (0, 1) };
+            n.contadores.paralisis = tics;
+            self.freno_puesto(ni);
+            *b = true;
         }
         if sp.remover_paralisis == 1 {
             let (par, inm, amo, tipo) = {
@@ -1569,31 +1573,6 @@ impl World {
                 self.write_console_msg(1, ui, "Este NPC no esta Paralizado", font::INFO);
                 *b = false;
                 return Ok(());
-            }
-        }
-        if sp.inmoviliza == 1 {
-            if !self.npc_inmune_a_paralisis(ni) {
-                if !self.puede_atacar_npc(ui, ni)? {
-                    *b = false;
-                    return Ok(());
-                }
-                if self.npc_ya_quieta(ni) && self.npcs[ni as usize].flags.paralizado != 0 {
-                    self.write_console_msg(1, ui, "Ya está paralizada: inmovilizar no se suma.", font::INFO);
-                    *b = false;
-                    return Ok(());
-                }
-                self.npc_atacado(ni, ui)?;
-                let ip = self.tics_de_hechizo_npc(&sp);
-                {
-                    let n = &mut self.npcs[ni as usize];
-                    n.flags.inmovilizado = 1;
-                    n.flags.paralizado = 0;
-                    n.contadores.paralisis = ip;
-                }
-                self.info_hechizo(ui)?;
-                *b = true;
-            } else {
-                self.write_console_msg(1, ui, "El NPC es inmune al hechizo.", font::INFO);
             }
         }
         Ok(())

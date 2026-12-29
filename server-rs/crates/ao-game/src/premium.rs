@@ -422,6 +422,7 @@ impl World {
         for ui in 1..=self.last_user {
             if self.users[ui as usize].flags.user_logged {
                 self.aspecto_revisar(ui);
+                self.brillo_revisar(ui);
                 self.cara_segundo(ui);
             }
         }

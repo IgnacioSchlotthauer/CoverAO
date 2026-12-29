@@ -460,7 +460,7 @@ impl World {
     /// Posición vecina en `headingloop` si el NPC puede mirar hacia ahí.
     fn vecino(&self, ni: i16, h: u8) -> Option<WorldPos> {
         let n = &self.npcs[ni as usize];
-        if n.flags.inmovilizado == 0 || h as i32 == n.ch.heading {
+        if n.flags.inmovilizado == 0 || h as i32 == n.ch.heading || self.opts.inmovilizada_se_defiende {
             let mut p = n.pos;
             head_to_pos(h as i32, &mut p);
             if self.in_map_bounds(p.map, p.x, p.y) {
@@ -586,6 +586,12 @@ impl World {
             .unwrap_or_default()
     }
 
+    /// Hacia dónde ve la criatura inmovilizada: sólo adelante (VB6) o, con `inmovilizada_se_defiende` (D-593), para todos
+    /// lados.
+    fn mira_quieta(&self, ni: i16) -> Option<(i16, i16)> {
+        (!self.opts.inmovilizada_se_defiende).then(|| signos(self.npcs[ni as usize].ch.heading))
+    }
+
     /// `(Abs(dx) <= RANGO_X [And Sgn(dx) = EO], Abs(dy) <= RANGO_Y [And Sgn(dy) = NS])`.
     pub(crate) fn en_vision(&self, ni: i16, ui: i16, signo: Option<(i16, i16)>) -> bool {
         let np = self.npcs[ni as usize].pos;
@@ -659,15 +665,21 @@ impl World {
 
     /// `IrUsuarioCercano` (AI_NPC.bas:211).
     fn ir_usuario_cercano(&mut self, ni: i16) -> VbResult<()> {
-        let (inmov, h, map) = {
+        let (inmov, map) = {
             let n = &self.npcs[ni as usize];
-            (n.flags.inmovilizado, n.ch.heading, n.pos.map)
+            (n.flags.inmovilizado, n.pos.map)
         };
         let lista = self.usuarios_del_mapa(map);
         if inmov == 1 {
-            let s = signos(h);
+            let s = self.mira_quieta(ni);
             for ui in lista {
-                if self.en_vision(ni, ui, Some(s)) && self.users[ui as usize].flags.muerto == 0 {
+                // El VB6 les tiraba también a los invisibles.
+                let blanco = if s.is_some() {
+                    self.users[ui as usize].flags.muerto == 0
+                } else {
+                    self.visible_vivo(ui) && self.users[ui as usize].flags.admin_perseguible
+                };
+                if self.en_vision(ni, ui, s) && blanco {
                     if self.npcs[ni as usize].flags.lanza_spells != 0 {
                         self.npc_lanza_un_spell(ni, ui)?;
                     }
@@ -713,20 +725,15 @@ impl World {
 
     /// `SeguirAgresor` (AI_NPC.bas:287).
     fn seguir_agresor(&mut self, ni: i16) -> VbResult<()> {
-        let (par, inmov, h, map) = {
+        let (par, inmov, map) = {
             let n = &self.npcs[ni as usize];
-            (
-                n.flags.paralizado,
-                n.flags.inmovilizado,
-                n.ch.heading,
-                n.pos.map,
-            )
+            (n.flags.paralizado, n.flags.inmovilizado, n.pos.map)
         };
         let lista = self.usuarios_del_mapa(map);
         if par == 1 || inmov == 1 {
-            let s = signos(h);
+            let s = self.mira_quieta(ni);
             for ui in lista {
-                if !self.en_vision(ni, ui, Some(s))
+                if !self.en_vision(ni, ui, s)
                     || ui != self.npcs[ni as usize].flags.attacked_by
                 {
                     continue;
@@ -834,6 +841,10 @@ impl World {
                 if self.npcs[ni as usize].flags.lanza_spells > 0 {
                     self.npc_lanza_un_spell(ni, ui)?;
                 }
+                // El VB6 la dejaba caminar inmovilizada.
+                if self.opts.inmovilizada_se_defiende && self.npcs[ni as usize].flags.inmovilizado == 1 {
+                    return Ok(());
+                }
                 let up = self.users[ui as usize].pos;
                 self.moverse_hacia(ni, up)?;
                 return Ok(());
@@ -846,11 +857,11 @@ impl World {
     /// `PersigueCriminal` (AI_NPC.bas:478). Con ciudades por facción (D-075) persigue a los
     /// enemigos de la facción de la ciudad.
     fn persigue_criminal(&mut self, ni: i16) -> VbResult<()> {
-        let (inmov, h, map) = {
+        let (inmov, map) = {
             let n = &self.npcs[ni as usize];
-            (n.flags.inmovilizado, n.ch.heading, n.pos.map)
+            (n.flags.inmovilizado, n.pos.map)
         };
-        let signo = (inmov == 1).then(|| signos(h));
+        let signo = if inmov == 1 { self.mira_quieta(ni) } else { None };
         for ui in self.usuarios_del_mapa(map) {
             if self.en_vision(ni, ui, signo)
                 && self.guardia_enemigo(ni, ui, false)
@@ -933,7 +944,7 @@ impl World {
         let en_borde = |x: i32, y: i32| {
             x >= b.min_x as i32 && x <= b.max_x as i32 && y >= b.min_y as i32 && y <= b.max_y as i32
         };
-        if inmov == 1 {
+        if inmov == 1 && !self.opts.inmovilizada_se_defiende {
             let (ns, eo) = signos(h);
             let ys = vb_for(
                 pos.y as i32,

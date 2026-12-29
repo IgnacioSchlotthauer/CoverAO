@@ -8,7 +8,8 @@
 //!   nadie podía ponerse al frente;
 //! - si tenía hechizos, tirarlos le gastaba el turno y casi nunca pegaba (`HostilMalvadoAI`).
 //!
-//! Con la opción un jefe no se paraliza ni se inmoviliza, ve a los invisibles, no lo frenan la Orbe
+//! Con la opción un jefe no queda quieto por los golpes (ni por boleadoras o familiares) y los hechizos lo frenan
+//! 3 segundos por minuto (D-593, [`PARALISIS_JEFE_MS`]), ve a los invisibles, no lo frenan la Orbe
 //! de Inhibición ni la de la Ponzoña, va contra quien más daño le hizo ([`AMENAZA_CUERPO_A_CUERPO`]
 //! veces más si pega de al lado: así el guerrero lo retiene) y alterna golpes y hechizos. El oro, que
 //! iba entero al del último golpe, se reparte entre los que lo pelearon y sus parties.
@@ -33,7 +34,34 @@ pub const HECHIZOS_AL_LADO: i32 = 25;
 /// cobra: uno de cada tantos.
 pub const PARTE_PARA_COBRAR: i64 = 20;
 
+/// D-593: cuánto queda quieto un jefe con Paralizar o Inmovilizar, y cada cuánto se puede.
+pub const PARALISIS_JEFE_MS: i32 = 3_000;
+pub const PARALISIS_JEFE_CADA_MS: i32 = 60_000;
+
 impl World {
+    /// Los tics que Paralizar o Inmovilizar frenan a `ni`, o por qué no se puede.
+    pub(crate) fn freno_a_criatura(&self, ni: i16, sp: &ao_data::spells::Hechizo) -> Result<i16, String> {
+        if self.opts.jefes_se_paralizan && self.es_jefe(ni) {
+            let falta = self.npcs[ni as usize].contadores.resiste_hasta.map_or(0, |t| t.wrapping_sub(self.tactual()));
+            return if falta > 0 {
+                Err(format!("Resiste: recién en {} segundos se lo puede frenar otra vez.", (falta + 999) / 1000))
+            } else {
+                Ok((PARALISIS_JEFE_MS / self.data.server_ini.intervalos.timer_ai.max(1)).clamp(1, i16::MAX as i32) as i16)
+            };
+        }
+        if self.npc_inmune_a_paralisis(ni) {
+            return Err("La criatura es inmune a este hechizo.".into());
+        }
+        Ok(self.tics_de_hechizo_npc(sp))
+    }
+
+    /// `ni` quedó quieta por un hechizo: si es un jefe, desde ahora corre el minuto.
+    pub(crate) fn freno_puesto(&mut self, ni: i16) {
+        if self.es_jefe(ni) {
+            self.npcs[ni as usize].contadores.resiste_hasta = Some(self.tactual().wrapping_add(PARALISIS_JEFE_CADA_MS));
+        }
+    }
+
     /// ¿Es un jefe y rigen las reglas de esta opción?
     pub fn es_jefe(&self, ni: i16) -> bool {
         self.opts.jefes_para_grupos && {
@@ -42,7 +70,8 @@ impl World {
         }
     }
 
-    /// ¿La criatura no se puede paralizar ni inmovilizar? (`AfectaParalisis` o jefe).
+    /// ¿No la dejan quieta los golpes, las boleadoras ni los familiares? (`AfectaParalisis` o jefe). Los hechizos de los
+    /// jugadores: [`Self::freno_a_criatura`].
     pub fn npc_inmune_a_paralisis(&self, ni: i16) -> bool {
         self.npcs[ni as usize].flags.afecta_paralisis != 0 || self.es_jefe(ni)
     }
@@ -133,8 +162,9 @@ impl World {
         if self.opts.jefes_que_invocan && (up.x - p.x).abs().max((up.y - p.y).abs()) <= lejos {
             return Ok(true);
         }
-        if self.users[ui as usize].flags.muerto == 0 && !self.jefe_avanza(ni, ui, up)? {
-            // Le cierran el paso: le pega al que tiene al lado.
+        let quieto = self.npcs[ni as usize].flags.inmovilizado == 1;
+        if self.users[ui as usize].flags.muerto == 0 && (quieto || !self.jefe_avanza(ni, ui, up)?) {
+            // Le cierran el paso, o está inmovilizado: le pega al que tiene al lado.
             let vecino = self.npcs[ni as usize].amenaza.iter().filter(|a| self.al_lado(ni, a.0)).max_by_key(|a| a.1);
             if let Some(v) = vecino.map(|a| a.0) {
                 self.jefe_pega(ni, v)?;

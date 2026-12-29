@@ -635,12 +635,23 @@ impl Ui {
         draw_rectangle(x, y, w, h, c);
     }
 
+    /// P-251: la casilla elegida. Va después del ícono y antes de la cantidad, para no taparla: una luz
+    /// apenas dorada y un filete fino.
+    pub fn elegida(&self, a: R) {
+        self.rect(a, Color::new(1.0, 0.82, 0.45, 0.13));
+        self.borde_de(a, Color::new(0.97, 0.80, 0.46, 0.80), 0.6);
+    }
+
     pub fn borde(&self, a: R, c: Color) {
+        self.borde_de(a, c, 1.0);
+    }
+
+    fn borde_de(&self, a: R, c: Color, grueso: f32) {
         let (x, y, w, h) = self.ajustado(a);
         let g = if self.mejorado {
-            (self.s(1.0) * self.dpi()).round().max(1.0) / self.dpi()
+            (self.s(grueso) * self.dpi()).round().max(1.0) / self.dpi()
         } else {
-            self.s(1.0).max(1.0)
+            self.s(grueso).max(1.0)
         };
         draw_rectangle(x, y, w, g, c);
         draw_rectangle(x, y + h - g, w, g, c);

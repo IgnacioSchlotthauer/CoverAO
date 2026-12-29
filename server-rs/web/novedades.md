@@ -4,6 +4,12 @@ Lo último que cambió en el juego.
 
 ## 29 de diciembre de 2026
 
+- El efecto de fondo de las armas ahora va con lo buena que es el arma: cuanto mejor, más grande y más vivo. Lo tienen 77 armas de todas las clases, y se ve el del arma que llevás aunque tenga un aspecto encima.
+- Una criatura inmovilizada no camina, pero te pega si estás al lado y te sigue lanzando hechizos. Paralizada no hace ninguna de las dos cosas.
+- A los jefes se los puede paralizar o inmovilizar 3 segundos, una vez por minuto entre todos. El resto del tiempo alguien tiene que aguantarlos.
+- Las caras nuevas se ofrecen todas: al crear un personaje, en el cambio de cabeza y en el cambio de género salen las 13 de tu raza y género, con su nombre.
+- El borde de lo que elegís en el inventario, los mercaderes y la bóveda es más fino y ya no tapa la cantidad.
+- El Proveedor de Nix estaba encerrado. Ahora está cerca del banquero.
 - Las ventanas son más simples, con la letra pareja y lo de siempre a mano:
   - La Guía de tu clase muestra lo mejor para tu nivel, tus mejores hechizos y lo que viene en los niveles siguientes. Los 50 niveles están en "Ver todos los niveles".
   - En la Subasta se busca, se elige el tipo y el orden. Lo demás está en "Filtros".
@@ -14,7 +20,7 @@ Lo último que cambió en el juego.
 - En la Subasta, los cascos y los escudos aparecen en su filtro. Antes salían como armaduras.
 - Tienda: 24 aspectos nuevos de armas y escudos, uno para cada tipo de arma, en tres niveles: del Viajero (simple), del Capitán (con grabados y dorados) y del Fénix (en llamas, brilla al caminar). La lista va del más simple al más trabajado.
 - El Báculo del Cuervo desaparecía al mirar a la izquierda. Ya se ve de todos lados.
-- Caras nuevas: 156, una por clase para cada raza y género. Al crear un personaje aparece la de tu clase, y con las flechas elegís cualquiera de las de siempre. Si ya tenés personaje, está en "Cambio de cabeza" de la tienda.
+- Caras nuevas: 156, una por clase para cada raza y género. Al crear un personaje aparece la de tu clase, y con las flechas elegís cualquier otra. Si ya tenés personaje, está en "Cambio de cabeza" de la tienda.
 - Tres cabezas de elfo y de enano dejaban al personaje sin cabeza. Ya no aparecen, y si tenías una, al entrar te cambia sola a otra de tu raza.
 - La cara con tu foto se parece más en el juego: el pelo y la barba toman el color de la foto, y los anteojos, el bigote y la barba se distinguen.
 - Tienda Legión: cada aspecto se ve sólo sobre las piezas de su tipo. El de una espada, sobre espadas; el de una armadura, sobre armaduras y cotas; el de una túnica, sobre túnicas y ropa. Así siempre se nota con qué pelea el otro.

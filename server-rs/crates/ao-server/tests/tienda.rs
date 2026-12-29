@@ -435,6 +435,54 @@ fn se_cobra_una_sola_vez_y_cambia_el_dibujo_pero_no_las_estadisticas() {
     assert_eq!(s.drain(b).aspectos(ci).last(), Some(&Aspecto::default()));
 }
 
+/// D-591: el efecto de fondo es el del arma de verdad: lo ve el que está y el que llega, sigue con un aspecto puesto
+/// y se apaga con el arma guardada o muerto.
+#[test]
+fn el_efecto_del_arma_es_el_de_la_que_se_lleva() {
+    use ao_protocol::brillo::Brillo;
+    let mut s = Srv::nuevo();
+    let (a, b) = (s.pj(1, "Ana", true), s.pj(2, "Bruno", true));
+    let viejo = s.pj(3, "Viejo", false);
+    s.vestir(a);
+    s.regalar("CTA1", 5000);
+    let (ui, ci) = (s.ui(a), s.u(a).ch.char_index);
+    let brillos = |m: &Salida| -> Vec<Brillo> {
+        m.extras.iter().filter_map(|p| if let PaqueteExtra::Brillo { char_index, brillo } = p { (*char_index == ci).then_some(*brillo) } else { None }).collect()
+    };
+    let arma = |s: &mut Srv, nombre: &str| -> Brillo {
+        let oi = (1..=s.w.data.objs.num()).find(|&i| s.w.obj(i).is_ok_and(|o| o.name == nombre)).unwrap();
+        let o = s.w.obj(oi).unwrap().clone();
+        let u = &mut s.w.users[ui as usize];
+        u.invent.object[1].obj_index = oi;
+        u.invent.weapon_eqp_obj_index = oi;
+        u.ch.weapon_anim = o.weapon_anim;
+        s.w.refresh_user_char(ui);
+        o.brillo
+    };
+    s.drain(b);
+    let astral = arma(&mut s, "Espada Astral");
+    assert_eq!(astral.nivel, 5);
+    assert_eq!(brillos(&s.drain(b)), [astral]);
+    // Con otra espada encima se sigue viendo el de la Astral, y no se manda de nuevo.
+    s.comprar(a, 2, 200, "");
+    s.cmd(a, "TIENDA USAR 2");
+    let m = s.drain(b);
+    assert_eq!((m.aspectos(ci).len(), brillos(&m)), (1, vec![]));
+    // El que llega.
+    let (uib, p) = (s.ui(b), s.w.users[ui as usize].pos);
+    s.w.make_user_char(false, uib, ui, p.map, p.x, p.y).unwrap();
+    assert_eq!(brillos(&s.drain(b)), [astral]);
+    // El Báculo de Larzüll no tiene (en el VB6 brillaba por su dibujo), y se avisa.
+    assert_eq!((arma(&mut s, "Báculo de Larzüll"), brillos(&s.drain(b))), (Brillo::default(), vec![Brillo::default()]));
+    let argentum = arma(&mut s, "Espada Argentum");
+    s.drain(b);
+    s.w.user_die(ui);
+    s.segundos(1);
+    assert!(argentum.nivel > 0);
+    assert_eq!(brillos(&s.drain(b)), [Brillo::default()]);
+    assert!(s.drain(viejo).extras.is_empty());
+}
+
 /// D-586: un aspecto sólo tapa las piezas de su clase, y se puede tener puesto uno de cada una.
 #[test]
 fn cada_aspecto_tapa_solo_su_clase() {
@@ -553,12 +601,14 @@ fn cambiar_de_cabeza_y_de_genero() {
     // Sólo cabezas de su raza y género.
     assert!(s.comprar(a, 6, 100, &m2.to_string()).dice("Elegí una cabeza"));
     assert!(s.comprar(a, 6, 100, "").dice("Elegí una cabeza"));
-    // C-277: la de su clase sí; la de otra clase, no.
+    // C-280: las nuevas de su raza y género, de cualquier clase; las de otra raza, no.
     let clase = s.u(a).clase;
+    let ajena = ao_protocol::tienda::cabeza_de_clase(2, 1, clase).unwrap();
+    assert!(s.comprar(a, 6, 100, &ajena.to_string()).dice("Elegí una cabeza"));
     let otra = ao_protocol::tienda::cabeza_de_clase(1, 1, clase % 10 + 1).unwrap();
-    assert!(s.comprar(a, 6, 100, &otra.to_string()).dice("Elegí una cabeza"));
-    let suya = ao_protocol::tienda::cabeza_de_clase(1, 1, clase).unwrap();
-    assert!(ao_protocol::tienda::cabezas_para(1, 1, clase).contains(&suya));
+    s.regalar("CTA1", 100);
+    s.comprar(a, 6, 100, &otra.to_string());
+    assert_eq!((s.u(a).ch.head, s.saldo("CTA1")), (otra, 1000));
     let m = s.comprar(a, 6, 100, &h.to_string());
     assert_eq!((s.u(a).ch.head, s.u(a).orig_char.head, s.saldo("CTA1")), (h, h, 900), "{m:?}");
     // Muerto no se puede (y no se cobra).

@@ -232,6 +232,24 @@ fn se_llega_a_todos_los_comerciantes() {
             if !cerca {
                 mal.push(format!("mapa {map}: no se llega a {} en {},{}", n.name, p.x, p.y));
             }
+            // D-592: y al Proveedor, a pocos pasos de donde se le habla al banquero (en Nix había que entrar por otra casa).
+            if n.npc_type == ao_game::compras::NPC_PROVEEDOR {
+                let habla = |q: ao_data::maps::WorldPos| {
+                    (1..=100i16).flat_map(|y| (1..=100i16).map(move |x| (x, y))).filter(move |&(x, y)| (1..=3).contains(&((x - q.x).abs() + (y - q.y).abs())))
+                };
+                let pisa = |&(x, y): &(i16, i16)| visto[y as usize * 101 + x as usize] && techo(x, y) == techo(p.x, p.y);
+                let mut van: Vec<_> = activos(w, map).filter(|b| b.npc_type as i16 == npc_type::BANQUERO && b.pos.map == map).flat_map(|b| habla(b.pos)).filter(pisa).collect();
+                let llega = (0..=12).any(|_| {
+                    let ya = van.iter().any(|v| habla(p).any(|h| h == *v));
+                    van = van.iter().flat_map(|&(x, y)| [(x, y), (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]).filter(|c| (1..=100).contains(&c.0) && (1..=100).contains(&c.1)).filter(pisa).collect();
+                    van.sort_unstable();
+                    van.dedup();
+                    ya
+                });
+                if !llega {
+                    mal.push(format!("mapa {map}: el Proveedor está lejos del banquero"));
+                }
+            }
             if n.comercia == 1 && n.name.chars().count() > 16 {
                 mal.push(format!("mapa {map}: nombre largo \"{}\"", n.name));
             }

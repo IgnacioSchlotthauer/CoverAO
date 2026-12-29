@@ -90,8 +90,8 @@ pub fn efectos(
         let en_criatura = if d.tope_criatura > 0 { en_criatura.min(d.tope_criatura) } else { en_criatura };
         let en_jugador = if h.duracion_ms > 0 { h.duracion_ms } else { d.jugador };
         if h.target != 1 {
-            let que = if h.paraliza > 0 { "no se mueve ni ataca" } else { "no camina, pero ataca si te tiene cerca" };
-            v.push(format!("La criatura {que} por {}. No sirve contra jefes ni se suma con otra parálisis", seg(en_criatura)));
+            let que = if h.paraliza > 0 { "no se mueve ni ataca" } else { "no camina, pero te pega si estás al lado y sigue lanzando hechizos" };
+            v.push(format!("La criatura {que} por {}; un jefe, 3 s y una vez por minuto. No se suma con otra parálisis", seg(en_criatura)));
         }
         if h.target != 2 {
             v.push(format!("El jugador no camina por {}, pero puede pelear; menos si le llevás muchos niveles", seg(en_jugador)));
@@ -216,7 +216,7 @@ mod tests {
     fn dice_cuanto_dura_y_a_quien() {
         // Paralizar: sólo criaturas; 500 tics de IA son 190 s, con tope de 60.
         let p = Hechizo { paraliza: 1, target: 2, ..Default::default() };
-        assert_eq!(txt(&p, 0), "La criatura no se mueve ni ataca por 60 segundos. No sirve contra jefes ni se suma con otra parálisis");
+        assert_eq!(txt(&p, 0), "La criatura no se mueve ni ataca por 60 segundos; un jefe, 3 s y una vez por minuto. No se suma con otra parálisis");
         // Enredar: 20 s a una criatura y 3 a un jugador.
         let e = Hechizo { inmoviliza: 1, target: 3, duracion_ms: 3000, duracion_npc_ms: 20_000, ..Default::default() };
         let t = txt(&e, 0);
