@@ -11,7 +11,7 @@ use ao_data::maps::WorldPos;
 use ao_game::comercio::{descuento, precio_compra};
 use ao_game::inv::Obj;
 use ao_game::world::{NetCmd, World};
-use ao_protocol::{ByteQueue, ClientPacket, PaqueteExtraCliente, Reader, ServerPacket};
+use ao_protocol::{ByteQueue, ClientPacket, PaqueteExtra, PaqueteExtraCliente, Reader, ServerPacket};
 use ao_server::config::Config;
 
 /// "Pase: Nix a Rinkel".
@@ -119,10 +119,15 @@ impl Srv {
             match c {
                 NetCmd::Send(k, b) if k == conn => {
                     let mut r = Reader::new(&b);
-                    while let Ok(Some(p)) = ServerPacket::decode(&mut r) {
-                        match p {
-                            ServerPacket::ConsoleMsg { chat, .. } => out.msgs.push(chat),
-                            ServerPacket::CommerceEnd => out.fin_comercio = true,
+                    while r.consumed() < b.len() {
+                        // Los del cliente nuevo (el brillo del arma, por ejemplo) van en el medio.
+                        if PaqueteExtra::es_extra(b[r.consumed()]) {
+                            PaqueteExtra::decode(&mut r).unwrap();
+                            continue;
+                        }
+                        match ServerPacket::decode(&mut r).unwrap() {
+                            Some(ServerPacket::ConsoleMsg { chat, .. }) => out.msgs.push(chat),
+                            Some(ServerPacket::CommerceEnd) => out.fin_comercio = true,
                             _ => {}
                         }
                     }
