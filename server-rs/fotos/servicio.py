@@ -23,8 +23,8 @@ import dibujar
 LADO = 256
 LARGO = LADO * LADO * 3 // 2
 A_LA_VEZ = 2
-# Con menos que esto no se empieza otra (una cara cuesta 11).
-MINIMO = 12
+# Con menos que esto no se empieza otra (una cara cuesta 11, o 21 si hay que repetir la cabeza).
+MINIMO = 22
 SE_PUDO_NO = 'No se pudo dibujar tu foto. No perdiste el intento: probá de nuevo en un rato.'
 
 

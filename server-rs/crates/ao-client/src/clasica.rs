@@ -2091,7 +2091,7 @@ impl App {
             return;
         };
         let osc = self.ui.mejorado;
-        let a = if osc { crate::mercader::COMERCIO } else { VENTANA_COMERCIO };
+        let a = if osc { crate::mercader::comercio(self.casillas_tienda().max(self.inv.len())) } else { VENTANA_COMERCIO };
         let (mut cerrar, mut y0) = (false, a.y);
         if osc {
             (cerrar, y0) = self.ventana_oscura(a, "Comercio");
@@ -2099,7 +2099,7 @@ impl App {
             self.zonas.push(a);
             self.imagen_interfaz("comerciar.jpg", r(a.x, a.y, 465.0, 509.0));
         }
-        let m = crate::mercader::medidas(a, y0);
+        let m = crate::mercader::medidas(a, y0, a.h - crate::mercader::RESTO_COMERCIO);
         if self.v.npc_inv.len() < MAX_NPC {
             self.v.npc_inv.resize(MAX_NPC, Item::default());
         }
@@ -2171,7 +2171,7 @@ impl App {
             _ => None,
         };
         let enter_campo = if osc {
-            self.cantidad_madera(m.cantidad, "com.cant", &mut v.cantidad, max)
+            self.cantidad_madera(m.cantidad, "com.cant", &mut v.cantidad, max, crate::cantidad_rapida::MAX_PILA)
         } else {
             let e = self.cantidad_mas_menos(a, "com.cant", &mut v.cantidad, rgb(200, 200, 200));
             self.tira_cantidad(r(a.x, a.y + a.h, a.w, 26.0), &mut v.cantidad, max);
@@ -2403,7 +2403,7 @@ impl App {
             self.zonas.push(tira);
             self.imagen_interfaz("boveda.jpg", r(a.x, a.y, 465.0, 509.0));
         }
-        let m = crate::mercader::medidas(a, y0);
+        let m = crate::mercader::medidas(a, y0, crate::mercader::ALTO_GRILLA);
         let (mut g_banco, g_inv) = if osc {
             self.texto_madera("Tu inventario", m.titulos[1], 12.0, crate::oscuro::O_TITULO, ui::Alin::Centro);
             (m.grillas[0], m.grillas[1])
@@ -2426,7 +2426,7 @@ impl App {
                 let b = r(g_banco.x + i as f32 * w, y, w - 2.0, 18.0);
                 let trae = self.arrastre.as_ref().is_some_and(|x| x.movido(self.ui.mouse)) && b.contiene(self.ui.mouse);
                 let t = format!("Bóveda {}", i + 1);
-                let toco = if osc { self.rk_solapa(b, &t, v.pestania == i) } else { self.ui.pestana(b, &t, v.pestania == i) };
+                let toco = self.ui.pestana(b, &t, v.pestania == i);
                 if (toco || trae) && v.pestania != i {
                     (v.pestania, v.sel_banco) = (i, None);
                 }
@@ -2524,7 +2524,7 @@ impl App {
             _ => None,
         };
         let enter_campo = if osc {
-            self.cantidad_madera(m.cantidad, "ban.cant", &mut v.cantidad, max)
+            self.cantidad_madera(m.cantidad, "ban.cant", &mut v.cantidad, max, crate::cantidad_rapida::MAX_PILA)
         } else {
             let e = self.cantidad_mas_menos(a, "ban.cant", &mut v.cantidad, rgb(192, 192, 192));
             self.tira_cantidad(tira_cant, &mut v.cantidad, max);

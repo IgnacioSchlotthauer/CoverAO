@@ -79,14 +79,11 @@ impl App {
         if v.temporada.is_empty() {
             self.ti_texto("Buscando tus títulos...", r(x0, y, ancho, 18.0), O_APAGADO, Alin::Centro);
         }
-        for (i, t) in v.temporada.iter().enumerate() {
-            for l in self.ui.envolver(t, ancho, 12.0) {
-                self.ti_texto(&l, r(x0, y, ancho, 16.0), if i == 0 { O_TITULO } else { O_TEXTO }, Alin::Izq);
-                y += 16.0;
-            }
-            y += 3.0;
+        if let Some((primera, resto)) = v.temporada.split_first() {
+            self.ti_texto(primera, r(x0, y, ancho, 16.0), O_TITULO, Alin::Izq);
+            self.como_funciona(r(x0, y, ancho, 16.0), Alin::Der, resto);
         }
-        y += 6.0;
+        y += 26.0;
         // Las dos listas, hasta donde empieza lo del nombre.
         let abajo = a.y + a.h - 96.0;
         let w = (ancho - 14.0) / 2.0;

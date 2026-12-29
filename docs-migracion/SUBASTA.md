@@ -72,16 +72,16 @@ apagado se resuelve al arrancar. El historial guarda las últimas 500 terminadas
 
 Se abre haciendo clic en el Subastador (o `/SUBASTA`). Estilo madera oscura y dorado.
 
-- **Explorar**: categorías (armas, flechas, armaduras, cascos, escudos, anillos, pociones,
+- **Comprar**: categorías (armas, flechas, armaduras, cascos, escudos, anillos, pociones,
   materiales, otros), búsqueda por nombre o vendedor (sin tildes), nivel máximo, "mi clase"
   (oculta lo que tu clase no usa), "sólo comprar ya" y 6 órdenes. Cada fila: ícono con
   cantidad, nombre (color por estado), vendedor, ofertas, precio actual, "ya" y tiempo (en rojo
   si falta poco). El panel derecho muestra el detalle (efecto, nivel, clases que no lo usan),
   la oferta mínima con la regla, campo de monto, "Mínima", "Ofertar" y "Comprar ya por …".
-- **Publicar**: grilla 6×6 del inventario (lo equipado se marca y no se puede elegir),
+- **Vender**: grilla 6×6 del inventario (lo equipado se marca y no se puede elegir),
   cantidad ("Todo"), precio inicial, comprar ya, duración con su porcentaje, y el cálculo de la
   comisión de publicación y de lo que se recibe si se vende al inicial.
-- **Mis subastas**: las que tenés en venta (con "Cancelar subasta" si no tienen ofertas) y el
+- **Mis ventas**: las que tenés en venta (con "Cancelar subasta" si no tienen ofertas) y el
   historial de las terminadas.
 - **Mis ofertas**: donde ofertaste (ganando / te superaron) y lo que ganaste o compraste.
 - Pie con el último aviso del servidor o el recordatorio de que todo llega por correo.

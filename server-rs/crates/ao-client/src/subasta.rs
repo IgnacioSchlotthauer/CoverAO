@@ -7,13 +7,13 @@
 //! (`ao-game/src/casa_subastas.rs`); el diseño está en `docs-migracion/SUBASTA.md`.
 //!
 //! Solapas:
-//! - **Explorar**: los lotes con ícono, cantidad, vendedor, precio, "comprar ya" y tiempo; buscar
+//! - **Comprar**: los lotes con ícono, cantidad, vendedor, precio, "comprar ya" y tiempo; buscar
 //!   por nombre, filtrar por tipo, nivel, lo que puede usar la clase y "comprar ya", y ordenar.
 //!   A la derecha el lote elegido: datos del objeto, oferta mínima (regla del aumento), ofertar,
 //!   comprar ya y cancelar (si es propio y sin ofertas).
-//! - **Publicar**: el inventario en cuadros; cantidad, precio inicial, "comprar ya" opcional,
+//! - **Vender**: el inventario en cuadros; cantidad, precio inicial, "comprar ya" opcional,
 //!   duración (con su comisión) y lo que se cobra al vender.
-//! - **Mis subastas** y **Mis ofertas**: lo propio en venta y aquello en lo que se ofertó (vas
+//! - **Mis ventas** y **Mis ofertas**: lo propio en venta y aquello en lo que se ofertó (vas
 //!   ganando / te superaron), más las terminadas. Lo que se gana y el oro de lo vendido llegan
 //!   por correo.
 
@@ -31,7 +31,7 @@ use crate::ui::{self, r, Alin, OpcCampo, Trazo, R};
 /// Categorías del filtro por tipo: nombre y `ObjType`s (vacío: todos; "Otros": lo que no
 /// entra en ninguna).
 pub const TIPOS: [(&str, &[u8]); 10] = [
-    ("Todos", &[]),
+    ("Todo", &[]),
     ("Armas", &[2, 46]),
     ("Flechas", &[32]),
     ("Armaduras", &[3]),
@@ -53,7 +53,7 @@ pub fn en_categoria(t: u8, c: usize) -> bool {
     }
 }
 
-pub const ORDENES: [&str; 6] = ["Terminan antes", "Terminan después", "Precio: menor", "Precio: mayor", "Nombre", "Nivel"];
+pub const ORDENES: [&str; 6] = ["Terminan antes", "Terminan después", "Más baratos", "Más caros", "Por nombre", "Por nivel"];
 
 /// Precio que se ve: la mejor oferta o, sin ofertas, el inicial.
 pub fn precio_actual(l: &LoteSubasta) -> i32 {
@@ -64,7 +64,7 @@ pub fn precio_actual(l: &LoteSubasta) -> i32 {
     }
 }
 
-/// Filtros de "Explorar".
+/// Filtros de "Comprar".
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Filtro {
     pub texto: String,
@@ -178,7 +178,7 @@ pub fn comando_ofertar(l: &LoteSubasta, monto: &str, oro: i64) -> Result<String,
 
 // ------------------------------------------------------------------ Ventana
 
-pub const SOLAPAS: [&str; 4] = ["Explorar", "Publicar", "Mis subastas", "Mis ofertas"];
+pub const SOLAPAS: [&str; 4] = ["Comprar", "Vender", "Mis ventas", "Mis ofertas"];
 const S_EXPLORAR: usize = 0;
 const S_PUBLICAR: usize = 1;
 const S_MIAS: usize = 2;
@@ -195,6 +195,8 @@ pub struct VSubasta {
     pub recibido: f64,
     pub filtro: Filtro,
     pub mi_clase: bool,
+    /// Se ve la fila de filtros de más.
+    con_filtros: bool,
     pub sel: Option<i32>,
     pub scroll: usize,
     pub scroll_term: usize,
@@ -268,7 +270,7 @@ impl App {
         }
     }
 
-    fn sb_texto(&self, s: &str, x: f32, y: f32, w: f32, tam: f32, c: Color) {
+    pub(crate) fn sb_texto(&self, s: &str, x: f32, y: f32, w: f32, tam: f32, c: Color) {
         let t = self.ui.acortar(s, w, tam);
         self.ui.texto_caja(&t, r(x, y, w, tam + 4.0), Alin::Izq, tam, c, false, Trazo::Sombra);
     }
@@ -289,19 +291,9 @@ impl App {
         let x0 = a.x + 16.0;
         let ancho = a.w - 32.0;
         let mut y = y0;
-        let sw = 120.0;
-        for (i, t) in SOLAPAS.iter().enumerate() {
-            let c = r(x0 + i as f32 * (sw + 6.0), y, sw, 24.0);
-            if self.ui.boton_oscuro(c, t, true) && v.solapa != i {
-                v.solapa = i;
-                v.scroll = 0;
-                v.aviso = None;
-                self.ui.foco = None;
-                self.son.wav_nombre("click", 0);
-            }
-            if v.solapa == i {
-                self.ui.rect(r(c.x + 3.0, c.y + c.h + 2.0, c.w - 6.0, 2.0), O_TITULO);
-            }
+        if let Some(i) = self.fila_solapas(r(x0, y, 500.0, 24.0), 120.0, &SOLAPAS, Some(v.solapa)) {
+            (v.solapa, v.scroll, v.aviso) = (i, 0, None);
+            self.ui.foco = None;
         }
         let oro = format!("Tu oro: {}", miles(self.user.oro as i64));
         self.sb_texto_der(&oro, x0, y + 4.0, ancho - 104.0, 13.0, O_TITULO);
@@ -392,29 +384,29 @@ impl App {
 
     fn sb_explorar(&mut self, c: R, v: &mut VSubasta, d: Option<&DatosJuego>) -> Option<String> {
         let mut y = c.y;
-        // Tipo.
-        let n = TIPOS.len() as f32;
-        let tw = ((c.w - (n - 1.0) * 4.0) / n).floor();
-        for (i, (t, _)) in TIPOS.iter().enumerate() {
-            let b = r(c.x + i as f32 * (tw + 4.0), y, tw, 20.0);
-            if self.ui.boton_oscuro(b, t, true) {
-                v.filtro.tipo = i;
-                v.scroll = 0;
-            }
-            if v.filtro.tipo == i {
-                self.ui.borde(r(b.x - 1.0, b.y - 1.0, b.w + 2.0, b.h + 2.0), O_TITULO);
-            }
+        // C-276: a la vista, buscar, el tipo y el orden; lo demás, en "Filtros".
+        self.ui.campo("subasta.busca", r(c.x, y, 190.0, 22.0), &mut v.filtro.texto, OpcCampo { clave: false, max: 30, solo_numeros: false });
+        if v.filtro.texto.is_empty() && self.ui.foco != Some(ui::id("subasta.busca")) {
+            self.sb_texto("Buscar", c.x + 6.0, y + 3.0, 170.0, 12.0, O_APAGADO);
         }
-        y += 28.0;
-        self.etiqueta_oscura("Buscar", c.x, y + 4.0);
-        self.ui.campo("subasta.busca", r(c.x + 50.0, y, 180.0, 22.0), &mut v.filtro.texto, OpcCampo { clave: false, max: 30, solo_numeros: false });
-        self.etiqueta_oscura("Nivel hasta", c.x + 244.0, y + 4.0);
-        self.ui.campo("subasta.nivel", r(c.x + 322.0, y, 40.0, 22.0), &mut v.filtro.nivel_max, OpcCampo { clave: false, max: 3, solo_numeros: true });
-        self.ui.casilla(c.x + 374.0, y + 3.0, "Mi clase", &mut v.mi_clase);
-        self.ui.casilla(c.x + 452.0, y + 3.0, "Comprar ya", &mut v.filtro.solo_compra_ya);
-        let ob = r(c.x + c.w - 170.0, y, 170.0, 22.0);
-        if self.ui.boton_oscuro(ob, &format!("Orden: {}", ORDENES[v.filtro.orden % ORDENES.len()]), true) {
-            v.filtro.orden = (v.filtro.orden + 1) % ORDENES.len();
+        let tipos = TIPOS.map(|t| t.0);
+        if let Some(i) = self.ui.desplegable("subasta.tipo", r(c.x + 198.0, y, 120.0, 22.0), &tipos, v.filtro.tipo) {
+            (v.filtro.tipo, v.scroll) = (i, 0);
+        }
+        if let Some(i) = self.ui.desplegable("subasta.orden", r(c.x + 326.0, y, 140.0, 22.0), &ORDENES, v.filtro.orden) {
+            (v.filtro.orden, v.scroll) = (i, 0);
+        }
+        let puestos = [v.mi_clase, v.filtro.solo_compra_ya, !v.filtro.nivel_max.trim().is_empty()].iter().filter(|&&p| p).count();
+        let t = if puestos > 0 { format!("Filtros ({puestos})") } else { "Filtros".into() };
+        if self.ui.boton_oscuro(r(c.x + 474.0, y, 90.0, 22.0), &t, true) {
+            v.con_filtros = !v.con_filtros;
+        }
+        if v.con_filtros {
+            y += 28.0;
+            self.ui.casilla(c.x, y + 3.0, "Sólo lo que usa mi clase", &mut v.mi_clase);
+            self.ui.casilla(c.x + 190.0, y + 3.0, "Con precio de compra ya", &mut v.filtro.solo_compra_ya);
+            self.etiqueta_oscura("Nivel hasta", c.x + 380.0, y + 4.0);
+            self.ui.campo("subasta.nivel", r(c.x + 458.0, y, 40.0, 22.0), &mut v.filtro.nivel_max, OpcCampo { clave: false, max: 3, solo_numeros: true });
         }
         y += 30.0;
         let clase = if v.mi_clase { self.user.mini.clase } else { 0 };
@@ -646,7 +638,7 @@ impl App {
         None
     }
 
-    /// "Mis subastas" o "Mis ofertas": las abiertas arriba y las terminadas abajo.
+    /// "Mis ventas" o "Mis ofertas": las abiertas arriba y las terminadas abajo.
     fn sb_propias(&mut self, c: R, v: &mut VSubasta, d: Option<&DatosJuego>) -> Option<String> {
         let ofertas = v.solapa == S_OFERTAS;
         let idx: Vec<usize> = v

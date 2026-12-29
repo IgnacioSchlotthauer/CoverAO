@@ -3052,7 +3052,7 @@ mod tests {
                 destacado: true,
                 dias: 12,
                 aspecto: Aspecto { cuerpo: 560, arma: 70, escudo: 40, casco: 60 },
-                tipo_arma: 1,
+                clase: 1,
                 incluye: vec![1, 2],
                 estado: crate::tienda::estado::NO,
                 motivo: "Te faltan créditos".into(),

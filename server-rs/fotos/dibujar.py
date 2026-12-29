@@ -3,9 +3,10 @@
 1. PixelLab mira la foto y dice lo que se VE (color y largo de pelo, barba, anteojos, tono de piel). No se
    le pide nombre, edad ni origen; sólo si es claramente un chico, para no dibujarlo.
 2. Redibuja con eso una cabeza del juego en sus cuatro direcciones, ampliada 4 veces, y se vuelve a 16×16.
+   Los colores del pelo y los rasgos de la cara los corrige `retoque.py` (D-588).
 3. Aparte, hace un retrato de 96×96 con la foto.
 
-Cuesta 11 generaciones (1 es del retrato). Lo usan `servicio.py` (la foto que manda el jugador) y
+Cuesta 11 generaciones (1 es del retrato), o 21 si la cabeza sale incompleta y hay que pedirla de nuevo. Lo usan `servicio.py` (la foto que manda el jugador) y
 `tools/foto_personaje.py` (a mano).
 """
 import base64
@@ -20,6 +21,8 @@ import urllib.request
 import numpy as np
 from PIL import Image
 
+import retoque
+
 API = 'https://api.pixellab.ai/v2'
 LADO, AMPLIA, RETRATO = 16, 4, 96
 # En el orden de `race` (ao-data/src/consts.rs), desde 1.
@@ -32,10 +35,10 @@ PREGUNTA = '''This picture will be turned into a tiny fantasy game character. De
 Do not guess identity, name, age, ethnicity, religion or health. Answer ONLY with JSON:
 {"shows": "<what the picture shows, few words>",
 "faces": <how many human faces are clearly visible; 0 for a blank picture, an object, an animal or a landscape>, "small_child": <true only if the person is clearly a small child>,
-"hair_color": "<one simple colour, as seen in good light>", "hair_length": "bald|shaved|short|medium|long",
+"hair_color": "<one simple colour, as seen in good light>", "hair_hex": "<#rrggbb, average colour of the lit hair in the picture, or null>", "hair_length": "bald|shaved|short|medium|long",
 "hair_style": "<few words>", "facial_hair": "none|stubble|moustache|goatee|short beard|full beard",
-"facial_hair_color": "<one simple colour, or null>", "skin_color": "very pale|pale|light tan|tan|olive|brown|dark brown", "eye_color": "<plain words>",
-"glasses": "<colour and shape, or none>", "headwear": "<colour and kind, or none>",
+"facial_hair_color": "<one simple colour, or null>", "facial_hair_hex": "<#rrggbb, average colour of the lit beard or moustache, or null>", "skin_color": "very pale|pale|light tan|tan|olive|brown|dark brown", "eye_color": "<plain words>",
+"glasses": "none|thin frame|thick frame|sunglasses", "glasses_color": "<#rrggbb of the frame, or null>", "headwear": "<colour and kind, or none>",
 "extra": "<other visible features of the face itself, few words; never clothes, jewellery or background>"}'''
 
 
@@ -123,7 +126,7 @@ def rasgos(foto, clave=None):
         r = json.loads(re.search(r'\{.*\}', d['text'], re.S).group(0))
         caras = int(r['faces'])
         r = {k: r.get(k) for k in ('hair_color', 'hair_length', 'hair_style', 'facial_hair', 'facial_hair_color', 'skin_color',
-                                   'eye_color', 'glasses', 'headwear', 'extra', 'small_child')}
+                                   'eye_color', 'glasses', 'headwear', 'extra', 'small_child', 'hair_hex', 'facial_hair_hex', 'glasses_color')}
     except (AttributeError, KeyError, TypeError, ValueError) as e:
         raise NoSePudo(f'no se entendió la descripción de la foto: {e}') from None
     if caras == 0:
@@ -138,14 +141,21 @@ def rasgos(foto, clave=None):
     return r
 
 
-def describir(r):
+def forma(r):
+    return 'pelado' if r['hair_length'] in ('bald', 'shaved') else 'largo' if r['hair_length'] in ('medium', 'long') else 'corto'
+
+
+def describir(r, con_anteojos=True):
     p = [f"{r['hair_length']} {r['hair_color']} hair ({r['hair_style']})" if r['hair_length'] != 'bald' else 'bald head']
     if r['facial_hair'] != 'none':
         p.append(f"{r['facial_hair']}, {r['facial_hair_color'] if r['facial_hair_color'] != 'none' else r['hair_color']}")
     else:
         p.append('no beard, no moustache')
     p += [f"{r['skin_color']} skin", f"{r['eye_color']} eyes"]
-    p += [f"wearing {r[k]}" + (' glasses' if k == 'glasses' else '') for k in ('glasses', 'headwear') if r[k] != 'none']
+    if con_anteojos and r['glasses'] != 'none':
+        p.append('wearing sunglasses' if 'sun' in r['glasses'] else f"wearing {r['glasses']} glasses")
+    if r['headwear'] != 'none':
+        p.append(f"wearing {r['headwear']}")
     return ', '.join(p + ([r['extra']] if r['extra'] != 'none' else []))
 
 
@@ -155,16 +165,51 @@ def bases(raza, forma):
     return [hoja.crop((x * LADO, y, (x + 1) * LADO, y + LADO)) for x in range(4)]
 
 
+def completa(hoja, partida):
+    """¿Dibujó las cabezas enteras? A veces, al sacar el fondo, se lleva un gorro blanco."""
+    for k, b in enumerate(partida):
+        falta = (np.array(b)[..., 3] > 127) & (np.array(hoja)[:, k * LADO:(k + 1) * LADO, 3] <= 127)
+        if falta.sum() > (np.array(b)[..., 3] > 127).sum() * .2:
+            return False
+    return True
+
+
+def completar(hoja, partida):
+    """Lo que falta de la cabeza de la que partió, con el color más cercano."""
+    a = np.array(hoja)
+    for k, b in enumerate(partida):
+        v = a[:, k * LADO:(k + 1) * LADO]
+        ys, xs = np.nonzero(v[..., 3] > 127)
+        if not len(ys):
+            v[:] = np.array(b)
+            continue
+        for y, x in zip(*np.nonzero((np.array(b)[..., 3] > 127) & (v[..., 3] <= 127))):
+            n = ((ys - y) ** 2 + (xs - x) ** 2).argmin()
+            v[y, x] = v[ys[n], xs[n]]
+    return Image.fromarray(a)
+
+
 def cabeza(r, raza, clave=None):
     """La cabeza en 64×16: norte, este, sur, oeste."""
-    forma = 'pelado' if r['hair_length'] in ('bald', 'shaved') else 'largo' if r['hair_length'] in ('medium', 'long') else 'corto'
+    f = forma(r)
+    partida = bases(raza, f)
+    hoja = dibujar_cabeza(r, raza, f, partida, clave)
+    if not completa(hoja, partida):
+        hoja = dibujar_cabeza(r, raza, f, partida, clave)
+        if not completa(hoja, partida):
+            hoja = completar(hoja, partida)
+    return retoque.retocar(hoja, r, raza, f)
+
+
+def dibujar_cabeza(r, raza, f, partida, clave):
     lado = LADO * AMPLIA
-    partida = bases(raza, forma)
+    # A las razas con cara humana los anteojos se los pone `retoque`: PixelLab los hacía como un antifaz.
+    con_anteojos = (raza, f) not in retoque.FRENTE
     orejas = '' if raza in ('humano', 'enano') else ' Keep the ears and the skin of the original race.'
     d = pedir('/edit-images-v2', {
         'method': 'edit_with_text', 'image_size': {'width': lado, 'height': lado}, 'no_background': True,
         'edit_images': [{'image': b64(i.resize((lado, lado), 0)), 'width': lado, 'height': lado} for i in partida],
-        'description': f'Redraw this character head as a person with: {describir(r)}. Keep the same tiny floating head without neck, shoulders or clothes, '
+        'description': f'Redraw this character head as a person with: {describir(r, con_anteojos)}. Keep the same tiny floating head without neck, shoulders or clothes, '
                        f'same size, same position and same viewing direction in every image.{orejas} Back, sides and front of '
                        'the same person, flat colours, large square pixels like the original.'}, clave)
     trabajo = d['background_job_id']

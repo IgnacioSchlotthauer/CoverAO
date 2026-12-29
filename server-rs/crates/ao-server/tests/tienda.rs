@@ -9,7 +9,7 @@ use std::sync::{Arc, OnceLock};
 use ao_creditos::Bolsillo;
 use ao_data::consts::player_type;
 use ao_data::objs::ObjData;
-use ao_data::tienda::{load_tienda_from, TipoArma};
+use ao_data::tienda::load_tienda_from;
 use ao_game::correo::CartaGuardada;
 use ao_game::user::{User, UserObj};
 use ao_game::world::{NetCmd, World};
@@ -66,7 +66,7 @@ fn datos_combinados() -> &'static Path {
 
 #[allow(dead_code)]
 /// Números de cada producto de la prueba.
-const CATALOGO: &str = "[INIT]\nNumProductos=17
+const CATALOGO: &str = "[INIT]\nNumProductos=19
 [PRODUCTO1]\nNombre=Placas\nTipo=Armadura\nPrecio=500\nCuerpo=560\nCuerpoBajo=561
 [PRODUCTO2]\nNombre=Filo\nTipo=Arma\nPrecio=200\nArma=60\nTipoArma=Espada
 [PRODUCTO3]\nNombre=Egida\nTipo=Escudo\nPrecio=200\nEscudo=40
@@ -83,7 +83,9 @@ const CATALOGO: &str = "[INIT]\nNumProductos=17
 [PRODUCTO14]\nNombre=Luna\nTipo=Colgante\nPrecio=100\nEfecto=Mana\nCuanto=5
 [PRODUCTO15]\nNombre=Midas\nTipo=Colgante\nPrecio=100\nEfecto=Oro\nCuanto=5
 [PRODUCTO16]\nNombre=Buscador\nTipo=Colgante\nPrecio=100\nEfecto=Botin\nCuanto=5
-[PRODUCTO17]\nNombre=Foto\nTipo=Foto\nPrecio=600\n";
+[PRODUCTO17]\nNombre=Foto\nTipo=Foto\nPrecio=600
+[PRODUCTO18]\nNombre=Coraza\nTipo=Armadura\nPrecio=100\nCuerpo=570\nCuerpoBajo=571\nClase=Metal
+[PRODUCTO19]\nNombre=Manto\nTipo=Armadura\nPrecio=100\nCuerpo=572\nCuerpoBajo=573\nClase=Tela\n";
 
 const DIA: i64 = 86_400;
 
@@ -304,7 +306,7 @@ impl Srv {
         let arm = busca(&|o| base(o) && o.obj_type == 3 && o.sub_tipo == 0 && o.ropaje > 0);
         let casco = busca(&|o| base(o) && o.obj_type == 3 && o.sub_tipo == 1 && o.casco_anim > 2);
         let escudo = busca(&|o| base(o) && o.obj_type == 3 && o.sub_tipo == 2 && o.shield_anim > 2);
-        let espada = busca(&|o| TipoArma::de(o) == TipoArma::Espada);
+        let espada = busca(&|o| o.name == "Espada Larga");
         let o = |i: i16| self.w.obj(i).unwrap().clone();
         let (a, e, c, s) = (o(arm), o(espada), o(casco), o(escudo));
         let u = &mut self.w.users[ui as usize];
@@ -395,7 +397,7 @@ fn se_cobra_una_sola_vez_y_cambia_el_dibujo_pero_no_las_estadisticas() {
     s.vestir(a);
     let m = s.cmd(a, "TIENDA");
     let t = m.tienda();
-    assert!(t.abrir && t.saldo() == 0 && t.productos.len() == 17 && t.mios.is_empty());
+    assert!(t.abrir && t.saldo() == 0 && t.productos.len() == 19 && t.mios.is_empty());
     assert!(t.productos.iter().all(|p| p.estado == estado::SE_PUEDE));
     assert!(s.comprar(a, 1, 500, "").dice("No te alcanzan los créditos"));
     s.regalar("CTA1", 2000);
@@ -431,6 +433,42 @@ fn se_cobra_una_sola_vez_y_cambia_el_dibujo_pero_no_las_estadisticas() {
     s.w.user_die(ui);
     s.segundos(1);
     assert_eq!(s.drain(b).aspectos(ci).last(), Some(&Aspecto::default()));
+}
+
+/// D-586: un aspecto sólo tapa las piezas de su clase, y se puede tener puesto uno de cada una.
+#[test]
+fn cada_aspecto_tapa_solo_su_clase() {
+    let mut s = Srv::nuevo();
+    let a = s.pj(1, "Ana", true);
+    let b = s.pj(2, "Bruno", true);
+    s.vestir(a);
+    s.regalar("CTA1", 5000);
+    for (p, precio) in [(18, 100), (19, 100), (2, 200), (12, 200)] {
+        s.comprar(a, p, precio, "");
+        s.cmd(a, &format!("TIENDA USAR {p}"));
+    }
+    let (ui, ci) = (s.ui(a), s.u(a).ch.char_index);
+    assert_eq!(s.w.users[ui as usize].premium.puestos.len(), 4);
+    let ve = |s: &mut Srv, arma: &str, ropa: &str| {
+        let busca = |n: &str| (1..=s.w.data.objs.num()).find(|&i| s.w.obj(i).is_ok_and(|o| o.name == n)).unwrap();
+        let (ia, ir) = (busca(arma), busca(ropa));
+        let (anim, cuerpo) = (s.w.obj(ia).unwrap().weapon_anim, s.w.obj(ir).unwrap().ropaje);
+        let u = &mut s.w.users[ui as usize];
+        (u.invent.armour_eqp_obj_index, u.invent.weapon_eqp_obj_index) = (ir, ia);
+        (u.ch.body, u.ch.weapon_anim) = (cuerpo, anim);
+        s.w.refresh_user_char(ui);
+        s.segundos(1);
+        s.drain(b).aspectos(ci).last().map(|v| (v.cuerpo, v.arma))
+    };
+    assert_eq!(ve(&mut s, "Espada Larga", "Armadura de Cuero"), Some((570, 60)));
+    assert_eq!(ve(&mut s, "Báculo Arcano", "Túnica de Mago"), Some((572, 61)));
+    // Sin aspecto de hacha ni de nada parecido, el arma de verdad.
+    assert_eq!(ve(&mut s, "Hacha de Batalla", "Túnica de Mago"), Some((572, 0)));
+    // Ponerse otro de la misma clase saca al anterior y deja el de la otra.
+    s.comprar(a, 1, 500, "");
+    s.cmd(a, "TIENDA USAR 1");
+    let puestos = &s.w.users[ui as usize].premium.puestos;
+    assert!(puestos.contains(&1) && !puestos.contains(&18) && !puestos.contains(&19), "{puestos:?}");
 }
 
 #[test]

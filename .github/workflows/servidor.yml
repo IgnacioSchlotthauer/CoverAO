@@ -284,7 +284,7 @@ jobs:
           # El servicio que dibuja las caras con la foto del jugador (D-554) y su instalador.
           mkdir -p paquete/data/instalar-fotos/fotos
           (cd server-rs/deploy && cp instalar-fotos.sh coverao-fotos.service FOTOS.md ../../paquete/data/instalar-fotos/)
-          (cd server-rs/fotos && cp servicio.py dibujar.py bases.png ../../paquete/data/instalar-fotos/fotos/)
+          (cd server-rs/fotos && cp servicio.py dibujar.py retoque.py bases.png ../../paquete/data/instalar-fotos/fotos/)
           # Lo del código por mail (D-561): deploy/instalar-correo.sh, que se corre a mano una vez.
           mkdir -p paquete/data/instalar-correo/correo
           (cd server-rs/deploy && cp instalar-correo.sh coverao-correo.service CORREO.md ../../paquete/data/instalar-correo/)

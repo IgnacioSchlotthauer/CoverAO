@@ -20,7 +20,7 @@ use crate::world::World;
 use ao_creditos::{Bolsillo, Compra, Comprado, Libro, Pedido};
 use ao_data::accounts::normalize_name;
 use ao_data::consts::{player_type, race, MAX_BANCOINVENTORY_SLOTS};
-use ao_data::tienda::{Efecto, Producto, Tipo, TipoArma};
+use ao_data::tienda::{Efecto, Producto, Tipo};
 use ao_protocol::extra::VERSION_TIENDA;
 use ao_protocol::tienda as pt;
 use ao_protocol::PaqueteExtra;
@@ -291,14 +291,14 @@ impl World {
         for p in u.premium.puestos.iter().filter_map(|&p| self.data.tienda.producto(p)) {
             let se_ve = |oi: i16, f: &dyn Fn(&ao_data::objs::ObjData) -> bool| oi > 0 && self.obj(oi).is_ok_and(f);
             match p.tipo {
-                Tipo::Armadura if se_ve(u.invent.armour_eqp_obj_index, &|o| o.ropaje == u.ch.body) => {
+                Tipo::Armadura if se_ve(u.invent.armour_eqp_obj_index, &|o| o.ropaje == u.ch.body && p.tapa(o)) => {
                     a.cuerpo = p.cuerpo[self.es_raza_baja(ui) as usize];
                 }
-                Tipo::Arma if se_ve(u.invent.weapon_eqp_obj_index, &|o| o.weapon_anim == u.ch.weapon_anim && TipoArma::de(o) == p.tipo_arma) => {
+                Tipo::Arma if se_ve(u.invent.weapon_eqp_obj_index, &|o| o.weapon_anim == u.ch.weapon_anim && p.tapa(o)) => {
                     a.arma = p.arma;
                 }
                 Tipo::Escudo if se_ve(u.invent.escudo_eqp_obj_index, &|o| o.shield_anim == u.ch.shield_anim) => a.escudo = p.escudo,
-                Tipo::Casco if se_ve(u.invent.casco_eqp_obj_index, &|o| o.casco_anim == u.ch.casco_anim) => a.casco = p.casco,
+                Tipo::Casco if se_ve(u.invent.casco_eqp_obj_index, &|o| o.casco_anim == u.ch.casco_anim && p.tapa(o)) => a.casco = p.casco,
                 _ => {}
             }
         }
@@ -575,11 +575,11 @@ impl World {
             }
         };
         let mut aspecto = pt::Aspecto::default();
-        let mut tipo_arma = 0;
+        let clase = if piezas.len() == 1 { p.clase } else { 0 };
         for x in piezas.iter().filter_map(|&x| t.producto(x)) {
             match x.tipo {
                 Tipo::Armadura => aspecto.cuerpo = x.cuerpo[self.es_raza_baja(ui) as usize],
-                Tipo::Arma if aspecto.arma == 0 => (aspecto.arma, tipo_arma) = (x.arma, x.tipo_arma as u8),
+                Tipo::Arma if aspecto.arma == 0 => aspecto.arma = x.arma,
                 Tipo::Escudo => aspecto.escudo = x.escudo,
                 Tipo::Casco => aspecto.casco = x.casco,
                 _ => {}
@@ -596,7 +596,7 @@ impl World {
             destacado: p.destacado,
             dias: p.hasta.map_or(-1, |h| (h - dia).clamp(0, i16::MAX as i64) as i16),
             aspecto,
-            tipo_arma,
+            clase,
             incluye: p.incluye.clone(),
             estado,
             motivo,
@@ -893,9 +893,9 @@ impl World {
         }
         let Some(p) = self.data.tienda.producto(id).cloned() else { return Err(NO_ANDA.into()) };
         let mut puestos = self.users[ui as usize].premium.puestos.clone();
-        // Uno por lugar; en la mano, uno por clase de arma.
+        // Uno por lugar y por clase de pieza (D-586): la espada, el báculo, la armadura y la túnica, cada una con el suyo.
         puestos.retain(|&x| {
-            x != id && self.data.tienda.producto(x).is_some_and(|o| !poner || o.tipo != p.tipo || o.tipo_arma != p.tipo_arma)
+            x != id && self.data.tienda.producto(x).is_some_and(|o| !poner || o.tipo != p.tipo || (o.clase != p.clase && o.clase != 0 && p.clase != 0))
         });
         if poner {
             puestos.push(id);
@@ -1152,7 +1152,6 @@ mod tests {
         use pt::tipo::*;
         let n = [ARMADURA, ARMA, ESCUDO, CASCO, CONJUNTO, CABEZA, GENERO, NOMBRE, LUGAR, BOVEDA, ATAJOS, COLGANTE, FOTO];
         assert_eq!(Tipo::TODOS.map(|t| t.0 as u8), n);
-        assert_eq!(TipoArma::TODOS.map(|t| t.0 as u8), [1, 2, 3, 4, 5, 6, 7]);
         assert_eq!(CAMBIOS, [Tipo::Cabeza, Tipo::Genero, Tipo::Nombre].map(|t| t.texto()));
     }
 }

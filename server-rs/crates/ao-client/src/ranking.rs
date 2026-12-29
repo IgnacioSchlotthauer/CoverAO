@@ -1,6 +1,6 @@
 //! C-224: la ventana de Ranking del battle (`/RANKING`, el botón del menú o el cronista de la
-//! base). Una solapa por tabla, los períodos que tiene cada una, el filtro por clase y la fila
-//! propia siempre a la vista. Las tablas y lo que se puede elegir salen de
+//! base). Qué se mira, en qué período y de qué clase se eligen en tres desplegables (C-276); la fila
+//! propia está siempre a la vista. Las tablas y lo que se puede elegir salen de
 //! [`ao_protocol::battle`]; los números, del servidor (`PaqueteExtra::BattleRanking`).
 
 use crate::app::{nombre_clase, nombre_raza, App, Vid, CLASES};
@@ -37,9 +37,6 @@ pub struct VRanking {
     pub clase: u8,
     pub datos: Option<Datos>,
     pub scroll: usize,
-    /// El desplegable de clases está abierto.
-    abierto: bool,
-    scroll_clases: usize,
     /// Cuándo se pidió la tabla por última vez.
     pedido: f64,
 }
@@ -52,8 +49,6 @@ impl VRanking {
             clase: 0,
             datos: None,
             scroll: 0,
-            abierto: false,
-            scroll_clases: 0,
             pedido: f64::MIN,
         }
     }
@@ -72,7 +67,6 @@ impl VRanking {
 
     fn cambio(&mut self) {
         self.scroll = 0;
-        self.abierto = false;
         self.pedido = f64::MIN;
     }
 
@@ -101,18 +95,18 @@ pub fn clases() -> Vec<(u8, String)> {
     v
 }
 
-/// El nombre de la solapa. Con `match`: si se agrega una tabla sin nombre no compila (C-261: con la
+/// El nombre en el desplegable. Con `match`: si se agrega una tabla sin nombre no compila (C-261: con la
 /// lista de nueve, la décima cerraba el juego al abrir la ventana).
-fn corto(t: Tabla) -> &'static str {
+fn nombre_tabla(t: Tabla) -> &'static str {
     match t {
         Tabla::Muertes => "Muertes",
-        Tabla::Kd => "K/D",
-        Tabla::Racha => "Racha",
+        Tabla::Kd => "Muertes por derrota (K/D)",
+        Tabla::Racha => "Racha de muertes",
         Tabla::Curacion => "Curación",
-        Tabla::Monedas => "Monedas",
-        Tabla::Elo1 => "1 vs 1",
-        Tabla::Elo2 => "2 vs 2",
-        Tabla::Equipos => "Equipos",
+        Tabla::Monedas => "Monedas ganadas",
+        Tabla::Elo1 => "Elo de 1 contra 1",
+        Tabla::Elo2 => "Elo de 2 contra 2",
+        Tabla::Equipos => "Batallas por equipos",
         Tabla::Eventos => "Eventos",
         Tabla::Torneos => "Torneos",
     }
@@ -184,31 +178,10 @@ impl App {
             v.pedido = ahora;
             self.comando_extra(v.comando());
         }
-        let a = r(60.0, 26.0, 680.0, 548.0);
+        let a = r(60.0, 42.0, 680.0, 514.0);
         let (cerrar, y0) = self.ventana_oscura(a, "Ranking del Battle");
-        let combo = r(a.x + a.w - 18.0 - 190.0, y0 + 36.0, 190.0, 22.0);
-        let clases = clases();
-        let lista = r(combo.x, combo.y + combo.h, combo.w, clases.len() as f32 * 17.0 + 4.0);
-        // Con el desplegable abierto, la tabla de abajo no recibe ni el clic ni la ruedita.
-        let (click, rueda) = (self.ui.click, self.ui.rueda);
-        let sobre_lista = v.abierto && lista.contiene(self.ui.mouse);
-        if sobre_lista {
-            self.ui.click = false;
-            self.ui.rueda = 0.0;
-        }
-        self.rk_cuerpo(a, y0, combo, &clases, &mut v);
-        if sobre_lista {
-            self.ui.click = click;
-            self.ui.rueda = rueda;
-        }
-        if v.abierto {
-            self.rk_desplegado(lista, combo, &clases, &mut v);
-        }
+        self.rk_cuerpo(a, y0, &mut v);
         self.fin_oscuro();
-        if self.ui.escape && v.abierto {
-            self.ui.escape = false;
-            v.abierto = false;
-        }
         if cerrar || self.ui.escape {
             self.ui.escape = false;
             return;
@@ -216,31 +189,29 @@ impl App {
         self.v.ranking = Some(v);
     }
 
-    fn rk_cuerpo(&mut self, a: R, y0: f32, combo: R, clases: &[(u8, String)], v: &mut VRanking) {
+    fn rk_cuerpo(&mut self, a: R, y0: f32, v: &mut VRanking) {
         let x0 = a.x + 18.0;
         let ancho = a.w - 36.0;
         let mut y = y0;
-        // Tablas.
-        let n = Tabla::TODAS.len() as f32;
-        let sw = ((ancho - (n - 1.0) * 6.0) / n).floor();
-        for (i, t) in Tabla::TODAS.into_iter().enumerate() {
-            if self.rk_solapa(r(x0 + i as f32 * (sw + 6.0), y, sw, 24.0), corto(t), v.tabla == t) {
-                v.elegir_tabla(t);
-            }
+        let tablas: Vec<&str> = Tabla::TODAS.into_iter().map(nombre_tabla).collect();
+        let sel = Tabla::TODAS.iter().position(|&t| t == v.tabla).unwrap_or(0);
+        if let Some(i) = self.ui.desplegable("ranking.tabla", r(x0, y, 210.0, 22.0), &tablas, sel) {
+            v.elegir_tabla(Tabla::TODAS[i]);
         }
-        y += 36.0;
-        // Períodos y clase.
-        for (i, p) in v.tabla.periodos().iter().enumerate() {
-            if self.rk_solapa(r(x0 + i as f32 * 96.0, y, 90.0, 22.0), p.nombre(), v.periodo == *p) {
-                v.periodo = *p;
-                v.cambio();
-            }
+        let periodos = v.tabla.periodos();
+        let nombres: Vec<&str> = periodos.iter().map(|p| p.nombre()).collect();
+        let sel = periodos.iter().position(|&p| p == v.periodo).unwrap_or(0);
+        if let Some(i) = self.ui.desplegable("ranking.periodo", r(x0 + 220.0, y, 130.0, 22.0), &nombres, sel) {
+            v.periodo = periodos[i];
+            v.cambio();
         }
         if v.tabla.por_clase() {
-            let t = clases.iter().find(|c| c.0 == v.clase).map_or("Todas las clases", |c| c.1.as_str());
-            if self.gm_combo(combo, t, v.abierto) {
-                v.abierto = !v.abierto;
-                self.son.wav_nombre("click", 0);
+            let clases = clases();
+            let nombres: Vec<&str> = clases.iter().map(|c| c.1.as_str()).collect();
+            let sel = clases.iter().position(|c| c.0 == v.clase).unwrap_or(0);
+            if let Some(i) = self.ui.desplegable("ranking.clase", r(x0 + 360.0, y, 170.0, 22.0), &nombres, sel) {
+                v.clase = clases[i].0;
+                v.cambio();
             }
         }
         y += 34.0;
@@ -315,35 +286,9 @@ impl App {
         }
     }
 
-    /// Botón de solapa, con la raya de "elegida".
-    pub(crate) fn rk_solapa(&mut self, c: R, t: &str, elegida: bool) -> bool {
-        let toco = self.ui.boton_oscuro(c, t, true) && !elegida;
-        if elegida {
-            self.ui.rect(r(c.x + 3.0, c.y + c.h + 2.0, c.w - 6.0, 2.0), O_TITULO);
-        }
-        if toco {
-            self.son.wav_nombre("click", 0);
-        }
-        toco
-    }
-
     fn rk_texto(&self, s: &str, x: f32, y: f32, w: f32, c: Color, al: Alin) {
         let t = self.ui.acortar(s, w, 12.0);
         self.ui.texto_caja(&t, r(x, y, w, FILA), al, 12.0, c, false, Trazo::Sombra);
-    }
-
-    /// Las clases, encima de la tabla.
-    fn rk_desplegado(&mut self, caja: R, combo: R, clases: &[(u8, String)], v: &mut VRanking) {
-        self.ui.rect(caja, Color::new(0.05, 0.04, 0.03, 1.0));
-        self.ui.borde(caja, O_DORADO);
-        let items: Vec<String> = clases.iter().map(|c| c.1.clone()).collect();
-        let sel = clases.iter().position(|c| c.0 == v.clase);
-        if let Some((i, _)) = self.ui.lista(caja, &items, sel, &mut v.scroll_clases, 17.0) {
-            v.clase = clases[i].0;
-            v.cambio();
-        } else if self.ui.click && !caja.contiene(self.ui.mouse) && !combo.contiene(self.ui.mouse) {
-            v.abierto = false;
-        }
     }
 }
 
@@ -387,7 +332,7 @@ mod tests {
     fn todas_las_tablas_tienen_nombre() {
         let mut vistos = std::collections::HashSet::new();
         for t in Tabla::TODAS {
-            assert!(!corto(t).is_empty() && vistos.insert(corto(t)), "{t:?}");
+            assert!(!nombre_tabla(t).is_empty() && vistos.insert(nombre_tabla(t)), "{t:?}");
         }
     }
 

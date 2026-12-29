@@ -313,6 +313,17 @@ pub fn filas(c: &ClaseGuia, bajos: bool, nivel_actual: i32) -> Vec<Fila> {
     out
 }
 
+/// Lo que conviene llevar aprendido a ese nivel: los dos últimos hechizos de ataque y los dos últimos de los
+/// otros, con el nivel de cada uno.
+fn hechizos_de_ahora(g: &GuiaDatos, c: &ClaseGuia, nivel: i32) -> Vec<(i32, HechizoNivel)> {
+    let todos: Vec<_> = c.niveles.iter().filter(|n| n.nivel <= nivel).flat_map(|n| n.hechizos.iter().map(|h| (n.nivel, *h))).collect();
+    let ultimos = |ataque: bool| {
+        let suyo = |h: &HechizoNivel| g.hechizos.get(&h.hechizo).is_some_and(|x| x.ataque == ataque);
+        todos.iter().rev().filter(|(_, h)| suyo(h)).take(2).copied().collect::<Vec<_>>()
+    };
+    [ultimos(true), ultimos(false)].concat()
+}
+
 /// Fila del nivel `nivel` o, si no tiene, la última anterior.
 pub fn fila_de_nivel(filas: &[Fila], nivel: i32) -> usize {
     filas.iter().rposition(|f| f.nivel <= nivel).unwrap_or(0)
@@ -352,6 +363,8 @@ pub struct VGuia {
     pub bajos: Option<bool>,
     /// Ya se bajó hasta el nivel del personaje.
     pub centrada: bool,
+    /// La lista con todos los niveles (C-276). Sin esto, sólo lo de ahora y lo que sigue.
+    pub completa: bool,
     /// Página de la guía del battle o sección de "Primeros pasos".
     pub pagina: usize,
     /// C-256: está en la solapa "Primeros pasos".
@@ -497,19 +510,17 @@ impl App {
         let Some(mut v) = self.v.guia.take() else {
             return;
         };
-        let a = r(64.0, 34.0, 672.0, 540.0);
         let battle = self.battle.activo;
+        let corta = !battle && !v.pasos && !v.completa;
+        let a = if corta { r(64.0, 62.0, 672.0, 476.0) } else { r(64.0, 34.0, 672.0, 540.0) };
         let (cerrar, y0) = self.ventana_oscura(a, if battle { "Guía del Battle" } else { "Guía" });
         let seguir = if battle {
             self.guia_battle(a, y0, &mut v);
             true
         } else {
-            for (i, t) in ["Mi clase", "Primeros pasos"].into_iter().enumerate() {
-                let c = r(a.x + 22.0 + i as f32 * 146.0, y0, 140.0, 22.0);
-                if self.rk_solapa(c, t, v.pasos == (i == 1)) {
-                    v.pasos = i == 1;
-                    (v.scroll, v.centrada) = (0, false);
-                }
+            if let Some(i) = self.fila_solapas(r(a.x + 22.0, y0, 290.0, 22.0), 140.0, &["Mi clase", "Primeros pasos"], Some(v.pasos as usize)) {
+                v.pasos = i == 1;
+                (v.scroll, v.centrada) = (0, false);
             }
             if v.pasos {
                 self.primeros_pasos(a, y0 + 34.0, &mut v);
@@ -565,68 +576,30 @@ impl App {
         let x0 = a.x + 22.0;
         let ancho = a.w - 44.0;
 
-        // Encabezado: clase (con flechas para mirar otras), nivel y raza.
-        let titulo = if n_clase == propia {
-            format!("{} · nivel {nivel_real} · {}", c.nombre, nombre_raza(raza))
-        } else {
-            format!("{} (tu clase: {})", c.nombre, nombre_clase(propia))
-        };
-        if self.ui.boton_oscuro(r(x0, y0, 22.0, 20.0), "<", true) {
-            v.clase = if n_clase <= 1 { 18 } else { n_clase - 1 };
+        // Encabezado: la clase (se puede mirar otra), el nivel y la raza.
+        let nombres: Vec<&str> = g.clases.iter().map(|c| c.nombre.as_str()).collect();
+        let sel = g.clases.iter().position(|x| x.numero == n_clase).unwrap_or(0);
+        if let Some(i) = self.ui.desplegable("guia.clase", r(x0, y0, 150.0, 20.0), &nombres, sel) {
+            v.clase = g.clases[i].numero;
             v.centrada = false;
         }
-        self.ui.texto_caja(
-            &titulo,
-            r(x0 + 28.0, y0 + 1.0, 330.0, 18.0),
-            Alin::Izq,
-            15.0,
-            O_TITULO,
-            true,
-            Trazo::Sombra,
-        );
-        let wt = self.ui.ancho_texto_ex(&titulo, 15.0, true).min(330.0);
-        if self
-            .ui
-            .boton_oscuro(r(x0 + 34.0 + wt, y0, 22.0, 20.0), ">", true)
-        {
-            v.clase = if n_clase >= 18 { 1 } else { n_clase + 1 };
-            v.centrada = false;
+        let titulo = if n_clase == propia { format!("Nivel {nivel_real} · {}", nombre_raza(raza)) } else { format!("Tu clase es {}", nombre_clase(propia)) };
+        self.ui.texto_caja(&titulo, r(x0 + 160.0, y0 + 1.0, 250.0, 18.0), Alin::Izq, 14.0, O_TITULO, true, Trazo::Sombra);
+        if v.completa {
+            let mut b = bajos;
+            if self.ui.casilla(a.x + a.w - 106.0, y0 + 3.0, "Bajos", &mut b) {
+                v.bajos = Some(b);
+            }
+            self.ui.ayuda_si(r(a.x + a.w - 106.0, y0, 84.0, 20.0), "Ropa (Bajos) de Enano y Gnomo");
         }
-        self.ui.ayuda_si(
-            r(x0, y0, 62.0 + wt, 20.0),
-            "< / >: mirar la guía de otra clase",
-        );
-        if v.clase != 0
-            && v.clase != propia
-            && self
-                .ui
-                .boton_oscuro(r(a.x + a.w - 210.0, y0, 90.0, 20.0), "Mi clase", true)
-        {
-            v.clase = 0;
-            v.centrada = false;
-        }
-        let mut b = bajos;
-        if self
-            .ui
-            .casilla(a.x + a.w - 106.0, y0 + 3.0, "Bajos", &mut b)
-        {
-            v.bajos = Some(b);
-        }
-        self.ui.ayuda_si(
-            r(a.x + a.w - 106.0, y0, 84.0, 20.0),
-            "Ropa (Bajos) de Enano y Gnomo",
-        );
         let fila_n = &c.niveles[(nivel - 1).clamp(0, c.niveles.len() as i32 - 1) as usize];
         let mut info = format!("Vida ≈{} · ", fila_n.vida);
         if c.mana_por_nivel > 0 {
             info += &format!("Maná {} · ", miles(fila_n.mana as i64));
         }
-        info += &format!("Skills hasta {} · Pelea con {}", fila_n.skill, c.arma);
+        info += &format!("Habilidades hasta {} · Pelea con {}", fila_n.skill, c.arma);
         if c.nudillos {
             info += " o nudillos";
-        }
-        if !c.familiares.is_empty() {
-            info += &format!(" · Familiares: {}", c.familiares.join(", "));
         }
         let info = self.ui.acortar(&info, ancho, 11.0);
         self.ui.texto_caja(
@@ -642,7 +615,7 @@ impl App {
         // Lo mejor para el nivel del personaje.
         let y = y0 + 42.0;
         self.ui.texto_caja(
-            &format!("Lo mejor para el nivel {nivel}:"),
+            &format!("Lo mejor para el nivel {nivel}"),
             r(x0, y, 200.0, 14.0),
             Alin::Izq,
             11.0,
@@ -782,7 +755,15 @@ impl App {
             }
         }
 
+        if !v.completa {
+            self.guia_corta(&g, c, bajos, nivel, r(x0, y + 68.0, ancho, a.y + a.h - 18.0 - (y + 68.0)), v);
+            return true;
+        }
+
         // La lista por nivel.
+        if self.ui.boton_oscuro(r(a.x + a.w - 262.0, y0, 146.0, 20.0), "Volver a mi nivel", true) {
+            v.completa = false;
+        }
         let lista = r(x0, y + 66.0, ancho - 10.0, a.y + a.h - 30.0 - (y + 66.0));
         self.ui.rect(lista, Color::new(0.0, 0.0, 0.0, 0.30));
         self.ui.borde(lista, O_DORADO_OSC);
@@ -865,6 +846,61 @@ impl App {
             Trazo::Sombra,
         );
         true
+    }
+
+    /// C-276: los hechizos que convienen ahora y lo que se consigue en los próximos niveles.
+    fn guia_corta(&mut self, g: &GuiaDatos, c: &ClaseGuia, bajos: bool, nivel: i32, a: R, v: &mut VGuia) {
+        const ALTO: f32 = 40.0;
+        let mut y = a.y;
+        let wc = ((a.w - 14.0) / 2.0).floor();
+        let hechizos = hechizos_de_ahora(g, c, nivel);
+        if !hechizos.is_empty() {
+            self.etiqueta_oscura("Tus mejores hechizos", a.x, y);
+            y += 18.0;
+            for (i, (n, h)) in hechizos.iter().enumerate() {
+                let e = Entrada::Hechizo { hechizo: h.hechizo, obj: h.obj };
+                self.dibujar_entrada_guia(g, &e, r(a.x + (i % 2) as f32 * (wc + 14.0), y + (i / 2) as f32 * ALTO, wc, 38.0), *n, false, a);
+            }
+            y += hechizos.len().div_ceil(2) as f32 * ALTO + 8.0;
+        }
+        self.etiqueta_oscura("Lo que sigue", a.x, y + 3.0);
+        if self.ui.boton_oscuro(r(a.x + a.w - 170.0, y, 170.0, 20.0), "Ver todos los niveles", true) {
+            (v.completa, v.centrada) = (true, false);
+        }
+        y += 25.0;
+        let pie = a.y + a.h;
+        let mut hay = false;
+        for f in filas(c, bajos, 0).iter().filter(|f| f.nivel > nivel && !f.entradas.is_empty()) {
+            if y + 40.0 > pie {
+                break;
+            }
+            hay = true;
+            self.guia_renglon(g, f, r(a.x, y, a.w, 40.0));
+            y += 43.0;
+        }
+        if !hay {
+            self.sb_texto("Ya tenés lo último de tu clase.", a.x, y, a.w, 12.0, O_APAGADO);
+        }
+    }
+
+    /// Un nivel en un renglón: el número y los dibujos. El detalle, en el cartelito de cada uno.
+    fn guia_renglon(&mut self, g: &GuiaDatos, f: &Fila, a: R) {
+        self.ui.rect(a, Color::new(0.0, 0.0, 0.0, 0.40));
+        self.ui.borde(a, O_DORADO_OSC);
+        self.ui.texto_caja(&format!("Nivel {}", f.nivel), r(a.x + 10.0, a.y, 70.0, a.h), Alin::Izq, 13.0, O_TITULO, true, Trazo::Sombra);
+        let entran = ((a.w - 90.0) / 38.0) as usize;
+        for (i, e) in f.entradas.iter().take(entran).enumerate() {
+            let (Entrada::Obj { obj, .. } | Entrada::Hechizo { obj, .. }) = e;
+            let c = r(a.x + 84.0 + i as f32 * 38.0, a.y + 3.0, 34.0, 34.0);
+            self.ui.rect(c, Color::new(0.0, 0.0, 0.0, 0.45));
+            self.ui.borde(c, O_DORADO_OSC);
+            if let Some(o) = g.objetos.get(obj) {
+                self.grh_ui(o.grh, c.x + 1.0, c.y + 1.0, 32.0, 32.0, WHITE);
+            }
+            if c.contiene(self.ui.mouse) {
+                self.ui.ayuda = Some(ayuda_entrada(g, e, f.nivel));
+            }
+        }
     }
 
     fn dibujar_fila_guia(&mut self, g: &GuiaDatos, f: &Fila, a: R, nivel: i32, recorte: R) {

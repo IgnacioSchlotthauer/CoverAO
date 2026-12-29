@@ -261,8 +261,19 @@ pub fn demo_cuadro(app: &mut App) {
                     v.cantidad = arg.to_string();
                 }
             }
-            "herrero" => app.paquete(S::ShowBlacksmithForm),
-            "carpintero" => app.paquete(S::ShowCarpenterForm),
+            // `herrero [ELEGIDO]`, `carpintero [ELEGIDO]`: con cosas para fabricar.
+            "herrero" => {
+                app.probar_ventana("HERRERO");
+                if let Some(v) = app.v.herrero.as_mut() {
+                    v.paneles.sel = arg.trim().parse().ok();
+                }
+            }
+            "carpintero" => {
+                app.probar_ventana("CARPINTERO");
+                if let Some(v) = app.v.carpintero.as_mut() {
+                    v.paneles.sel = arg.trim().parse().ok();
+                }
+            }
             "comercio" => app.paquete(S::UserCommerceInit),
             // `est [CLASE RAZA]` (desde 1).
             "est" => {

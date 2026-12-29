@@ -70,7 +70,7 @@ comerciante o de la grilla del herrero/carpintero y aparece su descripción: tip
 defensa, qué hace, nivel mínimo, qué clases no lo pueden usar, valor o precio (o los materiales
 para construirlo) y el texto del objeto.
 
-## Teclas (las del cliente viejo; se cambian en Opciones → *Teclas*)
+## Teclas (las del cliente viejo; se cambian en Opciones → *Controles*)
 
 | Acción | Tecla |
 |---|---|
@@ -329,36 +329,34 @@ juego; Enter acepta el consejo.
 
 ## Opciones (F5)
 
-Con la interfaz clásica es una ventana con solapas (como el Argentum Online de referencia):
+Una ventana con las secciones en una columna, a la izquierda (C-276):
 - **Jugabilidad**: a la izquierda la *Interfaz* (interfaz clásica, nombres de los personajes,
   **nombre del mapa al entrar** —aparece arriba unos segundos al cambiar de mapa—, barra de
   atajos, mostrar FPS, consejo al entrar) y a la derecha lo *General* (preguntar la cantidad al
   tirar, recordar la cuenta, buscar actualizaciones, *Las flechas caminan* y *WASD también
-  camina*); abajo la dirección y el puerto del servidor y los botones **Mapa del juego**,
-  *Ayuda*, *Página web*, *Cambiar contraseña*, *Mensajes predefinidos* y *Ver un consejo*. Al
+  camina*); abajo los botones **Mapa del juego**, *Ayuda*, *Página web*, *Cambiar contraseña*, *Mensajes predefinidos* y *Ver un consejo*. Al
   pasar el mouse por "Los cambios se guardan al aceptar" se ven las carpetas del juego.
-- **Cuenta**: cambiar la contraseña (actual, nueva y repetirla). Sólo con un personaje en juego.
+- **Cuenta**: cambiar la contraseña (actual, nueva y repetirla), el código por mail y la dirección
+  y el puerto del servidor. La contraseña, sólo con un personaje en juego.
   ⚠ Por ahora el servidor guarda la contraseña nueva **en mayúsculas**: después de cambiarla
   entrá escribiéndola en mayúsculas (el juego te lo recuerda).
-- **Audio**: efectos y música, cada uno con su volumen; **Efecto de navegación** (el ruido del
+- **Sonido**: efectos y música, cada uno con su volumen; **Efecto de navegación** (el ruido del
   agua al andar en barco, como en el viejo) y *Probar un efecto* para oír el volumen elegido.
   Con los efectos prendidos suenan también la lluvia (distinta bajo techo) y las fogatas cercanas.
-  La música de cada mapa era MIDI y el juego no trae esos archivos: suena si ponés en la carpeta
-  `Musica` archivos `<número>.ogg` o `.wav` con el número de la música del mapa.
+  Cada ciudad y cada tipo de zona tiene su música. En `Musica/pistas.txt` se cambia cuál suena en cada mapa.
 - **Video**: *Clásico mejorado* o *Clásico exacto*, suavizado del mundo, pantalla completa,
   sincronización vertical, límite de FPS, el tamaño de la ventana y el cursor.
-- **Teclas**: clic en una acción y apretá la tecla nueva (Escape cancela, Retroceso la borra). En
-  rojo las que están repetidas. *Teclas por defecto* vuelve a las del cliente viejo.
+- **Controles**: qué hace cada clic del mouse y las teclas. Clic en una acción y apretá la tecla nueva (Escape cancela, Retroceso la borra). En
+  rojo las que están repetidas. *Controles por defecto* vuelve a las del cliente viejo.
 - **Macros**: la tecla y el *Auto-usar* de cada cuadro de macro (ver arriba); clic en la acción
   abre *Asignar acción* de ese macro.
+- **Consola**: qué mensajes se muestran y el tamaño de la letra.
+- **Voz**: a quiénes escuchás, los volúmenes y el micrófono.
+
 Abajo, **Aceptar** guarda todo y **Cancelar** (o la X, o Escape) deja todo como estaba, también
 el tamaño de la ventana si probaste otro.
 
-Con la interfaz nueva las mismas opciones están en pestañas (Video, Sonido, Teclas, Juego,
-Servidor y **Cuenta**, para cambiar la contraseña); en *Juego* están los mismos botones de
-información que en la clásica (Mapa del juego, Ayuda, Página web, Cambiar contraseña, Mensajes
-predefinidos, Ver un consejo). El tamaño de la ventana al abrir y el servidor se cambian en `coverao.toml` (o en la
-pantalla de conectar). La ventana se puede agrandar arrastrando el borde.
+Con la interfaz nueva es la misma ventana. La ventana se puede agrandar arrastrando el borde.
 
 Todo se guarda en `coverao.toml`. Se puede editar con el Bloc de notas con el juego cerrado; si
 algo queda mal escrito, el juego usa los valores por defecto para eso y sigue andando.

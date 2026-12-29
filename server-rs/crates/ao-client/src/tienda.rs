@@ -2,12 +2,13 @@
 //! algunas comodidades. Se abre desde el menú, con `/TIENDA` o con el vendedor.
 //!
 //! A la izquierda lo que se vende; a la derecha el probador: el personaje con lo elegido puesto, que
-//! gira y camina. *Mis cosas* tiene los aspectos propios, para ponérselos y sacárselos, y las compras.
+//! gira y camina. *Aspectos* abre con los que sirven para lo que el personaje lleva puesto (C-275): cada
+//! uno tapa sólo las piezas de su clase. *Mis cosas* tiene los aspectos propios, para ponérselos y sacárselos, y las compras.
 //!
 //! El precio, el saldo y qué se puede comprar los decide el servidor (`ao-game/src/premium.rs`). Cada
 //! compra lleva un número al azar que se repite si hubo que reintentar, así no se cobra dos veces.
 
-use ao_protocol::tienda::{arma, cabezas, estado, tipo, Aspecto, Compra, Mio, Producto, Tienda, LUGARES_PESTANIA};
+use ao_protocol::tienda::{cabezas, clase, estado, tipo, Aspecto, Compra, Mio, Producto, Tienda, LUGARES_PESTANIA};
 use macroquad::prelude::*;
 
 use crate::app::{App, Item, Vid, MAX_BANCO};
@@ -118,11 +119,58 @@ fn solapas(t: &Tienda) -> Vec<(Solapa, &'static str)> {
     SOLAPAS.into_iter().filter(|s| s.0 == Solapa::Mias || t.productos.iter().any(|p| va_en(p, s.0))).collect()
 }
 
+/// Los filtros de *Aspectos*: el tipo (0: lo que sirve para lo puesto).
+const FILTROS: [(u8, &str); 6] =
+    [(0, "Para mí"), (tipo::ARMA, "Armas"), (tipo::ARMADURA, "Ropa"), (tipo::CASCO, "Cascos"), (tipo::ESCUDO, "Escudos"), (tipo::CONJUNTO, "Conjuntos")];
+
+/// Cómo se llaman el arma, la ropa, el casco y el escudo puestos, en el orden de las ranuras de equipo.
+type Puesto = [String; 4];
+
+/// El nombre de lo puesto que cambiaría un aspecto de tipo `t`.
+fn lo_puesto(t: u8, puesto: &Puesto) -> &str {
+    match t {
+        tipo::ARMA => &puesto[0],
+        tipo::ARMADURA => &puesto[1],
+        tipo::CASCO => &puesto[2],
+        tipo::ESCUDO => &puesto[3],
+        _ => "",
+    }
+}
+
+/// Si el aspecto `p` se ve con lo que hay puesto. Un conjunto, si se ve entero.
+fn se_ve(d: &Tienda, p: &Producto, puesto: &Puesto) -> bool {
+    if p.tipo == tipo::CONJUNTO {
+        return !p.incluye.is_empty() && p.incluye.iter().all(|&i| d.producto(i).is_some_and(|x| x.tipo != tipo::CONJUNTO && se_ve(d, x, puesto)));
+    }
+    let n = lo_puesto(p.tipo, puesto);
+    !n.is_empty() && clase::tapa(p.tipo, p.clase, n)
+}
+
+/// Sobre qué se ve el aspecto y qué pasa con lo que lleva puesto ahora.
+fn sobre_que(d: &Tienda, p: &Producto, puesto: &Puesto) -> String {
+    if p.tipo == tipo::CONJUNTO {
+        return "Cada pieza se pone por separado y se ve sólo sobre las de su clase.".into();
+    }
+    let (que, n) = (clase::nombre(p.tipo, p.clase), lo_puesto(p.tipo, puesto));
+    let que = match p.tipo {
+        _ if !que.is_empty() => que,
+        tipo::ESCUDO => "escudos",
+        tipo::ARMADURA => "armaduras y ropa",
+        _ => "cascos y gorros",
+    };
+    match n {
+        _ if se_ve(d, p, puesto) => format!("Se ve sobre {que}: ahora, sobre tu {n}."),
+        "" => format!("Se ve sobre {que}. Ahora no llevás nada en ese lugar."),
+        _ => format!("Se ve sólo sobre {que}: sobre tu {n}, no."),
+    }
+}
+
 /// Qué es, en pocas palabras.
 fn clase_de(p: &Producto) -> String {
     match p.tipo {
+        tipo::ARMADURA | tipo::ARMA | tipo::CASCO if p.clase > 0 => format!("Aspecto de {}", clase::nombre(p.tipo, p.clase)),
         tipo::ARMADURA => "Aspecto de armadura".into(),
-        tipo::ARMA => format!("Aspecto de arma: {}", arma::nombre(p.tipo_arma)),
+        tipo::ARMA => "Aspecto de arma".into(),
         tipo::ESCUDO => "Aspecto de escudo".into(),
         tipo::CASCO => "Aspecto de casco".into(),
         tipo::CONJUNTO => format!("Conjunto de {} aspectos", p.incluye.len()),
@@ -200,6 +248,9 @@ enum Pregunta {
 pub struct VTienda {
     d: Tienda,
     solapa: Solapa,
+    /// De [`FILTROS`].
+    filtro: u8,
+    puesto: Puesto,
     sel: Option<i16>,
     scroll: usize,
     scroll_compras: usize,
@@ -216,6 +267,8 @@ impl VTienda {
         let mut v = Self {
             d: Tienda::default(),
             solapa: Solapa::default(),
+            filtro: 0,
+            puesto: Puesto::default(),
             sel: None,
             scroll: 0,
             scroll_compras: 0,
@@ -243,7 +296,21 @@ impl VTienda {
         if self.solapa == Solapa::Mias {
             return self.d.mios.iter().map(|m| m.producto).collect();
         }
-        self.d.productos.iter().filter(|p| va_en(p, self.solapa)).map(|p| p.id).collect()
+        let entra = |p: &&Producto| match self.filtro {
+            _ if self.solapa != Solapa::Aspectos => true,
+            0 => se_ve(&self.d, p, &self.puesto),
+            t => p.tipo == t,
+        };
+        self.d.productos.iter().filter(|p| va_en(p, self.solapa)).filter(entra).map(|p| p.id).collect()
+    }
+
+    /// Cambió lo que lleva puesto.
+    fn vestido(&mut self, puesto: Puesto) {
+        if self.puesto != puesto {
+            self.puesto = puesto;
+            self.scroll = 0;
+            self.elegir_algo();
+        }
     }
 
     fn elegir_algo(&mut self) {
@@ -327,6 +394,7 @@ impl App {
 
     pub fn v_tienda(&mut self) {
         let Some(mut v) = self.v.tienda.take() else { return };
+        v.vestido(std::array::from_fn(|i| self.equipo.get(i).filter(|x| !x.vacio()).map_or(String::new(), |x| x.nombre.clone())));
         // Con una pregunta abierta lo de abajo no recibe el mouse ni el teclado.
         let antes = (self.ui.mouse, self.ui.click, self.ui.rueda, self.ui.escape, self.ui.enter);
         if v.pregunta.is_some() {
@@ -386,12 +454,9 @@ impl App {
             n => format!("{} son de regalo y se gastan primero. Los usan todos tus personajes.", miles(n as i64)),
         };
         self.tl_texto(&t, r(c.x + 240.0, c.y + 1.0, c.w - 240.0, 22.0), O_APAGADO, Alin::Der, 12.0);
-        let solapas = solapas(&v.d);
-        let paso = ((c.w + 4.0) / solapas.len() as f32).min(116.0);
-        for (i, (s, t)) in solapas.into_iter().enumerate() {
-            if self.rk_solapa(r(c.x + i as f32 * paso, c.y + 26.0, paso - 4.0, 24.0), t, v.solapa == s) {
-                v.ir_a(s);
-            }
+        let (cuales, textos): (Vec<_>, Vec<_>) = solapas(&v.d).into_iter().unzip();
+        if let Some(i) = self.fila_solapas(r(c.x, c.y + 26.0, c.w, 24.0), 112.0, &textos, cuales.iter().position(|&s| s == v.solapa)) {
+            v.ir_a(cuales[i]);
         }
     }
 
@@ -448,8 +513,23 @@ impl App {
         if h > 32.0 { h - 41.0 } else { h / 2.0 }
     }
 
+    /// Los filtros de *Aspectos*. Devuelve lo que queda para la lista.
+    fn tl_filtros(&mut self, a: R, v: &mut VTienda) -> R {
+        let (hay, textos): (Vec<_>, Vec<_>) = FILTROS.into_iter().filter(|f| f.0 == 0 || v.d.productos.iter().any(|p| p.tipo == f.0)).unzip();
+        if let Some(i) = self.fila_solapas(r(a.x, a.y, a.w, 20.0), 80.0, &textos, hay.iter().position(|&f| f == v.filtro)) {
+            (v.filtro, v.scroll) = (hay[i], 0);
+            v.elegir_algo();
+        }
+        r(a.x, a.y + 26.0, a.w, a.h - 26.0)
+    }
+
     fn tl_lista(&mut self, a: R, v: &mut VTienda) {
+        let a = if v.solapa == Solapa::Aspectos { self.tl_filtros(a, v) } else { a };
         let ids = v.ids();
+        if ids.is_empty() {
+            let t = "No hay aspectos para lo que llevás puesto. Equipate el arma o la ropa que quieras cambiar, o mirá los demás con los botones de arriba.";
+            self.tl_parrafo(t, r(a.x + 14.0, a.y + 14.0, a.w - 28.0, 60.0), O_APAGADO, Alin::Izq, 12.0);
+        }
         if self.flechas_para(Vid::Tienda, "tienda.nombre") {
             let (_, dy) = self.flecha();
             if dy != 0 {
@@ -662,12 +742,12 @@ impl App {
             self.tl_parrafo(&t, r(a.x, y + 3.0, a.w, 30.0), O_APAGADO, Alin::Izq, 11.0);
         }
         let aclara = match p.tipo {
-            t if es_aspecto(t) => Some("Tu equipo pega y defiende igual que siempre: sólo cambia cómo se ve."),
-            tipo::COLGANTE => Some("Sólo cuenta contra criaturas, nunca contra otros jugadores. No ocupa lugar en el inventario ni se cae al morir, y va junto con tu anillo."),
+            t if es_aspecto(t) => Some(format!("{} Pega y defiende lo mismo.", sobre_que(&v.d, &p, &v.puesto))),
+            tipo::COLGANTE => Some("Sólo cuenta contra criaturas, nunca contra otros jugadores. No ocupa lugar en el inventario ni se cae al morir, y va junto con tu anillo.".into()),
             _ => None,
         };
         if let Some(t) = aclara {
-            self.tl_parrafo(t, r(a.x, y + 3.0, a.w, 30.0), O_APAGADO, Alin::Izq, 11.0);
+            self.tl_parrafo(&t, r(a.x, y + 3.0, a.w, 30.0), O_APAGADO, Alin::Izq, 11.0);
         }
 
         // Precio y botón, siempre abajo.
@@ -763,7 +843,10 @@ impl App {
             self.tl_icono(r(f.x + 3.0, f.y + 3.0, 38.0, 38.0), &p);
             let w = f.w - 48.0 - 96.0;
             self.tl_texto(&self.ui.acortar(&p.nombre, w, 13.0), r(f.x + 48.0, f.y + 5.0, w, 17.0), if m.puesto { O_TITULO } else { O_TEXTO }, Alin::Izq, 13.0);
-            self.tl_texto(&self.ui.acortar(&clase_de(&p), w, 11.0), r(f.x + 48.0, f.y + 23.0, w, 15.0), O_APAGADO, Alin::Izq, 11.0);
+            // Puesto pero tapando otra clase de pieza, no se ve: que se entienda por qué.
+            let de = clase_de(&p);
+            let t = if m.puesto && es_aspecto(p.tipo) && !se_ve(&v.d, &p, &v.puesto) { format!("{de} (ahora no se ve)") } else { de };
+            self.tl_texto(&self.ui.acortar(&t, w, 11.0), r(f.x + 48.0, f.y + 23.0, w, 15.0), O_APAGADO, Alin::Izq, 11.0);
             self.tl_poner(r(f.x + f.w - 92.0, f.y + 10.0, 88.0, 24.0), m);
         }
         if mios.is_empty() {
@@ -830,14 +913,14 @@ pub fn demo(app: &mut App, arg: &str) {
     let pieza = |id, t, nombre: &str, icono, aspecto| Producto { icono, aspecto, ..p(id, t, nombre, "Acero negro con filos de plata y plumas de cuervo.", if t == tipo::ARMADURA { 500 } else { 200 }) };
     let productos = vec![
         Producto { destacado: true, antes: 1100, incluye: vec![2, 4, 5, 6], dias: 12, icono: 12810, aspecto: as_(542, 65, 58, 62), ..p(1, tipo::CONJUNTO, "Conjunto del Cuervo", "La armadura, la espada, el escudo y el yelmo.", 900) },
-        Producto { estado: estado::YA_LO_TIENE, motivo: "Ya es de tu cuenta.".into(), ..pieza(2, tipo::ARMADURA, "Armadura del Cuervo", 12811, as_(542, 0, 0, 0)) },
-        pieza(3, tipo::ARMADURA, "Manto del Cuervo", 12812, as_(544, 0, 0, 0)),
-        Producto { tipo_arma: 1, ..pieza(4, tipo::ARMA, "Espada del Cuervo", 12813, as_(0, 65, 0, 0)) },
+        Producto { clase: 1, estado: estado::YA_LO_TIENE, motivo: "Ya es de tu cuenta.".into(), ..pieza(2, tipo::ARMADURA, "Armadura del Cuervo", 12811, as_(542, 0, 0, 0)) },
+        Producto { clase: 2, ..pieza(3, tipo::ARMADURA, "Manto del Cuervo", 12812, as_(544, 0, 0, 0)) },
+        Producto { clase: 1, ..pieza(4, tipo::ARMA, "Espada del Cuervo", 12813, as_(0, 65, 0, 0)) },
         pieza(5, tipo::ESCUDO, "Escudo del Cuervo", 12818, as_(0, 0, 58, 0)),
-        pieza(6, tipo::CASCO, "Yelmo del Cuervo", 12816, as_(0, 0, 0, 62)),
-        Producto { tipo_arma: 6, ..pieza(7, tipo::ARMA, "Báculo del Cuervo", 12814, as_(0, 66, 0, 0)) },
-        Producto { tipo_arma: 5, ..pieza(8, tipo::ARMA, "Daga del Cuervo", 12815, as_(0, 67, 0, 0)) },
-        pieza(9, tipo::CASCO, "Capucha del Cuervo", 12817, as_(0, 0, 0, 63)),
+        Producto { clase: 1, ..pieza(6, tipo::CASCO, "Yelmo del Cuervo", 12816, as_(0, 0, 0, 62)) },
+        Producto { clase: 6, ..pieza(7, tipo::ARMA, "Báculo del Cuervo", 12814, as_(0, 66, 0, 0)) },
+        Producto { clase: 5, ..pieza(8, tipo::ARMA, "Daga del Cuervo", 12815, as_(0, 67, 0, 0)) },
+        Producto { clase: 2, ..pieza(9, tipo::CASCO, "Capucha del Cuervo", 12817, as_(0, 0, 0, 63)) },
         Producto { antes: 900, incluye: vec![3, 7, 9], icono: 12812, aspecto: as_(544, 66, 0, 63), ..p(10, tipo::CONJUNTO, "Conjunto del Cuervo Sabio", "El manto, el báculo y la capucha.", 750) },
         Producto { icono: 15558, ..p(26, tipo::COLGANTE, "Colgante del Vampiro", "Te devuelve en vida el 3 % del daño que les hacés a las criaturas. No funciona contra los jefes.", 1200) },
         p(20, tipo::CABEZA, "Cambio de cabeza", "Elegís otra cabeza de tu raza y tu género. Es para este personaje.", 100),
@@ -893,11 +976,35 @@ mod tests {
         assert!(v.solapa == Solapa::Mias && v.sel.is_none());
     }
 
+    /// C-275: con un arma puesta, los aspectos de esa arma.
+    #[test]
+    fn los_aspectos_de_lo_que_lleva_puesto() {
+        let p = |id, t, clase| Producto { clase, ..prod(id, t) };
+        let conj = |id, incluye: &[i16]| Producto { incluye: incluye.to_vec(), ..prod(id, tipo::CONJUNTO) };
+        let productos = vec![p(1, tipo::ARMA, 1), p(2, tipo::ARMA, 6), p(3, tipo::ARMADURA, 1), p(4, tipo::ARMADURA, 2), p(5, tipo::ESCUDO, 0), conj(6, &[1, 3]), conj(7, &[2, 4])];
+        let mut v = VTienda::nueva(Tienda { productos, ..Default::default() });
+        v.ir_a(Solapa::Aspectos);
+        assert!(v.ids().is_empty() && v.sel.is_none());
+        let puesto = |a: &str, b: &str| [a.into(), b.into(), String::new(), String::new()];
+        v.vestido(puesto("Espada de Plata", "Cota de Mallas"));
+        assert_eq!((v.ids(), v.sel), (vec![1, 3, 6], Some(1)));
+        v.vestido(puesto("Báculo Engarzado", "Túnica de Mago"));
+        assert_eq!(v.ids(), [2, 4, 7]);
+        v.vestido(puesto("Báculo Engarzado", "Cota de Mallas"));
+        assert_eq!(v.ids(), [2, 3]);
+        let de = |v: &VTienda, id| sobre_que(&v.d, v.d.producto(id).unwrap(), &v.puesto);
+        assert_eq!(de(&v, 2), "Se ve sobre báculos: ahora, sobre tu Báculo Engarzado.");
+        assert_eq!(de(&v, 1), "Se ve sólo sobre espadas: sobre tu Báculo Engarzado, no.");
+        assert_eq!(de(&v, 5), "Se ve sobre escudos. Ahora no llevás nada en ese lugar.");
+        v.filtro = tipo::ARMA;
+        assert_eq!(v.ids(), [1, 2]);
+    }
+
     #[test]
     fn lo_elegido_sigue_al_actualizar() {
         let t = |ids: &[i16]| Tienda { productos: ids.iter().map(|&i| prod(i, tipo::ARMA)).collect(), ..Default::default() };
         let mut v = VTienda::nueva(t(&[1, 2, 3]));
-        v.sel = Some(3);
+        (v.filtro, v.sel) = (tipo::ARMA, Some(3));
         v.al_dia(t(&[2, 3]));
         assert_eq!(v.sel, Some(3));
         v.al_dia(t(&[2]));

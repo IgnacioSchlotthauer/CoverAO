@@ -157,6 +157,11 @@ impl Ui {
 
     /// Botón oscuro con borde dorado. Devuelve `true` al hacer clic.
     pub fn boton_oscuro(&mut self, a: R, texto: &str, habilitado: bool) -> bool {
+        self.boton_oscuro_letra(a, texto, habilitado, if a.h < 20.0 { 11.0 } else { 12.5 })
+    }
+
+    /// Como [`Ui::boton_oscuro`], con el tamaño de letra `tam`.
+    pub fn boton_oscuro_letra(&mut self, a: R, texto: &str, habilitado: bool, tam: f32) -> bool {
         let hid = id(texto) ^ ((a.x as u64) << 20) ^ ((a.y as u64) << 40) ^ 0x05c0;
         let hover = a.contiene(self.mouse) && habilitado;
         let mut ok = false;
@@ -166,7 +171,7 @@ impl Ui {
             ok = true;
         }
         let abajo = self.apretado == Some(hid) && self.boton_abajo && hover;
-        self.dibujar_boton_oscuro(a, texto, habilitado, hover, abajo);
+        self.dibujar_boton_oscuro_letra(a, texto, habilitado, hover, abajo, tam);
         ok
     }
 
@@ -179,6 +184,10 @@ impl Ui {
         hover: bool,
         abajo: bool,
     ) {
+        self.dibujar_boton_oscuro_letra(a, texto, habilitado, hover, abajo, if a.h < 20.0 { 11.0 } else { 12.5 });
+    }
+
+    fn dibujar_boton_oscuro_letra(&self, a: R, texto: &str, habilitado: bool, hover: bool, abajo: bool, tam: f32) {
         let (c1, c2) = if !habilitado {
             (
                 Color::new(0.13, 0.12, 0.11, 0.95),
@@ -222,7 +231,6 @@ impl Ui {
             Color::new(1.0, 0.90, 0.65, if hover { 0.40 } else { 0.22 })
         };
         self.rect(r(i.x + 1.0, i.y + 1.0, i.w - 2.0, 1.0), brillo);
-        let tam = if a.h < 20.0 { 11.0 } else { 12.5 };
         let col = if !habilitado {
             O_APAGADO
         } else if hover {

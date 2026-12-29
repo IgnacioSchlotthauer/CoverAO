@@ -3,7 +3,7 @@
 //! de cada uno se ve abajo del suyo.
 
 use crate::app::{nombre_clase, AlConfirmar, App, Vid};
-use crate::oscuro::{O_APAGADO, O_DORADO, O_DORADO_OSC, O_TEXTO, O_TITULO};
+use crate::oscuro::{O_APAGADO, O_DORADO_OSC, O_TEXTO, O_TITULO};
 use crate::partidas::reloj;
 use crate::ui::{r, Alin, OpcCampo, Trazo, R};
 use ao_protocol::battle::{estado_desafio, miles, rango_clan, DesafioClan, FilaClan, MiembroClan};
@@ -147,14 +147,15 @@ impl App {
             v.pedido = ahora;
             self.comando_extra("CLAN VER");
         }
-        let a = r(60.0, 18.0, 680.0, 564.0);
+        let a = r(60.0, 50.0, 680.0, 500.0);
         let (cerrar, y0) = self.ventana_oscura(a, "Clanes del Battle");
         let (x, w) = (a.x + 18.0, a.w - 36.0);
-        for (i, t) in ["Mi clan", "Todos los clanes"].into_iter().enumerate() {
-            if self.rk_solapa(r(x + i as f32 * 146.0, y0, 140.0, 24.0), t, v.todos == (i == 1)) {
-                // Al cambiar se vuelve a pedir: puede haber uno nuevo.
-                (v.todos, v.pedido) = (i == 1, f64::MIN);
-            }
+        if let Some(i) = self.fila_solapas(r(x, y0, 290.0, 24.0), 140.0, &["Mi clan", "Todos los clanes"], Some(v.todos as usize)) {
+            // Al cambiar se vuelve a pedir: puede haber uno nuevo.
+            (v.todos, v.pedido) = (i == 1, f64::MIN);
+        }
+        if let Some(reglas) = self.battle.clanes.as_ref().map(|c| c.reglas.clone()) {
+            self.como_funciona(r(x, y0 + 4.0, w, 16.0), Alin::Der, &reglas);
         }
         let c = r(x, y0 + 34.0, w, a.y + a.h - y0 - 34.0 - 14.0);
         match self.battle.clanes.clone() {
@@ -189,7 +190,7 @@ impl App {
 
         // Los miembros.
         let w = 420.0;
-        let abajo = c.y + c.h - 138.0;
+        let abajo = c.y + c.h - 72.0;
         let titulo = format!("Miembros: {} de {}", d.miembros.len(), d.maximo);
         self.etiqueta_oscura(&titulo, c.x, y);
         for (t, x) in [("Semana", 282.0), ("Temporada", 350.0), ("Jugó", 410.0)] {
@@ -233,25 +234,6 @@ impl App {
         let (x, dw) = (c.x + w + 14.0, c.w - w - 14.0);
         self.cl_derecha(r(x, c.y + 24.0, dw, abajo - c.y - 24.0), d, v);
         self.cl_desafio(r(c.x, abajo + 10.0, c.w, 60.0), d, ahora);
-        let mut y = abajo + 78.0;
-        for regla in &d.reglas {
-            y = self.cl_regla(regla, c.x, y, c.w, c.y + c.h);
-        }
-    }
-
-    /// Un renglón de las reglas, con su viñeta. Devuelve dónde sigue el próximo.
-    fn cl_regla(&mut self, t: &str, x: f32, mut y: f32, w: f32, hasta: f32) -> f32 {
-        for (i, l) in self.ui.envolver(t, w - 12.0, 11.0).iter().enumerate() {
-            if y + 13.0 > hasta {
-                break;
-            }
-            if i == 0 {
-                self.ui.rect(r(x + 1.0, y + 5.0, 4.0, 4.0), O_DORADO);
-            }
-            self.ui.texto_caja(l, r(x + 12.0, y, w - 12.0, 13.0), Alin::Izq, 11.0, O_APAGADO, false, Trazo::Sombra);
-            y += 13.0;
-        }
-        y + 1.0
     }
 
     fn cl_derecha(&mut self, c: R, d: &Clanes, v: &mut VClanes) {
@@ -397,10 +379,6 @@ impl App {
         y += 28.0;
         let t = format!("El nombre lleva sólo letras y espacios. Entran hasta {} personajes.", d.maximo);
         self.cl_texto(&t, r(c.x, y, c.w, 16.0), O_APAGADO, Alin::Izq);
-        y += 34.0;
-        for regla in &d.reglas {
-            y = self.cl_regla(regla, c.x, y, c.w, c.y + c.h) + 3.0;
-        }
     }
 
     // ---------------------------------------------------------------- todos

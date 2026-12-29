@@ -907,7 +907,7 @@ impl App {
     /// variable de entorno `COVERAO_PRUEBAS`): `/PROBARVENTANA HERRERO|CARPINTERO|COMERCIO|
     /// LIDER|FUNDAR|ENTRENADOR|PAZ|INFO|PETICION|BOVEDA|ESTADISTICAS|PARTY|...` (la lista completa
     /// la da el comando sin argumento). Los botones mandan los paquetes de verdad.
-    fn probar_ventana(&mut self, que: &str) {
+    pub(crate) fn probar_ventana(&mut self, que: &str) {
         use ao_protocol::server::{CarpItem, SmithItem};
         let smith = |n: &str, h, p, o, i| SmithItem {
             name: n.into(),

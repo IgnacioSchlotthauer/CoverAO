@@ -76,6 +76,9 @@ pub struct Ui {
     pub negrita: Font,
     /// Texto de ayuda (tooltip) a dibujar al final del cuadro.
     pub ayuda: Option<String>,
+    /// El desplegable abierto y lo que se eligió en el cuadro anterior (C-276).
+    pub(crate) desplegado: Option<crate::desplegable::Desplegado>,
+    pub(crate) desplegado_elegido: Option<(u64, usize)>,
     /// Ids de botones apretados (para dibujar el estado presionado).
     pub apretado: Option<u64>,
     /// Cuadros seguidos en que el campo con foco no se dibujó (se suelta el foco a los 2).
@@ -292,6 +295,8 @@ impl Ui {
             fuente,
             negrita,
             ayuda: None,
+            desplegado: None,
+            desplegado_elegido: None,
             apretado: None,
             foco_huerfano: 0,
             clasico: false,
@@ -482,10 +487,12 @@ impl Ui {
         if !self.boton_abajo && !self.click {
             self.apretado = None;
         }
+        self.desplegado_tomar();
     }
 
-    /// Al final del cuadro: dibuja la ayuda emergente.
+    /// Al final del cuadro: dibuja el desplegable abierto y la ayuda emergente.
     pub fn terminar(&mut self) {
+        self.desplegado_dibujar();
         match self.foco {
             Some(f) if !self.campos.contains(&f) => {
                 self.foco_huerfano += 1;
@@ -1804,6 +1811,17 @@ impl Ui {
     /// `Frame` medieval: caja translúcida hundida con el título dorado arriba.
     fn marco_medieval(&self, a: R, titulo: &str) {
         let caja = r(a.x, a.y + 6.0, a.w, a.h - 6.0);
+        if self.oscuro {
+            use crate::oscuro::{O_DORADO_OSC, O_TITULO};
+            self.rect(caja, Color::new(0.0, 0.0, 0.0, 0.35));
+            self.borde(caja, O_DORADO_OSC);
+            if !titulo.is_empty() {
+                let placa = r(a.x + 8.0, a.y, self.ancho_texto_ex(titulo, 12.0, true) + 10.0, 13.0);
+                self.rect(placa, Color::new(0.10, 0.07, 0.05, 1.0));
+                self.texto_caja(titulo, placa, Alin::Centro, 12.0, O_TITULO, true, Trazo::Sombra);
+            }
+            return;
+        }
         self.rect(caja, Color::new(0.0, 0.0, 0.0, 0.30));
         self.bisel(caja, false);
         self.bisel(
@@ -1834,6 +1852,13 @@ impl Ui {
     /// Pestaña medieval (como Inventario / Conjuros / Menú). Devuelve `true` al hacer clic.
     pub fn pestana(&mut self, a: R, texto: &str, elegida: bool) -> bool {
         let hover = a.contiene(self.mouse);
+        if self.oscuro {
+            let toco = self.boton_oscuro(a, texto, true);
+            if elegida {
+                self.rect(r(a.x + 3.0, a.y + a.h + 1.0, a.w - 6.0, 2.0), crate::oscuro::O_TITULO);
+            }
+            return toco;
+        }
         if !self.medieval {
             let caja = if elegida {
                 r(a.x, a.y - 2.0, a.w, a.h + 2.0)

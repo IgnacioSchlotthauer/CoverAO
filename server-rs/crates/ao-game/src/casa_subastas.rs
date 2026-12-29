@@ -232,6 +232,16 @@ fn mismo(a: &str, b: &str) -> bool {
     !a.is_empty() && a.to_uppercase() == b.to_uppercase()
 }
 
+/// El tipo con el que la casa clasifica `o`: su `ObjType`, pero los cascos y los escudos, que en los datos
+/// son armaduras con `SubTipo` 1 y 2, van con el 17 y el 16.
+fn tipo_de_lote(o: &ao_data::objs::ObjData) -> u8 {
+    match (o.obj_type, o.sub_tipo) {
+        (3, 1) => 17,
+        (3, 2) => 16,
+        (t, _) => t.clamp(0, 255) as u8,
+    }
+}
+
 impl World {
     /// Hora de la casa (segundos desde 1970, más el desfase de las pruebas).
     pub fn casa_ahora(&self) -> i64 {
@@ -333,7 +343,8 @@ impl World {
             .take(MAX_LOTES_CASA)
             .map(|l| {
                 let (grh, tipo, nivel, nombre) = match self.obj(l.obj) {
-                    Ok(o) => (o.grh_index, o.obj_type.clamp(0, 255) as u8, o.min_elv, o.name.clone()),
+                    // Cascos y escudos son armaduras con `SubTipo`: van con el número que la casa filtra (D-587).
+                    Ok(o) => (o.grh_index, tipo_de_lote(o), o.min_elv, o.name.clone()),
                     Err(_) => (0, 0, 0, format!("objeto {}", l.obj)),
                 };
                 let estado = if mismo(&l.vendedor, &yo) {

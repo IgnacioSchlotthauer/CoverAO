@@ -223,6 +223,8 @@ Descripcion=Lo que lee el jugador.
   `Colgante` o `Foto`.
 - Según el tipo: `Cuerpo` y `CuerpoBajo` (enanos y gnomos), `Arma` y `TipoArma` (`Espada`, `Hacha`, `Maza`, `Lanza`, `Daga`, `Baculo`,
   `Arco`), `Escudo`, `Casco`, o `Incluye=1,2,3` en un conjunto.
+- `Clase=Metal` o `Clase=Tela`, en una armadura o un casco: si se ve sobre armaduras y cotas o sobre túnicas y ropa; sobre cascos y yelmos o
+  sobre gorros y capuchas. Sin `Clase`, sobre todos.
 - `Colgante` lleva `Efecto` (`Vida`, `Mana`, `Oro` o `Botin`) y `Cuanto` (el porcentaje, de 1 a 100). Se lleva uno por vez.
 - `Destacado=1` lo muestra en la primera pestaña. `Desde` y `Hasta` (`AAAA-MM-DD`) lo venden sólo entre esas fechas.
   `PrecioOferta` y `OfertaHasta`, más barato por un tiempo.

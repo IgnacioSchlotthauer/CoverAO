@@ -17,10 +17,18 @@ use crate::ui::{self, r, Alin, OpcCampo, Trazo, R};
 pub const CASILLA: f32 = 37.0;
 /// Margen de los costados.
 const MARGEN: f32 = 18.0;
-/// Alto de las grillas.
-const ALTO_GRILLA: f32 = 262.0;
+/// Alto de las grillas, si hacen falta todas las filas.
+pub const ALTO_GRILLA: f32 = 262.0;
+/// Lo que ocupa la ventana del mercader sin las grillas.
+pub const RESTO_COMERCIO: f32 = 248.0;
 
-pub const COMERCIO: R = r(150.0, 45.0, 500.0, 510.0);
+/// La ventana del mercader, del alto que piden `casillas` en la grilla más larga (C-276).
+pub fn comercio(casillas: usize) -> R {
+    let filas = casillas.div_ceil(6).max(4) as f32;
+    let h = RESTO_COMERCIO + (filas * CASILLA + 2.0).min(ALTO_GRILLA);
+    r(150.0, ((600.0 - h) / 2.0).round(), 500.0, h)
+}
+
 pub const BOVEDA: R = r(150.0, 22.0, 500.0, 556.0);
 
 /// Dónde va cada cosa en el mercader y la bóveda, desde donde empieza el contenido.
@@ -36,13 +44,13 @@ pub struct Medidas {
     pub oro: R,
 }
 
-pub fn medidas(a: R, y0: f32) -> Medidas {
+pub fn medidas(a: R, y0: f32, alto: f32) -> Medidas {
     let (x, w) = (a.x + MARGEN, a.w - 2.0 * MARGEN);
     let col = 6.0 * CASILLA + 2.0;
     let dos = |y: f32, h: f32| [r(x, y, col, h), r(x + w - col, y, col, h)];
     let titulos = dos(y0 + 58.0, 20.0);
-    let grillas = dos(titulos[0].y + 22.0, ALTO_GRILLA);
-    let cantidad = r(x, grillas[0].y + ALTO_GRILLA + 8.0, w, 24.0);
+    let grillas = dos(titulos[0].y + 22.0, alto);
+    let cantidad = r(x, grillas[0].y + alto + 8.0, w, 24.0);
     let botones = dos(cantidad.y + 32.0, 30.0);
     Medidas { detalle: r(x, y0, w, 50.0), titulos, grillas, cantidad, botones, oro: r(x, botones[0].y + 38.0, w, 22.0) }
 }
@@ -91,7 +99,7 @@ impl App {
 
     /// "Cantidad", −, el campo, + y los botones rápidos en la fila `a`. Devuelve `true` con Enter
     /// en el campo.
-    pub(crate) fn cantidad_madera(&mut self, a: R, id: &str, cantidad: &mut String, max: Option<i64>) -> bool {
+    pub(crate) fn cantidad_madera(&mut self, a: R, id: &str, cantidad: &mut String, max: Option<i64>, techo: i64) -> bool {
         self.texto_madera("Cantidad", r(a.x, a.y, 58.0, a.h), 12.0, O_TITULO, Alin::Izq);
         let x = a.x + 60.0;
         let enter = self.ui.campo(id, r(x + 28.0, a.y, 58.0, a.h), cantidad, OpcCampo { clave: false, max: 5, solo_numeros: true });
@@ -101,14 +109,14 @@ impl App {
                 n += d;
             }
         }
-        let n = n.clamp(1, MAX_PILA as i32);
+        let n = n.clamp(1, techo as i32);
         if !cantidad.is_empty() && cantidad.trim().parse::<i32>().ok() != Some(n) {
             *cantidad = n.to_string();
         } else if cantidad.is_empty() && self.ui.foco != Some(ui::id(id)) {
             *cantidad = "1".into();
         }
         let bx = x + 126.0;
-        self.botones_cantidad(r(bx, a.y, a.x + a.w - bx, a.h), cantidad, max, MAX_PILA, true);
+        self.botones_cantidad(r(bx, a.y, a.x + a.w - bx, a.h), cantidad, max, techo, true);
         enter
     }
 
@@ -169,15 +177,16 @@ mod tests {
     /// Todo entra en la ventana, sin pisarse, con la tienda y la bóveda más grandes.
     #[test]
     fn entra_todo() {
-        for (a, alto_oro) in [(COMERCIO, 22.0), (BOVEDA, 60.0)] {
+        for (a, alto, alto_oro, tienda) in [(comercio(50), ALTO_GRILLA, 22.0, 50), (comercio(36), 224.0, 22.0, 24), (BOVEDA, ALTO_GRILLA, 60.0, 50)] {
             assert!(a.x >= 0.0 && a.y >= 0.0 && a.x + a.w <= 800.0 && a.y + a.h <= 600.0);
-            let m = medidas(a, a.y + 46.0);
+            let m = medidas(a, a.y + 46.0, alto);
+            assert!(tienda == 50 || a.h == alto + RESTO_COMERCIO);
             let filas = [m.detalle, m.titulos[0], m.grillas[0], m.cantidad, m.botones[0], m.oro];
             for w in filas.windows(2) {
                 assert!(w[0].y + w[0].h <= w[1].y, "{w:?}");
             }
             assert!(m.oro.y + alto_oro <= a.y + a.h - 8.0, "{:?}", m.oro);
-            for (g, n) in [(m.grillas[0], 50), (m.grillas[0], 25), (m.grillas[1], 36)] {
+            for (g, n) in [(m.grillas[0], tienda), (m.grillas[0], 24), (m.grillas[1], 36)] {
                 let (c, _) = celdas_grilla(g, n, CASILLA);
                 assert!(c.iter().all(|c| c.w >= 30.0 && c.x >= g.x && c.x + c.w <= g.x + g.w && c.y + c.h <= g.y + g.h), "{n}: {:?}", c[0]);
             }

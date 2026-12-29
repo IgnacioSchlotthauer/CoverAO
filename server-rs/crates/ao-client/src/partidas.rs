@@ -187,7 +187,7 @@ impl App {
                 self.comando_extra("TORNEO VER");
             }
         }
-        let a = r(90.0, 24.0, 620.0, 552.0);
+        let a = r(90.0, 78.0, 620.0, 444.0);
         let (cerrar, y0) = self.ventana_oscura(a, "Partidas del Battle");
         let (x0, ancho) = (a.x + 18.0, a.w - 36.0);
         let cola = self.battle.cola.clone();
@@ -213,9 +213,9 @@ impl App {
         let w = (ancho - 20.0) / 3.0;
         for (i, m) in [Modo::Uno, Modo::Dos, Modo::Equipos].into_iter().enumerate() {
             let info = cola.as_ref().and_then(|c| c.modos.get(i).copied());
-            self.pa_tarjeta(r(x0 + i as f32 * (w + 10.0), y, w, 226.0), m, info, cola.as_ref());
+            self.pa_tarjeta(r(x0 + i as f32 * (w + 10.0), y, w, 146.0), m, info, cola.as_ref());
         }
-        y += 236.0;
+        y += 156.0;
         self.pa_evento(r(x0, y, ancho, 58.0), cola.as_ref(), ahora);
         y += 64.0;
         self.pa_torneo(r(x0, y, ancho, 58.0), ahora);
@@ -232,7 +232,8 @@ impl App {
         .into_iter()
         .enumerate()
         {
-            let b = r(x0 + (i % 3) as f32 * (w + 10.0), y + (i / 3) as f32 * 47.0, w, 24.0);
+            let b = r(x0 + (i % 3) as f32 * (w + 10.0), y + (i / 3) as f32 * 32.0, w, 24.0);
+            self.ui.ayuda_si(b, ayuda);
             if self.ui.boton_oscuro(b, t, true) {
                 self.son.wav_nombre("click", 0);
                 match cmd {
@@ -241,7 +242,6 @@ impl App {
                     _ => self.comando_extra(cmd),
                 }
             }
-            self.ui.texto_caja(ayuda, r(b.x, b.y + 25.0, w, 15.0), Alin::Centro, 11.0, O_APAGADO, false, Trazo::Sombra);
         }
         self.fin_oscuro();
         if cerrar || self.ui.escape {
@@ -259,10 +259,9 @@ impl App {
         let i = info.unwrap_or_default();
         let (x, w) = (a.x + 10.0, a.w - 20.0);
         self.ui.texto_caja(m.nombre(), r(x, a.y + 8.0, w, 18.0), Alin::Centro, 14.0, O_TITULO, true, Trazo::Sombra);
-        let mut y = a.y + 32.0;
-        for l in self.ui.envolver(&describir(m, &i), w, 12.0) {
-            self.ui.texto_caja(&l, r(x, y, w, 15.0), Alin::Centro, 12.0, O_TEXTO, false, Trazo::Sombra);
-            y += 15.0;
+        if a.contiene(self.ui.mouse) {
+            let que = self.ui.envolver(&describir(m, &i), 300.0, 12.0).join("\n");
+            self.ui.ayuda = Some(format!("{}\n{que}", m.nombre()));
         }
         let mut datos = vec![
             ("En la cola", format!("{} de {}", i.en_cola, i.minimo)),

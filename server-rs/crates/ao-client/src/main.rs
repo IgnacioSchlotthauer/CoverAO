@@ -27,6 +27,7 @@ mod config;
 mod cuenta;
 mod cursores;
 mod datos_juego;
+mod desplegable;
 mod equipo;
 mod fabricar;
 mod familiar;

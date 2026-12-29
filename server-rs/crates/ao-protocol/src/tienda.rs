@@ -31,13 +31,104 @@ pub mod tipo {
     pub const FOTO: u8 = 13;
 }
 
-/// Clases de arma (`ao_data::tienda::TipoArma`).
-pub mod arma {
-    /// De 1 a 7, como se leen.
-    pub const NOMBRES: [&str; 7] = ["espadas", "hachas", "mazas", "lanzas", "dagas", "báculos", "arcos"];
+/// D-586: qué clase de pieza es cada una, por cómo se llama. Un aspecto sólo tapa las de su clase, así
+/// los demás siguen viendo si alguien lleva una espada o un báculo, metal o tela.
+pub mod clase {
+    use super::tipo;
 
-    pub fn nombre(t: u8) -> &'static str {
-        NOMBRES.get((t as usize).wrapping_sub(1)).copied().unwrap_or("")
+    /// Cómo se escriben en `Tienda.dat` (`TipoArma` las de arma, `Clase` las otras) y cómo se leen, de 1
+    /// en adelante. 0: cualquiera.
+    const ARMA: [(&str, &str); 7] = [
+        ("Espada", "espadas"),
+        ("Hacha", "hachas"),
+        ("Maza", "mazas"),
+        ("Lanza", "lanzas"),
+        ("Daga", "dagas"),
+        ("Baculo", "báculos"),
+        ("Arco", "arcos"),
+    ];
+    const CUERPO: [(&str, &str); 2] = [("Metal", "armaduras y cotas"), ("Tela", "túnicas y ropa")];
+    const CABEZA: [(&str, &str); 2] = [("Metal", "cascos y yelmos"), ("Tela", "gorros y capuchas")];
+
+    fn todas(t: u8) -> &'static [(&'static str, &'static str)] {
+        match t {
+            tipo::ARMA => &ARMA,
+            tipo::ARMADURA => &CUERPO,
+            tipo::CASCO => &CABEZA,
+            _ => &[],
+        }
+    }
+
+    /// La clase que se escribe así. 0 si no existe.
+    pub fn leer(t: u8, s: &str) -> u8 {
+        todas(t).iter().position(|c| c.0.eq_ignore_ascii_case(s)).map_or(0, |i| i as u8 + 1)
+    }
+
+    /// "espadas", "túnicas y ropa"... Vacío: cualquiera.
+    pub fn nombre(t: u8, c: u8) -> &'static str {
+        todas(t).get((c as usize).wrapping_sub(1)).map_or("", |c| c.1)
+    }
+
+    /// La clase del objeto `nombre`, que es de tipo `t`. 0: ningún aspecto lo tapa (herramientas, armas
+    /// arrojadizas, nudillos).
+    pub fn de(t: u8, nombre: &str) -> u8 {
+        let n = nombre.to_lowercase();
+        let empieza = |v: &[&str]| v.iter().any(|p| n.starts_with(p));
+        match t {
+            tipo::ARMA if n.contains("arrojadiz") => 0,
+            tipo::ARMA if empieza(&["shuriken", "jabalina", "arpón", "hacha de leñador", "martillo de herrero"]) => 0,
+            tipo::ARMA => {
+                const COMIENZOS: [&[&str]; 7] = [
+                    &["espada", "cimitarra", "alfanje", "katana", "kodachi", "sable", "sica", "spatha", "mandoble", "harbinger"],
+                    &["hacha", "gran hacha", "alabarda"],
+                    &["maza", "martillo"],
+                    &["lanza", "horquilla"],
+                    &["daga", "puñal", "kris", "estilete"],
+                    &["báculo", "cayado", "vara"],
+                    &["arco", "ballesta"],
+                ];
+                COMIENZOS.iter().position(|c| empieza(c)).map_or(0, |i| i as u8 + 1)
+            }
+            // Las de nigromante se llaman armaduras, pero son túnicas.
+            tipo::ARMADURA if empieza(&["armadura", "cota", "coraza"]) && !n.contains("nigromante") => 1,
+            tipo::CASCO if empieza(&["casco", "yelmo", "celada", "capacete", "almete", "bacinete"]) => 1,
+            tipo::ARMADURA | tipo::CASCO => 2,
+            _ => 0,
+        }
+    }
+
+    /// Si un aspecto de tipo `t` y clase `c` tapa al objeto `nombre`.
+    pub fn tapa(t: u8, c: u8, nombre: &str) -> bool {
+        let suya = de(t, nombre);
+        t == tipo::ESCUDO || if t == tipo::ARMA { c != 0 && c == suya } else { c == 0 || c == suya }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn cada_pieza_en_su_clase() {
+            for (t, n, c) in [
+                (tipo::ARMA, "Espada de Plata", "Espada"),
+                (tipo::ARMA, "Gran Hacha", "Hacha"),
+                (tipo::ARMA, "Báculo Engarzado", "Baculo"),
+                (tipo::ARMA, "Ballesta Pesada", "Arco"),
+                (tipo::ARMADURA, "Cota de Mallas", "Metal"),
+                (tipo::ARMADURA, "Armadura de Nigromante Imperial", "Tela"),
+                (tipo::ARMADURA, "Túnica de Mago", "Tela"),
+                (tipo::CASCO, "Yelmo", "Metal"),
+                (tipo::CASCO, "Corona de Flores", "Tela"),
+            ] {
+                assert_eq!(de(t, n), leer(t, c), "{n}");
+                assert!(leer(t, c) > 0 && tapa(t, leer(t, c), n), "{n}");
+            }
+            for n in ["Daga arrojadiza", "Hacha de Leñador", "Martillo de Herrero", "Nudillos de Hierro", "Red de Pesca"] {
+                assert!((0..=7).all(|c| !tapa(tipo::ARMA, c, n)), "{n}");
+            }
+            assert!(!tapa(tipo::ARMADURA, 1, "Túnica de Mago") && tapa(tipo::ARMADURA, 0, "Túnica de Mago"));
+            assert_eq!((nombre(tipo::ARMA, 1), nombre(tipo::CASCO, 2), nombre(tipo::ESCUDO, 1)), ("espadas", "gorros y capuchas", ""));
+        }
     }
 }
 
@@ -79,9 +170,9 @@ pub struct Producto {
     pub destacado: bool,
     /// Días que quedan a la venta (-1: siempre).
     pub dias: i16,
-    /// Cómo se ve en la raza del que mira, y a qué armas se aplica ([`arma`]).
+    /// Cómo se ve en la raza del que mira, y qué piezas tapa ([`clase`]).
     pub aspecto: Aspecto,
-    pub tipo_arma: u8,
+    pub clase: u8,
     pub incluye: Vec<i16>,
     pub estado: u8,
     pub motivo: String,
@@ -155,7 +246,7 @@ impl Tienda {
             q.write_boolean(p.destacado)?;
             q.write_integer(p.dias)?;
             p.aspecto.escribir(q)?;
-            q.write_byte(p.tipo_arma)?;
+            q.write_byte(p.clase)?;
             let m = cuantos(q, p.incluye.len())?;
             for i in &p.incluye[..m] {
                 q.write_integer(*i)?;
@@ -195,7 +286,7 @@ impl Tienda {
                 destacado: r.boolean()?,
                 dias: r.integer()?,
                 aspecto: Aspecto::leer(r)?,
-                tipo_arma: r.byte()?,
+                clase: r.byte()?,
                 ..Default::default()
             };
             for _ in 0..r.byte()? {

@@ -551,28 +551,7 @@ impl App {
         texto: &mut String,
         hay_sel: bool,
     ) -> Option<u32> {
-        // En la mejorada, como los títulos de los marcos (con 9 px quedaba ilegible).
-        if self.ui.medieval {
-            self.ui.texto_caja(
-                "Cant.",
-                r(cant.x, cant.y - 2.0, cant.w, 12.0),
-                ui::Alin::Centro,
-                10.5,
-                ui::C_TITULO,
-                true,
-                ui::Trazo::Sombra,
-            );
-        } else {
-            self.ui.texto_caja(
-                "Cant.",
-                r(cant.x, cant.y - 1.0, cant.w, 11.0),
-                ui::Alin::Centro,
-                9.0,
-                ui::C_TEXTO,
-                false,
-                ui::Trazo::Plano,
-            );
-        }
+        self.ui.texto_caja("Cant.", r(cant.x, cant.y - 1.0, cant.w, 11.0), ui::Alin::Centro, 9.0, ui::C_TEXTO, false, ui::Trazo::Plano);
         let campo = r(cant.x + 4.0, cant.y + 10.0, cant.w - 8.0, 18.0);
         let enter = self.ui.campo(
             "fabricar.cantidad",
@@ -1407,7 +1386,7 @@ impl App {
 /// Jugabilidad / Audio / Video, más la configuración de teclas y la de macros).
 const SOLAPAS: [&str; 8] = [
     "Jugabilidad",
-    "Audio",
+    "Sonido",
     "Video",
     "Controles",
     "Macros",
@@ -1439,33 +1418,40 @@ impl App {
         }
     }
 
-    pub fn v_opciones_clasica(&mut self) {
+    pub fn v_opciones(&mut self) {
         let Some(mut o) = self.v.opciones.take() else {
             return;
         };
-        let a = crate::clasica::centrado_ventana(600.0, 440.0);
-        if self.ventana(a, "Opciones") {
+        // C-276: el marco oscuro, con las secciones en una columna. La clásica exacta, como en Windows.
+        let exacta = self.ui.windows;
+        o.pestana = o.pestana.min(SOLAPAS.len() - 1);
+        let (a, c, cerrar, toco);
+        if exacta {
+            a = crate::clasica::centrado_ventana(600.0, 440.0);
+            cerrar = self.ventana(a, "Opciones");
+            let w = (a.w - 20.0) / SOLAPAS.len() as f32;
+            toco = (0..SOLAPAS.len()).find(|&i| self.ui.pestana(r(a.x + 10.0 + i as f32 * w, a.y + 8.0, w - 4.0, 24.0), SOLAPAS[i], o.pestana == i));
+            c = r(a.x + 10.0, a.y + 40.0, a.w - 20.0, a.h - 84.0);
+        } else {
+            a = r(32.0, 70.0, 736.0, 456.0);
+            let (x, y0) = self.ventana_oscura(a, "Opciones");
+            cerrar = x || self.ui.escape;
+            toco = (0..SOLAPAS.len()).find(|&i| self.ui.pestana(r(a.x + 18.0, y0 + 4.0 + i as f32 * 30.0, 108.0, 25.0), SOLAPAS[i], o.pestana == i));
+            c = r(a.x + 138.0, y0, a.w - 156.0, 356.0);
+        }
+        if cerrar {
+            self.ui.escape = false;
             self.ui.foco = None;
+            self.fin_oscuro();
             self.opciones_descartadas(&o);
             return;
         }
-        o.pestana = o.pestana.min(SOLAPAS.len() - 1);
-        let ancho_solapa = (a.w - 20.0) / SOLAPAS.len() as f32;
-        for (i, t) in SOLAPAS.into_iter().enumerate() {
-            let b = r(
-                a.x + 10.0 + i as f32 * ancho_solapa,
-                a.y + 8.0,
-                ancho_solapa - 4.0,
-                24.0,
-            );
-            if self.ui.pestana(b, t, o.pestana == i) {
-                o.pestana = i;
-                o.esperando_tecla = None;
-                o.raton_abierto = None;
-                self.son.wav_nombre("click", 0);
-            }
+        if let Some(i) = toco.filter(|&i| i != o.pestana) {
+            o.pestana = i;
+            o.esperando_tecla = None;
+            o.raton_abierto = None;
+            self.son.wav_nombre("click", 0);
         }
-        let c = r(a.x + 10.0, a.y + 40.0, a.w - 20.0, a.h - 84.0);
         match o.pestana {
             0 => self.op_jugabilidad(&mut o, c),
             1 => self.op_audio(&mut o, c),
@@ -1477,7 +1463,7 @@ impl App {
             _ => self.op_cuenta(&mut o, c),
         }
         let yb = a.y + a.h - 36.0;
-        let nota = r(a.x + 12.0, yb, 330.0, 26.0);
+        let nota = r(c.x, yb, 330.0, 26.0);
         self.ui.texto_caja(
             "Los cambios se guardan al aceptar.",
             nota,
@@ -1494,12 +1480,10 @@ impl App {
             self.r.dir.display()
         );
         self.ui.ayuda_si(nota, &carpetas);
-        let cancelar = self
-            .ui
-            .boton(r(a.x + a.w - 226.0, yb, 104.0, 26.0), "Cancelar");
-        let aceptar = self
-            .ui
-            .boton(r(a.x + a.w - 114.0, yb, 104.0, 26.0), "Aceptar");
+        let fin = c.x + c.w;
+        let cancelar = self.ui.boton(r(fin - 216.0, yb, 104.0, 26.0), "Cancelar");
+        let aceptar = self.ui.boton(r(fin - 104.0, yb, 104.0, 26.0), "Aceptar");
+        self.fin_oscuro();
         if cancelar {
             self.ui.foco = None;
             self.opciones_descartadas(&o);
@@ -1518,7 +1502,7 @@ impl App {
         self.v.opciones = Some(o);
     }
 
-    /// *Consola* (las dos interfaces): qué mensajes se muestran (P-91).
+    /// *Consola*: qué mensajes se muestran (P-91).
     pub(crate) fn op_consola(&mut self, o: &mut VOpciones, c: R) {
         let f = r(c.x, c.y, c.w, 236.0);
         self.ui.marco(f, "Mensajes que se muestran");
@@ -1622,7 +1606,11 @@ impl App {
                 .casilla(f2.x + 12.0, f2.y + 20.0 + k as f32 * paso, t, v);
         }
 
-        let f3 = r(c.x, c.y + 192.0, c.w, 52.0);
+        self.op_informacion(o, r(c.x, c.y + 192.0, c.w, 92.0));
+    }
+
+    /// A qué servidor se entra: casi nadie lo cambia.
+    fn op_servidor(&mut self, o: &mut VOpciones, f3: R) {
         self.ui.marco(f3, "Servidor");
         let y = f3.y + 20.0;
         self.ui.texto_caja(
@@ -1677,11 +1665,9 @@ impl App {
             r(f3.x, f3.y, f3.w - 120.0, f3.h),
             "El cambio de servidor se usa la próxima vez que conectes.",
         );
-
-        self.op_informacion(o, r(c.x, c.y + 254.0, c.w, 92.0));
     }
 
-    /// Marco *Información* de Opciones (las dos interfaces): mapa, ayuda, página web, cambiar
+    /// Marco *Información* de Opciones: mapa, ayuda, página web, cambiar
     /// la contraseña, mensajes predefinidos y consejo, en una grilla de 3 × 2.
     pub(crate) fn op_informacion(&mut self, o: &mut VOpciones, f4: R) {
         self.ui.marco(f4, "Información");
@@ -1756,7 +1742,8 @@ impl App {
     /// Solapa *Cuenta*: cambiar la contraseña (`frmNewPassword` del cliente viejo: actual,
     /// nueva y repetir; manda `ChangePassword`, Protocol.bas:6003).
     pub(crate) fn op_cuenta(&mut self, o: &mut VOpciones, c: R) {
-        self.op_codigo(r(c.x, c.y + 186.0, c.w, 110.0));
+        self.op_codigo(r(c.x, c.y + 184.0, c.w, 110.0));
+        self.op_servidor(o, r(c.x, c.y + 302.0, c.w, 52.0));
         let f = r(c.x, c.y, c.w, 176.0);
         self.ui.marco(f, "Cambiar contraseña");
         let etiquetas = ["Contraseña actual", "Contraseña nueva", "Repetir la nueva"];

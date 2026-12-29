@@ -19,8 +19,9 @@ Termina diciendo cuántas generaciones quedan. Si volvés a correr el mismo coma
 
 ## Cuánto gasta
 
-Cada dibujo usa unas 11 generaciones de tu plan de PixelLab, y cada compra trae dos dibujos: 22 como mucho. Las fotos
-rechazadas (sin cara, con más de una, de un chico) gastan 0,1. Con menos de 12 generaciones el servicio se apaga solo, la
+Cada dibujo usa unas 11 generaciones de tu plan de PixelLab, y cada compra trae dos dibujos: 22 en total. Si una cabeza sale
+incompleta se pide otra vez sola, y ese dibujo gasta 21. Las fotos rechazadas (sin cara, con más de una, de un chico) gastan
+0,1. Con menos de 22 generaciones el servicio se apaga solo, la
 tienda avisa que la cara la hace el staff, y vuelve cuando el plan se renueva.
 
 ## Cuidados
@@ -39,7 +40,7 @@ journalctl -u coverao-fotos -n 30 --no-pager
 ```
 
 - `NO se pueden dibujar fotos: PixelLab contestó 401`: la clave está mal o se cambió. Corré de nuevo el instalador.
-- `quedan N generaciones` con N menor a 12: se terminó el plan del mes.
+- `quedan N generaciones` con N menor a 22: se terminó el plan del mes.
 
 Para apagarlo y borrar la clave:
 

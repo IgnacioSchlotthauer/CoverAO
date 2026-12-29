@@ -234,16 +234,14 @@ impl App {
             y += 28.0;
         }
         let solapas: &[(Solapa, &str)] = if sin { &SIN_CLAN } else { &CON_CLAN };
-        let sw = ((w + 4.0) / solapas.len() as f32).min(150.0);
-        for (i, &(s, t)) in solapas.iter().enumerate() {
-            if self.rk_solapa(r(x + i as f32 * sw, y, sw - 4.0, 24.0), t, v.solapa == s) {
-                v.solapa = s;
-                self.ui.foco = None;
-                match s {
-                    Solapa::Boveda => self.comando_extra("CLAN BOVEDA"),
-                    Solapa::Registro => self.comando_extra("CLAN REGISTRO"),
-                    _ => {}
-                }
+        let textos: Vec<&str> = solapas.iter().map(|s| s.1).collect();
+        if let Some(i) = self.fila_solapas(r(x, y, w, 24.0), 146.0, &textos, solapas.iter().position(|s| s.0 == v.solapa)) {
+            v.solapa = solapas[i].0;
+            self.ui.foco = None;
+            match v.solapa {
+                Solapa::Boveda => self.comando_extra("CLAN BOVEDA"),
+                Solapa::Registro => self.comando_extra("CLAN REGISTRO"),
+                _ => {}
             }
         }
         y += 34.0;

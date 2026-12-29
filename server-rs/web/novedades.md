@@ -2,6 +2,20 @@
 
 Lo último que cambió en el juego.
 
+## 29 de diciembre de 2026
+
+- Las ventanas son más simples, con la letra pareja y lo de siempre a mano:
+  - La Guía de tu clase muestra lo mejor para tu nivel, tus mejores hechizos y lo que viene en los niveles siguientes. Los 50 niveles están en "Ver todos los niveles".
+  - En la Subasta se busca, se elige el tipo y el orden. Lo demás está en "Filtros".
+  - El Ranking se elige con tres listas en lugar de catorce botones.
+  - Opciones tiene las secciones en una columna. La dirección del servidor pasó a Cuenta.
+  - Herrero, Carpintero, Sastrería y Alquimia tienen el mismo marco que el mercader y la bóveda, y "Máx" pone cuántos podés hacer con lo que tenés.
+  - En las ventanas del Battle, las reglas salen al pasar el mouse por "¿Cómo funciona?".
+- En la Subasta, los cascos y los escudos aparecen en su filtro. Antes salían como armaduras.
+- La cara con tu foto se parece más en el juego: el pelo y la barba toman el color de la foto, y los anteojos, el bigote y la barba se distinguen.
+- Tienda Legión: cada aspecto se ve sólo sobre las piezas de su tipo. El de una espada, sobre espadas; el de una armadura, sobre armaduras y cotas; el de una túnica, sobre túnicas y ropa. Así siempre se nota con qué pelea el otro.
+- La solapa Aspectos abre con los que sirven para lo que llevás puesto. Podés tener uno elegido para cada tipo de pieza a la vez.
+
 ## 28 de diciembre de 2026
 
 - Hay un **Proveedor** al lado del banquero de cada ciudad. Le dejás tu lista con lo que comprás cada vez que te morís y, con un clic, te trae todo lo que te falta de los comerciantes de esa ciudad, al mismo precio. Si no te alcanza el oro que llevás, usa el del banco.

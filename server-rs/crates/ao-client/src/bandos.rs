@@ -118,7 +118,7 @@ impl App {
             v.pedido = ahora;
             self.comando_extra("BANDO VER");
         }
-        let a = r(70.0, 18.0, 660.0, 564.0);
+        let a = r(70.0, 66.0, 660.0, 468.0);
         let (cerrar, y0) = self.ventana_oscura(a, "Guerra de bandos");
         let (x, w) = (a.x + 18.0, a.w - 36.0);
         if let Some(b) = self.battle.bandos.clone() {
@@ -139,19 +139,7 @@ impl App {
             let color = b.propio.map_or(O_TITULO, |e| COLOR[e]);
             self.ui.texto_caja(&b.lo_mio(), r(x, y, w, 18.0), Alin::Centro, 13.0, color, true, Trazo::Sombra);
             y += 24.0;
-            for regla in &b.reglas {
-                for (i, l) in self.ui.envolver(regla, w - 12.0, 12.0).iter().enumerate() {
-                    if y + 15.0 > a.y + a.h - 10.0 {
-                        break;
-                    }
-                    if i == 0 {
-                        self.ui.rect(r(x + 1.0, y + 6.0, 4.0, 4.0), O_DORADO);
-                    }
-                    self.ui.texto_caja(l, r(x + 12.0, y, w - 12.0, 15.0), Alin::Izq, 12.0, O_TEXTO, false, Trazo::Sombra);
-                    y += 15.0;
-                }
-                y += 3.0;
-            }
+            self.como_funciona(r(x, y, w, 16.0), Alin::Centro, &b.reglas);
         }
         self.fin_oscuro();
         if cerrar || self.ui.escape {

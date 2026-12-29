@@ -19,7 +19,7 @@ use crate::world::World;
 use ao_data::accounts::{normalize_name, valid_name};
 use ao_data::charfile::CharFile;
 use ao_data::consts::race;
-use ao_data::tienda::{Tipo, TipoArma};
+use ao_data::tienda::Tipo;
 use ao_protocol::sellado::{a_hex, azar, huella};
 use ao_protocol::tienda::Aspecto;
 use serde_json::{json, Value};
@@ -659,10 +659,10 @@ impl World {
         for p in puestos.iter().filter(|p| tiene.contains(p)).filter_map(|&p| self.data.tienda.producto(p)) {
             let se_ve = |slot: u8, f: &dyn Fn(&ao_data::objs::ObjData) -> bool| puesto(c, slot).is_some_and(|oi| self.obj(oi).is_ok_and(f));
             match p.tipo {
-                Tipo::Armadura if se_ve(c.armour_eqp_slot, &|o| o.ropaje == c.body) => a.cuerpo = p.cuerpo[baja as usize],
-                Tipo::Arma if se_ve(c.weapon_eqp_slot, &|o| o.weapon_anim == c.arma && TipoArma::de(o) == p.tipo_arma) => a.arma = p.arma,
+                Tipo::Armadura if se_ve(c.armour_eqp_slot, &|o| o.ropaje == c.body && p.tapa(o)) => a.cuerpo = p.cuerpo[baja as usize],
+                Tipo::Arma if se_ve(c.weapon_eqp_slot, &|o| o.weapon_anim == c.arma && p.tapa(o)) => a.arma = p.arma,
                 Tipo::Escudo if se_ve(c.escudo_eqp_slot, &|o| o.shield_anim == c.escudo) => a.escudo = p.escudo,
-                Tipo::Casco if se_ve(c.casco_eqp_slot, &|o| o.casco_anim == c.casco) => a.casco = p.casco,
+                Tipo::Casco if se_ve(c.casco_eqp_slot, &|o| o.casco_anim == c.casco && p.tapa(o)) => a.casco = p.casco,
                 _ => {}
             }
         }

@@ -15,7 +15,8 @@ use macroquad::prelude::*;
 
 use crate::app::{App, Item};
 use crate::grilla;
-use crate::ui::{self, r, R};
+use crate::oscuro::{O_DORADO_OSC, O_TEXTO};
+use crate::ui::{self, r, Alin, R};
 
 /// Objetos de los materiales de herrería y carpintería (`Declares.bas`; `ao-game/src/oficios.rs`).
 pub const LINGOTE_HIERRO: i16 = 386;
@@ -170,6 +171,18 @@ pub struct Paneles {
     pub teclado: bool,
 }
 
+/// Cuántos se pueden hacer con lo que hay encima y en la bóveda (hasta 999).
+fn cuantos_salen(materiales: &[Material], encima: &HashMap<i16, i64>, boveda: &HashMap<i16, i64>) -> i64 {
+    let hay = |o: &i16| encima.get(o).copied().unwrap_or(0) + boveda.get(o).copied().unwrap_or(0);
+    materiales.iter().map(|m| hay(&m.obj) / m.cantidad.max(1)).min().unwrap_or(999).min(999)
+}
+
+/// La ventana oscura: los dos paneles, con las solapas (`tabs`) arriba y la cantidad abajo.
+fn caja_taller(tabs: f32) -> R {
+    let (w, h) = (ANCHO + 40.0, 46.0 + tabs + ALTO + 10.0 + 54.0 + 18.0);
+    r(((800.0 - w) / 2.0).round(), ((600.0 - h) / 2.0).round(), w, h)
+}
+
 impl App {
     /// Lo que el personaje lleva encima para fabricar.
     pub fn materiales_disponibles(&self) -> HashMap<i16, i64> {
@@ -187,6 +200,12 @@ impl App {
 
     /// Marco con título alrededor de un panel.
     fn marco_taller(&mut self, a: R, titulo: &str) {
+        if self.ui.oscuro {
+            self.ui.rect(a, Color::new(0.0, 0.0, 0.0, 0.30));
+            self.ui.borde(a, O_DORADO_OSC);
+            self.etiqueta_oscura(titulo, a.x + 10.0, a.y + 1.0);
+            return;
+        }
         if self.ui.medieval || self.ui.windows {
             self.ui.marco(a, titulo);
             return;
@@ -471,6 +490,25 @@ pub struct Ventana<'a> {
 }
 
 impl App {
+    /// Abajo de los paneles: la cantidad y *Construir* o, con una tanda en curso, el avance y *Detener*.
+    fn pie_taller(&mut self, a: R, cantidad: &mut String, elegido: Option<&Construible>) -> Option<u32> {
+        let boton = r(a.x + (a.w - 170.0) / 2.0, a.y + 30.0, 170.0, 24.0);
+        if let Some(f) = self.fabricacion.clone() {
+            self.texto_madera(&f.estado(), r(a.x, a.y, a.w, 22.0), 12.0, O_TEXTO, Alin::Centro);
+            if self.ui.boton(boton, "Detener") {
+                self.detener_fabricacion("");
+            }
+            return None;
+        }
+        let max = elegido.map(|c| cuantos_salen(&c.materiales, &self.materiales_disponibles(), &self.boveda_materiales));
+        let enter = self.cantidad_madera(r(a.x, a.y, a.w, 22.0), "fabricar.cantidad", cantidad, max, 999);
+        let listo = elegido.is_some();
+        (self.ui.boton_ex(boton, "Construir", listo) || (enter && listo)).then(|| {
+            self.ui.foco = None;
+            crate::fabricar::cantidad(cantidad)
+        })
+    }
+
     /// Una ventana de taller completa (clásica o nueva, según `clasica`): pestañas de la
     /// herrería, los dos paneles, *Salir*/*Cerrar*, la cantidad y *Construir* (*Detener* con una
     /// tanda en curso). Devuelve `true` si hay que cerrarla.
@@ -478,29 +516,39 @@ impl App {
         let Ventana {
             titulo,
             taller,
-            pestana,
+            mut pestana,
             lista,
             paneles,
             cantidad,
         } = v;
+        // C-276: el marco oscuro de Comercio y Bóveda. La clásica exacta sigue con el de Windows.
+        let exacta = clasica && self.ui.windows;
         let tabs = if pestana.is_some() { 30.0 } else { 0.0 };
-        let w = ANCHO + 16.0;
-        let a = if clasica {
-            crate::clasica_ventanas::centrado(w, 8.0 + tabs + ALTO + 8.0 + 29.0 + 8.0)
+        let (a, x0, y0);
+        if exacta {
+            a = crate::clasica_ventanas::centrado(ANCHO + 16.0, 8.0 + tabs + ALTO + 8.0 + 29.0 + 8.0);
+            if self.ventana(a, titulo) {
+                return true;
+            }
+            (x0, y0) = (a.x + 8.0, a.y + 8.0);
         } else {
-            let h = 32.0 + tabs + ALTO + 62.0;
-            r(
-                ((800.0 - w) / 2.0).round(),
-                ((600.0 - h) / 2.0).round(),
-                w,
-                h,
-            )
-        };
-        if self.ventana(a, titulo) {
-            return true;
+            a = caja_taller(tabs);
+            let cerrar;
+            (cerrar, y0) = self.ventana_oscura(a, titulo);
+            x0 = a.x + 20.0;
+            if cerrar || self.ui.escape {
+                self.ui.escape = false;
+                self.ui.foco = None;
+                self.fin_oscuro();
+                return true;
+            }
         }
-        let y0 = a.y + if clasica { 8.0 } else { 32.0 };
-        if let Some(t) = pestana {
+        if let (Some(t), false) = (pestana.as_deref_mut(), exacta) {
+            if let Some(i) = self.fila_solapas(r(x0, y0 - 2.0, ANCHO, 22.0), 116.0, &["Armas", "Armaduras"], Some(*t)) {
+                *t = i;
+                *paneles = Paneles::default();
+            }
+        } else if let Some(t) = pestana {
             for (i, nombre) in ["Armas", "Armaduras"].iter().enumerate() {
                 let b = r(a.x + 8.0 + i as f32 * 122.0, y0, 116.0, 24.0);
                 if *t == i {
@@ -548,13 +596,13 @@ impl App {
             && self.enter_lista();
         let sel_antes = paneles.sel;
         let veces = crate::fabricar::cantidad(cantidad);
-        let doble = self.paneles_taller(a.x + 8.0, y0 + tabs, lista, veces, paneles);
+        let doble = self.paneles_taller(x0, y0 + tabs, lista, veces, paneles);
         if paneles.sel != sel_antes || doble.is_some() {
             paneles.teclado = false;
         }
         let hay_sel = paneles.sel.is_some();
         let carpinteria = taller != Taller::Herreria;
-        let pedido = if clasica {
+        let pedido = if exacta {
             let by = y0 + tabs + ALTO + 8.0;
             if self.ui.boton(r(a.x + 8.0, by, 100.0, 29.0), "Salir") {
                 return true;
@@ -578,23 +626,12 @@ impl App {
             }
             p
         } else {
-            if self.ui.boton(
-                r(a.x + a.w - 112.0, a.y + a.h - 40.0, 100.0, 28.0),
-                "Cerrar",
-            ) {
-                return true;
-            }
-            if self.fabricacion.is_none() {
-                self.botones_cantidad(
-                    r(a.x + 172.0, a.y + a.h - 64.0, 160.0, 20.0),
-                    cantidad,
-                    None,
-                    999,
-                    false,
-                );
-            }
-            self.construir_n_nueva(a, cantidad, hay_sel)
+            let elegido = paneles.sel.and_then(|i| lista.get(i));
+            self.pie_taller(r(x0, y0 + tabs + ALTO + 10.0, ANCHO, 54.0), cantidad, elegido)
         };
+        if !exacta {
+            self.fin_oscuro();
+        }
         let pedido = pedido.or_else(|| enter.then(|| crate::fabricar::cantidad(cantidad)));
         if let Some(n) = pedido {
             if let Some(c) = paneles.sel.and_then(|i| lista.get(i)) {

@@ -12,6 +12,7 @@ from unittest import mock
 from PIL import Image
 
 import dibujar
+import retoque
 import servicio
 
 UNA_CARA = {'shows': 'a man', 'faces': 1, 'small_child': False, 'hair_color': 'brown', 'hair_length': 'short', 'hair_style': 'curly',
@@ -24,11 +25,16 @@ def foto(raza=1, y=76, cb=85, cr=255):
     return b'FOTO1' + bytes([raza]) + bytes([y]) * 256 ** 2 + bytes([cb]) * 128 ** 2 + bytes([cr]) * 128 ** 2
 
 
+def puntos(im):
+    b = im.tobytes()
+    return [tuple(b[i:i + 4]) for i in range(0, len(b), 4)]
+
+
 class PixelLab:
     """Contesta como la API. `ve`: lo que dice de la foto."""
 
-    def __init__(self, ve=None, falla=None, falta=2):
-        self.ve, self.falla, self.falta, self.pedidos = ve or UNA_CARA, falla, falta, []
+    def __init__(self, ve=None, falla=None, falta=2, incompletas=0):
+        self.ve, self.falla, self.falta, self.pedidos, self.incompletas = ve or UNA_CARA, falla, falta, [], incompletas
 
     def __call__(self, ruta, cuerpo=None, clave=None, intentos=4):
         self.pedidos.append((ruta, cuerpo, clave))
@@ -40,7 +46,8 @@ class PixelLab:
             return {'background_job_id': 'x1'}
         if ruta == '/background-jobs/x1':
             self.falta -= 1
-            im = [dibujar.b64(Image.new('RGBA', (64, 64), (200, 40 * k, 30, 255))) for k in range(4)]
+            im = [dibujar.b64(Image.new('RGBA', (64, 64), (200, 40 * k, 30, 255 if self.incompletas <= 0 else 0))) for k in range(4)]
+            self.incompletas -= self.falta <= 0
             return {'status': 'completed', 'last_response': {'images': im}} if self.falta <= 0 else {'status': 'processing'}
         if ruta == '/image-to-pixelart':
             return {'image': dibujar.b64(Image.new('RGBA', (96, 96), (10, 200, 30, 255)))}
@@ -75,12 +82,49 @@ class Pruebas(unittest.TestCase):
         q = self.hacer(api)
         self.assertEqual(list(q), ['7-1.cara'])
         c = q['7-1.cara']
-        # La cabeza (4 colores, 64×16) y el retrato (1 color, 96×96).
-        self.assertEqual((c[:5], c[5], len(c)), (b'CARA1', 4, 5 + 1 + 12 + 1024 + 1 + 3 + 9216))
+        # La cabeza (64×16, unos pocos colores) y el retrato (1 color, 96×96).
+        self.assertEqual((c[:5], len(c)), (b'CARA1', 5 + 1 + 3 * c[5] + 1024 + 1 + 3 + 9216))
+        self.assertLess(c[5], 40)
         self.assertTrue(all(k == 'k' for _, _, k in api.pedidos))
         pedido = next(c for r, c, _ in api.pedidos if r == '/edit-images-v2')
         self.assertIn('short brown hair (curly), no beard, no moustache, tan skin, green eyes', pedido['description'])
         self.assertNotIn('None', pedido['description'])
+
+    def test_los_anteojos_los_pone_el_retoque(self):
+        for raza, dice in ((1, False), (6, True)):
+            api = PixelLab({**UNA_CARA, 'glasses': 'thin frame', 'glasses_color': '#101010'})
+            self.hacer(api, foto(raza=raza))
+            pedido = next(c for r, c, _ in api.pedidos if r == '/edit-images-v2')
+            self.assertEqual('glasses' in pedido['description'], dice)
+
+    def test_una_cabeza_incompleta_se_pide_de_nuevo(self):
+        for malas, pedidos in ((0, 1), (1, 2), (5, 2)):
+            api = PixelLab(incompletas=malas)
+            self.assertEqual(list(self.hacer(api)), ['7-1.cara'])
+            self.assertEqual(sum(r == '/edit-images-v2' for r, _, _ in api.pedidos), pedidos)
+
+    def test_retoque(self):
+        """Sobre las cabezas de las que parte: el pelo toma el color, la barba aparece y no se sale de la cabeza."""
+        for raza, forma in dibujar.BASES:
+            hoja = Image.new('RGBA', (64, 16))
+            for k, c in enumerate(dibujar.bases(raza, forma)):
+                hoja.paste(c, (k * 16, 0))
+            r = {k: str(v) if v else 'none' for k, v in UNA_CARA.items()}
+            r.update(hair_length={'corto': 'short', 'largo': 'long', 'pelado': 'bald'}[forma], hair_hex='#3050c0', facial_hair_hex='none', skin_color='pale')
+            sin = retoque.retocar(hoja, r, raza, forma)
+            self.assertTrue(all(b[3] > 127 for a, b in zip(puntos(hoja), puntos(sin)) if a[3] > 127))
+            nuca = [p for p in puntos(sin.crop((0, 2, 16, 10))) if p[3] > 127]
+            azules = sum(p[2] > p[0] * 1.5 for p in nuca)
+            self.assertEqual(azules * 2 > len(nuca), forma != 'pelado', (raza, forma, azules, len(nuca)))
+            con = {b: retoque.retocar(hoja, {**r, 'facial_hair': b}, raza, forma) for b in retoque.BARBAS}
+            cambia = {b: sum(x != y for x, y in zip(puntos(sin), puntos(i))) for b, i in con.items()}
+            if raza in ('drow', 'orco'):
+                self.assertEqual(set(cambia.values()), {0}, (raza, forma))
+            else:
+                self.assertTrue(0 < cambia['moustache'] < cambia['short beard'] <= cambia['full beard'], (raza, forma, cambia))
+            # Con anteojos no queda negro puro, que en el juego es transparente.
+            lentes = retoque.retocar(hoja, {**r, 'glasses': 'thick frame', 'glasses_color': '#000000'}, raza, forma)
+            self.assertTrue(all(max(p[:3]) >= 8 for p in puntos(lentes) if p[3] > 127) or raza in ('drow', 'orco'))
 
     def test_fotos_que_no_sirven(self):
         for ve, dice in (({'faces': 0}, 'ninguna cara'), ({'faces': 3}, 'más de una'), ({'small_child': True}, 'adulta')):

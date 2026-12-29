@@ -135,12 +135,9 @@ impl App {
         let (x0, ancho) = (a.x + 22.0, a.w - 44.0);
         // Solapas: las de texto y la del equipo.
         let n = b.paginas.len() + 1;
-        let sw = ((ancho - (n as f32 - 1.0) * 6.0) / n as f32).floor();
-        for i in 0..n {
-            let t = b.paginas.get(i).map_or("Equipo de mi clase", |p| p.titulo.as_str());
-            if self.rk_solapa(r(x0 + i as f32 * (sw + 6.0), y0, sw, 24.0), t, v.pagina == i) {
-                (v.pagina, v.scroll) = (i, 0);
-            }
+        let textos: Vec<&str> = b.paginas.iter().map(|p| p.titulo.as_str()).chain(["Equipo de mi clase"]).collect();
+        if let Some(i) = self.fila_solapas(r(x0, y0, ancho, 24.0), ancho, &textos, Some(v.pagina)) {
+            (v.pagina, v.scroll) = (i, 0);
         }
         let dy = if self.flechas_para(Vid::Guia, "") {
             let (dx, dy) = self.flecha();

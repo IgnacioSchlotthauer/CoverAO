@@ -52,7 +52,9 @@ Cambian cómo te ves. **Las estadísticas siguen siendo las de lo que tenés equ
 | Estela al caminar, efecto al subir de nivel o al entrar | 150 | |
 
 **Reglas para que no arruinen la pelea:**
-- Un aspecto de arma respeta el tipo: un arco se ve como arco y un báculo como báculo.
+- Cada aspecto se pone por separado y tapa sólo las piezas de su clase (D-586). Las armas, por tipo: un arco se ve como arco y un báculo como báculo.
+  La ropa y los cascos, metal o tela: una túnica nunca se ve como una armadura. Los conjuntos son sólo un precio más bajo por comprar varias piezas.
+- La tienda abre con los aspectos que sirven para lo que el personaje lleva puesto (C-275).
 - Ninguno imita ropa de facción, de guardia ni de GM.
 - Los colores de los nombres no se venden: dicen de qué facción sos.
 - En Opciones, "Ver aspectos de los demás" se puede apagar y cada uno se ve con su equipo real.

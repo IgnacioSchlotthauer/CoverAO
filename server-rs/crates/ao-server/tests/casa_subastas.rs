@@ -489,3 +489,25 @@ fn subastador_abre_la_ventana_y_sin_la_opcion_no() {
     let (ca, _) = s.pj(1, "Uno", true);
     assert!(s.cmd(ca, "CASA ABRIR").dice("no está habilitado"));
 }
+
+/// D-587: cascos y escudos son armaduras con `SubTipo`; en la casa van con su tipo, para los filtros.
+#[test]
+fn cascos_y_escudos_en_su_filtro() {
+    let mut s = Srv::nuevo(compat_casa());
+    let (ca, a) = s.pj(1, "Uno", true);
+    s.npc_al_lado(a, 16);
+    for (sub, tipo) in [(0, 3u8), (1, 17), (2, 16)] {
+        let oi = (1..2000)
+            .find(|&i| {
+                s.w.obj(i).is_ok_and(|o| o.newbie != 1 && !o.name.is_empty() && (o.obj_type, o.sub_tipo) == (3, sub))
+                    && s.w.item_se_cae(i).unwrap_or(false)
+            })
+            .expect("sin objeto");
+        let slot = s.dar(a, oi, 1);
+        s.w.users[a as usize].stats.gld = 1000;
+        s.cmd(ca, &format!("CASA PUBLICAR {slot} 1 100 0 6"));
+        let (_, lotes) = casa(&s.cmd(ca, "CASA LISTA")).expect("sin lista");
+        let lote = lotes.iter().find(|l| l.obj == oi).expect("sin lote");
+        assert_eq!(lote.tipo, tipo, "{}", lote.nombre);
+    }
+}

@@ -17,6 +17,7 @@
 //! CuerpoBajo=561         ; ...y el de enanos y gnomos
 //! Arma=70                ; aspecto de arma: la animación en la mano...
 //! TipoArma=Espada        ; ...y a qué armas se aplica (Espada, Hacha, Maza, Lanza, Daga, Baculo, Arco)
+//! Clase=Metal            ; aspecto de armadura o de casco: si tapa los de Metal o los de Tela (sin esto, los dos)
 //! Escudo=40
 //! Casco=60
 //! Incluye=1,2,3          ; conjunto: los productos que trae
@@ -33,6 +34,7 @@
 
 use crate::objs::ObjData;
 use crate::DataPaths;
+use ao_protocol::tienda::clase;
 use vb6compat::ini::ProfileFile;
 use vb6compat::strings::val;
 
@@ -115,65 +117,6 @@ impl Efecto {
 }
 
 /// Clase de arma, para que un aspecto no haga pasar un arco por espada. Los números son los de
-/// `ao_protocol::tienda::arma`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-#[repr(u8)]
-pub enum TipoArma {
-    #[default]
-    Ninguna = 0,
-    Espada = 1,
-    Hacha = 2,
-    Maza = 3,
-    Lanza = 4,
-    Daga = 5,
-    Baculo = 6,
-    Arco = 7,
-}
-
-impl TipoArma {
-    pub const TODOS: [(TipoArma, &'static str); 7] = [
-        (TipoArma::Espada, "Espada"),
-        (TipoArma::Hacha, "Hacha"),
-        (TipoArma::Maza, "Maza"),
-        (TipoArma::Lanza, "Lanza"),
-        (TipoArma::Daga, "Daga"),
-        (TipoArma::Baculo, "Baculo"),
-        (TipoArma::Arco, "Arco"),
-    ];
-
-    /// La clase del arma `o`, por cómo se llama. Lo que no es un arma de pelea (herramientas, armas
-    /// arrojadizas, nudillos) o no se ve en la mano es [`TipoArma::Ninguna`].
-    pub fn de(o: &ObjData) -> TipoArma {
-        use crate::consts::obj_type;
-        if o.obj_type != obj_type::OT_WEAPON || o.weapon_anim <= 0 || o.weapon_anim == 2 || o.herramienta != 0 {
-            return TipoArma::Ninguna;
-        }
-        let n = o.name.to_lowercase();
-        let empieza = |v: &[&str]| v.iter().any(|p| n.starts_with(p));
-        if n.contains("arrojadiz") || empieza(&["shuriken", "jabalina", "arpón", "hacha de leñador", "martillo de herrero"]) {
-            TipoArma::Ninguna
-        } else if empieza(&["arco", "ballesta"]) {
-            TipoArma::Arco
-        } else if empieza(&["báculo", "cayado", "vara"]) {
-            TipoArma::Baculo
-        } else if empieza(&["daga", "puñal", "kris", "estilete"]) {
-            TipoArma::Daga
-        } else if empieza(&["hacha", "gran hacha", "alabarda"]) {
-            TipoArma::Hacha
-        } else if empieza(&["maza", "martillo"]) {
-            TipoArma::Maza
-        } else if empieza(&["lanza", "horquilla"]) {
-            TipoArma::Lanza
-        } else if empieza(&[
-            "espada", "cimitarra", "alfanje", "katana", "kodachi", "sable", "sica", "spatha", "mandoble", "harbinger",
-        ]) {
-            TipoArma::Espada
-        } else {
-            TipoArma::Ninguna
-        }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Producto {
     pub id: i16,
@@ -186,7 +129,8 @@ pub struct Producto {
     /// Cuerpo de las razas altas y de las bajas.
     pub cuerpo: [i16; 2],
     pub arma: i16,
-    pub tipo_arma: TipoArma,
+    /// Qué piezas tapa (`ao_protocol::tienda::clase`).
+    pub clase: u8,
     pub escudo: i16,
     pub casco: i16,
     pub incluye: Vec<i16>,
@@ -201,6 +145,13 @@ pub struct Producto {
 }
 
 impl Producto {
+    /// Si este aspecto tapa al objeto `o`: sólo a los de su clase (D-586), y al arma sólo si se ve en la mano.
+    pub fn tapa(&self, o: &ObjData) -> bool {
+        use crate::consts::obj_type::OT_WEAPON;
+        let en_la_mano = o.obj_type == OT_WEAPON && o.weapon_anim > 0 && o.weapon_anim != 2 && o.herramienta == 0;
+        (self.tipo != Tipo::Arma || en_la_mano) && clase::tapa(self.tipo as u8, self.clase, &o.name)
+    }
+
     pub fn se_vende(&self, dia: i64) -> bool {
         self.desde.map_or(true, |d| dia >= d) && self.hasta.map_or(true, |h| dia <= h)
     }
@@ -293,10 +244,7 @@ pub fn load_tienda_from(f: &ProfileFile) -> Tienda {
             destacado: num("Destacado", 1) == 1,
             cuerpo: [corto("Cuerpo"), corto("CuerpoBajo")],
             arma: corto("Arma"),
-            tipo_arma: TipoArma::TODOS
-                .iter()
-                .find(|x| x.1.eq_ignore_ascii_case(&texto("TipoArma")))
-                .map_or(TipoArma::Ninguna, |x| x.0),
+            clase: clase::leer(tipo as u8, &texto(if tipo == Tipo::Arma { "TipoArma" } else { "Clase" })),
             escudo: corto("Escudo"),
             casco: corto("Casco"),
             incluye: texto("Incluye").split(',').map(|x| val(x) as i16).filter(|&x| x > 0).collect(),
@@ -313,7 +261,8 @@ pub fn load_tienda_from(f: &ProfileFile) -> Tienda {
         let falta = match tipo {
             _ if p.precio <= 0 => Some("falta Precio"),
             Tipo::Armadura if p.cuerpo.contains(&0) => Some("faltan Cuerpo y CuerpoBajo"),
-            Tipo::Arma if p.arma == 0 || p.tipo_arma == TipoArma::Ninguna => Some("faltan Arma y TipoArma"),
+            Tipo::Arma if p.arma == 0 || p.clase == 0 => Some("faltan Arma y TipoArma"),
+            _ if p.clase == 0 && !texto("Clase").is_empty() => Some("Clase va como Metal o Tela, en una armadura o un casco"),
             Tipo::Escudo if p.escudo == 0 => Some("falta Escudo"),
             Tipo::Casco if p.casco == 0 => Some("falta Casco"),
             Tipo::Conjunto if p.incluye.is_empty() => Some("falta Incluye"),

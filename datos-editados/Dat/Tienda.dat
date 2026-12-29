@@ -23,8 +23,9 @@ Precio=500
 Icono=12811
 Cuerpo=542
 CuerpoBajo=543
+Clase=Metal
 Destacado=1
-Descripcion=Acero negro con filos de plata y plumas de cuervo.
+Descripcion=Acero negro con filos de plata y plumas de cuervo. Para armaduras y cotas.
 
 [PRODUCTO3]
 Nombre=Manto del Cuervo
@@ -33,8 +34,9 @@ Precio=500
 Icono=12812
 Cuerpo=544
 CuerpoBajo=545
+Clase=Tela
 Destacado=1
-Descripcion=Tela oscura con ribetes de plata y una capa de plumas.
+Descripcion=Tela oscura con ribetes de plata y una capa de plumas. Para túnicas y ropa.
 
 [PRODUCTO4]
 Nombre=Espada del Cuervo
@@ -59,6 +61,7 @@ Tipo=Casco
 Precio=200
 Icono=12816
 Casco=62
+Clase=Metal
 Descripcion=Visera con forma de pico y un penacho de plumas.
 
 [PRODUCTO7]
@@ -85,6 +88,7 @@ Tipo=Casco
 Precio=200
 Icono=12817
 Casco=63
+Clase=Tela
 Descripcion=Una capucha negra con ribete de plata.
 
 [PRODUCTO10]

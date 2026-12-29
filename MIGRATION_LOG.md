@@ -7973,3 +7973,53 @@ Pedido P-248. `tools/graficos_nuevos/alinear_cuerpos.py` mide los 235 cuerpos qu
 - Armas y escudos: mirados uno por uno en las cuatro direcciones, parados. Ninguno está corrido.
 
 `--revisar` falla si un equipo nuevo queda corrido. Si se vuelve a generar un set o las armaduras de facción, hay que correr `--aplicar` otra vez.
+
+## D-586 — Cada aspecto tapa sólo las piezas de su clase
+
+Pedido P-244. Un aspecto de armadura se veía sobre cualquier ropa, y uno de casco sobre cualquier gorro: un mago parecía un guerrero.
+
+- La clase sale del nombre del objeto (`ao_protocol::tienda::clase`, la misma regla en el servidor y en el cliente). Armas: los siete tipos de
+  D-550. Ropa y cascos: metal o tela. Las "Armaduras de Nigromante" cuentan como tela, porque son túnicas. Los escudos, una sola clase.
+- `Tienda.dat`: clave `Clase=Metal` o `Clase=Tela`. Sin la clave tapa las dos. La Armadura y el Yelmo del Cuervo son de metal; el Manto y la Capucha,
+  de tela.
+- Se puede tener puesto uno de cada clase a la vez: al cambiar de la espada al báculo, cada uno sale con el suyo.
+- El byte de `Producto` que decía el tipo de arma ahora lleva la clase de cualquier pieza. El formato del paquete no cambia.
+
+"Aspectos de los demás", en Opciones, sigue apagándolos: así se ve el equipo real de todos.
+
+## C-275 — La tienda muestra los aspectos de lo que llevás puesto
+
+Pedido P-244. *Aspectos* abre en "Para mí": con una espada en la mano salen los de espada, y lo mismo con la ropa, el casco y el escudo. Al lado,
+"Armas", "Ropa", "Cascos", "Escudos" y "Conjuntos" muestran todos. Al elegir uno dice sobre qué se ve y qué pasa con lo que llevás. En *Mis cosas*, el
+que está puesto pero no corresponde al equipo de ahora dice "ahora no se ve".
+
+## C-276 — Ventanas más simples
+
+Pedido P-237: "eran muy simples en el argentum y tenian todo a mano, la letra mas chica y prolijo". Las reglas y ventana por ventana, en
+`docs-migracion/VENTANAS.md`.
+
+- Nuevos en `desplegable.rs`: el desplegable (`Ui::desplegable`), la fila de solapas con la misma letra (`App::fila_solapas`) y "¿Cómo funciona?"
+  (`App::como_funciona`). La lista abierta se dibuja al final del cuadro; mientras el mouse está encima, lo de abajo no lo recibe, y un clic afuera
+  o Escape sólo la cierran.
+- Había dos ventanas de Opciones, una por interfaz, con las mismas cosas en otro orden. Queda una.
+- "Máx" en los oficios es lo que alcanza con lo del inventario y lo de la bóveda, hasta 999.
+- La clásica exacta sigue con las ventanas grises.
+
+## D-587 — Cascos y escudos en los filtros de la subasta
+
+En los datos, los cascos y los escudos son armaduras (`ObjType=3`) con `SubTipo` 1 y 2. La casa de subastas mandaba el `ObjType` solo, así que los
+filtros "Cascos" y "Escudos" salían siempre vacíos y todo aparecía en "Armaduras". Ahora manda 17 y 16, los números que el cliente ya filtraba.
+
+## D-588 — La cara con foto, más parecida
+
+Pedido P-241: "habría que mejorarle la calidad a la carga de fotos, es nada acertada". El retrato de 96×96 salía bien. La cabeza de 16×16, no: el
+pelo castaño salía siempre del mismo marrón anaranjado, los anteojos parecían un antifaz y el bigote era una boca.
+
+- La forma (pelo, gorro, orejas) la sigue dibujando PixelLab. Lo demás lo corrige `server-rs/fotos/retoque.py`, sin gastar generaciones.
+- PixelLab dice ahora, además del nombre, el color medido del pelo, de la barba y del marco. El pelo y la barba pasan a ese color con sus claros y
+  oscuros. La piel no: las fotos con poca luz la dejaban gris.
+- Cejas, ojos, nariz, boca, bigote, barba y anteojos se dibujan siempre igual, en el lugar de los ojos de la cabeza de la que partió. Los labios
+  pintados se conservan.
+- Drow y orcos mantienen la cara de su raza: sólo cambia el color del pelo.
+- Si la cabeza vuelve incompleta (al sacar el fondo se lleva los gorros blancos) se pide una vez más, y si no, se completa.
+- Probado con cinco cuadros de dominio público y las seis razas. Las caras ya entregadas no cambian.
