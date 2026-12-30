@@ -1741,7 +1741,7 @@ leer (`CorreoAviso` + mensaje). Distinto de V0.9:
   no se caen al morir (`ItemSeCae`).
 - Borrar una carta con adjuntos sin retirar no se permite (V0.9 los perdía); retirar con el
   inventario lleno deja el objeto en la carta (V0.9 lo tiraba al piso) y el oro no pasa de `MAXORO`.
-- **Dónde se abre**: en los mapas de CoverAO no hay buzones. `otCorreo = 48` en obj.dat son dos
+- **Dónde se abre** (corregido en D-661: sí hay buzones, faltaban en obj.dat): en los mapas de CoverAO no hay buzones. `otCorreo = 48` en obj.dat son dos
   puentes (1336/1337) que ningún mapa pone, y el `OBJ34 "Correo"` es `ObjType=25` (un foro). Así
   que, además del buzón, `/CORREO` con un banquero seleccionado (a 10 baldosas o menos) abre la
   bandeja; enviar, retirar y pedir la bandeja exigen seguir a 3 baldosas de donde se abrió.
@@ -2905,7 +2905,7 @@ Test: `posicion_legal_costa_y_triggers` (reemplaza `montado_no_entra_bajo_techo`
 
 ## D-290 — Montura y barca: detalles de uso
 
-- La montura se baja una baldosa antes de la puerta: también cuando la baldosa siguiente, hacia donde mira el jugador, es techada (Trigger ≥ 20), no recién en el umbral.
+- (Cambiado en D-660: ahora se baja recién adentro.) La montura se baja una baldosa antes de la puerta: también cuando la baldosa siguiente, hacia donde mira el jugador, es techada (Trigger ≥ 20), no recién en el umbral.
 - Caminar contra la costa con un barco que no se sabe usar daba "No tenés suficientes conocimientos para usar tu barco." en cada paso. Ahora sale como mucho cada 5 s y dice cuántos puntos de Navegación hacen falta (MinSkill × ModNavegacion: la Barca pide 40, o sea 92 para las clases que no son Mercenario ni Pescador) y cuántos tiene. La regla es la del VB6 (`DoNavega`).
 
 ## D-291 — Vendedores de hechizos ordenados (datos, pedido del jugador)
@@ -9130,3 +9130,39 @@ clase. Ahora `RazaTipo=3` es "sólo orcos"; pueden seguir usando los caballos.
 
 Al terminar una baldosa el cliente tiraba lo que se había pasado en ese cuadro, así que la velocidad dependía del monitor: a 60 cuadros por segundo, 125 y 130 daban lo
 mismo. Ahora se suma al paso que sigue, en la cámara y en el personaje. De paso, a pie y a 60 cuadros se camina a los 222 ms que correspondían, y no a 233.
+
+## D-660 — De la montura se baja recién adentro
+
+"Si vas de frente hacia una casa o cualquier lugar se baja de la montura por más que no haya puerta, con la puerta cerrada sucede lo mismo, recién en el 1er tile
+entrando al lugar tiene que bajarse." D-290 (Montura y barca) miraba la baldosa de adelante, a pedido, para bajarse un paso antes, y así alcanzaba con quedar de frente a
+una pared. Ahora se mira sólo la baldosa que se pisa: bajo techo se baja, y con la puerta cerrada no pasa nada.
+
+## D-661 — Los "bloques de 0" eran objetos que faltaban
+
+"Sigue habiendo bloques de 0." Lo que se veía era el cartelito con el nombre: 20 números de objeto están puestos en los mapas (unas 8.600 veces) y no estaban en `obj.dat`.
+Un objeto que no existe se llama "0", tapa el paso y no hace nada. Se repusieron con los datos de CoverAO V0.9, que usa los mismos números:
+
+- 750, 756, 863 y 898, Correo: los buzones de 11 ciudades. D-177 decía que en los mapas no había buzones; había, pero sin datos. Doble clic abre el correo, y `/CORREO`
+  también anda a dos baldosas de uno. Frente a un banquero sigue andando.
+- 605, Árbol: 8.138 en 263 mapas. Ahora se talan.
+- 549, 556, 558, 560, 561 y 602, puertas; 379 y 383, estatua y lápida; 983, un portal; 985, 986 y 1018 a 1021, carteles de interiores.
+- El 492, ocho veces en el mapa 791, no existe tampoco en V0.9: se sacó.
+- Lo que no se puede agarrar ya no muestra la cantidad: decía "0 (1)", y ahora un buzón dice "Correo".
+- Control: `revisar_datos.py` da error si en cualquier mapa hay un objeto que no existe, y la prueba `todo_lo_que_hay_en_los_mapas_existe`.
+
+## D-662 — Sin carteles en los puertos
+
+"Ese cartel está desubicado, no hace nada." Los diez carteles de los muelles (objetos 1928 a 1937, D-451 y D-479) se sacaron de los mapas. A dónde lleva cada barco lo dice
+la ventana del pirata (P-289). Los objetos quedan definidos.
+
+## C-315 — 248 skins de armas dibujadas de nuevo
+
+"Hay skins que son nada que ver, el báculo de Larzüll del engranaje es horrible, el de Larzüll de la tormenta está buena la idea, pero no da que tenga un frasco con un
+rayo." Se miraron las 376 de D-638 una por una: 248 no parecían el arma (un gato, un barril, un reloj, un laúd, un ancla) o eran más toscas que la original. Se cambiaron el
+dibujo y, casi siempre, el nombre, el efecto y el texto. Quedaron las otras 128 y las 135 primeras, que gustaron.
+
+- La Tormenta es ahora una vara oscura con un cristal de tormenta entre dos garras de plata. El Engranaje pasó a ser el Báculo de Larzüll del Fénix.
+- Los números de producto no cambian: el que ya había comprado una la tiene con el dibujo nuevo, en los ocho colores.
+- Se pidieron con armas del juego como muestra y con la regla "una sola arma, fina, y el adorno chico" (`variantes_pl.py`, hojas 28 a 44, 170 generaciones). Las chispas
+  sueltas del dibujo se sacan: el efecto de fondo ya lo mueve el cliente.
+- Ya no se usan los efectos `engranajes` ni `notas` en esta lista.

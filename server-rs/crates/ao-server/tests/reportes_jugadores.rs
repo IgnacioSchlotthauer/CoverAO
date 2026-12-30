@@ -1128,10 +1128,9 @@ fn montado_bajo_techo_o_en_dungeon_se_baja() {
     assert_eq!(t.1, 1);
 }
 
-/// D-290: se baja una baldosa antes de la puerta (al pisar la baldosa de afuera mirando hacia
-/// la casa), no recién en el umbral.
+/// D-660: "recién en el 1er tile entrando al lugar tiene que bajarse". Llegar hasta la puerta, abierta, cerrada o una pared, no baja.
 #[test]
-fn montado_se_baja_una_baldosa_antes_de_la_puerta() {
+fn montado_se_baja_recien_adentro() {
     let mut s = Srv::nuevo("");
     let (r, c, ui, _) = jinete(&mut s, 1);
     let (p, h) = puerta(&s, 1);
@@ -1149,8 +1148,17 @@ fn montado_se_baja_una_baldosa_antes_de_la_puerta() {
     montar(&mut s, ui);
     toggles(&mut s, c);
     let m = caminar(&mut s, &r, c, h);
-    assert_eq!(s.w.users[ui as usize].pos, p, "quedó afuera, en la baldosa de la puerta");
-    assert_eq!(s.w.users[ui as usize].flags.montando, 0);
+    assert_eq!(s.w.users[ui as usize].pos, p, "quedó afuera, frente a la puerta");
+    assert!(s.w.users[ui as usize].flags.montando == 1 && m.is_empty(), "{m:?}");
+    // Cerrada no se entra, y sigue montado aunque empuje.
+    s.w.tile_mut(p.map, p.x + dx, p.y + dy).unwrap().blocked = 1;
+    for _ in 0..3 {
+        caminar(&mut s, &r, c, h);
+    }
+    assert_eq!((s.w.users[ui as usize].pos, s.w.users[ui as usize].flags.montando), (p, 1));
+    s.w.tile_mut(p.map, p.x + dx, p.y + dy).unwrap().blocked = 0;
+    let m = caminar(&mut s, &r, c, h);
+    assert_eq!((s.w.users[ui as usize].pos != p, s.w.users[ui as usize].flags.montando), (true, 0));
     assert!(dice(&m, "bajo techo"), "{m:?}");
 }
 

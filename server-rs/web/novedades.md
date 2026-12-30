@@ -73,6 +73,15 @@ Lo último que cambió en el juego.
 - Las ropas y los sombreros de la tienda cambian de color enteros. En la Túnica del Bosque Encantado, por ejemplo, los hombros y las mangas quedaban verdes. El oro, el acero, el cuero y la piel siguen como estaban.
 - El rojo es rojo: en las telas claras salía salmón.
 
+- Tienda Legión: 248 skins de armas dibujadas de nuevo. Había gatos, frascos, relojes y barriles en la punta de un palo; ahora cada una parece el arma que es. El Báculo de Larzüll de la Tormenta es una vara oscura con un cristal de tormenta. Si ya tenías alguna, la seguís teniendo, con el dibujo nuevo y en los ocho colores.
+
+### Ciudades y mapas <!-- ciudad -->
+
+- Los "0" que aparecían en los mapas eran cosas que faltaban en los datos. Volvieron los buzones de correo de las ciudades: doble clic en uno y leés tus cartas, sin buscar un banquero.
+- También volvieron algunas puertas, carteles de interiores y lápidas, y miles de árboles que no se podían talar.
+- De la montura te bajás recién al pisar adentro. Antes te bajaba con sólo quedar de frente a una casa, aunque no hubiera puerta o estuviera cerrada.
+- Salieron los carteles de los muelles, que no servían para nada. A dónde va cada barco te lo dice el pirata.
+
 ### Objetos y oficios <!-- oficios -->
 
 - El [[Pendiente del Sacrificio]] cuida tus objetos a cualquier nivel y con cualquier clase. Se rompe al morir y no queda en el piso. El oro se cae igual.

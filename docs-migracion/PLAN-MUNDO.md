@@ -295,7 +295,7 @@ manda sin cambiarle el aspecto (ver `ao-publicar mapas_cliente.rs`).
   Ruinas del Destino y al Newbie Dungeon) con el nombre y el nivel recomendado (D-462, objetos
   1938–1961, `tools/carteles_entradas.py`). *Hecho:* `mundo::las_entradas_a_dungeons_tienen_cartel_con_nivel`.
 - [x] **M-52** Pirata en el Puerto de Orac 181 (36,44), con pasajes a los otros 9 puertos y de
-  ellos a Orac; cartel "Puerto de X" que se lee al lado de cada pirata (D-451).
+  ellos a Orac; cartel "Puerto de X" que se lee al lado de cada pirata (D-451; sacados en D-662).
 - [x] **M-54** Ruinas del Destino 839: alrededor del portal a la Isla Shilian, (45,47) → Banderbill
   59 (46,42), (56,47) → Suramei 185 (46,73) y (45,56) → Rinkel 20 (65,52) (D-402).
 

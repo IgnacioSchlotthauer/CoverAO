@@ -338,6 +338,7 @@ colores. Lo que cuesta en PixelLab, con lo medido en las tandas anteriores (una 
 | ✅ Skins de armadura y túnica, para altos y bajos (D-631) | 16 | 260 |
 | ✅ Armadura de Cuero de Basilisco y Túnica del Archimago (D-632) | 2 | 36 |
 | ✅ Más skins para cada arma, con efecto de fondo propio (D-638) | 376 | 270 |
+| ✅ De esas, las que no parecían el arma, dibujadas de nuevo (C-315) | 248 | 170 |
 | ✅ Monturas y barcas premium (D-640) | 8 | 90 |
 | ✅ Monturas para conseguir jugando y skins nuevas (D-659) | 3 + 5 | 190 |
 

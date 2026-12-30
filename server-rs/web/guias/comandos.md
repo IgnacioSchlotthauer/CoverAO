@@ -48,6 +48,7 @@ Se escriben en el chat. Los más usados también están en el menú del juego.
 | `/DEPOSITAR cantidad` y `/RETIRAR cantidad` | Oro, frente al banquero |
 | `/TRANSFERIR nombre cantidad` | Manda oro a otra persona |
 | `/SUBASTA` | Lo que se está subastando |
+| `/CORREO` | Tus cartas, al lado de un buzón o frente al banquero. También con doble clic en el buzón |
 
 ## Ayuda
 

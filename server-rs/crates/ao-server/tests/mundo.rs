@@ -950,3 +950,19 @@ fn aparece(w: &mut World, n: i16, map: i16) -> WorldPos {
     w.quitar_npc(ni as i16);
     p
 }
+
+/// D-661: un objeto puesto en un mapa que no está en `obj.dat` se llama "0" y no hace nada. Había 8.600, casi todos árboles que no se podían talar.
+#[test]
+fn todo_lo_que_hay_en_los_mapas_existe() {
+    let w = mundo();
+    let mut mal: BTreeMap<i16, usize> = BTreeMap::new();
+    for map in 1..=w.data.maps.len() as i16 {
+        for (x, y) in (1..=100).flat_map(|y| (1..=100).map(move |x| (x, y))) {
+            let oi = w.tile(map, x, y).map_or(0, |t| t.obj_info.obj_index);
+            if oi > 0 && w.obj(oi).map_or(true, |o| o.name.len() < 2) {
+                *mal.entry(oi).or_default() += 1;
+            }
+        }
+    }
+    assert!(mal.is_empty(), "objetos de los mapas que no existen (número: cuántos): {mal:?}");
+}

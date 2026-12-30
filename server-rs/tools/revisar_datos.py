@@ -6,7 +6,7 @@
 Mira los datos como quedan en el servidor: Servidor/ con datos-editados/ encima. Sale con código
 1 si encuentra un ERROR. Para no frenar por problemas que ya traían los datos originales, en los
 mapas y en NPCs.dat sólo es ERROR lo que la edición agrega respecto del original; lo que ya venía
-mal se muestra como AVISO.
+mal se muestra como AVISO. Un objeto de un mapa que no está en obj.dat es ERROR siempre (D-661).
 
 Errores:
 - archivos de texto de datos-editados/ con saltos CRLF o guardados en UTF-8 (van en
@@ -300,6 +300,15 @@ for n in range(1, NUMMAPS + 1):
             puestas.setdefault(i, n)
 for i, n in sorted(puestas.items()):
     error(f'NPCs.dat [NPC{i}] {NPC[i].get("NAME")} (mapa {n}): con ReSpawn=1 y sin ReapareceMin no vuelve nunca')
+
+# D-661: un objeto que está en un mapa y no en obj.dat se llama "0" y no hace nada, venga de donde venga.
+sin_objeto = {}
+for n in range(1, NUMMAPS + 1):
+    for x, y, o, _c in (mapa(n) or {'objs': []})['objs']:
+        if not obj_ok(o):
+            sin_objeto.setdefault(o, []).append(f'{n} ({x},{y})')
+for o, d in sorted(sin_objeto.items()):
+    error(f'objeto {o}: está en {len(d)} lugares de los mapas y no existe en obj.dat: {", ".join(d[:3])}')
 
 carpeta_mapas = os.path.join(ED, 'Maps')
 for f in sorted(os.listdir(carpeta_mapas)) if os.path.isdir(carpeta_mapas) else []:

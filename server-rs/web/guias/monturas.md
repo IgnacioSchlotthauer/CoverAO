@@ -8,7 +8,7 @@ Una montura te lleva más rápido y te cubre de parte de los golpes. Va en su pr
 2. Subí **Equitación**: cada montura pide una cantidad. Los primeros puntos ponelos vos; después sube sola andando montado.
 3. Hacé doble clic en la montura, o usá la tecla de montar. Otra vez, y te bajás.
 
-Montado no se entra a los dungeons ni a las casas: te bajás solo. Y al montar se te va la invisibilidad.
+Montado no se entra a los dungeons ni a las casas: te bajás solo al pisar adentro. Y al montar se te va la invisibilidad.
 
 ## Los tres niveles
 

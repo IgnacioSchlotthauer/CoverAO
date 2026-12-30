@@ -384,12 +384,9 @@ impl World {
             return Ok(());
         }
         let p = self.users[ui as usize].pos;
-        // D-290: también si la baldosa siguiente (hacia donde mira) es techada: se baja una
-        // baldosa antes de la puerta en vez de en el umbral.
-        let mut sig = p;
-        head_to_pos(self.users[ui as usize].ch.heading, &mut sig);
-        let techo = trigger_bajo_techo(self.tile(p.map, p.x, p.y)?.trigger)
-            || self.tile(sig.map, sig.x, sig.y).is_ok_and(|t| trigger_bajo_techo(t.trigger));
+        // D-660: recién en la primera baldosa de adentro. D-290 lo bajaba una antes, y así también
+        // al pasar frente a una pared o a una puerta cerrada.
+        let techo = trigger_bajo_techo(self.tile(p.map, p.x, p.y)?.trigger);
         let dungeon = self.map_info(p.map)?.zona.trim().eq_ignore_ascii_case("DUNGEON");
         if !techo && !dungeon {
             return Ok(());

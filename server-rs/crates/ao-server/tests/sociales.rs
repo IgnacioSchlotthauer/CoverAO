@@ -590,6 +590,24 @@ fn no_se_insiste_con_los_pedidos_de_amistad() {
     assert!(pregunta(&s.drain(cb)));
 }
 
+/// D-661: los buzones de las ciudades estaban en los mapas y no en `obj.dat`: se veían como un "0" y no hacían nada.
+#[test]
+fn los_buzones_de_las_ciudades_abren_el_correo() {
+    let mut s = Srv::nuevo(compat_todo());
+    let (ca, a) = s.pj(1, "Uno", true);
+    // Ullathorpe, Nix, Banderbill, Lindos, Arghâl, Orac, Suramei, Illiandor, Rinkel, Tiama y Nueva Esperanza.
+    for (map, x, y) in [(1, 48, 70), (34, 23, 72), (59, 38, 18), (59, 53, 46), (62, 70, 37), (151, 28, 74), (180, 42, 68), (184, 39, 44), (194, 53, 53), (20, 79, 58), (218, 48, 35), (111, 88, 84)] {
+        let cerca = (y - 2..=y + 2).flat_map(|b| (x - 2..=x + 2).map(move |a| (a, b))).filter(|&(a, b): &(i16, i16)| (a - x).abs() + (b - y).abs() <= 2).find(|&(a, b)| s.w.legal_pos(map, a, b, false, true).unwrap());
+        let (px, py) = cerca.unwrap_or_else(|| panic!("no se llega al buzón de {map} ({x}, {y})"));
+        s.w.warp_user_char(a, map, px, py, false).unwrap();
+        s.drain(ca);
+        let m = s.enviar(ca, &ClientPacket::DoubleClick { x: x as u8, y: y as u8 });
+        assert!(m.show_correo, "{map} ({x}, {y}): {m:?}");
+        let m = s.cmd(ca, "CORREO");
+        assert!(m.show_correo, "{map} ({x}, {y}): {m:?}");
+    }
+}
+
 #[test]
 fn correo_con_objeto_y_oro_aunque_no_este() {
     let mut s = Srv::nuevo(compat_todo());
@@ -599,11 +617,11 @@ fn correo_con_objeto_y_oro_aunque_no_este() {
     // Sin estar en un buzón no se manda.
     let enviar = |slot, cant, oro| PaqueteExtraCliente::CorreoEnviar { destino: "Dos".into(), mensaje: "Tomá, para vos".into(), slot, cantidad: cant, oro };
     let m = s.extra(ca, &enviar(0, 0, 0));
-    assert!(m.dice("Tenés que estar frente a un banquero"), "{m:?}");
+    assert!(m.dice("Tenés que estar al lado de un buzón o frente a un banquero"), "{m:?}");
     // Lejos del banquero, /CORREO sólo dice cuántas cartas hay.
     let m = s.cmd(ca, "CORREO");
-    assert!(m.dice("hacé clic en un banquero") && !m.show_correo, "{m:?}");
-    // Frente a un banquero abre la bandeja (no hay buzones en los mapas).
+    assert!(m.dice("clic en un banquero") && !m.show_correo, "{m:?}");
+    // Frente a un banquero abre la bandeja.
     s.npc_al_lado(a, 4);
     let m = s.cmd(ca, "CORREO");
     assert!(m.show_correo);

@@ -194,7 +194,7 @@ const S_PUBLICAR: usize = 1;
 const S_MIAS: usize = 2;
 const S_OFERTAS: usize = 3;
 /// Recordatorio del pie de la ventana.
-const PIE: &str = "Lo que ganás y el oro de lo que vendés llegan por correo: /CORREO frente a un banquero.";
+const PIE: &str = "Lo que ganás y el oro de lo que vendés llegan por correo: en un buzón, o con /CORREO frente a un banquero.";
 
 /// La ventana de la casa de subastas.
 #[derive(Default)]
@@ -781,7 +781,7 @@ mod tests {
         l.estado = estado_lote::GANANDO;
         assert_eq!(comando_ofertar(&l, "1050", 50).as_deref(), Ok("CASA OFERTAR 7 1050"));
         assert!(comando_ofertar(&l, "1051", 50).is_err());
-        assert!(PIE.contains("/CORREO") && !PIE.contains("buzón"));
+        assert!(PIE.contains("/CORREO") && PIE.contains("buzón"));
         assert_eq!(SOLAPAS[S_PUBLICAR], "Vender");
     }
 

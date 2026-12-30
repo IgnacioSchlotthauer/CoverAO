@@ -209,7 +209,7 @@ impl World {
         }
         let t = self.usuario_conectado(destino);
         if t > 0 {
-            self.info(t, &format!("Recibiste una carta de [{emisor}]. Leela con /CORREO frente a un banquero."));
+            self.info(t, &format!("Recibiste una carta de [{emisor}]. Leela en un buzón, o con /CORREO frente a un banquero."));
             self.avisar_correo(t);
             if self.correo_cerca(t) {
                 self.enviar_bandeja(t);
@@ -320,16 +320,27 @@ impl World {
         }
     }
 
+    /// D-661: el buzón que esté a dos baldosas o menos.
+    fn buzon_cerca(&self, p: WorldPos) -> Option<WorldPos> {
+        (p.y - 2..=p.y + 2).flat_map(|y| (p.x - 2..=p.x + 2).map(move |x| WorldPos { map: p.map, x, y })).find(|b| {
+            let oi = self.tile(b.map, b.x, b.y).map_or(0, |t| t.obj_info.obj_index);
+            oi > 0 && distancia(*b, p) <= 2 && self.obj(oi).is_ok_and(|o| o.obj_type == ao_data::consts::obj_type::OT_CORREO)
+        })
+    }
+
     /// `/CORREO`: cuántas cartas hay.
     pub fn correo_resumen(&mut self, ui: i16) {
         if !self.opts.correo {
             self.info(ui, NO_HABILITADO);
             return;
         }
-        // En los mapas de CoverAO no hay buzones (los `ObjType=48` de obj.dat son puentes que
-        // ningún mapa usa), así que el banquero hace de oficina de correo.
+        let pos = self.users[ui as usize].pos;
+        if let Some(p) = self.buzon_cerca(pos) {
+            self.correo_abrir(ui, p);
+            return;
+        }
+        // Donde no hay buzón, el banquero hace de oficina de correo (D-177).
         if self.frente_al_banquero(ui) {
-            let pos = self.users[ui as usize].pos;
             self.correo_abrir(ui, pos);
             return;
         }
@@ -339,7 +350,7 @@ impl World {
         self.info(
             ui,
             &format!(
-                "Tenés {} carta(s) de {MAX_CORREOS}, {nuevas} sin leer. Para abrir el correo hacé clic en un banquero y escribí /CORREO.",
+                "Tenés {} carta(s) de {MAX_CORREOS}, {nuevas} sin leer. Para abrir el correo hacé doble clic en un buzón, o clic en un banquero y escribí /CORREO.",
                 c.len()
             ),
         );
@@ -350,7 +361,7 @@ impl World {
         let nombre = self.users[ui as usize].name.clone();
         let nuevas = self.correo_leer(&nombre).iter().filter(|c| !c.leida).count();
         if nuevas > 0 {
-            self.info(ui, &format!("Tenés {nuevas} carta(s) sin leer. Abrí el correo con /CORREO frente a un banquero."));
+            self.info(ui, &format!("Tenés {nuevas} carta(s) sin leer. Leelas en un buzón, o con /CORREO frente a un banquero."));
             self.avisar_correo(ui);
         }
     }
@@ -366,7 +377,7 @@ impl World {
             return Ok(());
         }
         if !self.correo_cerca(ui) {
-            self.info(ui, "Tenés que estar frente a un banquero para usar el correo.");
+            self.info(ui, "Tenés que estar al lado de un buzón o frente a un banquero para usar el correo.");
             return Ok(());
         }
         let destino = destino.trim();
@@ -510,7 +521,7 @@ impl World {
                     return Ok(());
                 }
                 if !self.correo_cerca(ui) {
-                    self.info(ui, "Tenés que estar frente a un banquero para usar el correo.");
+                    self.info(ui, "Tenés que estar al lado de un buzón o frente a un banquero para usar el correo.");
                     return Ok(());
                 }
                 if !cartas[i].tiene_adjuntos() {

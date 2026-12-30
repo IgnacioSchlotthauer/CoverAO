@@ -32,7 +32,7 @@ confiar en ella.
 
 | Lista | # | Qué sigue pendiente |
 |---|---|---|
-| REFERENCIA-IMPERIUM §6 | 21 | ~~Correo~~: hecho en D-177 / C-040 (`/CORREO` en el banco, porque no hay buzones en los mapas; bandeja, cartas con objeto y oro, aviso al entrar) |
+| REFERENCIA-IMPERIUM §6 | 21 | ~~Correo~~: hecho en D-177 / C-040 (`/CORREO` en el banco, y en los buzones desde D-661; bandeja, cartas con objeto y oro, aviso al entrar) |
 | | 22, 29, 31, 38 | ~~Subastas, `/RETAR`, `/TRANSFERIR`, `/GLOBAL` y `/FMSG`~~: hechos en D-175..D-179 / C-041 |
 | | 36, 37, 47 | ~~Casamiento, amigos, borrar personaje y recuperar cuenta~~: hechos en D-205..D-210 / C-060..C-064 (`SIN_SERVIDOR` ya no existe) |
 | | 25, 26 | Alquimia y sastrería sin oficio (skills 24/25 sin uso, 9 pociones y 21 objetos con `SkSastreria` inalcanzables). V0.9 trae `ObjDruida.dat` y `ObjSastre.dat` con índices válidos para este `obj.dat` |

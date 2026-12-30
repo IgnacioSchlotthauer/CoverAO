@@ -1,5 +1,5 @@
 //! D-451 (P-79, P-51): los puertos y sus piratas sobre los datos reales con `datos-editados/`
-//! encima. Cada puerto tiene un pirata (`NpcType = 7`) y un cartel que se lee ("Puerto de X");
+//! encima. Cada puerto tiene un pirata (`NpcType = 7`) que dice a dónde lleva;
 //! cada pirata vende un pasaje a cada uno de los otros puertos (todos con todos, Orac incluido),
 //! con el nombre "Pase: <origen> a <destino>", y el pasaje deja en una baldosa libre de tierra del
 //! puerto de destino, al lado de su pirata (como el arreglo de Rinkel, D-412). El precio de ida
@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use ao_data::consts::obj_type::{OT_CARTELES, OT_PASAJES};
+use ao_data::consts::obj_type::OT_PASAJES;
 use ao_data::consts::trigger;
 use ao_game::npc::Npc;
 use ao_game::world::World;
@@ -126,7 +126,7 @@ fn dist(a: (i16, i16), b: (i16, i16)) -> i16 {
 }
 
 #[test]
-fn cada_puerto_tiene_un_pirata_y_un_cartel_que_se_lee() {
+fn cada_puerto_tiene_un_pirata() {
     let w = &mundo();
     let p = piratas(w);
     let mapas: BTreeSet<i16> = p.keys().copied().collect();
@@ -140,25 +140,9 @@ fn cada_puerto_tiene_un_pirata_y_un_cartel_que_se_lee() {
             continue;
         }
         let n = v[0];
-        // D-539: nombres cortos; el puerto lo dice el cartel.
+        // D-539: nombres cortos.
         if n.name != "Pirata" {
             mal.push(format!("{c} ({map}): el pirata se llama \"{}\"", n.name));
-        }
-        let buscado = format!("Puerto de {c}.");
-        let mut hay = false;
-        for y in n.pos.y - 4..=n.pos.y + 4 {
-            for x in n.pos.x - 4..=n.pos.x + 4 {
-                let oi = w.tile(map, x, y).unwrap().obj_info.obj_index;
-                if oi > 0 {
-                    let o = w.obj(oi).unwrap();
-                    hay |= o.obj_type == OT_CARTELES && o.texto.starts_with(&buscado);
-                }
-            }
-        }
-        if !hay {
-            mal.push(format!(
-                "{c} ({map}): sin cartel \"{buscado}\" al lado del pirata"
-            ));
         }
     }
     assert!(mal.is_empty(), "{}", mal.join("\n"));

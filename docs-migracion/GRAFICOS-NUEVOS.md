@@ -811,12 +811,16 @@ los gráficos, los objetos y los productos. Unas 370 generaciones entre las dos 
 
 ## Varias skins para cada arma (D-638, P-315)
 
-`server-rs/tools/graficos_nuevos/variantes_pl.py` pide los dibujos y `variantes_armas.py` arma los gráficos y los productos. 376 skins, unas 270 generaciones.
+`server-rs/tools/graficos_nuevos/variantes_pl.py` pide los dibujos y `variantes_armas.py` arma los gráficos y los productos. 376 skins, unas 270 generaciones,
+y 248 de ellas dibujadas de nuevo con 170 más (C-315).
 
 - La lista está en `variantes.json`: para qué armas es, el nombre, el efecto de fondo y su color, el pedido y el texto de la tienda. **No se reordena ni se saca
   ninguna**: el lugar en la lista es el número de producto. Las nuevas van al final.
 - Cada hoja de 64 íconos trae cuatro versiones de 16 skins y cuesta 10 generaciones. `variantes_pl.py ver F.png N` la muestra numerada y en `variantes_elegidas.json` se
   anota cuál se usa (sin anotar, la primera). Las que se volvieron a pedir están en `OTRAS`.
+- Lo que se pide es **el arma**, fina y con un adorno chico: nada de animales enteros, frascos, instrumentos, herramientas ni muebles (C-315). De la hoja 28 en adelante van
+  de muestra armas del juego del mismo tipo (`MUESTRA`). Palabras como "glow" dejan una mancha alrededor.
+- Al cambiar un dibujo hay que elegir de nuevo su zona de color: se borra su clave de `tintes.json` y se pone con `tintes.py poner`.
 - Un pedido corto sale mejor: el objeto, un adorno grande de un color distinto y nada más. En los arcos hay que decir "tight straight bowstring".
 - El arma en la mano sale del ícono, con la medida de las armas del juego (`MANO`, en `aspectos.py`).
 - Los efectos de fondo están en `ao-client/src/efectos.rs`. `demo_brillos` de `bench.rs` los muestra todos.

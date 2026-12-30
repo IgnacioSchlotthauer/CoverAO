@@ -182,7 +182,7 @@ def sede():
     m.bloqueos = [b for b in m.bloqueos if tuple(b[:2]) not in paso]
     m.capa2 = [t for t in m.capa2 if tuple(t[:2]) not in ((26, 13), (26, 14), (26, 15))]
     m.capa3 = [t for t in m.capa3 if tuple(t[:2]) != (27, 21)]
-    # Los 605 y 898 del mapa viejo no existen en obj.dat.
+    # Los árboles (605) y el buzón (898) del mapa viejo no van en la sede.
     m.objetos = [o for o in m.objetos if o[2] not in (CARTEL_FUERTE, 605, 898)] + [(x, y, PUERTA, 1) for x, y in puertas]
     m.npcs = [(45, 48, BANQUERO), (55, 48, MAESTRE), (45, 52, SUBASTADOR), (68, 13, SACERDOTE), (30, 12, COMIDAS), (33, 12, BEBIDAS)]
     m.salidas = [(x, 94, 1, 50, 50) for x in (49, 50)]

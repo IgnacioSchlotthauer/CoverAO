@@ -5,11 +5,11 @@
 743
 ],
 "tipo": "espada",
-"nombre": "Espada Corta del Laúd",
-"efecto": "notas",
-"color": "FFB95C",
-"pedido": "short sword, leaf shaped steel blade, hilt shaped like a small round wooden lute body, thin brown grip, one orange gem in the center",
-"texto": "Canta una cuerda cada vez que sale de la vaina."
+"nombre": "Espada Corta del Juglar",
+"efecto": "petalos",
+"color": "FF6A8A",
+"pedido": "leaf shaped short sword, slim bright steel blade, scrolled silver guard, wine red grip, small round ruby pommel",
+"texto": "Plata labrada y un rubí, para quien canta sus propios duelos."
 },
 {
 "objetos": [
@@ -17,22 +17,22 @@
 743
 ],
 "tipo": "espada",
-"nombre": "Espada Corta del Relojero",
-"efecto": "engranajes",
-"color": "FFA85A",
-"pedido": "short sword shaped like an ornate clock hand, slim brass blade with a spade tip, round gear guard, dark grip, one ruby red gem",
-"texto": "Una aguja de bronce que nunca llega tarde."
+"nombre": "Espada Corta del Ocaso",
+"efecto": "brasas",
+"color": "FF9A3D",
+"pedido": "slim short sword, burnished red gold blade, small half sun guard with short rays, dark purple grip, orange gem",
+"texto": "Medio sol en la guarda y la última luz del día en la hoja."
 },
 {
 "objetos": [
 403
 ],
 "tipo": "espada",
-"nombre": "Espada de Plata de la Polilla",
-"efecto": "destellos",
-"color": "FFE3B0",
-"pedido": "slim silver longsword, narrow straight blade, guard shaped like an open pale moth with two feathery antennae, grey grip, one round amber gem",
-"texto": "Alas de polvo claro que siempre buscan la vela."
+"nombre": "Espada de Plata del Plenilunio",
+"efecto": "estrellas",
+"color": "FFF0B8",
+"pedido": "slim silver sword, narrow pale blade with a soft cream glow, small full moon guard, grey grip, moonstone gem",
+"texto": "Plata templada bajo la luna llena, clara aun en la cripta."
 },
 {
 "objetos": [
@@ -51,7 +51,7 @@
 ],
 "tipo": "espada",
 "nombre": "Espada Astral del Astrolabio",
-"efecto": "engranajes",
+"efecto": "runas",
 "color": "FFD36B",
 "pedido": "long sword with a thin straight brass blade, guard made of two crossed astrolabe rings, dark blue grip, one round cyan gem",
 "texto": "Dos anillos de bronce que todavía buscan el norte."
@@ -61,11 +61,11 @@
 1988
 ],
 "tipo": "espada",
-"nombre": "Espada Astral del Meteorito",
+"nombre": "Espada Astral del Meteoro Ardiente",
 "efecto": "brasas",
-"color": "FF8466",
-"pedido": "sword with a crooked blade of pitted dark meteoric iron, chipped edges, plain iron guard, leather grip, one large orange stone at the base",
-"texto": "Hierro caído del cielo, tibio todavía por dentro."
+"color": "FF8A4D",
+"pedido": "slim straight sword, black meteoric iron blade with glowing orange cracks, small jagged iron guard, orange gem",
+"texto": "Hierro caído del cielo que todavía no terminó de enfriarse."
 },
 {
 "objetos": [
@@ -83,33 +83,33 @@
 978
 ],
 "tipo": "espada",
-"nombre": "Espada Abismal del Carcelero",
+"nombre": "Espada Abismal del Alma Cautiva",
 "efecto": "almas",
-"color": "8FB4FF",
-"pedido": "slim black iron sword with key shaped blade, square notched teeth near the tip, round ring guard, chain wrapped grip, one pale blue gem",
-"texto": "Abre la última puerta y se queda con lo que hay detrás."
+"color": "8FC4FF",
+"pedido": "slim ghostly pale grey steel sword, narrow pointed blade, small black chain guard, black grip, pale blue glow",
+"texto": "Adentro de la hoja hay algo encerrado que todavía susurra."
 },
 {
 "objetos": [
 978
 ],
 "tipo": "espada",
-"nombre": "Espada Abismal de la Mandíbula",
+"nombre": "Espada Abismal de la Bestia",
 "efecto": "sangre",
 "color": "FF4D4D",
-"pedido": "sword made of pale yellowed bone, long jawbone blade with a row of big pointed teeth, black leather grip, one red gem guard",
-"texto": "Hueso viejo y dientes que todavía tienen hambre."
+"pedido": "slim dark steel sword, straight pointed blade, small pale bone wolf skull guard with red eyes, black grip",
+"texto": "Un cráneo de lobo muerde la hoja y no piensa soltarla."
 },
 {
 "objetos": [
 978
 ],
 "tipo": "espada",
-"nombre": "Espada Abismal del Ojo Insomne",
+"nombre": "Espada Abismal del Ojo Vigilante",
 "efecto": "rayos",
 "color": "F07BFF",
-"pedido": "dark violet steel sword, slim wavy blade with a forked two pointed tip, claw shaped guard holding one big magenta eye, black grip",
-"texto": "Un filo bífido con una pupila que jamás se cierra."
+"pedido": "slim dark violet steel sword, straight pointed blade, small claw guard holding a magenta eye gem, black grip",
+"texto": "La pupila de la guarda ve el golpe antes de que lo pienses."
 },
 {
 "objetos": [
@@ -127,11 +127,11 @@
 2
 ],
 "tipo": "espada",
-"nombre": "Espada Larga del Girasol",
-"efecto": "petalos",
-"color": "FFE04A",
-"pedido": "slim long sword, narrow greenish steel blade, guard shaped like one big yellow sunflower with brown center, green stem grip",
-"texto": "Acero verde y una flor amarilla que busca la luz."
+"nombre": "Espada Larga del Sol Naciente",
+"efecto": "destellos",
+"color": "FFD84A",
+"pedido": "slim long sword, narrow straight golden steel blade, small sunburst guard, dark red grip, warm yellow glow",
+"texto": "Oro pálido en la hoja y un sol chico que amanece en la guarda."
 },
 {
 "objetos": [
@@ -151,33 +151,33 @@
 743
 ],
 "tipo": "espada",
-"nombre": "Espada Corta de la Tortuga",
+"nombre": "Espada Corta del Estanque",
 "efecto": "agua",
-"color": "7BE8FF",
-"pedido": "short sword, broad steel blade with rounded tip, guard shaped like a small round green turtle shell, brown leather grip, one sky blue gem pommel",
-"texto": "Un caparazón verde por guarda y ningún apuro por llegar."
+"color": "6FF0D0",
+"pedido": "slim short sword, translucent sea green jade blade with sharp tip, thin curved silver guard, white grip",
+"texto": "Jade claro como agua quieta, frío hasta en verano."
 },
 {
 "objetos": [
 19
 ],
 "tipo": "espada",
-"nombre": "Mandoble del Ancla",
+"nombre": "Mandoble de la Marea Negra",
 "efecto": "agua",
-"color": "5FD8E8",
-"pedido": "two handed greatsword, long black iron blade, guard shaped like a ship anchor with two curved hooks, rope wrapped grip, one teal gem",
-"texto": "Hierro negro de barco, con sus dos ganchos y su soga."
+"color": "3FE0D8",
+"pedido": "slim two handed greatsword, long blackened steel blade, small branching teal coral guard, black grip, teal gem",
+"texto": "Acero negro del fondo del mar, con coral crecido en la guarda."
 },
 {
 "objetos": [
 19
 ],
 "tipo": "espada",
-"nombre": "Mandoble del Campanario",
-"efecto": "notas",
-"color": "FFE08A",
-"pedido": "two handed greatsword, long narrow bronze blade with rounded tip, guard shaped like a big golden church bell, dark wooden grip, one green gem",
-"texto": "Bronce de iglesia que resuena con cada golpe."
+"nombre": "Mandoble del Verdugo",
+"efecto": "sangre",
+"color": "FF4A4A",
+"pedido": "slim executioner greatsword, long dark steel blade with red blood groove, straight iron guard, red leather grip",
+"texto": "Hoja recta y sin apuro, con un surco rojo que nunca se limpia."
 },
 {
 "objetos": [
@@ -195,11 +195,11 @@
 125
 ],
 "tipo": "espada",
-"nombre": "Sable del Loro",
+"nombre": "Sable del Quetzal",
 "efecto": "plumas",
-"color": "7CF06A",
-"pedido": "curved sabre, bright steel blade, guard shaped like a green parrot with folded wings and a long red tail, dark leather grip, one round yellow gem",
-"texto": "Un loro verde por guarda, con fama de malhablado."
+"color": "5CF08A",
+"pedido": "slim curved sabre, emerald green steel blade with bright edge, small golden feather guard, dark leather grip",
+"texto": "Acero verde esmeralda y una pluma de oro que cuida la mano."
 },
 {
 "objetos": [
@@ -217,44 +217,44 @@
 123
 ],
 "tipo": "espada",
-"nombre": "Espada Vikinga del Hidromiel",
-"efecto": "burbujas",
-"color": "FFCB4D",
-"pedido": "viking sword, broad honey amber blade, short gold guard, curved drinking horn as grip with gold rim, one big red gem",
-"texto": "Puño de cuerno y hoja color miel, para brindar primero."
-},
-{
-"objetos": [
-399
-],
-"tipo": "espada",
-"nombre": "Cimitarra del Escarabajo",
+"nombre": "Espada Vikinga del Ámbar",
 "efecto": "destellos",
-"color": "FFD24A",
-"pedido": "curved scimitar, dark bronze blade, big golden scarab beetle as guard, black grip",
-"texto": "Un escarabajo de oro desenterrado de una tumba de arena."
+"color": "FFC23D",
+"pedido": "slim viking sword, polished steel blade with a honey amber center line, short gold guard, lobed gold pommel",
+"texto": "Una veta de ámbar del norte corre por el medio del acero."
 },
 {
 "objetos": [
 399
 ],
 "tipo": "espada",
-"nombre": "Cimitarra del Genio",
+"nombre": "Cimitarra de la Noche del Desierto",
+"efecto": "estrellas",
+"color": "FFD24A",
+"pedido": "slim curved scimitar, midnight blue steel blade with tiny gold stars, small golden crescent guard, black grip",
+"texto": "Azul de medianoche sobre la arena, con sus estrellas de oro."
+},
+{
+"objetos": [
+399
+],
+"tipo": "espada",
+"nombre": "Cimitarra del Djinn",
 "efecto": "humo",
-"color": "C79BFF",
-"pedido": "crescent scimitar, pale steel blade rising from the spout of a brass oil lamp shaped hilt, one big violet gem on the lamp",
-"texto": "Duerme en una lámpara de bronce y despierta de mal humor."
+"color": "B98CFF",
+"pedido": "slim crescent scimitar, pale steel blade with curling violet smoke engraving, small brass curl guard, violet gem",
+"texto": "El humo violeta que sube por la hoja todavía escucha deseos."
 },
 {
 "objetos": [
 748
 ],
 "tipo": "espada",
-"nombre": "Kodachi del Bambú",
+"nombre": "Kodachi del Bosque Sereno",
 "efecto": "hojas",
 "color": "9BEF5A",
-"pedido": "short straight japanese sword, slim polished steel blade without guard, thick segmented green bamboo grip with two small leaves, one gold ring",
-"texto": "Caña verde y filo liso, sin guarda ni adornos de más."
+"pedido": "slim short curved japanese sword, bright steel blade with pale green edge, small leaf guard, green wrapped grip",
+"texto": "Filo verde claro, callado como un bosque antes de la lluvia."
 },
 {
 "objetos": [
@@ -283,11 +283,11 @@
 124
 ],
 "tipo": "espada",
-"nombre": "Katana del Ogro",
+"nombre": "Katana del Demonio Rojo",
 "efecto": "llamas",
-"color": "FF6A3D",
-"pedido": "long curved katana, black steel blade with saw notches along the back, bright red orange horned ogre mask as guard, white wrapped grip",
-"texto": "La guarda es una máscara con cuernos que muestra los dientes."
+"color": "FF5A2E",
+"pedido": "long slim curved katana, black steel blade with a thin red temper line, two small red horns as guard, black grip",
+"texto": "Dos cuernos rojos por guarda y una línea de fuego en el filo."
 },
 {
 "objetos": [
@@ -305,22 +305,22 @@
 1665
 ],
 "tipo": "espada",
-"nombre": "Espada Bastarda de las Dos Sangres",
+"nombre": "Espada Bastarda de la Sangre Mestiza",
 "efecto": "sangre",
 "color": "FF4D5E",
-"pedido": "bastard sword with two thin parallel steel blades and an open gap between them, angular black guard, black grip, one blood red gem",
-"texto": "Dos hojas gemelas que salen del mismo puño."
+"pedido": "long slim sword, bright silver blade with a blood red central groove, small black horned guard, ruby gem",
+"texto": "Acero claro y sangre oscura: ninguno de los dos pide perdón."
 },
 {
 "objetos": [
 569
 ],
 "tipo": "espada",
-"nombre": "Spatha del Laurel",
+"nombre": "Spatha de la Victoria",
 "efecto": "hojas",
-"color": "E6EC5A",
-"pedido": "roman straight sword, long narrow pale bronze blade, guard shaped like an open round laurel wreath with bright yellow green leaves, ivory grip",
-"texto": "La corona de los vencedores, puesta en el puño."
+"color": "C8EC5A",
+"pedido": "slim roman straight sword, pale bronze blade engraved with laurel leaves, small gold leaf guard, ivory grip",
+"texto": "Bronce claro con un laurel apenas marcado por cada batalla ganada."
 },
 {
 "objetos": [
@@ -338,11 +338,11 @@
 1666
 ],
 "tipo": "espada",
-"nombre": "Mandoble de Acero del Aserradero",
-"efecto": "engranajes",
-"color": "CFE0FF",
-"pedido": "two handed greatsword, long steel blade with big triangular saw teeth on one edge, round brass gear guard, wooden grip, one yellow gem",
-"texto": "Dientes de sierra y una rueda de bronce en la guarda."
+"nombre": "Mandoble de Acero del Herrero Ciego",
+"efecto": "destellos",
+"color": "9CCBFF",
+"pedido": "long slim flamberge greatsword, wavy blue grey damascus steel blade, silver hooked guard, sapphire gem",
+"texto": "Forjado al tacto, con ondas de acero que nadie volvió a repetir."
 },
 {
 "objetos": [
@@ -371,11 +371,11 @@
 403
 ],
 "tipo": "espada",
-"nombre": "Espada de Plata de la Garza",
-"efecto": "agua",
-"color": "5CC8FF",
-"pedido": "thin silver sword shaped like a heron, long needle beak blade, small crested bird head guard, curved neck grip, one bright blue eye gem",
-"texto": "Quieta sobre la laguna, hasta que deja de estarlo."
+"nombre": "Espada de Plata de la Niebla",
+"efecto": "humo",
+"color": "A8DCFF",
+"pedido": "slim silver longsword, narrow bright blade with pale blue mist swirls, thin curled silver guard, blue grip",
+"texto": "Sale de la vaina como la bruma sobre la laguna, sin un ruido."
 },
 {
 "objetos": [
@@ -383,11 +383,11 @@
 747
 ],
 "tipo": "espada",
-"nombre": "Espada de Lazurt del Faraón",
+"nombre": "Espada de Lazurt del Rey Dormido",
 "efecto": "runas",
-"color": "6FA8FF",
-"pedido": "curved khopesh sword, hooked sickle shaped blade of blue lapis lazuli with gold stripes, gold guard, striped grip, one round red gem",
-"texto": "Hoja de gancho, piedra azul y franjas de oro."
+"color": "FFCF4A",
+"pedido": "slim straight sword, lapis blue blade with thin gold bands, small golden cobra head guard, gold grip, red gem",
+"texto": "Piedra azul y franjas de oro, como el sarcófago de donde salió."
 },
 {
 "objetos": [
@@ -395,11 +395,11 @@
 747
 ],
 "tipo": "espada",
-"nombre": "Espada de Lazurt del Pavo Real",
-"efecto": "plumas",
+"nombre": "Espada de Lazurt de la Aurora",
+"efecto": "estrellas",
 "color": "3FF0C8",
-"pedido": "sword with a slim blade shaped like a peacock feather, deep blue stone, one large turquoise eye spot near the tip, golden guard",
-"texto": "Una pluma de piedra azul con su ojo turquesa."
+"pedido": "slim pointed sword, deep blue crystal blade fading to turquoise at the tip, thin silver guard, white grip",
+"texto": "Azul de noche en la base y luz de aurora en la punta."
 },
 {
 "objetos": [
@@ -417,22 +417,22 @@
 1785
 ],
 "tipo": "espada",
-"nombre": "Espada Silvestre del Hongo",
-"efecto": "burbujas",
+"nombre": "Espada Silvestre de la Zarza",
+"efecto": "petalos",
 "color": "D87BFF",
-"pedido": "crooked sword of pale twisted bark, narrow pointed blade, guard shaped like a wide violet mushroom cap with white dots, thin root grip",
-"texto": "Creció a la sombra, donde nadie se anima a probar nada."
+"pedido": "slim dark steel sword, violet edge, crossguard shaped like two black thorns, violet gem pommel",
+"texto": "La zarza la abrazó durante años y ya no quiso soltarla."
 },
 {
 "objetos": [
 904
 ],
 "tipo": "espada",
-"nombre": "Sica de Fuego del Incensario",
-"efecto": "humo",
-"color": "FFB08C",
-"pedido": "curved sica sword, slim bent copper blade with three round holes, guard shaped like a round brass incense burner, one red gem",
-"texto": "Cobre calado que huele a templo y a resina."
+"nombre": "Sica de Fuego del Templo",
+"efecto": "runas",
+"color": "FFB03D",
+"pedido": "slim curved sica sword, polished copper blade with glowing amber runes, small gold flame guard, white grip",
+"texto": "Cobre pulido con las palabras que mantienen vivo el fuego."
 },
 {
 "objetos": [
@@ -450,11 +450,11 @@
 906
 ],
 "tipo": "espada",
-"nombre": "Sica de Lazurt del Delfín",
+"nombre": "Sica de Lazurt de la Ola",
 "efecto": "agua",
 "color": "5CC4FF",
-"pedido": "slim curved sword of dark blue lapis stone, guard shaped like a leaping blue dolphin, small forked tail pommel, thin silver grip, one white pearl",
-"texto": "Salta en curva, azul y lisa, y vuelve a hundirse."
+"pedido": "slim curved sica sword, dark lapis blue blade with white foam edge, small silver curl guard, white pearl gem",
+"texto": "Se levanta azul, rompe blanca y no deja nada en pie."
 },
 {
 "objetos": [
@@ -483,44 +483,44 @@
 402
 ],
 "tipo": "espada",
-"nombre": "Espada Matadragones del Arponero",
+"nombre": "Espada Matadragones del Cazador",
 "efecto": "sangre",
-"color": "FF7048",
-"pedido": "long two handed sword with a barbed harpoon tip, narrow grey steel blade, iron ring guard with a short chain, one crimson gem",
-"texto": "Punta con barbas y cadena corta, de cazador paciente."
+"color": "FF4A5A",
+"pedido": "long slim two handed sword, dark steel blade with crimson center line, black dragon scale guard, crimson gem",
+"texto": "La guarda es de escamas negras; la hoja recuerda de quién eran."
 },
 {
 "objetos": [
 984
 ],
 "tipo": "espada",
-"nombre": "Espada de Tierra del Fósil",
+"nombre": "Espada de Tierra del Fósil de Dragón",
 "efecto": "humo",
-"color": "EBC98A",
-"pedido": "sandstone sword, blade shaped like a long fish spine with short rib spikes on both sides, bone grip, one amber spiral ammonite shell guard",
-"texto": "Durmió mil siglos en la roca antes de volver a pelear."
+"color": "FFD08A",
+"pedido": "slim curved sword, blade carved from ivory fossil bone, small dark horn guard, leather grip, amber gem",
+"texto": "Un colmillo que durmió mil siglos en la roca antes de volver a morder."
 },
 {
 "objetos": [
 984
 ],
 "tipo": "espada",
-"nombre": "Espada de Tierra del Gólem",
+"nombre": "Espada de Tierra del Gólem Rúnico",
 "efecto": "runas",
-"color": "6FF0E0",
-"pedido": "sword built from stacked grey square stone blocks, narrow stepped blade, block crossguard, brown clay grip, one square turquoise gem in the guard",
-"texto": "Bloque sobre bloque, la levantó alguien que no respiraba."
+"color": "5FF0E0",
+"pedido": "slim straight sword, dark slate stone blade with glowing turquoise runes, angular stone guard, turquoise gem",
+"texto": "Las runas que despertaron al gólem siguen encendidas en la piedra."
 },
 {
 "objetos": [
 1192
 ],
 "tipo": "espada",
-"nombre": "Espada de Aire del Barrilete",
-"efecto": "hojas",
-"color": "FFC866",
-"pedido": "sword, blade shaped like a light blue diamond kite, wooden cross guard, long red ribbon tied to the grip",
-"texto": "Un rombo de tela celeste con cola de cintas rojas."
+"nombre": "Espada de Aire del Ocaso",
+"efecto": "plumas",
+"color": "FFB08A",
+"pedido": "slim curved saber, thin glassy blade fading from orange to rose, small golden feather guard, topaz gem",
+"texto": "El último viento de la tarde, teñido de naranja y rosa."
 },
 {
 "objetos": [
@@ -560,88 +560,88 @@
 398
 ],
 "tipo": "espada",
-"nombre": "Sica de la Avispa",
+"nombre": "Sica del Aguijón",
 "efecto": "burbujas",
-"color": "FFE03D",
-"pedido": "thin curved sword shaped like a wasp stinger, bright yellow and black striped blade, two small translucent insect wings as guard, black grip",
-"texto": "Rayada, finita y con muy malas intenciones."
+"color": "FFD83D",
+"pedido": "slim curved sica sword, black steel blade with golden yellow edge, needle sharp tip, small spiked gold guard",
+"texto": "Filo dorado y punta de aguja: pica una vez y alcanza."
 },
 {
 "objetos": [
 905
 ],
 "tipo": "espada",
-"nombre": "Espada de Hielo del Mamut",
+"nombre": "Espada de Hielo del Colmillo Helado",
 "efecto": "escarcha",
 "color": "9FE6FF",
-"pedido": "sword with a curved mammoth tusk blade covered in pale frost, shaggy brown fur guard, bone grip, one ice blue gem",
-"texto": "Un colmillo curvo con escarcha y pelo de la estepa."
+"pedido": "slim slightly curved sword, ivory tusk blade with frosty blue edge, dark iron guard, leather grip, ice blue gem",
+"texto": "Marfil de una bestia antigua, afilado por mil inviernos."
 },
 {
 "objetos": [
 905
 ],
 "tipo": "espada",
-"nombre": "Espada de Hielo del Narval",
+"nombre": "Espada de Hielo del Mar del Norte",
 "efecto": "agua",
-"color": "5FB8FF",
-"pedido": "sword with a long thin spiral narwhal horn blade of white ice, needle tip, blue fish tail guard, one round sapphire gem",
-"texto": "Cuerno en espiral, blanco y fino como una aguja."
+"color": "4FA8FF",
+"pedido": "slim straight sword, deep blue glacier ice blade with white spiral groove, silver spike guard, sapphire gem",
+"texto": "Hielo azul profundo, del que hunde barcos sin moverse."
 },
 {
 "objetos": [
 905
 ],
 "tipo": "espada",
-"nombre": "Espada de Hielo de la Llama Fría",
+"nombre": "Espada de Hielo del Fuego Azul",
 "efecto": "llamas",
-"color": "6FE4FF",
-"pedido": "sword with a forked blade like a frozen blue flame, three uneven icy tongues, black iron brazier guard, dark grip, one violet gem",
-"texto": "Tres lenguas azules que quedaron congeladas."
+"color": "5FE8FF",
+"pedido": "slim wavy flame shaped sword, single cyan ice blade with white core, black iron guard, dark grip, cyan glow",
+"texto": "Una llama que se congeló de pie y todavía quema."
 },
 {
 "objetos": [
 978
 ],
 "tipo": "espada",
-"nombre": "Espada Abismal del Escorpión",
+"nombre": "Espada Abismal del Escorpión Negro",
 "efecto": "burbujas",
 "color": "B4FF3D",
-"pedido": "black sword with a slim segmented scorpion tail blade of linked plates ending in a hooked stinger, two pincers guard, one lime green gem",
-"texto": "Anillos de hierro negro que terminan en un aguijón."
+"pedido": "slim black steel sword, pointed blade of overlapping armor plates, small pincer shaped guard, lime green gem",
+"texto": "Placas negras, pinzas cerradas y una gota de veneno en la guarda."
 },
 {
 "objetos": [
 978
 ],
 "tipo": "espada",
-"nombre": "Espada Abismal del Portal",
+"nombre": "Espada Abismal de la Grieta",
 "efecto": "runas",
-"color": "B78CFF",
-"pedido": "black steel sword, slim blade with a tall oval opening in the middle edged by a thin purple rim, circular ring guard, dark grip, one round purple gem",
-"texto": "Por el hueco de la hoja se ve un lugar que no es este."
+"color": "3FE8D8",
+"pedido": "slim black steel sword, straight pointed blade split by a jagged turquoise glowing crack, thin silver guard",
+"texto": "Por la rajadura del acero se cuela la luz de otro mundo."
 },
 {
 "objetos": [
 978
 ],
 "tipo": "espada",
-"nombre": "Espada Abismal de la Fragua",
+"nombre": "Espada Abismal del Rescoldo",
 "efecto": "brasas",
 "color": "FF8C2E",
-"pedido": "dark iron sword, straight narrow blade with big square saw teeth on one side, furnace grate guard, black grip, one hot orange gem",
-"texto": "La apagaron cien veces y cien veces siguió al rojo."
+"pedido": "slim dark iron sword, straight pointed blade with glowing orange ember veins, angular iron guard, black grip",
+"texto": "La apagaron cien veces y cien veces volvió al rojo."
 },
 {
 "objetos": [
 979
 ],
 "tipo": "espada",
-"nombre": "Espada Imperial de la Flor de Lis",
+"nombre": "Espada Imperial del Lirio Real",
 "efecto": "petalos",
-"color": "FFC2DC",
-"pedido": "royal slim sword, white steel blade ending in a golden fleur de lis tip, curved gold guard, white grip, one pink gem",
-"texto": "Acero blanco que termina en el emblema de la corona."
+"color": "FFB0D4",
+"pedido": "slim royal sword, white steel blade with sharp tip, small golden fleur de lis guard, white grip, pink gem",
+"texto": "Acero blanco con el lirio de la corona en la guarda."
 },
 {
 "objetos": [
@@ -659,22 +659,22 @@
 979
 ],
 "tipo": "espada",
-"nombre": "Espada Imperial del Obelisco",
-"efecto": "runas",
-"color": "FFDFA0",
-"pedido": "royal sword with a square tapered white marble blade, small golden pyramid tip, stepped stone guard, gold grip, one blue gem",
-"texto": "Mármol blanco con punta de oro, como el de la plaza mayor."
+"nombre": "Espada Imperial del Águila Púrpura",
+"efecto": "plumas",
+"color": "C98BFF",
+"pedido": "slim straight sword, deep purple steel blade with thin gold edges, small golden eagle wing guard, amethyst gem",
+"texto": "Acero púrpura, el color que sólo podía vestir la corte."
 },
 {
 "objetos": [
 1095
 ],
 "tipo": "espada",
-"nombre": "Espada Argentum del Rayo Cautivo",
+"nombre": "Espada Argentum del Rayo Violeta",
 "efecto": "rayos",
 "color": "C08CFF",
-"pedido": "sword, two parallel silver prongs as blade, violet lightning spark between the prongs, copper guard, grey grip",
-"texto": "Dos puntas de plata y algo inquieto atrapado en el medio."
+"pedido": "slim straight silver blade with a glowing violet lightning engraving, small silver claw guard, amethyst gem",
+"texto": "Un rayo quedó dormido en la plata y todavía busca la salida."
 },
 {
 "objetos": [
@@ -703,22 +703,22 @@
 1257
 ],
 "tipo": "espada",
-"nombre": "Espada Saramiana del Espejismo",
+"nombre": "Espada Saramiana del Espejismo Azul",
 "efecto": "cristales",
-"color": "FFC57A",
-"pedido": "desert sword with a double curved blade of clear amber sand glass, thin bronze guard, sand colored cloth grip, one turquoise gem",
-"texto": "Arena hecha vidrio: de lejos, nadie sabe si está ahí."
+"color": "8FE3FF",
+"pedido": "slim crescent scimitar, clear sky blue glass blade, thin bronze guard, white cloth grip, turquoise gem",
+"texto": "Vidrio de arena azul: parece agua hasta que corta."
 },
 {
 "objetos": [
 1257
 ],
 "tipo": "espada",
-"nombre": "Espada Saramiana de la Cobra",
-"efecto": "burbujas",
-"color": "A6F03C",
-"pedido": "golden sword with a slim blade split in a forked snake tongue tip, guard shaped like an open cobra hood, one green gem",
-"texto": "Capucha dorada abierta y punta de lengua partida."
+"nombre": "Espada Saramiana del Veneno Dorado",
+"efecto": "humo",
+"color": "9BF04A",
+"pedido": "slim straight sword, emerald green damascus blade, guard of two tiny golden cobra heads, black grip, green gem",
+"texto": "Media hoja de acero y media de oro: el lado dorado huele a veneno."
 },
 {
 "objetos": [
@@ -736,66 +736,66 @@
 1972
 ],
 "tipo": "espada",
-"nombre": "Alfanje del Matarife",
+"nombre": "Alfanje de la Luna de Sangre",
 "efecto": "sangre",
-"color": "FF5A4D",
-"pedido": "butcher cleaver style falchion, dark steel rectangular blade with a round hole near the tip, short iron guard, wooden grip, one red cloth strip",
-"texto": "Filo de cocina de campaña, con muy poca delicadeza."
+"color": "FF4D4D",
+"pedido": "slim curved falchion, crimson damascus steel blade, small ivory bone crescent guard, black grip, ruby gem",
+"texto": "Forjado una noche roja en la que nadie quiso salir a la guardia."
 },
 {
 "objetos": [
 1972
 ],
 "tipo": "espada",
-"nombre": "Alfanje del Artillero",
-"efecto": "brasas",
+"nombre": "Alfanje del Bronce Ardiente",
+"efecto": "llamas",
 "color": "FFA23D",
-"pedido": "falchion with a clipped point grey steel blade, hilt shaped like a small bronze cannon barrel, black cannonball pommel, one bright orange gem",
-"texto": "El puño es un cañoncito de bronce todavía tibio."
+"pedido": "slim clipped point falchion, burnished golden bronze blade with flame engraving, dark horned guard, orange gem",
+"texto": "El bronce guarda el calor de la batalla mucho después del final."
 },
 {
 "objetos": [
 1972
 ],
 "tipo": "espada",
-"nombre": "Alfanje del Barquero",
+"nombre": "Alfanje del Barquero de Almas",
 "efecto": "agua",
-"color": "4DB8FF",
-"pedido": "falchion with a wide curved grey steel blade rounded like an oar, guard shaped like a small wooden rowing boat, blue cloth grip, one blue gem",
-"texto": "La guarda es un botecito de madera y la hoja hace de remo."
+"color": "4DC8FF",
+"pedido": "slim curved falchion, misty blue steel blade with wave engraving, small silver skull guard, glowing aqua gem",
+"texto": "El barquero cobra una moneda; su alfanje, bastante más."
 },
 {
 "objetos": [
 1808
 ],
 "tipo": "espada",
-"nombre": "Espada Celestial del Nubarrón",
+"nombre": "Espada Celestial del Relámpago Dorado",
 "efecto": "rayos",
 "color": "FFF07A",
-"pedido": "holy sword with a zigzag lightning bolt blade of bright gold, guard shaped like a puffy white cloud, white grip, one blue gem",
-"texto": "Un relámpago de oro que baja de una nube blanca."
+"pedido": "slim holy sword, bright gold blade with jagged lightning shaped edges, small pointed silver guard, sapphire gem",
+"texto": "Un relámpago que cayó del cielo y eligió quedarse en la mano."
 },
 {
 "objetos": [
 1808
 ],
 "tipo": "espada",
-"nombre": "Espada Celestial del Coro",
-"efecto": "notas",
-"color": "BFE4FF",
-"pedido": "holy sword, blade made of three joined golden organ pipes of stepped length, ivory scroll guard, white grip, one sky blue gem",
-"texto": "Tres tubos de órgano dorados que suenan a misa mayor."
+"nombre": "Espada Celestial del Vitral",
+"efecto": "cristales",
+"color": "7FBCFF",
+"pedido": "slim straight sword, stained glass blade in blue and crimson panes, thin gold edges, small gold cross guard",
+"texto": "La luz del templo entra por la hoja y sale teñida."
 },
 {
 "objetos": [
 1808
 ],
 "tipo": "espada",
-"nombre": "Espada Celestial de la Aureola",
+"nombre": "Espada Celestial del Halo Dorado",
 "efecto": "estrellas",
-"color": "FFE9A8",
-"pedido": "holy sword, slim white blade passing through a large open golden ring above the guard, plain gold crossguard, white grip, one violet gem",
-"texto": "La hoja pasa justo por el medio de un anillo de oro."
+"color": "FFE08A",
+"pedido": "slim holy sword, pale lilac steel blade, small half circle golden sunray guard, white grip, violet gem",
+"texto": "Un halo de rayos de oro amanece sobre la empuñadura."
 },
 {
 "objetos": [
@@ -813,11 +813,11 @@
 1259
 ],
 "tipo": "espada",
-"nombre": "Espada de Oro del Avaro",
+"nombre": "Espada de Oro del Dragón Avaro",
 "efecto": "destellos",
-"color": "FFF4B8",
-"pedido": "sword with a narrow blade made of a stacked column of round gold coins, pointed tip, brown leather purse pommel, one big white diamond guard",
-"texto": "Una pila de monedas que su dueño contaba cada noche."
+"color": "FF6A5A",
+"pedido": "slim straight sword, blood red ruby blade with golden edges, guard of small golden dragon claws, dark grip",
+"texto": "Una hoja roja como el último rubí que el dragón no quiso soltar."
 },
 {
 "objetos": [
@@ -846,99 +846,99 @@
 1766
 ],
 "tipo": "espada",
-"nombre": "Espada Glacial del Cisne",
-"efecto": "plumas",
-"color": "E8F2FF",
-"pedido": "elegant ice sword, thin curved frosty white blade, hilt shaped like a curved swan neck, one folded white wing guard, one orange gem",
-"texto": "Cuello curvo y ala plegada, blanca como el lago helado."
+"nombre": "Espada Glacial del Cisne Negro",
+"efecto": "escarcha",
+"color": "A8E4FF",
+"pedido": "slim curved saber, black ice blade with frosty white edges, small folded black wing guard, pale blue gem",
+"texto": "Negra y serena, como el agua que espera debajo del hielo."
 },
 {
 "objetos": [
 1766
 ],
 "tipo": "espada",
-"nombre": "Espada Glacial de la Grieta",
+"nombre": "Espada Glacial de la Grieta Profunda",
 "efecto": "cristales",
-"color": "8FB8FF",
-"pedido": "long ice sword whose blade is cracked into three separate angular blue shards with gaps, dark steel guard, grey grip, one magenta gem",
-"texto": "Tres trozos sueltos que nadie entiende cómo se sostienen."
+"color": "6FA8FF",
+"pedido": "long slim sword, deep sapphire ice blade with one glowing white crack along it, spiky dark steel guard",
+"texto": "Una sola grieta de luz cruza el hielo, y por ahí respira."
 },
 {
 "objetos": [
 668
 ],
 "tipo": "espada",
-"nombre": "Harbinger Kin de la Peste",
+"nombre": "Harbinger Kin de la Plaga",
 "efecto": "humo",
 "color": "A5E84D",
-"pedido": "rusty iron greatsword, long corroded blade with holes, guard shaped like a long beaked plague mask, ragged cloth grip, one sickly green gem",
-"texto": "Donde pasa, las ventanas se cierran solas."
+"pedido": "dark iron greatsword, slim jagged blade with sickly green glowing edge, small raven skull guard, black grip",
+"texto": "Oro enfermo que se retuerce alrededor del filo. No conviene tocarlo."
 },
 {
 "objetos": [
 668
 ],
 "tipo": "espada",
-"nombre": "Harbinger Kin de la Última Hora",
-"efecto": "engranajes",
-"color": "FF7A8A",
-"pedido": "black greatsword shaped like an ornate clock hand, thin shaft blade with spade shaped tip, round white clock dial guard, one crimson gem",
-"texto": "Su aguja marca las doce y no piensa dar la una."
+"nombre": "Harbinger Kin del Eclipse Final",
+"efecto": "destellos",
+"color": "FFF0C0",
+"pedido": "slim black steel greatsword, long pointed blade with white gold glowing edge, eclipse ring guard, black grip",
+"texto": "El sol se apagó detrás de esta hoja y sólo quedó el borde."
 },
 {
 "objetos": [
 668
 ],
 "tipo": "espada",
-"nombre": "Harbinger Kin del Ángel Caído",
+"nombre": "Harbinger Kin del Serafín Caído",
 "efecto": "plumas",
-"color": "C8A0FF",
-"pedido": "dark greatsword, long slim blade shaped like a single black feathered wing, broken halo ring guard, grey grip, one bright violet gem",
-"texto": "Plumas negras de alguien que no quiso volver arriba."
+"color": "C08CFF",
+"pedido": "slim dark steel greatsword, straight pointed blade with glowing violet core, small black feathered wing guard",
+"texto": "Conserva las alas negras y una luz violeta que no es del cielo."
 },
 {
 "objetos": [
 1818
 ],
 "tipo": "espada",
-"nombre": "Espada Abisal del Pez Linterna",
+"nombre": "Espada Abisal de la Luz del Fondo",
 "efecto": "burbujas",
-"color": "5FF0E0",
-"pedido": "deep sea sword, dark purple blade edged with long needle teeth, fin shaped grip, curved stalk at the guard holding one yellow orb",
-"texto": "Dientes de aguja, recién salidos de lo más hondo."
+"color": "FFE066",
+"pedido": "slim black steel sword, finely serrated blade, guard of two curved fangs holding a glowing yellow orb",
+"texto": "La única luz allá abajo es la que usa el fondo para cazar."
 },
 {
 "objetos": [
 1818
 ],
 "tipo": "espada",
-"nombre": "Espada Abisal del Naufragio",
+"nombre": "Espada Abisal del Galeón Hundido",
 "efecto": "almas",
-"color": "7FF0C0",
-"pedido": "sunken sword, rusty blade with barnacles and chipped edge, guard shaped like a round wooden ship wheel, driftwood grip, one aqua gem",
-"texto": "Un timón por guarda y sal de muchos años en el filo."
+"color": "7FF0D8",
+"pedido": "slim curved cutlass, old silver blade with red coral along the back, golden hand guard, glowing aqua gem",
+"texto": "El coral se quedó con el barco y con la espada del capitán."
 },
 {
 "objetos": [
 1818
 ],
 "tipo": "espada",
-"nombre": "Espada Abisal de la Raya Eléctrica",
+"nombre": "Espada Abisal del Aguijón",
 "efecto": "rayos",
 "color": "A59BFF",
-"pedido": "sword with a long thin stinger blade, guard shaped like a flat manta ray with wide pointed wings, indigo metal, one yellow gem",
-"texto": "Alas anchas por guarda y un aguijón larguísimo."
+"pedido": "very slim estoc, indigo steel needle blade with a barbed tip, swept back crescent guard, bright violet gem",
+"texto": "Fina como un aguijón, y la descarga llega antes que el dolor."
 },
 {
 "objetos": [
 1988
 ],
 "tipo": "espada",
-"nombre": "Espada Astral del Planeta Anillado",
-"efecto": "destellos",
-"color": "FFB45A",
-"pedido": "dark blue steel sword, slim straight blade, guard shaped like a round orange planet with a wide tilted ring, thin navy grip",
-"texto": "Un mundo entero girando en la empuñadura."
+"nombre": "Espada Astral de la Nebulosa Carmesí",
+"efecto": "humo",
+"color": "FF7AD0",
+"pedido": "straight slim sword, narrow crimson crystal blade, silver crossguard, pink gem pommel",
+"texto": "Polvo de estrellas muertas, girando despacio adentro del cristal."
 },
 {
 "objetos": [
@@ -956,11 +956,11 @@
 1988
 ],
 "tipo": "espada",
-"nombre": "Espada Astral del Cielo Partido",
-"efecto": "rayos",
-"color": "6FC0FF",
-"pedido": "sword with a pale white metal blade broken into four separate pieces aligned in a row, pointed crescent guard, one electric blue gem",
-"texto": "La hoja está rota en pedazos que se niegan a separarse."
+"nombre": "Espada Astral del Día y la Noche",
+"efecto": "destellos",
+"color": "5FE8F0",
+"pedido": "slim straight sword, blade half midnight black and half bright turquoise, small silver crescent guard, white gem",
+"texto": "Un filo guarda el día y el otro, la noche entera."
 },
 {
 "objetos": [
@@ -970,8 +970,8 @@
 "nombre": "Hacha Bárbara del Mamut",
 "efecto": "escarcha",
 "color": "9FE4FF",
-"pedido": "barbarian axe, long curved ivory tusk as the blade, lashed with thick rope to a slim wooden handle, one big ice blue gem",
-"texto": "Un colmillo del norte atado con soga a un palo de abedul."
+"pedido": "slim birch axe, one wide crescent blade of carved ivory with a steel edge, rope binding, ice blue runes",
+"texto": "Marfil del norte tallado en filo, con escarcha que nunca se derrite."
 },
 {
 "objetos": [
@@ -981,19 +981,19 @@
 "nombre": "Hacha Bárbara del Cuervo",
 "efecto": "plumas",
 "color": "C9B0FF",
-"pedido": "barbarian axe, black iron blade shaped like a raven head with a long pointed beak, slim bone handle, one round violet gem as eye",
-"texto": "El pico corta y el ojo no parpadea nunca."
+"pedido": "slim bone axe, one bearded black steel blade with feather shaped notches, small raven head on top, violet gem",
+"texto": "Filo negro de plumas de acero, y un cuervo que elige al próximo."
 },
 {
 "objetos": [
 1243
 ],
 "tipo": "hacha",
-"nombre": "Hacha de Plata del Espejo",
+"nombre": "Hacha de Plata del Reflejo",
 "efecto": "destellos",
-"color": "EAF2FF",
-"pedido": "silver axe, round polished mirror disc as the blade with one sharp edge, thin silver frame, slim ebony handle, one oval sapphire on top",
-"texto": "Tan pulida que el rival se acomoda el pelo antes de pelear."
+"color": "8FC4FF",
+"pedido": "slim ebony axe, one angular bearded blade of bright polished silver, thin sapphire blue edge, oval sapphire",
+"texto": "Plata tan pulida que lo último que se ve es la propia cara."
 },
 {
 "objetos": [
@@ -1022,11 +1022,11 @@
 2056
 ],
 "tipo": "hacha",
-"nombre": "Alabarda Infernal del Barquero",
+"nombre": "Alabarda Infernal del Hueso",
 "efecto": "almas",
 "color": "7CF5C8",
-"pedido": "very long halberd, thin bone white sickle blade hooked to one side, weathered grey wooden pole, one small green lantern hanging from the hook",
-"texto": "Guadaña y farol para cruzar el río de los muertos."
+"pedido": "long slim halberd, ghostly pale green steel axe blade, back hook, small silver skull collar, black pole",
+"texto": "Una hoja de hueso que el infierno no pudo quemar."
 },
 {
 "objetos": [
@@ -1036,8 +1036,8 @@
 "nombre": "Alabarda Infernal del Escorpión",
 "efecto": "burbujas",
 "color": "C6FF4A",
-"pedido": "long halberd, black segmented scorpion tail curling over the top with hooked stinger, small pincer blade below, long dark pole, one acid green gem",
-"texto": "La cola se curva sobre el asta, lista para clavar."
+"pedido": "long slim halberd, black steel axe blade with an acid green edge, curved stinger shaped back spike",
+"texto": "Por delante corta y por detrás pica; el veneno gotea en los dos filos."
 },
 {
 "objetos": [
@@ -1055,11 +1055,11 @@
 126
 ],
 "tipo": "hacha",
-"nombre": "Alabarda del Jardinero",
+"nombre": "Alabarda del Zarzal",
 "efecto": "petalos",
-"color": "FFB0E0",
-"pedido": "long halberd, hooked pruning bill blade in dull steel, long green pole wrapped in thorny vine, one big pink flower below the blade",
-"texto": "Podadora de asta larga para los rosales más altos del palacio."
+"color": "FF8FC8",
+"pedido": "long slim halberd, dark green steel axe blade, thorn shaped back spike, thorny vine on the pole, pink gem",
+"texto": "Ramas con espinas y dos flores violetas: el jardín del palacio también se defiende."
 },
 {
 "objetos": [
@@ -1090,10 +1090,10 @@
 ],
 "tipo": "hacha",
 "nombre": "Hacha de Dos Filos de la Mariposa",
-"efecto": "petalos",
-"color": "FFC890",
-"pedido": "double bladed axe, two scalloped butterfly wings as blades in blued steel with pale edges, slim black handle, one long orange gem as body",
-"texto": "Un par de alas de acero que se posan donde menos se espera."
+"efecto": "destellos",
+"color": "FFB05A",
+"pedido": "slim black double axe, two blued steel crescent blades etched with fine wing veins, orange gem in the middle",
+"texto": "Dos medialunas azules con nervaduras de ala, livianas hasta que caen."
 },
 {
 "objetos": [
@@ -1101,11 +1101,11 @@
 1080
 ],
 "tipo": "hacha",
-"nombre": "Hacha de Dos Filos del Cangrejo",
+"nombre": "Hacha de Dos Filos del Arrecife",
 "efecto": "burbujas",
 "color": "7CE8FF",
-"pedido": "double bladed axe, two open crab pincers as blades, one on each side, coral red shell, slim driftwood handle, one round aqua pearl",
-"texto": "Dos pinzas abiertas y el mal humor de la marea baja."
+"pedido": "slim driftwood double axe, two sharp crescent blades of red coral with pearl white edges, aqua pearl",
+"texto": "Dos filos de coral afilados por la marea y una perla que no suelta el mar."
 },
 {
 "objetos": [
@@ -1113,8 +1113,8 @@
 ],
 "tipo": "hacha",
 "nombre": "Alabarda de Acero del Autómata",
-"efecto": "engranajes",
-"color": "C8E0FF",
+"efecto": "rayos",
+"color": "FF6A5A",
 "pedido": "halberd, long steel pole, half cogwheel blade with big square teeth, top spike, red round lens in the center",
 "texto": "Dientes de engranaje y un ojo rojo que no descansa."
 },
@@ -1137,19 +1137,19 @@
 "nombre": "Hacha Orca del Pantano",
 "efecto": "burbujas",
 "color": "8CFF5A",
-"pedido": "orc axe, long crocodile jawbone as the blade with five big teeth, tied with vines to a crooked handle, one round slime green gem",
-"texto": "Quijada de cocodrilo, barro fresco y moscas incluidas."
+"pedido": "slim crooked axe, wide hooked blade of corroded teal bronze, crocodile teeth on the spine, slime green gem",
+"texto": "Una hoja comida por el barro, con la piedra de lo que vivía en el fondo."
 },
 {
 "objetos": [
 1094
 ],
 "tipo": "hacha",
-"nombre": "Hacha Orca del Carnicero",
+"nombre": "Hacha Orca de la Matanza",
 "efecto": "sangre",
 "color": "FF5440",
-"pedido": "orc axe, big rectangular rusty cleaver blade with one round hole in the corner, nicked edge, slim bone handle, one bright red gem",
-"texto": "Cuchilla de cocina que nadie se animó a lavar."
+"pedido": "slim bone axe, heavy dark iron crescent blade with a blood red edge, curved bone hook on the back, ruby",
+"texto": "El filo quedó rojo hace años y ningún orco quiso limpiarlo."
 },
 {
 "objetos": [
@@ -1159,8 +1159,8 @@
 "nombre": "Hacha de Plata Ligera de la Libélula",
 "efecto": "agua",
 "color": "A0F0FF",
-"pedido": "light slim silver axe, two long narrow translucent dragonfly wings as the blade, thin segmented silver handle, one round turquoise gem",
-"texto": "Dos alas finitas que zumban al pasar sobre la laguna."
+"pedido": "slim light silver axe, one long narrow blade of translucent turquoise crystal with fine silver veins",
+"texto": "Un filo transparente, fino como un ala, que apenas se oye venir."
 },
 {
 "objetos": [
@@ -1170,19 +1170,19 @@
 "nombre": "Hacha de Plata Ligera del Sauce",
 "efecto": "hojas",
 "color": "B6F070",
-"pedido": "light slim silver axe, thin blade shaped like one long willow leaf with a central vein, twisted pale wood handle, one green drop gem",
-"texto": "Una hoja larga y fina sobre madera clara y retorcida."
+"pedido": "slim light axe, curved silver blade engraved with willow leaves, pale twisted wood handle, green drop gem",
+"texto": "Plata grabada, madera clara y una hoja de sauce atada al mango."
 },
 {
 "objetos": [
 1243
 ],
 "tipo": "hacha",
-"nombre": "Hacha de Plata del Juglar",
-"efecto": "notas",
-"color": "FFF0A0",
-"pedido": "silver axe, head shaped like a small lyre with thick strings, sharp curved outer blade, slim walnut handle, one round golden topaz",
-"texto": "Tiene cuerdas de verdad y desafina un poco con cada golpe."
+"nombre": "Hacha de Plata del Canto Élfico",
+"efecto": "destellos",
+"color": "FFE07A",
+"pedido": "slim walnut axe, one long swept silver blade pierced with golden elven filigree, round golden topaz",
+"texto": "El aire pasa por la filigrana y deja una nota larga antes del golpe."
 },
 {
 "objetos": [
@@ -1192,8 +1192,8 @@
 "nombre": "Hacha de Plata de la Rosa",
 "efecto": "petalos",
 "color": "FF9CC8",
-"pedido": "silver axe, blade made of three overlapping silver rose petals, slim green handle with two thorns, one round pink gem at the flower heart",
-"texto": "Tres capas de metal abiertas en flor, con espinas y todo."
+"pedido": "slim silver axe, twin petal shaped blades of rose tinted steel, small silver thorns on the handle, pink gem",
+"texto": "Dos pétalos de acero con borde bordó; las espinas van del lado de la mano."
 },
 {
 "objetos": [
@@ -1204,8 +1204,8 @@
 "nombre": "Hacha de Piedra del Bosque Viejo",
 "efecto": "hojas",
 "color": "A4E85C",
-"pedido": "stone axe, rounded boulder blade covered in green moss with chipped edge, crooked root handle gripping the stone, one big red mushroom on top",
-"texto": "Las raíces abrazaron la roca y nadie las quiso separar."
+"pedido": "slim brown wood axe, grey stone axe blade with one green rune, leather binding",
+"texto": "La raíz creció alrededor del granito y le prestó su savia."
 },
 {
 "objetos": [
@@ -1216,8 +1216,8 @@
 "nombre": "Hacha de Piedra de la Geoda",
 "efecto": "cristales",
 "color": "CC94FF",
-"pedido": "stone axe, split round geode as the blade, rough grey shell, hollow center filled with big purple crystals, slim dark wood handle",
-"texto": "Por fuera es una roca cualquiera; por dentro, puro violeta."
+"pedido": "slim dark wood axe, sharp crescent blade of purple amethyst crystal set in rough grey stone",
+"texto": "La roca se partió justo donde el violeta tenía filo."
 },
 {
 "objetos": [
@@ -1246,11 +1246,11 @@
 1244
 ],
 "tipo": "hacha",
-"nombre": "Hacha Saramiana del Escarabajo",
+"nombre": "Hacha Saramiana del Sello Real",
 "efecto": "destellos",
-"color": "FFD84A",
-"pedido": "golden axe, spread scarab beetle wings forming one fan shaped blade, slim white handle with golden bands, one big oval turquoise gem as body",
-"texto": "Alas de oro abiertas en abanico y un corazón turquesa."
+"color": "3FE0D0",
+"pedido": "slim white axe, one wide golden fan blade inlaid with turquoise enamel stripes, oval scarab gem at the socket",
+"texto": "Oro, esmalte y el sello celeste que cuidaba las tumbas del desierto."
 },
 {
 "objetos": [
@@ -1260,8 +1260,8 @@
 "nombre": "Hacha Saramiana de la Medianoche",
 "efecto": "estrellas",
 "color": "B09CFF",
-"pedido": "desert axe, long shallow bronze blade with two big round openings, deep blue lapis border, slim black handle, one round indigo gem",
-"texto": "Lapislázuli y bronce para cuando el desierto por fin se enfría."
+"pedido": "slim black axe, one crescent blade of deep blue lapis with a bronze edge, tiny golden stars, indigo gem",
+"texto": "Una medialuna de lapislázuli con todas las estrellas del desierto."
 },
 {
 "objetos": [
@@ -1303,9 +1303,9 @@
 "tipo": "hacha",
 "nombre": "Gran Hacha del Vitral",
 "efecto": "cristales",
-"color": "FF8C9C",
-"pedido": "giant double axe, two arched cathedral window blades with black lead frames and big ruby red glass panes, slim dark steel handle",
-"texto": "Dos ventanales emplomados que tiñen la luz de rojo."
+"color": "FF5A78",
+"pedido": "giant slim double axe, two curved blades of ruby red crystal with black steel edges, dark steel handle",
+"texto": "Vidrio bordó montado en acero negro: la luz lo atraviesa y sale roja."
 },
 {
 "objetos": [
@@ -1315,8 +1315,8 @@
 "nombre": "Hacha Rompegigantes de la Cumbre",
 "efecto": "escarcha",
 "color": "B4D8FF",
-"pedido": "heavy axe, tall triangular grey rock blade shaped like a mountain peak with white snowy tip, slim pine handle, one round ice blue gem",
-"texto": "Un pedazo de montaña con la nieve todavía encima."
+"pedido": "slim pine axe, broad granite axe blade with a jagged white quartz edge, dark steel bands, ice blue gem",
+"texto": "Granito de la cima con filo de cuarzo blanco, frío todo el año."
 },
 {
 "objetos": [
@@ -1326,8 +1326,8 @@
 "nombre": "Hacha Rompegigantes del Cíclope",
 "efecto": "runas",
 "color": "6AD8FF",
-"pedido": "heavy bronze axe, wide oval blade shaped like a giant eye with one huge round blue gem as the iris, slim leather wrapped handle",
-"texto": "Un solo ojo, bien abierto, que mira siempre hacia arriba."
+"pedido": "slim leather axe, broad blackened steel blade with a bronze edge, one blue slit eye gem at the socket",
+"texto": "El ojo sigue abierto en el acero y nunca pierde de vista al más alto."
 },
 {
 "objetos": [
@@ -1337,8 +1337,8 @@
 "nombre": "Alabarda Infernal del Pacto",
 "efecto": "runas",
 "color": "FF6AD8",
-"pedido": "long halberd, open iron ring in the head with two tall curved demon horns above, one side axe blade, long black pole, one magenta gem",
-"texto": "Firmado con cuernos, sellado con hierro y sin letra chica."
+"pedido": "long slim halberd, dark purple steel axe blade carved with magenta runes, short horned socket, black pole",
+"texto": "Las runas son la firma, y brillan cada vez que se cobra la deuda."
 },
 {
 "objetos": [
@@ -1359,8 +1359,8 @@
 "nombre": "Alabarda Infernal del Corazón Negro",
 "efecto": "sangre",
 "color": "FF4A78",
-"pedido": "long halberd, broad black iron heart shaped blade with the point upward, two small side hooks, long thin pole, one big ruby in center",
-"texto": "Todavía late, y cada latido deja una gota en el piso."
+"pedido": "long slim halberd, two blood red crescent blades back to back, big dark ruby in the socket, thorned black pole",
+"texto": "Dos filos color sangre seca en un asta negra: pide otra vuelta."
 },
 {
 "objetos": [
@@ -1370,19 +1370,19 @@
 "nombre": "Maza de Hierro del Carcelero",
 "efecto": "almas",
 "color": "8CFFB4",
-"pedido": "iron mace, open round cage head made of four thick curved bars, one big green gem locked inside, slim dark handle with ring pommel",
-"texto": "Lo que encerraron entre los barrotes todavía murmura."
+"pedido": "slim black iron mace, six curved flanges closed like bars around a glowing green crystal core, spiked tip",
+"texto": "Seis barrotes de hierro, y adentro algo que todavía murmura."
 },
 {
 "objetos": [
 1663
 ],
 "tipo": "maza",
-"nombre": "Maza de Hierro del Relojero",
-"efecto": "engranajes",
+"nombre": "Maza de Hierro de la Última Hora",
+"efecto": "destellos",
 "color": "FFC65A",
-"pedido": "mace with two crossed thick brass cogwheels as the head, iron shaft, slim riveted handle, one round amber gem in the hub",
-"texto": "Dos ruedas dentadas de bronce que siguen dando la hora."
+"pedido": "slim dark mace, small round black iron head with twelve short golden spikes, amber gem at the collar",
+"texto": "Doce puntas de oro, una por hora; nadie llegó a contar la última."
 },
 {
 "objetos": [
@@ -1391,10 +1391,10 @@
 ],
 "tipo": "maza",
 "nombre": "Martillo de Guerra del Carnero",
-"efecto": "rayos",
+"efecto": "destellos",
 "color": "8CC8FF",
-"pedido": "war hammer, bronze ram head with two big curled horns as the striking head, slim dark handle, one round blue gem on the forehead",
-"texto": "Bronce testarudo: siempre entra primero con la frente."
+"pedido": "slim dark war hammer, squared bronze head with small curled ram horns carved on the sides, blue gem",
+"texto": "Bronce macizo con cuernos en relieve: siempre entra primero."
 },
 {
 "objetos": [
@@ -1402,22 +1402,22 @@
 1148
 ],
 "tipo": "maza",
-"nombre": "Martillo de Guerra del Tambor",
-"efecto": "notas",
-"color": "FF9A7A",
-"pedido": "war hammer, barrel drum as the head, brown wood with pale hide ends and thick rope, slim handle, one big round red gem",
-"texto": "Marca el paso de la tropa y también el final de la marcha."
+"nombre": "Martillo de Guerra del Dragón Rojo",
+"efecto": "llamas",
+"color": "FF5A3A",
+"pedido": "slim black war hammer, crimson steel head plated with dragon scales, small golden dragon head on the back",
+"texto": "Escamas rojas sobre acero; el dragón mira hacia atrás y no perdona."
 },
 {
 "objetos": [
 1692
 ],
 "tipo": "maza",
-"nombre": "Martillo del Juicio de la Campana",
-"efecto": "notas",
+"nombre": "Martillo del Juicio del Ángelus",
+"efecto": "destellos",
 "color": "FFE28A",
-"pedido": "holy hammer, big golden church bell lying sideways as the head, white marble collar, slim golden handle, one round sapphire on the bell",
-"texto": "Cuando toca a sentencia se escucha en todo el pueblo."
+"pedido": "slim golden holy hammer, eight sided gold head with blue enamel bands, white marble faces, sapphire gem",
+"texto": "Oro y franjas azules: cae a la hora del rezo, y todo el pueblo sabe por quién."
 },
 {
 "objetos": [
@@ -1438,8 +1438,8 @@
 "nombre": "Martillo del Juicio del Sepulcro",
 "efecto": "almas",
 "color": "D4B4FF",
-"pedido": "holy hammer, rounded grey tombstone slab as the head with one cracked corner, old iron bands, slim dark handle, one bright violet gem",
-"texto": "Una lápida con mango: la última palabra, en piedra."
+"pedido": "slim black iron holy hammer, grey stone block head carved with one small skull, glowing violet cracks",
+"texto": "Piedra de tumba y luz violeta: la última palabra ya está escrita."
 },
 {
 "objetos": [
@@ -1457,11 +1457,11 @@
 1663
 ],
 "tipo": "maza",
-"nombre": "Maza de Hierro del Marinero",
+"nombre": "Maza de Hierro del Oleaje",
 "efecto": "agua",
 "color": "5CD0FF",
-"pedido": "iron mace with a small ship anchor as the head, two curved flukes on top, rope wrapped slim handle, one round aqua pearl",
-"texto": "Un ancla chica, soga gastada y una perla del fondo del mar."
+"pedido": "slim rope wrapped mace, teal steel head with six wave shaped flanges, one white pearl on top",
+"texto": "Acero azulado que rompe como la ola: de frente y sin apuro."
 },
 {
 "objetos": [
@@ -1482,8 +1482,8 @@
 "nombre": "Martillo de Piedra del Fósil",
 "efecto": "humo",
 "color": "F0D0A0",
-"pedido": "stone hammer, big spiral ammonite shell as the head in sandy beige stone, slim dark wooden handle, one round amber gem in the spiral center",
-"texto": "Un caracol enroscado, más viejo que cualquier reino."
+"pedido": "slim dark wood hammer, square sandy stone head carved with one ammonite spiral, bronze bands, amber gem",
+"texto": "La espiral dormida en la piedra es más vieja que cualquier reino."
 },
 {
 "objetos": [
@@ -1501,11 +1501,11 @@
 1664
 ],
 "tipo": "maza",
-"nombre": "Maza Pesada de la Calabaza",
+"nombre": "Maza Pesada de la Noche de Ánimas",
 "efecto": "brasas",
 "color": "FFA030",
-"pedido": "heavy mace, round orange pumpkin as the head with thick ribs and curled stem, slim gnarled wooden handle, one big triangular yellow gem in front",
-"texto": "La más grande de la cosecha, con una vela encendida adentro."
+"pedido": "slim black wood mace, black iron flanged head, small orange gem in the center",
+"texto": "La brasa se enciende sola la noche en que vuelven los muertos."
 },
 {
 "objetos": [
@@ -1513,11 +1513,11 @@
 1148
 ],
 "tipo": "maza",
-"nombre": "Martillo de Guerra del Vapor",
-"efecto": "engranajes",
-"color": "FFB070",
-"pedido": "war hammer, copper piston cylinder as the head with one short chimney pipe, iron bands, slim riveted handle, one round green glass gauge",
-"texto": "Pistón, caldera y chimenea: ingeniería enana a los golpes."
+"nombre": "Martillo de Guerra de la Bruma",
+"efecto": "humo",
+"color": "D0E8FF",
+"pedido": "slim dark grey war hammer, pale blue steel head with silver swirl engravings, long back spike, white opal",
+"texto": "Acero pálido que aparece entre la niebla cuando ya es tarde."
 },
 {
 "objetos": [
@@ -1527,31 +1527,31 @@
 "tipo": "maza",
 "nombre": "Martillo de Guerra del Yunque",
 "efecto": "brasas",
-"color": "FFD04A",
-"pedido": "war hammer, black iron anvil as the head with one pointed horn and flat face, slim ash wood handle, one square yellow gem",
-"texto": "El herrero se cansó de golpearlo y ahora golpea él."
+"color": "FFA03C",
+"pedido": "slim ash wood war hammer, black iron head with a glowing orange striking face, pointed back horn, gold rivets",
+"texto": "Hierro negro con la cara al rojo, como recién sacado de la forja."
 },
 {
 "objetos": [
 1691
 ],
 "tipo": "maza",
-"nombre": "Maza Sagrada de la Paloma",
+"nombre": "Maza Sagrada del Ala Blanca",
 "efecto": "plumas",
-"color": "F4F4FF",
-"pedido": "holy mace, white marble dove with folded wings as the head, golden collar, slim white handle, one round sky blue gem on the chest",
-"texto": "Mármol blanco que parece a punto de levantar vuelo."
+"color": "BFE4FF",
+"pedido": "slim white mace, flanged pale marble head with two small folded silver wings, golden collar, sky blue gem",
+"texto": "Mármol y alas de plata para quien golpea sin odio."
 },
 {
 "objetos": [
 1691
 ],
 "tipo": "maza",
-"nombre": "Maza Sagrada del Cáliz",
+"nombre": "Maza Sagrada de la Reliquia",
 "efecto": "destellos",
-"color": "FFE9A0",
-"pedido": "holy mace, golden chalice as the head with wide cup and narrow stem, slim ivory handle with golden pommel, one big ruby on the cup",
-"texto": "Copa de oro de un altar antiguo, montada sobre marfil."
+"color": "FF7A6A",
+"pedido": "slim ivory mace, crimson enamel head with six pointed golden flanges, small gold crown on top, ruby",
+"texto": "Esmalte carmesí y oro, guardado siglos bajo un altar."
 },
 {
 "objetos": [
@@ -1572,8 +1572,8 @@
 "nombre": "Martillo del Juicio del Relámpago",
 "efecto": "rayos",
 "color": "FFF06A",
-"pedido": "holy hammer, thick golden zigzag lightning bolt pointing sideways as the head, flat white marble back, slim white handle, one round yellow gem",
-"texto": "Baja del cielo sin avisar y sin derecho a réplica."
+"pedido": "slim white holy hammer, square head of yellow crystal with bright lightning veins, silver steel bands",
+"texto": "Un rayo quedó preso en el cristal y busca salida en cada golpe."
 },
 {
 "objetos": [
@@ -1583,8 +1583,8 @@
 "nombre": "Martillo del Juicio del Roble",
 "efecto": "hojas",
 "color": "8CE860",
-"pedido": "wooden gavel hammer, oak barrel head lying sideways with two golden bands, slim twisted root handle, one big round emerald on the side",
-"texto": "Mazo de tribunal tallado en un roble de cien años."
+"pedido": "slim twisted root hammer, square carved dark oak head with golden corner plates, glowing green runes",
+"texto": "Roble de cien años con chispas de savia viva; falla siempre a favor del bosque."
 },
 {
 "objetos": [
@@ -1594,8 +1594,8 @@
 "nombre": "Martillo del Juicio de la Ley",
 "efecto": "runas",
 "color": "E0B4FF",
-"pedido": "holy hammer, thick closed leather book as the head, golden corners and clasp, slim golden handle, one big square purple gem on the cover",
-"texto": "Tapas de cuero, broche de oro y un artículo para cada caso."
+"pedido": "slim golden holy hammer, six sided purple steel head engraved with golden runes, square amethyst gem",
+"texto": "La ley está grabada en oro, y se lee mejor de cerca."
 },
 {
 "objetos": [
@@ -1628,9 +1628,9 @@
 "tipo": "lanza",
 "nombre": "Lanza de Caballería del Rosal",
 "efecto": "petalos",
-"color": "FF7FA8",
-"pedido": "jousting lance, long steel cone, big crimson rose flower as hand guard, green thorny handle",
-"texto": "Tallo con espinas y una rosa abierta que cubre la mano."
+"color": "FF6F98",
+"pedido": "long slim jousting lance, crimson and silver spiral cone, small round guard of silver thorns, ruby",
+"texto": "Espiral carmesí y guarda de espinas: se regala una sola vez."
 },
 {
 "objetos": [
@@ -1638,7 +1638,7 @@
 ],
 "tipo": "lanza",
 "nombre": "Lanza de Caballería del Relojero",
-"efecto": "engranajes",
+"efecto": "destellos",
 "color": "F2C14E",
 "pedido": "long jousting lance of stacked brass tubes narrowing to a steel tip, round cogwheel hand guard with one bright green glass gem",
 "texto": "Tubos de latón encastrados y una rueda dentada en la guarda."
@@ -1692,11 +1692,11 @@
 9
 ],
 "tipo": "lanza",
-"nombre": "Horquilla del Gallinero",
-"efecto": "plumas",
-"color": "FFF3D6",
-"pedido": "pitchfork, four pale wooden tines, big red rooster comb at the base of the tines, white pole",
-"texto": "Dientes de madera y una cresta roja de gallo malhumorado."
+"nombre": "Horquilla de la Helada",
+"efecto": "escarcha",
+"color": "A8E8FF",
+"pedido": "long slim pitchfork, three silver steel prongs coated in pale blue frost, white birch pole, small blue gem",
+"texto": "Tres puntas de escarcha: por donde pasa, no vuelve a crecer el trigo."
 },
 {
 "objetos": [
@@ -1716,11 +1716,11 @@
 742
 ],
 "tipo": "lanza",
-"nombre": "Lanza del Juglar",
-"efecto": "notas",
+"nombre": "Lanza de la Víbora Dorada",
+"efecto": "destellos",
 "color": "5FF0D0",
-"pedido": "long slender spear, thin steel needle point rising from a small golden lyre shaped frame, red wood pole, one turquoise gem",
-"texto": "Una lira dorada sostiene la punta y suena con cada paso."
+"pedido": "long slim spear, narrow black steel point, one small golden viper coiled under the blade, turquoise gem",
+"texto": "La víbora duerme enroscada en el asta hasta que la punta la despierta."
 },
 {
 "objetos": [
@@ -1749,11 +1749,11 @@
 2051
 ],
 "tipo": "lanza",
-"nombre": "Tridente del Cangrejo",
+"nombre": "Tridente de la Marea Roja",
 "efecto": "agua",
 "color": "4FD8FF",
-"pedido": "long trident, two curved orange crab claws as outer prongs around a straight ivory spike, driftwood pole, one round aqua pearl",
-"texto": "Dos pinzas anaranjadas y un pincho de marfil sobre madera de mar."
+"pedido": "long slim trident, three straight crimson steel prongs with barbed tips, ivory collar, aqua pearl",
+"texto": "Púas carmesí para las noches en que el mar amanece teñido."
 },
 {
 "objetos": [
@@ -1783,10 +1783,10 @@
 ],
 "tipo": "lanza",
 "nombre": "Lanza de Caballería del Avispón",
-"efecto": "burbujas",
-"color": "D4FF3A",
-"pedido": "long smooth jousting lance with yellow and black stripes, curved black stinger tip, two small insect wings as hand guard, lime green gem",
-"texto": "Franjas amarillas y negras, con un aguijón curvo en la punta."
+"efecto": "destellos",
+"color": "FFD23A",
+"pedido": "long slim jousting lance, black steel cone with a thin amber spiral, needle tip, small gold guard, amber gem",
+"texto": "Acero negro con vetas de ámbar; pica una vez y alcanza."
 },
 {
 "objetos": [
@@ -1804,11 +1804,11 @@
 2055
 ],
 "tipo": "lanza",
-"nombre": "Lanza del Vigía de la Campana",
-"efecto": "notas",
-"color": "FFD966",
-"pedido": "long spear, narrow steel point with one curved side hook, a small golden bell hanging from the hook, blue painted pole",
-"texto": "Un gancho de acero y la campanita que despertaba a la guardia."
+"nombre": "Lanza del Vigía de la Luna Creciente",
+"efecto": "estrellas",
+"color": "FFE9A8",
+"pedido": "long slim spear, silver leaf point above a small crescent moon guard, blue painted pole, pale gold gem",
+"texto": "Una luna chica bajo la punta, para las guardias sin antorcha."
 },
 {
 "objetos": [
@@ -1851,8 +1851,8 @@
 "nombre": "Lanza Astral de la Tormenta Solar",
 "efecto": "rayos",
 "color": "FFC933",
-"pedido": "long spear with two parallel copper prongs like a tuning fork, one bright yellow orb held between them, dark bronze pole",
-"texto": "Dos varas de cobre que encierran un pedacito de sol."
+"pedido": "spear, very long thin dark pole, small golden wavy spear tip, tiny orange gem below the tip",
+"texto": "Una llamarada de oro en la punta, todavía encendida."
 },
 {
 "objetos": [
@@ -1886,11 +1886,11 @@
 746
 ],
 "tipo": "daga",
-"nombre": "Daga del Juglar",
-"efecto": "notas",
+"nombre": "Daga del Ocaso",
+"efecto": "destellos",
 "color": "FFC94D",
-"pedido": "short dagger, narrow steel blade, guard shaped like a small wooden lute, dark red leather grip, large round yellow gem in the lute",
-"texto": "Un laúd de madera por guarda, para rondas de taberna y caminos."
+"pedido": "slim dagger, narrow leaf blade of amber gold steel, gold filigree crossguard, small topaz, orange glow",
+"texto": "El filo guarda la última luz de la tarde, engarzada en filigrana de oro."
 },
 {
 "objetos": [
@@ -1902,11 +1902,11 @@
 746
 ],
 "tipo": "daga",
-"nombre": "Daga del Pescador",
+"nombre": "Daga de la Perla",
 "efecto": "agua",
-"color": "4DC3FF",
-"pedido": "short fishing dagger, steel blade with barbed hooked tip, guard like a curved iron fishhook, rope grip, big round blue float pommel",
-"texto": "Punta de anzuelo y mango de soga, con olor a muelle."
+"color": "8FE3FF",
+"pedido": "slim dagger, tapered mother of pearl blade, silver wave crossguard, round white pearl pommel, aqua accent",
+"texto": "Hoja de nácar y una perla blanca que el mar no devolvió gratis."
 },
 {
 "objetos": [
@@ -1915,20 +1915,20 @@
 "tipo": "daga",
 "nombre": "Daga de Plata del Lirio",
 "efecto": "petalos",
-"color": "F2B8FF",
-"pedido": "silver dagger, tapered blade rising out of a white calla lily flower, slim green stem grip, one large violet gem at the flower base",
-"texto": "La hoja nace de una flor blanca y el mango es su tallo verde."
+"color": "E3A8FF",
+"pedido": "slim silver dagger, tapered bright blade, crossguard of two curled silver lily petals, small violet gem",
+"texto": "Dos pétalos de plata y un corazón violeta dejan salir el filo."
 },
 {
 "objetos": [
 559
 ],
 "tipo": "daga",
-"nombre": "Daga de Plata del Espejo",
+"nombre": "Daga de Plata de la Luna Llena",
 "efecto": "cristales",
-"color": "A8E6FF",
-"pedido": "silver dagger, wide flat mirror blade with slanted angular tip, smooth oval frame guard, black grip, large light blue oval gem pommel",
-"texto": "Una hoja ancha y pulida donde se refleja todo el salón."
+"color": "BFE6FF",
+"pedido": "slim silver dagger, narrow mirror polished blade, round moonstone held by two silver claws, pale blue glow",
+"texto": "Plata pulida como un espejo y una piedra de luna entre dos garras."
 },
 {
 "objetos": [
@@ -1949,8 +1949,8 @@
 "nombre": "Daga Astral del Meteorito",
 "efecto": "brasas",
 "color": "FF7A3D",
-"pedido": "dagger with short white blade bursting from a round cratered grey meteor guard, silver grip, large orange gem set in the meteor",
-"texto": "Una roca caída del cielo, todavía tibia, sostiene la hoja blanca."
+"pedido": "slim astral dagger, dark meteoric iron blade with silver crystal pattern, claw guard, small ember orange gem",
+"texto": "Hierro caído del cielo que todavía guarda dos brasas del viaje."
 },
 {
 "objetos": [
@@ -2006,11 +2006,11 @@
 746
 ],
 "tipo": "daga",
-"nombre": "Daga del Relojero",
-"efecto": "engranajes",
-"color": "FFB347",
-"pedido": "short dagger, slim blade shaped like an ornate clock hand, round brass pocket watch as guard, thin brass grip, big orange jewel in the center",
-"texto": "La hoja es una aguja de reloj y la guarda, su caja de latón."
+"nombre": "Daga de la Medianoche",
+"efecto": "estrellas",
+"color": "6FA0FF",
+"pedido": "slim dagger, narrow midnight blue steel blade, thin silver crescent moon crossguard, small sapphire, blue glow",
+"texto": "Acero azul noche y una luna fina: la hora en que nadie mira."
 },
 {
 "objetos": [
@@ -2022,11 +2022,11 @@
 746
 ],
 "tipo": "daga",
-"nombre": "Daga del Espantapájaros",
-"efecto": "hojas",
-"color": "FF9A3C",
-"pedido": "short crooked dagger, rusty iron blade, guard of two tied straw bundles, burlap wrapped grip, big round orange pumpkin pommel",
-"texto": "Paja atada, arpillera y una calabaza redonda en el pomo."
+"nombre": "Daga del Ala Negra",
+"efecto": "plumas",
+"color": "B48CFF",
+"pedido": "slim dagger, curved black steel blade, small raven head pommel, black feather crossguard, violet eye gem",
+"texto": "Plumas negras y un ojo violeta que nunca le temió a un espantapájaros."
 },
 {
 "objetos": [
@@ -2036,30 +2036,30 @@
 "nombre": "Daga de Corsario de la Pólvora",
 "efecto": "humo",
 "color": "FFB48A",
-"pedido": "pirate dagger, short broad blade fixed to a brass flintlock pistol, curved wooden pistol grip, large orange gem on the wood",
-"texto": "Mitad hoja, mitad pistola: madera curva, latón y olor a cañón."
+"pedido": "slim curved pirate dagger, soot black steel blade with bright ember edge, brass shell guard, small orange gem",
+"texto": "Acero ahumado por la andanada, con el borde todavía encendido."
 },
 {
 "objetos": [
 994
 ],
 "tipo": "daga",
-"nombre": "Daga de Corsario de la Brújula",
+"nombre": "Daga de Corsario de la Estrella Polar",
 "efecto": "estrellas",
 "color": "7FE0FF",
-"pedido": "pirate dagger, straight wide blade with clipped point, round brass compass guard, navy blue cloth grip, big cyan gem in the compass",
-"texto": "Una guarda de latón redonda que siempre apunta al norte."
+"pedido": "slim curved pirate dagger, bright steel blade, small eight pointed golden star guard, navy blue grip, cyan gem",
+"texto": "Una estrella de oro en la guarda, para volver a puerto sin luna."
 },
 {
 "objetos": [
 1669
 ],
 "tipo": "daga",
-"nombre": "Daga de Bronce del Autómata",
-"efecto": "engranajes",
-"color": "5FE3C0",
-"pedido": "bronze dagger, segmented blade of three riveted bronze plates, big cogwheel guard, piston shaped grip, round turquoise gem in the cogwheel",
-"texto": "Placas remachadas y una rueda dentada que hace tic al girar."
+"nombre": "Daga de Bronce del Minotauro",
+"efecto": "brasas",
+"color": "FF9A66",
+"pedido": "slim bronze dagger, polished leaf shaped bronze blade, crossguard of two small curved bull horns, red gem",
+"texto": "Dos cuernos por guarda y bronce pulido en lo hondo del laberinto."
 },
 {
 "objetos": [
@@ -2069,8 +2069,8 @@
 "nombre": "Daga de Bronce del Olivo",
 "efecto": "hojas",
 "color": "B8E04A",
-"pedido": "ancient bronze dagger, broad blade with narrow waist, olive branch wreath guard curving upward, ivory grip, large oval green gem pommel",
-"texto": "Hoja antigua de cintura fina con una rama verde por corona."
+"pedido": "slim bronze dagger, narrow green patina bronze blade, crossguard of two golden olive leaves, emerald pommel",
+"texto": "Bronce verdeado por los años y dos hojas de olivo en oro."
 },
 {
 "objetos": [
@@ -2078,10 +2078,10 @@
 ],
 "tipo": "daga",
 "nombre": "Daga Afilada del Escriba",
-"efecto": "plumas",
-"color": "D4C6FF",
-"pedido": "very thin dagger, blade shaped like a pointed steel pen nib, long white quill feather as grip, brass collar with large violet gem",
-"texto": "Una pluma de escribir con punta de acero."
+"efecto": "runas",
+"color": "B9A0FF",
+"pedido": "very thin dagger, needle sharp steel blade engraved with glowing violet runes, brass collar, white grip",
+"texto": "Cada palabra grabada en el filo es una sentencia firme."
 },
 {
 "objetos": [
@@ -2110,11 +2110,11 @@
 1671
 ],
 "tipo": "daga",
-"nombre": "Daga Templada del Yunque",
-"efecto": "brasas",
-"color": "FFA23C",
-"pedido": "sturdy iron dagger, thick hammered blade with chisel tip, guard shaped like a small black anvil, wooden hammer handle grip, big orange gem on the anvil",
-"texto": "Marcada a martillazos, con la herramienta del herrero por guarda."
+"nombre": "Daga Templada de Damasco",
+"efecto": "destellos",
+"color": "FFC861",
+"pedido": "slim iron dagger, damascus steel blade with golden temper lines, black iron crossguard, small amber pommel",
+"texto": "Acero plegado cien veces, con vetas doradas que dejó el temple."
 },
 {
 "objetos": [
@@ -2132,11 +2132,11 @@
 1672
 ],
 "tipo": "daga",
-"nombre": "Puñal del Cazador del Pedernal",
-"efecto": "brasas",
+"nombre": "Puñal del Cazador del Ámbar",
+"efecto": "cristales",
 "color": "FFC04D",
-"pedido": "primitive hunting knife, chipped grey flint stone blade, lashed with thick leather straps to a wooden branch handle, large amber stone pommel",
-"texto": "Piedra tallada y tiras de cuero, como la hacían los primeros."
+"pedido": "slim hunting knife, narrow blade of translucent honey amber, dark bronze collar, leather grip, golden glow",
+"texto": "Resina de árboles viejos vuelta filo; adentro duerme el sol del bosque."
 },
 {
 "objetos": [
@@ -2146,8 +2146,8 @@
 "nombre": "Daga de Plata del Cisne",
 "efecto": "plumas",
 "color": "CFE4FF",
-"pedido": "silver dagger, slender blade, white swan with long curved neck forming a knuckle guard, pearl white grip, large sky blue gem pommel",
-"texto": "Un cuello blanco y curvo que abraza la mano, con pomo celeste."
+"pedido": "slim silver dagger, long white steel blade, crossguard of two small white swan wings, sky blue gem",
+"texto": "Dos alas blancas plegadas en la guarda y un filo limpio como el lago."
 },
 {
 "objetos": [
@@ -2181,41 +2181,41 @@
 "nombre": "Daga Ígnea de Obsidiana",
 "efecto": "brasas",
 "color": "FF5C2E",
-"pedido": "dagger with wide leaf shaped glossy black obsidian blade, one orange lava crack down the middle, rough basalt grip, large red orange gem guard",
-"texto": "Vidrio negro de volcán con una grieta de lava en el centro."
+"pedido": "slim dagger, narrow jagged black obsidian blade with thin orange lava veins, basalt claw guard, orange gem",
+"texto": "Vidrio negro de volcán, afilado a golpes, con venas de lava viva."
 },
 {
 "objetos": [
 1902
 ],
 "tipo": "daga",
-"nombre": "Daga Exorcista de la Estaca",
-"efecto": "sangre",
+"nombre": "Daga Exorcista del Sello Sagrado",
+"efecto": "runas",
 "color": "FF6B6B",
-"pedido": "holy dagger shaped like a sharpened wooden stake with silver tip, plain silver ring guard, white cloth wrapped grip, big red gem on the ring",
-"texto": "Madera bendita, tallada para una sola noche."
+"pedido": "slim holy dagger, bright silver blade engraved with a glowing red seal, white wrapped grip, small ruby guard",
+"texto": "El sello rojo en la plata cierra lo que otros dejaron abierto."
 },
 {
 "objetos": [
 1902
 ],
 "tipo": "daga",
-"nombre": "Daga Exorcista del Incensario",
+"nombre": "Daga Exorcista del Incienso",
 "efecto": "humo",
 "color": "E2D0FF",
-"pedido": "holy silver dagger, slim blade, guard shaped like a domed golden incense burner, white grip, short chain pommel, large violet gem on the dome",
-"texto": "Una cúpula dorada que perfuma el aire como en el templo."
+"pedido": "slim holy dagger, narrow blade of smoky grey steel, gold filigree crossguard, white grip, small violet gem",
+"texto": "Vetas de humo en el acero y filigrana de oro, como en el templo."
 },
 {
 "objetos": [
 1673
 ],
 "tipo": "daga",
-"nombre": "Daga Dentada del Aserradero",
-"efecto": "engranajes",
+"nombre": "Daga Dentada de la Garra Negra",
+"efecto": "llamas",
 "color": "FFD24D",
-"pedido": "dagger with wide rectangular saw blade, big triangular teeth on one edge, slanted tip, wooden closed loop saw handle, large round yellow gem bolt",
-"texto": "Hoja de sierra con dientes grandes y mango de carpintero."
+"pedido": "slim dagger, black steel blade with jagged scale shaped serrated edge, small horned guard, golden gem",
+"texto": "Acero negro, garras en la guarda y una gema que no pestañea."
 },
 {
 "objetos": [
@@ -2225,19 +2225,19 @@
 "nombre": "Daga Dentada del Acebo",
 "efecto": "escarcha",
 "color": "C8F5E6",
-"pedido": "dagger with blade shaped like a long spiky holly leaf, dark green metal with silver edge, brown twig grip, big red berry gem as guard",
-"texto": "Una hoja verde llena de púas, cortada en pleno invierno."
+"pedido": "slim dagger, dark green steel blade with silver thorn serrated edge, frosted silver guard, small red gems",
+"texto": "Acero verde con espinas de plata, afilado en pleno invierno."
 },
 {
 "objetos": [
 1607
 ],
 "tipo": "daga",
-"nombre": "Daga de Acero del Abanico",
+"nombre": "Daga de Acero del Cerezo",
 "efecto": "petalos",
 "color": "FFA6D1",
-"pedido": "steel dagger, narrow straight blade, guard shaped like an open folding fan of steel ribs, black lacquered grip, large pink gem at the fan pivot",
-"texto": "Varillas finas que se abren en la guarda, con gracia de salón."
+"pedido": "slim steel dagger, narrow straight blade with pink tinted edge, silver cherry branch crossguard, small pink gem",
+"texto": "Una rama de plata en flor sostiene el filo más sereno de la armería."
 },
 {
 "objetos": [
@@ -2255,11 +2255,11 @@
 1674
 ],
 "tipo": "daga",
-"nombre": "Estilete del Boticario",
+"nombre": "Estilete de la Mandrágora",
 "efecto": "burbujas",
 "color": "A4F55A",
-"pedido": "long thin needle stiletto, steel spike blade, small round glass flask guard filled with bright green liquid, slim brass grip, cork pommel",
-"texto": "Un frasco redondo de líquido dorado entre la aguja y el mango."
+"pedido": "long thin needle stiletto, steel spike blade with green venom sheen, twisted brown root guard, small green gem",
+"texto": "Una raíz retorcida aprieta la aguja y le presta su veneno."
 },
 {
 "objetos": [
@@ -2268,9 +2268,9 @@
 "tipo": "daga",
 "nombre": "Estilete de la Orquídea",
 "efecto": "petalos",
-"color": "D98CFF",
-"pedido": "long thin needle stiletto, polished steel spike blade, wide violet orchid flower guard with three big petals, slender black grip, silver pommel",
-"texto": "Una aguja fina que brota de una flor violeta de invernadero."
+"color": "FF8CE8",
+"pedido": "long thin needle stiletto, pale steel spike blade, silver guard with three small magenta orchid petals",
+"texto": "Tres pétalos apenas abiertos y una aguja que nadie ve venir."
 },
 {
 "objetos": [
@@ -2280,8 +2280,8 @@
 "nombre": "Daga Curva del Segador",
 "efecto": "almas",
 "color": "8CFFB8",
-"pedido": "strongly curved dagger shaped like a small reaper scythe, pale steel hook blade, crooked black wood grip, bone pommel with large green gem",
-"texto": "Una guadaña en miniatura, con madera negra y pomo de hueso."
+"pedido": "slim curved dagger, single edged black steel blade with pale green edge, small bone crossguard, green gem",
+"texto": "Hoja negra con un borde verde que se enciende cuando alguien cae."
 },
 {
 "objetos": [
@@ -2300,10 +2300,10 @@
 ],
 "tipo": "daga",
 "nombre": "Daga Curva del Pavo Real",
-"efecto": "destellos",
+"efecto": "plumas",
 "color": "4DE8D0",
-"pedido": "strongly curved dagger, wide golden crescent blade, grip shaped like a teal peacock neck with crested head pommel, large turquoise gem guard",
-"texto": "Hoja de oro y un cuello turquesa con penacho de palacio."
+"pedido": "slim curved dagger, golden crescent blade, crossguard of two small teal peacock feathers, turquoise gem",
+"texto": "Oro curvo y dos plumas turquesa que miran a quien se acerca."
 },
 {
 "objetos": [
@@ -2313,8 +2313,8 @@
 "nombre": "Daga de Mithril de la Lluvia",
 "efecto": "agua",
 "color": "7FE8FF",
-"pedido": "pale mithril dagger, slender teardrop shaped blade with hollow open center, thin silver ring guard, white grip, large aqua drop gem in the ring",
-"texto": "Una hoja calada en forma de gota, clara como el rocío."
+"pedido": "slim mithril dagger, slender pale silver blade with aqua raindrop inlays, small curved silver guard, aqua gem",
+"texto": "Gotas claras incrustadas en el mithril, como el aire tras el aguacero."
 },
 {
 "objetos": [
@@ -2357,8 +2357,8 @@
 "nombre": "Daga Imperial de la Corona",
 "efecto": "destellos",
 "color": "FFE45C",
-"pedido": "royal dagger, wide bright blade rising from a golden crown guard with five tall points, purple grip, big red gem in the crown",
-"texto": "El acero se alza entre cinco puntas de oro y un rubí real."
+"pedido": "slim royal dagger, silver blade with gold fuller, narrow gold crossguard with tiny points, purple grip, ruby",
+"texto": "Oro en el canal del filo y puntas discretas en la guarda: basta para mandar."
 },
 {
 "objetos": [
@@ -2368,8 +2368,8 @@
 "nombre": "Daga Imperial del Sol Naciente",
 "efecto": "llamas",
 "color": "FFB52E",
-"pedido": "royal dagger, broad white blade, guard shaped like a half sun with thick golden rays pointing upward, orange grip, large orange gem in the sun",
-"texto": "Rayos de oro que se abren detrás del filo como un amanecer."
+"pedido": "slim royal dagger, white gold blade with glowing orange fuller, crossguard of short golden sun rays, orange gem",
+"texto": "El primer rayo del día corre por el centro de la hoja."
 },
 {
 "objetos": [
@@ -2398,11 +2398,11 @@
 1967
 ],
 "tipo": "daga",
-"nombre": "Kris Abismal de la Amapola",
+"nombre": "Kris Abismal de la Amapola Negra",
 "efecto": "petalos",
-"color": "FF5A5A",
-"pedido": "wavy kris dagger, dark red blade, small bone crossguard, grip like a coiled green stem, one big scarlet poppy flower as pommel",
-"texto": "Un tallo enroscado por mango y la hoja color escarlata."
+"color": "B57BFF",
+"pedido": "wavy kris dagger, slim black violet blade with pale edge, guard of two small black poppy petals, violet gem",
+"texto": "Pétalos negros y un filo azul de noche que trae un sueño sin vuelta."
 },
 {
 "objetos": [
@@ -2412,8 +2412,8 @@
 "nombre": "Puñal Miliciano del Monte",
 "efecto": "hojas",
 "color": "8FE05A",
-"pedido": "machete knife, broad steel blade, iron crossbar guard, green cloth wrapped grip, large green gem pommel",
-"texto": "Hoja ancha para abrirse paso en la maleza, con mango de tela verde."
+"pedido": "slim combat knife, clip point green tinted steel blade with etched vines, carved wood grip, small emerald",
+"texto": "Enredaderas grabadas en acero verde, para quien pelea entre árboles."
 },
 {
 "objetos": [
@@ -2422,20 +2422,20 @@
 "tipo": "daga",
 "nombre": "Puñal Miliciano del Contrabandista",
 "efecto": "humo",
-"color": "FFC08A",
-"pedido": "combat knife, narrow dark steel blade, iron knuckle guard with four finger rings, orange leather wrap, one large amber gem on the knuckles",
-"texto": "Nudillera de hierro y cuero naranja para noches sin luna."
+"color": "FFC98A",
+"pedido": "slim combat knife, dark blued steel blade with curved point, smoked brass crossguard, small amber gem",
+"texto": "Acero pavonado y latón opaco: nada que brille en noches sin luna."
 },
 {
 "objetos": [
 1975
 ],
 "tipo": "daga",
-"nombre": "Puñal Miliciano de la Fogata",
+"nombre": "Puñal Miliciano de la Hoguera",
 "efecto": "llamas",
 "color": "FF7433",
-"pedido": "combat knife, leaf shaped steel blade, guard of two crossed wooden logs, orange leather grip, big fire red gem between the logs",
-"texto": "Dos leños cruzados por guarda, como el fuego del campamento."
+"pedido": "slim combat knife, bright copper blade with flame shaped spine, copper crossguard, red leather grip, red gem",
+"texto": "El lomo de cobre ondula como la llama que cuidó toda la guardia."
 },
 {
 "objetos": [
@@ -2454,7 +2454,7 @@
 ],
 "tipo": "daga",
 "nombre": "Daga Celestial del Clarín",
-"efecto": "notas",
+"efecto": "destellos",
 "color": "FFE58A",
 "pedido": "dagger, straight long steel blade, golden trumpet bell as guard, white grip, blue gem pommel",
 "texto": "Oro y plata que anuncian la mañana."
@@ -2489,8 +2489,8 @@
 "nombre": "Daga Infernal del Ángel Caído",
 "efecto": "plumas",
 "color": "C79BFF",
-"pedido": "infernal dagger, ash grey blade with broken tip, guard of two drooping black feathered wings, cracked golden ring pommel, large purple gem",
-"texto": "Dos alas negras vencidas y una aureola rota en el pomo."
+"pedido": "slim infernal dagger, long sharp ash grey blade, crossguard of two small black feathered wings, purple gem",
+"texto": "Dos alas negras cerradas sobre la guarda; el filo no pide perdón."
 },
 {
 "objetos": [
@@ -2500,8 +2500,8 @@
 "nombre": "Daga Infernal de las Cadenas",
 "efecto": "llamas",
 "color": "FF5A3C",
-"pedido": "infernal dagger, dark iron spike blade wrapped by one thick chain, open shackle guard, rusty red grip, big orange gem in the shackle",
-"texto": "Eslabones gruesos y un grillete abierto que alguien dejó atrás."
+"pedido": "slim infernal dagger, narrow black iron blade with glowing red runes, thin chain wound around the grip",
+"texto": "Una cadena fina ata la mano al hierro, y las runas arden en la hoja."
 },
 {
 "objetos": [
@@ -2511,52 +2511,52 @@
 "nombre": "Daga Abisal del Naufragio",
 "efecto": "almas",
 "color": "7FFFE6",
-"pedido": "deep sea dagger shaped like a small ship anchor, wavy teal blade, curved iron fluke guard, old rope grip, big turquoise gem",
-"texto": "Un ancla oxidada y soga vieja, recuerdo de un barco hundido."
+"pedido": "slim deep sea dagger, tarnished gold blade with verdigris veins, small shell crossguard, pale turquoise gem",
+"texto": "Oro hundido hace siglos, manchado de verde y con dueño todavía."
 },
 {
 "objetos": [
 1821
 ],
 "tipo": "daga",
-"nombre": "Daga Abisal del Pez Globo",
+"nombre": "Daga Abisal del Coral",
 "efecto": "burbujas",
-"color": "E6FF5C",
-"pedido": "deep sea dagger, wavy teal blade, round spiky yellow pufferfish as guard, dark blue grip, tail fin pommel, big yellow gem belly",
-"texto": "Una bola amarilla de púas con hoja ondulada color de mar."
+"color": "FF8A7A",
+"pedido": "slim deep sea dagger, narrow pale steel blade, crossguard of thin red coral branches, small white pearl",
+"texto": "Ramas de coral rojo crecieron en la guarda y no soltaron el acero."
 },
 {
 "objetos": [
 1821
 ],
 "tipo": "daga",
-"nombre": "Daga Abisal de la Mantarraya",
-"efecto": "rayos",
-"color": "5CD0FF",
-"pedido": "deep sea dagger, wavy turquoise blade, guard shaped like a flat navy manta ray with wide pointed fins, thin tail grip, big electric blue gem",
-"texto": "Aletas anchas por guarda y una cola fina por empuñadura."
+"nombre": "Daga Abisal del Leviatán",
+"efecto": "agua",
+"color": "5CB8FF",
+"pedido": "slim deep sea dagger, navy blue scaled steel blade, small horned sea serpent head guard, electric blue gem",
+"texto": "Escamas azules en el filo y unas fauces que vienen de lo más hondo."
 },
 {
 "objetos": [
 1991
 ],
 "tipo": "daga",
-"nombre": "Daga Astral de la Lira",
-"efecto": "notas",
-"color": "8FD0FF",
-"pedido": "dagger with slim white blade, guard shaped like a silver lyre with two upward curved arms, midnight blue grip, large round light blue gem pommel",
-"texto": "Dos brazos de plata y cuerdas finas que suenan al desenvainar."
-},
-{
-"objetos": [
-1991
-],
-"tipo": "daga",
-"nombre": "Daga Astral de los Anillos",
+"nombre": "Daga Astral de la Aurora",
 "efecto": "destellos",
-"color": "FFD58A",
-"pedido": "dagger with white blade, guard is a ringed planet, one big round orange orb with a tilted silver ring, silver grip, pointed pommel",
-"texto": "Un pequeño planeta naranja gira en su guarda de plata."
+"color": "7CFFC4",
+"pedido": "slim astral dagger, translucent blade shifting from green to violet, curved silver crossguard, small mint gem",
+"texto": "La hoja cambia de verde a violeta, como el cielo del norte."
+},
+{
+"objetos": [
+1991
+],
+"tipo": "daga",
+"nombre": "Daga Astral de la Nebulosa",
+"efecto": "humo",
+"color": "FF9CF0",
+"pedido": "slim astral dagger, deep violet crystal blade with tiny white stars, thin silver ring guard, small pink gem",
+"texto": "Un cristal azul donde todavía se están encendiendo estrellas."
 },
 {
 "objetos": [
@@ -2566,8 +2566,8 @@
 "nombre": "Daga Astral de la Tormenta Solar",
 "efecto": "rayos",
 "color": "FFEB5C",
-"pedido": "dagger with a forked two pronged white blade, silver claw guard holding a big yellow spiked sun gem, dark blue ribbed grip",
-"texto": "Hoja partida en dos puntas y una garra que sostiene un sol."
+"pedido": "slim astral dagger, white blade with jagged golden lightning veins, silver claw guard, small yellow sunstone",
+"texto": "Venas de luz dorada recorren la hoja antes de cada golpe."
 },
 {
 "objetos": [
@@ -2575,11 +2575,11 @@
 751
 ],
 "tipo": "daga",
-"nombre": "Daga Arrojadiza del Bambú",
+"nombre": "Daga Arrojadiza de Jade",
 "efecto": "hojas",
-"color": "A8F06A",
-"pedido": "slim throwing dagger without guard, blade like a green bamboo stalk cut diagonally sharp, segmented bamboo grip, white cord, large round jade gem",
-"texto": "Una caña verde cortada al sesgo, con nudos y un cordón blanco."
+"color": "8CF08A",
+"pedido": "slim throwing dagger, narrow translucent green jade blade, gold collar, thin cord wrapped grip, white tassel",
+"texto": "Jade tallado hasta el filo: liviano en la mano, frío al llegar."
 },
 {
 "objetos": [
@@ -2587,22 +2587,22 @@
 751
 ],
 "tipo": "daga",
-"nombre": "Daga Arrojadiza del Tahúr",
+"nombre": "Daga Arrojadiza del Azar",
 "efecto": "destellos",
-"color": "FFD76A",
-"pedido": "slim throwing dagger, silver blade shaped like a spade card suit symbol, thin black handle, ring pommel holding a big red diamond gem",
-"texto": "Hoja en forma de pica, guardada en la manga."
+"color": "FF6A6A",
+"pedido": "slim throwing dagger, long kite shaped blade half black half silver steel, thin ring pommel, small red gem",
+"texto": "Media hoja clara y media oscura: la suerte elige cuál llega primero."
 },
 {
 "objetos": [
 720
 ],
 "tipo": "daga",
-"nombre": "Shuriken del Engranaje",
-"efecto": "engranajes",
+"nombre": "Shuriken del Eclipse",
+"efecto": "brasas",
 "color": "FFC66B",
-"pedido": "throwing star shaped like a thin brass cogwheel with eight sharp teeth, open spokes, large round green gem in the center",
-"texto": "Una rueda de latón con ocho dientes y una gema verde al medio."
+"pedido": "throwing star, six slim curved black steel blades with gold edges, small dark sun hub, amber gem",
+"texto": "Cuatro filos negros con borde de oro alrededor de un sol apagado."
 },
 {
 "objetos": [
@@ -2642,22 +2642,22 @@
 710
 ],
 "tipo": "baculo",
-"nombre": "Báculo del Deseo del Diente de León",
-"efecto": "plumas",
-"color": "FFF2A0",
-"pedido": "long slender green stem staff, round fluffy white dandelion puff ball on top, golden leaf collar, one bright yellow gem in the center",
-"texto": "Un soplo alcanza para que los sueños salgan volando."
+"nombre": "Báculo del Deseo de la Luna Dorada",
+"efecto": "estrellas",
+"color": "FFD66B",
+"pedido": "long slim midnight blue staff, silver crescent on top holding one round golden gem",
+"texto": "Una luna de plata que no suelta su deseo de oro."
 },
 {
 "objetos": [
 710
 ],
 "tipo": "baculo",
-"nombre": "Báculo del Deseo de la Herradura",
+"nombre": "Báculo del Deseo de los Cuernos de Oro",
 "efecto": "brasas",
 "color": "FFA63D",
-"pedido": "long dark wooden staff, big golden horseshoe opening upward on top, leather wrapped grip, one round orange gem inside the horseshoe",
-"texto": "Hierro dorado recién salido de la fragua, con las puntas al cielo."
+"pedido": "very long slim dark wood staff, two small golden horns curving upward around a glowing orange gem, gold rings",
+"texto": "Dos cuernos de oro que nunca dejan enfriar su gema."
 },
 {
 "objetos": [
@@ -2689,30 +2689,30 @@
 "nombre": "Báculo Astral del Eclipse",
 "efecto": "llamas",
 "color": "FF9A4D",
-"pedido": "wizard staff, long thin dark pole, at the top one round black disc with a bright golden ring around it",
-"texto": "Un disco negro con el borde encendido, como un mediodía a oscuras."
+"pedido": "very long slim black steel staff, solid black orb on top with short sharp golden corona spikes, orange accent",
+"texto": "Un sol apagado con el borde encendido, como un mediodía a oscuras."
 },
 {
 "objetos": [
 1250
 ],
 "tipo": "baculo",
-"nombre": "Báculo de la Destrucción del Cáliz",
+"nombre": "Báculo de la Destrucción de la Brasa",
 "efecto": "llamas",
 "color": "FF6A3D",
-"pedido": "long black iron staff, tall dark silver goblet on top with thin spiked stem, orange fire rising from the cup, one big orange gem on the front",
-"texto": "Copa de plata oscura donde siempre arde algo."
+"pedido": "very long slim black iron staff, three thin iron thorns gripping a small burning orange ember crystal",
+"texto": "Un carbón que arde desde antes de que hubiera reyes."
 },
 {
 "objetos": [
 1250
 ],
 "tipo": "baculo",
-"nombre": "Báculo de la Destrucción de la Hidra",
+"nombre": "Báculo de la Destrucción de la Enredadera",
 "efecto": "burbujas",
 "color": "8CFF4A",
-"pedido": "long dark scaly staff, three black snake heads on long curved necks spreading on top, one bright green gem between them",
-"texto": "Tres cabezas de serpiente que nunca se ponen de acuerdo."
+"pedido": "long slim black staff, two green serpents twisted around the top, green gem between their heads",
+"texto": "Verde, viva y con hambre: hace rato que la vara dejó de mandar."
 },
 {
 "objetos": [
@@ -2733,7 +2733,7 @@
 "nombre": "Báculo Óseo de la Mano Huesuda",
 "efecto": "runas",
 "color": "C98CFF",
-"pedido": "long dark bone staff, open skeletal hand on top with thin spread fingers holding a big violet orb, iron ring at the wrist",
+"pedido": "very long slim ivory bone staff, small skeletal hand with thin spread fingers holding a pointed violet crystal",
 "texto": "Cinco dedos pelados que no sueltan lo que agarran."
 },
 {
@@ -2744,8 +2744,8 @@
 "nombre": "Báculo Óseo del Costillar",
 "efecto": "sangre",
 "color": "FF5252",
-"pedido": "long ivory bone staff, narrow curved rib cage on top, big round red ruby inside the ribs, vertebrae shaft, dark iron tip",
-"texto": "Una jaula de huesos curvos con una piedra roja adentro."
+"pedido": "very long slim pale vertebrae staff, two pairs of thin curved rib bones closing around a small red ruby",
+"texto": "Costillas cerradas sobre una piedra que alguna vez latió."
 },
 {
 "objetos": [
@@ -2755,30 +2755,30 @@
 "nombre": "Báculo de Avellano del Zahorí",
 "efecto": "agua",
 "color": "6FDCFF",
-"pedido": "long light brown hazel staff, top split into a wide bare Y fork, one big blue drop shaped gem hanging between the branches",
-"texto": "Rama en horqueta que tiembla cerca del agua."
+"pedido": "very long slim pale hazel staff, two thin twigs twisted around a small blue drop shaped gem, silver bindings",
+"texto": "Vara de rastreador que tiembla cuando el agua está cerca."
 },
 {
 "objetos": [
 1675
 ],
 "tipo": "baculo",
-"nombre": "Báculo de Avellano de la Ardilla",
+"nombre": "Báculo de Avellano del Muérdago",
 "efecto": "hojas",
 "color": "B4F05A",
-"pedido": "long light wooden staff, small red brown squirrel with big curled tail on top, holding one bright green hazelnut",
-"texto": "Guardiana de una nuez que no piensa compartir."
+"pedido": "very long slim light hazel staff wrapped in thin mistletoe vine, small bright green gem, tiny white berries",
+"texto": "Muérdago cortado con hoz de oro, todavía fresco."
 },
 {
 "objetos": [
 400
 ],
 "tipo": "baculo",
-"nombre": "Báculo Arcano del Gato Negro",
-"efecto": "humo",
+"nombre": "Báculo Arcano del Cuervo",
+"efecto": "plumas",
 "color": "C9A6FF",
-"pedido": "long walnut staff, small black cat sitting on top with a tall curled tail and two bright yellow eyes, golden collar with one big violet gem",
-"texto": "Se sienta arriba de todo y mira a los demás desde ahí."
+"pedido": "very long slim black walnut staff, small carved raven head holding a violet gem in its beak, thin silver ring",
+"texto": "Un cuervo tallado que guarda en el pico una gema violeta."
 },
 {
 "objetos": [
@@ -2786,43 +2786,43 @@
 ],
 "tipo": "baculo",
 "nombre": "Báculo Arcano del Alquimista",
-"efecto": "burbujas",
+"efecto": "destellos",
 "color": "FF7AE0",
-"pedido": "long copper staff, round glass flask with narrow neck and cork on top, filled with bright pink potion, twisted copper wire holder",
-"texto": "Un frasco de vidrio soplado con una mezcla que no se enfría."
+"pedido": "very long slim copper staff, two thin copper tendrils twisting around a small pointed bright pink crystal",
+"texto": "La piedra rosada que otros buscaron toda la vida."
 },
 {
 "objetos": [
 1676
 ],
 "tipo": "baculo",
-"nombre": "Báculo de Fresno del Flautista",
-"efecto": "notas",
+"nombre": "Báculo de Fresno del Viento",
+"efecto": "plumas",
 "color": "FF9E7A",
-"pedido": "long pale ash wood staff, five wooden pan pipes of stepped lengths on top, tied with cord, one round coral red gem",
-"texto": "Cañas atadas que silban solas con el viento."
+"pedido": "very long slim pale ash staff, tip splitting into three swept wooden curls, small coral red gem between them",
+"texto": "Silba solo cuando el aire está por cambiar."
 },
 {
 "objetos": [
 1676
 ],
 "tipo": "baculo",
-"nombre": "Báculo de Fresno del Molinero",
-"efecto": "engranajes",
+"nombre": "Báculo de Fresno de la Veta Dorada",
+"efecto": "runas",
 "color": "F7D774",
-"pedido": "long pale wooden staff, small windmill head on top with four white canvas sails in X shape, one yellow gem at the hub",
-"texto": "Cuatro aspas de lona que giran con cualquier brisa."
+"pedido": "very long slim white ash staff carved with glowing yellow runes, small pointed golden crystal tip",
+"texto": "Una veta de oro sube por la madera clara y termina en cristal."
 },
 {
 "objetos": [
 1248
 ],
 "tipo": "baculo",
-"nombre": "Báculo de Aquâlin del Hipocampo",
-"efecto": "agua",
-"color": "4FD8FF",
-"pedido": "long turquoise staff, slender golden seahorse on top with curled tail wrapped around the shaft, spiny crest, big aqua gem on its chest",
-"texto": "Un caballito de mar enroscado que nunca se seca."
+"nombre": "Báculo de Aquâlin del Coral",
+"efecto": "burbujas",
+"color": "FF8A75",
+"pedido": "very long slim turquoise staff, small branching red coral crown holding a round white pearl, thin gold band",
+"texto": "Coral rojo que siguió creciendo lejos del mar."
 },
 {
 "objetos": [
@@ -2830,10 +2830,10 @@
 ],
 "tipo": "baculo",
 "nombre": "Báculo de Aquâlin de la Caracola",
-"efecto": "notas",
-"color": "FFA6B8",
-"pedido": "long driftwood staff, pointed white spiral conch shell on top, rope binding, one big coral pink pearl at the shell opening",
-"texto": "Acercá la oreja: adentro sigue sonando el mar."
+"efecto": "agua",
+"color": "7FE3FF",
+"pedido": "very long slim ivory staff, tip curling into a small nautilus spiral of mother of pearl, aqua gem at its heart",
+"texto": "Acercá la oreja a la espiral: adentro sigue rompiendo el mar."
 },
 {
 "objetos": [
@@ -2843,8 +2843,8 @@
 "nombre": "Báculo de Sauce del Lamento",
 "efecto": "almas",
 "color": "A8FFD8",
-"pedido": "long smooth white wooden staff, top bending over with long thin drooping willow branches, one mint green gem hanging inside the curve",
-"texto": "Ramas caídas que susurran nombres olvidados."
+"pedido": "very long slim white willow staff, tip bowed into a small crook with silver leaves, hanging mint green gem",
+"texto": "Una lágrima cuelga justo donde la rama se dobla."
 },
 {
 "objetos": [
@@ -2853,20 +2853,20 @@
 "tipo": "baculo",
 "nombre": "Báculo de Sauce del Nenúfar",
 "efecto": "petalos",
-"color": "E3B8FF",
-"pedido": "long white wooden staff, large open white water lily with pointed petals on top, round green leaf below, one lilac gem in center",
-"texto": "Flor de estanque que se abre apenas sale la luna."
+"color": "A9D4FF",
+"pedido": "very long slim white willow staff, small closed water lily bud of pale blue crystal, thin silver leaf collar",
+"texto": "Un capullo de cristal que se entreabre apenas sale la luna."
 },
 {
 "objetos": [
 1252
 ],
 "tipo": "baculo",
-"nombre": "Báculo de Larzüll del Engranaje",
-"efecto": "engranajes",
-"color": "FFB070",
-"pedido": "long copper staff, single big flat gear wheel with square teeth on top, open spokes, large red ruby hub in the center",
-"texto": "Una rueda dentada que el viejo mago nunca terminó de ajustar."
+"nombre": "Báculo de Larzüll del Fénix",
+"efecto": "llamas",
+"color": "FF8A4A",
+"pedido": "very long slim burnished copper staff, one curved phoenix feather of red enamel wrapped around a small ruby",
+"texto": "Una pluma que Larzüll sacó del fuego sin quemarse."
 },
 {
 "objetos": [
@@ -2875,20 +2875,20 @@
 "tipo": "baculo",
 "nombre": "Báculo de Larzüll de la Tormenta",
 "efecto": "rayos",
-"color": "FFF06A",
-"pedido": "long dark iron staff, tall round glass jar with a copper lid on top, one bright yellow lightning bolt trapped inside, blue cloth grip",
-"texto": "Un frasco de vidrio con un relámpago que quiso salir y no pudo."
+"color": "9FE0FF",
+"pedido": "very long slim dark iron staff, jagged pale blue storm crystal held by two thin silver claws, white sparks",
+"texto": "Un pedazo de tormenta que la plata apenas consigue sujetar."
 },
 {
 "objetos": [
 1678
 ],
 "tipo": "baculo",
-"nombre": "Báculo de Ónix del Obelisco",
+"nombre": "Báculo de Ónix de la Joya Real",
 "efecto": "destellos",
 "color": "FFD75A",
-"pedido": "long thin black onyx staff, tall square black obelisk with pyramid tip on top, gold bands, one big golden gem on its face",
-"texto": "Aguja de piedra pulida con filetes de oro."
+"pedido": "very long slim black onyx staff with gold inlay, small golden cobra head with open hood, topaz on its brow",
+"texto": "Oro y ónix, de la tumba que nadie volvió a cerrar."
 },
 {
 "objetos": [
@@ -2906,11 +2906,11 @@
 1609
 ],
 "tipo": "baculo",
-"nombre": "Báculo de Roble del Tonelero",
-"efecto": "burbujas",
-"color": "FFC45A",
-"pedido": "long knotty brown oak staff, small round oak barrel with iron hoops and a little brass tap on top, one big amber gem below the barrel",
-"texto": "Un barrilito con canilla de bronce que nadie vio vacío."
+"nombre": "Báculo de Roble del Otoño",
+"efecto": "hojas",
+"color": "FFB14A",
+"pedido": "very long slim dark oak staff, thin twisted roots gripping a small amber gem, two tiny red oak leaves",
+"texto": "Las últimas hojas rojas del roble, que ya no van a caer."
 },
 {
 "objetos": [
@@ -2928,11 +2928,11 @@
 1786
 ],
 "tipo": "baculo",
-"nombre": "Báculo Silvestre del Hongo",
-"efecto": "humo",
-"color": "C79BFF",
-"pedido": "long twisted brown root staff, one big round violet mushroom cap with white spots on top, small moss ring at the neck",
-"texto": "Crece en la madera vieja y suelta esporas al caminar."
+"nombre": "Báculo Silvestre del Ciervo Blanco",
+"efecto": "almas",
+"color": "A8DCFF",
+"pedido": "very long slim white birch staff, small ivory stag antlers on top, pale blue moonstone set between them",
+"texto": "El ciervo blanco dejó su cornamenta para quien cuide el bosque."
 },
 {
 "objetos": [
@@ -2942,19 +2942,19 @@
 "nombre": "Báculo Silvestre del Otoño",
 "efecto": "hojas",
 "color": "FF9440",
-"pedido": "long knotty dark branch staff, one giant five pointed bright orange maple leaf on top, thin curled twig around the neck",
-"texto": "La última hoja del árbol, la que no quiso caerse."
+"pedido": "very long slim dark branch staff, amber crystal on top held by three thin twigs with tiny orange leaves",
+"texto": "Ámbar tibio entre las últimas hojas que no quisieron caer."
 },
 {
 "objetos": [
 1679
 ],
 "tipo": "baculo",
-"nombre": "Báculo de Ámbar del Escorpión",
-"efecto": "sangre",
+"nombre": "Báculo de Ámbar de la Gota",
+"efecto": "brasas",
 "color": "FFB830",
-"pedido": "long dark bronze staff, segmented scorpion tail curling over on top like a hook, big honey orange amber stinger drop at the tip",
-"texto": "La cola se arquea, lista para clavar el aguijón."
+"pedido": "very long slim dark bronze staff, thin segmented scorpion tail arching over a glowing orange amber drop",
+"texto": "Una gota de ámbar cuelga del cayado y nunca termina de caer."
 },
 {
 "objetos": [
@@ -2972,11 +2972,11 @@
 710
 ],
 "tipo": "baculo",
-"nombre": "Báculo del Deseo del Pozo",
-"efecto": "agua",
+"nombre": "Báculo del Deseo de la Luna Llena",
+"efecto": "destellos",
 "color": "5CB8FF",
-"pedido": "long mossy wooden staff, small grey stone wishing well with pointed brown roof on top, one big blue gem inside the well",
-"texto": "Un aljibe en miniatura donde caen las monedas."
+"pedido": "very long slim blackened silver staff, small thin silver crescent cradling a round glowing blue moonstone",
+"texto": "Sale una vez por mes; conviene tener listo el deseo."
 },
 {
 "objetos": [
@@ -2986,8 +2986,8 @@
 "nombre": "Báculo del Deseo del Corazón",
 "efecto": "petalos",
 "color": "FF7FB0",
-"pedido": "long polished golden staff, big heart shaped pink gem on top inside a thin open golden heart frame, small white ribbon below",
-"texto": "Una gema engarzada en oro que late cuando nadie mira."
+"pedido": "very long slim white gold staff, small pink ruby inside a pointed cage of fine gold filigree, rosy glow",
+"texto": "Un rubí rosado que late en su jaula de oro cuando nadie mira."
 },
 {
 "objetos": [
@@ -2997,19 +2997,19 @@
 "nombre": "Báculo de Hechicero del Murciélago",
 "efecto": "humo",
 "color": "B48CFF",
-"pedido": "long black wooden staff, small iron bat on top with pointed wings spread wide, big purple gem on its chest, leather grip",
-"texto": "De día cuelga quieto; de noche abre las alas."
+"pedido": "very long slim black ebony staff, two small folded iron bat wings cradling a purple gem, silver collar",
+"texto": "Dos alas de hierro plegadas sobre una gema que solo brilla de noche."
 },
 {
 "objetos": [
 1181
 ],
 "tipo": "baculo",
-"nombre": "Báculo de Hechicero del Sombrero",
+"nombre": "Báculo de Hechicero de la Constelación",
 "efecto": "estrellas",
-"color": "FFE07A",
-"pedido": "long crooked wooden staff, tall pointed blue wizard hat with bent tip and thin brim on top, big yellow star gem on its band",
-"texto": "Puntiagudo y de ala gastada, con muchos inviernos encima."
+"color": "8FB4FF",
+"pedido": "very long slim midnight blue staff with silver star inlays, small starry blue orb held by three silver prongs",
+"texto": "Adentro del orbe gira un cielo que no es el de estas tierras."
 },
 {
 "objetos": [
@@ -3019,63 +3019,63 @@
 "nombre": "Báculo Rúnico del Portal",
 "efecto": "runas",
 "color": "F08CFF",
-"pedido": "long grey stone staff, big open ring of carved stone blocks like a round gate on top, one magenta gem at the keystone",
-"texto": "Anillo de piedra que a veces muestra otro lugar."
+"pedido": "very long slim grey stone staff, two small rune carved stone arcs floating around a bright magenta crystal",
+"texto": "Dos arcos de piedra que a veces dejan ver otro lugar."
 },
 {
 "objetos": [
 1610
 ],
 "tipo": "baculo",
-"nombre": "Báculo Rúnico del Drakkar",
+"nombre": "Báculo Rúnico del Lobo Boreal",
 "efecto": "escarcha",
 "color": "B0DCFF",
-"pedido": "long carved brown wooden staff, top shaped like a viking ship dragon prow with curled neck, iron bands, one ice blue gem eye",
-"texto": "Mascarón de proa que cruzó los mares helados."
+"pedido": "long slim frosted steel staff, carved grey wolf head on top biting a blue gem",
+"texto": "Las sagas del norte dicen que aúlla antes de cada nevada."
 },
 {
 "objetos": [
 1900
 ],
 "tipo": "baculo",
-"nombre": "Báculo Exorcista de la Campana",
-"efecto": "notas",
+"nombre": "Báculo Exorcista del Silencio",
+"efecto": "plumas",
 "color": "9FD8FF",
-"pedido": "long white ash staff, curved silver arch on top with a small golden bell hanging inside, big sky blue gem crowning the arch",
-"texto": "Un solo toque y en la cripta se hace silencio."
+"pedido": "very long slim white ash staff, slender silver cross on top with two small folded wings, sky blue center gem",
+"texto": "Basta con alzarlo para que en la cripta se haga silencio."
 },
 {
 "objetos": [
 1900
 ],
 "tipo": "baculo",
-"nombre": "Báculo Exorcista del Cirio",
+"nombre": "Báculo Exorcista de la Llama Bendita",
 "efecto": "llamas",
 "color": "FFE58A",
-"pedido": "long silver staff, tall thin white candle standing on a small round golden dish, big yellow flame-shaped gem on the wick",
-"texto": "Cera bendita que se derrite y nunca se termina."
+"pedido": "long slim silver staff, solid golden crystal on top shaped like a pointed flame, dark outline",
+"texto": "Fuego bendito hecho cristal: alumbra a los vivos y quema a los otros."
 },
 {
 "objetos": [
 1147
 ],
 "tipo": "baculo",
-"nombre": "Báculo de Garveloth del Último Huevo",
+"nombre": "Báculo de Garveloth del Último Dragón",
 "efecto": "brasas",
 "color": "FF7050",
-"pedido": "long bronze staff, tall dragon egg with big overlapping dark scales standing in a small bronze cup, one red gem on its front",
-"texto": "Dicen que todavía está tibio y que a veces se mueve."
+"pedido": "very long slim dark bronze staff with scales, small carved dragon head biting a glowing red ruby",
+"texto": "El último de su estirpe todavía aprieta la presa entre los dientes."
 },
 {
 "objetos": [
 1147
 ],
 "tipo": "baculo",
-"nombre": "Báculo de Garveloth del Colmillo",
+"nombre": "Báculo de Garveloth de los Colmillos",
 "efecto": "runas",
 "color": "6FF0E0",
-"pedido": "long dark wooden staff, one huge smooth curved ivory dragon fang on top, wide bronze socket with rings, one big turquoise gem on the socket",
-"texto": "Un diente de dragón más largo que un brazo."
+"pedido": "very long slim dark wood staff, two thin curved ivory fangs closing around a turquoise gem, bronze ring",
+"texto": "Dos dientes de dragón que no soltaron lo que mordieron."
 },
 {
 "objetos": [
@@ -3096,8 +3096,8 @@
 "nombre": "Báculo de Garveloth del Eclipse",
 "efecto": "estrellas",
 "color": "B090FF",
-"pedido": "long dark violet metal staff, thin golden ring on top like a solar eclipse with one round black and purple orb inside",
-"texto": "Un sol tapado que gira dentro de un aro de oro."
+"pedido": "very long slim dark violet metal staff, small black orb with a thin spiked golden corona, purple glow",
+"texto": "Un sol tapado del que solo se ven las puntas de fuego."
 },
 {
 "objetos": [
@@ -3107,19 +3107,19 @@
 "nombre": "Báculo de Ébano de la Rosa",
 "efecto": "petalos",
 "color": "FF5E86",
-"pedido": "long thin black ebony staff carved like a thorny stem, single big crimson rose in bloom on top, two small black leaves",
-"texto": "Un tallo de madera negra con una sola rosa roja en la punta."
+"pedido": "very long slim black ebony staff wrapped in thin thorns, small crimson ruby carved as a rosebud, dark leaves",
+"texto": "Un pimpollo de rubí que creció entre espinas negras."
 },
 {
 "objetos": [
 1680
 ],
 "tipo": "baculo",
-"nombre": "Báculo de Ébano de la Lira",
-"efecto": "notas",
+"nombre": "Báculo de Ébano del Canto Élfico",
+"efecto": "almas",
 "color": "7DFFB4",
-"pedido": "long polished black ebony staff, small lyre on top with two slender curved arms and golden strings, big emerald gem at its base",
-"texto": "Cuerdas de oro que suenan apenas las roza el viento."
+"pedido": "very long slim black ebony staff, two slender curved gold filigree arms framing a tall emerald crystal",
+"texto": "Dos brazos de oro y una gema que vibra como una voz."
 },
 {
 "objetos": [
@@ -3129,8 +3129,8 @@
 "nombre": "Báculo Volcánico del Vidrio Negro",
 "efecto": "cristales",
 "color": "FFC04A",
-"pedido": "long black rock staff, three tall sharp black obsidian shards pointing up on top, one bright amber gem between them",
-"texto": "Tres puntas de obsidiana nacidas en la última erupción."
+"pedido": "very long slim black staff, tall glossy obsidian shard on top with glowing amber cracks, thin bronze collar",
+"texto": "Obsidiana afilada que guarda en sus grietas la última erupción."
 },
 {
 "objetos": [
@@ -3140,19 +3140,19 @@
 "nombre": "Báculo Volcánico de la Corona Ígnea",
 "efecto": "llamas",
 "color": "FF7A2E",
-"pedido": "long charred iron staff, jagged royal crown with five flame shaped points on top, dark red metal, one big orange gem in front",
-"texto": "Metal al rojo vivo para quien reina entre las cenizas."
+"pedido": "very long slim charred iron staff, small fire opal on top framed by three flame shaped red steel blades",
+"texto": "Filos al rojo vivo coronan un ópalo que no se apaga."
 },
 {
 "objetos": [
 1249
 ],
 "tipo": "baculo",
-"nombre": "Báculo del Orden de la Balanza",
+"nombre": "Báculo del Orden del Alba",
 "efecto": "destellos",
 "color": "FFE27A",
-"pedido": "long white steel staff, silver balance scale on top with thin crossbeam and two small hanging pans, big golden topaz at the center",
-"texto": "Dos platillos de plata que jamás se inclinan de más."
+"pedido": "very long slim white steel staff, two small silver crescents back to back around a golden topaz",
+"texto": "Una medialuna de plata que sostiene el primer sol del día."
 },
 {
 "objetos": [
@@ -3162,8 +3162,8 @@
 "nombre": "Báculo del Orden del Águila",
 "efecto": "plumas",
 "color": "8CCBFF",
-"pedido": "long silver staff, golden eagle perched on top with raised pointed wings, head turned sideways, big bright blue gem on its chest",
-"texto": "El ave de la Armada, posada y con la vista en el horizonte."
+"pedido": "very long slim silver staff, two small golden eagle wings spread below a pointed bright blue sapphire",
+"texto": "Las alas de la Armada, abiertas bajo un zafiro."
 },
 {
 "objetos": [
@@ -3184,19 +3184,19 @@
 "nombre": "Báculo de la Destrucción de la Gárgola",
 "efecto": "humo",
 "color": "E6EE6E",
-"pedido": "long cracked grey stone staff, crouching gargoyle with raised pointed wings on top, holding one bright yellow gem in its paws",
-"texto": "Vigía de piedra que cambia de postura cada noche."
+"pedido": "very long slim cracked grey stone staff, small stone gargoyle talon clutching a bright yellow gem",
+"texto": "La garra de un vigía de piedra que cobró vida una noche."
 },
 {
 "objetos": [
 1250
 ],
 "tipo": "baculo",
-"nombre": "Báculo de la Destrucción de las Horas",
+"nombre": "Báculo de la Destrucción de la Sangre",
 "efecto": "sangre",
 "color": "FF5C7A",
-"pedido": "long black wooden staff, big black iron hourglass with two wide plates on top, glass bulbs filled with bright red liquid",
-"texto": "Reloj sin arena: lo que gotea adentro es otra cosa."
+"pedido": "very long slim black wood staff with red veins, one narrow jagged blood red crystal shard rising as a spike",
+"texto": "La madera bebe, y la punta se pone cada vez más roja."
 },
 {
 "objetos": [
@@ -3204,10 +3204,10 @@
 ],
 "tipo": "baculo",
 "nombre": "Báculo de la Destrucción del Ariete",
-"efecto": "brasas",
-"color": "FF9A3C",
-"pedido": "long rusty iron staff, big bronze ram head with two curled horns on top, riveted steel shaft, one large orange gem on the forehead",
-"texto": "Cabeza de bronce arrancada de una vieja máquina de asedio."
+"efecto": "runas",
+"color": "8CC8FF",
+"pedido": "very long slim dark steel staff, two small curled silver ram horns framing a deep blue gem, riveted collar",
+"texto": "Cuernos enroscados que abren cualquier puerta a golpes."
 },
 {
 "objetos": [
@@ -3217,52 +3217,52 @@
 "nombre": "Báculo de Cristal de la Geoda",
 "efecto": "cristales",
 "color": "D58CFF",
-"pedido": "long grey stone staff, cracked open half geode on top, rough rock shell outside, big pointed purple amethyst crystals inside",
-"texto": "Piedra tosca por fuera, un tesoro violeta por dentro."
+"pedido": "very long slim grey stone staff, small cluster of pointed purple amethyst crystals bursting from the tip",
+"texto": "Piedra tosca que un día se abrió en puntas violetas."
 },
 {
 "objetos": [
 1611
 ],
 "tipo": "baculo",
-"nombre": "Báculo de Cristal del Cisne",
-"efecto": "agua",
+"nombre": "Báculo de Cristal de la Escarcha",
+"efecto": "escarcha",
 "color": "B8E6FF",
-"pedido": "long clear glass staff, elegant glass swan on top with long curved neck and small folded wings, big light blue gem on its breast",
-"texto": "Vidrio soplado de cuello largo, sereno como un lago quieto."
+"pedido": "long slim silver staff, one tall narrow pale blue ice crystal on top held by four thin silver claws",
+"texto": "Un cristal de hielo que ningún verano pudo derretir."
 },
 {
 "objetos": [
 1611
 ],
 "tipo": "baculo",
-"nombre": "Báculo de Cristal del Espejo",
+"nombre": "Báculo de Cristal del Alma Cautiva",
 "efecto": "almas",
 "color": "8CFFD8",
-"pedido": "long polished silver staff, tall oval mirror on top with pale glass and thin silver frame, big mint green gem crowning it",
-"texto": "El reflejo tarda un poco más que quien se mira."
+"pedido": "very long slim polished silver staff, two thin silver spirals winding around a small glowing mint green crystal",
+"texto": "Quien se mira en el cristal no siempre está solo."
 },
 {
 "objetos": [
 1693
 ],
 "tipo": "baculo",
-"nombre": "Báculo de Runas del Grimorio",
+"nombre": "Báculo de Runas del Macho Cabrío",
 "efecto": "runas",
 "color": "A99BFF",
-"pedido": "long dark blue staff, open thick spellbook with cream pages and blue leather cover on top, golden collar, one violet gem below it",
-"texto": "Libro abierto en la página que nadie se anima a leer."
+"pedido": "very long slim black ebony staff with carved violet runes, small horned bone skull on top, violet glowing eyes",
+"texto": "Una calavera con cuernos y runas violetas que murmuran desde la madera."
 },
 {
 "objetos": [
 1693
 ],
 "tipo": "baculo",
-"nombre": "Báculo de Runas de la Llave Maestra",
-"efecto": "destellos",
-"color": "8CFFB0",
-"pedido": "long slender silver staff shaped like a giant old key, three lobed ring handle on top, one emerald green gem in the ring",
-"texto": "Nadie recuerda cuál era la puerta que abría."
+"nombre": "Báculo de Runas del Cuervo",
+"efecto": "plumas",
+"color": "7CFFB0",
+"pedido": "long slim silver staff, carved black raven head on top with yellow eye, small green gem collar",
+"texto": "Un cuervo de plata negra que ve al enemigo antes que vos."
 },
 {
 "objetos": [
@@ -3280,22 +3280,22 @@
 1974
 ],
 "tipo": "baculo",
-"nombre": "Cayado de la Milicia del Sabueso",
-"efecto": "destellos",
+"nombre": "Cayado de la Milicia de la Bestia",
+"efecto": "brasas",
 "color": "FFB86B",
-"pedido": "long sturdy wooden staff, bronze hound head with raised ears and a spiked iron collar on top, large orange gem on the collar, leather straps",
-"texto": "Un perro de bronce que no deja pasar a nadie sin olerlo."
+"pedido": "very long slim dark oak staff, black iron crook on top ending in a small snarling hound head, orange gem eye",
+"texto": "La cabeza de hierro huele el peligro antes que la patrulla."
 },
 {
 "objetos": [
 1974
 ],
 "tipo": "baculo",
-"nombre": "Cayado de la Milicia de la Veleta",
+"nombre": "Cayado de la Milicia de la Hiedra",
 "efecto": "hojas",
 "color": "A6F06A",
-"pedido": "long rough wooden staff, black iron weathervane on top, small rooster standing over a thin horizontal arrow, big green gem below",
-"texto": "El gallo del campanario ahora marca el rumbo de la marcha."
+"pedido": "long slim brown wood staff, forked top holding a bright green gem, one green leaf",
+"texto": "La hiedra de la vieja muralla se prendió a la madera y no la soltó."
 },
 {
 "objetos": [
@@ -3313,22 +3313,22 @@
 1809
 ],
 "tipo": "baculo",
-"nombre": "Báculo Celestial de la Trompeta",
-"efecto": "notas",
-"color": "8FD0FF",
-"pedido": "long ivory staff, golden herald trumpet with wide flared bell tilted upward on top, white cord, one sky blue gem on the tube",
-"texto": "El clarín que anuncia la llegada del amanecer."
+"nombre": "Báculo Celestial del Alba",
+"efecto": "destellos",
+"color": "FFD98A",
+"pedido": "very long slim ivory staff, small golden sun with thin pointed rays on top, round rose pink gem at its center",
+"texto": "La primera luz del día, forjada en oro y marfil."
 },
 {
 "objetos": [
 1809
 ],
 "tipo": "baculo",
-"nombre": "Báculo Celestial de la Nube",
+"nombre": "Báculo Celestial del Relámpago",
 "efecto": "rayos",
-"color": "FFF06A",
-"pedido": "long ivory staff, small puffy white cloud on top, one bright yellow lightning bolt sticking out below it, thin gold collar",
-"texto": "Un pedacito de tormenta que se quedó dormido."
+"color": "C9A6FF",
+"pedido": "long slim dark silver staff, one jagged violet lightning shaped crystal on top, thin silver claws",
+"texto": "Un relámpago que se hizo cristal antes de tocar la tierra."
 },
 {
 "objetos": [
@@ -3338,8 +3338,8 @@
 "nombre": "Báculo Celestial de la Fuente",
 "efecto": "agua",
 "color": "7CF0E0",
-"pedido": "long ivory staff, round golden fountain bowl on top with two curled arcs of bright aqua water, white marble collar, one big pink gem below",
-"texto": "Agua clara que sube, cae y nunca moja a nadie."
+"pedido": "very long slim white marble staff, aqua teardrop crystal on top between two thin rising golden curls",
+"texto": "Una gota del manantial sagrado que nunca se seca."
 },
 {
 "objetos": [
@@ -3359,42 +3359,42 @@
 "tipo": "baculo",
 "nombre": "Báculo Glacial del Corazón Cautivo",
 "efecto": "cristales",
-"color": "FF8FB0",
-"pedido": "long pale ice staff, big crimson heart-shaped gem on top trapped between four jagged ice spikes, silver wire grip",
-"texto": "Un latido rojo atrapado para siempre en el hielo."
+"color": "FF6F8E",
+"pedido": "long slim pale ice blue staff, narrow pointed clear ice crystal on top with dark red center",
+"texto": "Un rubí que late despacio, preso dentro del hielo."
 },
 {
 "objetos": [
 1774
 ],
 "tipo": "baculo",
-"nombre": "Báculo Glacial de la Aurora",
+"nombre": "Báculo Glacial de la Medialuna",
 "efecto": "humo",
 "color": "6CFFC4",
-"pedido": "frosted white staff, big emerald gem on top wrapped by two small curling green and violet light ribbons",
-"texto": "Una esmeralda envuelta en las luces del cielo del norte."
+"pedido": "very long slim frosted silver staff, two curved ice horns on top cradling a small green orb, soft violet accent",
+"texto": "Dos cuernos de hielo que guardan una perla antigua."
 },
 {
 "objetos": [
 1819
 ],
 "tipo": "baculo",
-"nombre": "Báculo Abisal del Ancla",
-"efecto": "agua",
+"nombre": "Báculo Abisal del Naufragio",
+"efecto": "almas",
 "color": "4FE0D8",
-"pedido": "long dark shipwreck wood staff, old iron anchor with two curved arms on top, thick rope wrapping, one big teal gem at its center",
-"texto": "Hierro viejo y soga rescatados de un barco hundido."
+"pedido": "long slim driftwood staff wrapped in old rope, one single teal gem held by three thin rusty iron claws",
+"texto": "Lo devolvió la marea, con la gema del capitán todavía encendida."
 },
 {
 "objetos": [
 1819
 ],
 "tipo": "baculo",
-"nombre": "Báculo Abisal del Buzo",
+"nombre": "Báculo Abisal de la Perla Negra",
 "efecto": "burbujas",
-"color": "A8F0FF",
-"pedido": "long dark teal staff, big round brass diver helmet on top with one large round glass window and small bolts, one aqua gem on the collar",
-"texto": "Un casco de bronce que bajó más hondo que ninguno."
+"color": "B59CFF",
+"pedido": "very long slim aged silver staff, round black pearl on top between two sharp silver fins, violet sheen",
+"texto": "Una perla negra nacida donde se apagan todas las luces."
 },
 {
 "objetos": [
@@ -3412,11 +3412,11 @@
 1989
 ],
 "tipo": "baculo",
-"nombre": "Báculo Astral del Reloj de Arena",
-"efecto": "engranajes",
-"color": "FFD66B",
-"pedido": "long midnight blue staff, tall narrow hourglass on top between two silver plates, filled with bright golden sand, small knob finial",
-"texto": "Lo que cae adentro son estrellas molidas, grano por grano."
+"nombre": "Báculo Astral de la Serpiente Eterna",
+"efecto": "runas",
+"color": "FF8CE0",
+"pedido": "very long slim midnight blue staff, thin silver serpent coiled near the top, magenta star gem in its open jaws",
+"texto": "La serpiente que mide el tiempo guarda una estrella entre los dientes."
 },
 {
 "objetos": [
@@ -3426,8 +3426,8 @@
 "nombre": "Báculo Astral de la Constelación",
 "efecto": "estrellas",
 "color": "8FBCFF",
-"pedido": "long dark blue staff, zigzag head of thin silver rods joining four small silver stars, one larger bright blue star gem at the tip",
-"texto": "Puntos de plata unidos con varillas, como en los mapas del cielo."
+"pedido": "very long slim night blue staff inlaid with tiny silver stars, long four pointed bright blue star crystal on top",
+"texto": "Las estrellas del asta señalan el camino hacia la más brillante."
 },
 {
 "objetos": [
@@ -3436,9 +3436,9 @@
 "tipo": "baculo",
 "nombre": "Báculo Astral del Planeta Errante",
 "efecto": "rayos",
-"color": "E08CFF",
-"pedido": "long midnight blue staff, big round violet planet on top with a wide tilted golden ring, small silver collar, one magenta gem below",
-"texto": "Un mundo chiquito con anillo de oro y tormentas propias."
+"color": "6CFFB8",
+"pedido": "very long slim dark silver staff, small sea green orb on top gripped by a silver dragon claw, green accent",
+"texto": "Un mundo perdido con tormentas propias, preso en una garra de plata."
 },
 {
 "objetos": [
@@ -3447,9 +3447,9 @@
 "tipo": "baculo",
 "nombre": "Báculo del Archimago de la Torre",
 "efecto": "estrellas",
-"color": "8FA0FF",
-"pedido": "long white and gold staff, slim white round wizard tower with tall pointed blue roof on top, golden balcony ring",
-"texto": "Un observatorio diminuto con la luz siempre prendida."
+"color": "7F9CFF",
+"pedido": "very long slim white staff, tall pointed sapphire crystal on top set in golden filigree leaves, deep blue accent",
+"texto": "El zafiro que coronaba la torre más alta de los magos."
 },
 {
 "objetos": [
@@ -3459,19 +3459,19 @@
 "nombre": "Báculo del Archimago del Pavo Real",
 "efecto": "plumas",
 "color": "5CF5B0",
-"pedido": "long white and gold staff, open fan of five peacock feathers on top, golden base, one big emerald green gem in the middle",
-"texto": "Cinco plumas en abanico que parecen mirar a todos."
+"pedido": "very long slim golden staff, small emerald orb on top cradled by two upswept teal enamel feathers, green accent",
+"texto": "Dos plumas de esmalte custodian una piedra que todo lo mira."
 },
 {
 "objetos": [
 1694
 ],
 "tipo": "baculo",
-"nombre": "Báculo del Archimago del Candelabro",
+"nombre": "Báculo del Archimago del Dragón Áureo",
 "efecto": "llamas",
 "color": "DA8CFF",
-"pedido": "long white staff, golden candelabra with three curved arms and three white candles on top, one big violet gem at the center",
-"texto": "Tres velas que llevan siglos sin consumirse."
+"pedido": "very long slim dark crimson staff, small carved golden dragon head on top biting a round violet gem",
+"texto": "Un dragón de oro que no suelta la gema por ningún precio."
 },
 {
 "objetos": [
@@ -3525,8 +3525,8 @@
 "nombre": "Arco Astral del Cometa",
 "efecto": "llamas",
 "color": "6FC4FF",
-"pedido": "asymmetrical dark indigo bow with its string, round glowing blue comet head at the top tip, limb sweeping down as a long silver tail",
-"texto": "Una cabeza celeste arriba y una larga cola de plata hacia abajo."
+"pedido": "slim icy blue bow with thin string, limbs streaming like silver comet tails, small white star at upper tip",
+"texto": "Plata celeste con la cola de un cometa que todavía cae."
 },
 {
 "objetos": [
@@ -3534,32 +3534,32 @@
 ],
 "tipo": "arco",
 "nombre": "Arco Astral del Eclipse",
-"efecto": "runas",
+"efecto": "destellos",
 "color": "FFC45C",
-"pedido": "almost circular black bow with thin gold rim, its string, sharp pointed tips, black sun disc with golden ring on the grip",
-"texto": "Un aro negro ribeteado en oro, con el sol tapado en el medio."
+"pedido": "slim black bow with thin string, molten gold rim on outer edge, small dark sun disc above grip, orange glow",
+"texto": "Negro absoluto con un hilo de oro: el sol escondido detrás."
 },
 {
 "objetos": [
 1990
 ],
 "tipo": "arco",
-"nombre": "Arco Astral del Astrolabio",
-"efecto": "engranajes",
-"color": "F2C879",
-"pedido": "slender brass bow with its string, limbs made of two thin crossing metal rings, small dial pointers at the tips, violet gem center",
-"texto": "Aros cruzados para medir el cielo antes de cada tiro."
+"nombre": "Arco Astral del Zodíaco",
+"efecto": "runas",
+"color": "C08CFF",
+"pedido": "slim bright gold bow with thin string, glowing violet zodiac runes engraved along the limbs, sharp tips",
+"texto": "Oro grabado con los signos que guían cada tiro en el cielo."
 },
 {
 "objetos": [
 479
 ],
 "tipo": "arco",
-"nombre": "Arco Compuesto del Relojero",
-"efecto": "engranajes",
-"color": "FFBE5C",
-"pedido": "polished brass bow with its string, round cogwheel pulley at each tip, straight mechanical limbs, brown leather grip, one red gem",
-"texto": "Poleas dentadas que hacen tic cada vez que se tensa."
+"nombre": "Arco Compuesto del Zafiro",
+"efecto": "cristales",
+"color": "5AA0FF",
+"pedido": "slim dark blue lacquered bow with thin string, silver filigree on limbs, silver tips, small blue sapphire",
+"texto": "Laca azul noche y filigrana de plata, para un pulso perfecto."
 },
 {
 "objetos": [
@@ -3580,19 +3580,19 @@
 "nombre": "Ballesta del Escorpión",
 "efecto": "burbujas",
 "color": "C8F03C",
-"pedido": "slim crossbow, dark red chitin stock, limbs shaped like two scorpion pincers, curved stinger tail at the back, one yellow gem",
-"texto": "Dos pinzas adelante, un aguijón atrás y caparazón rojo oscuro."
+"pedido": "slim black wood crossbow with dark red metal limbs, thin string, gold pointed bolt",
+"texto": "Palas de caparazón rojo y una saeta con punta de aguijón."
 },
 {
 "objetos": [
 749
 ],
 "tipo": "arco",
-"nombre": "Ballesta del Juglar",
-"efecto": "notas",
-"color": "FFB0E0",
-"pedido": "slim crossbow with pear shaped lute body as stock, light varnished wood, round sound hole, thin curved limbs, pink ribbon bow",
-"texto": "Medio laúd, medio arma: la madera barnizada todavía suena."
+"nombre": "Ballesta de la Rosa",
+"efecto": "petalos",
+"color": "FF8FB8",
+"pedido": "slim ivory and dark wood crossbow, thorned silver limbs, thin string, small red rose carved on the stock",
+"texto": "Marfil, espinas de plata y una rosa tallada que nunca se marchita."
 },
 {
 "objetos": [
@@ -3613,8 +3613,8 @@
 "nombre": "Arco de Tejo del Búho Nevado",
 "efecto": "escarcha",
 "color": "CFEFFF",
-"pedido": "short pale wooden bow with its string, white spotted feathered limbs, round snowy owl face with big yellow eyes on the grip",
-"texto": "Una cara blanca y redonda vigila desde la empuñadura."
+"pedido": "slim white wooden bow with thin string, limbs edged with short spotted owl feathers, silver tips, yellow gem",
+"texto": "Tejo blanqueado y plumas de búho: dispara sin hacer ruido."
 },
 {
 "objetos": [
@@ -3635,8 +3635,8 @@
 "nombre": "Arco Reforzado del Carnero",
 "efecto": "escarcha",
 "color": "B8E4FF",
-"pedido": "sturdy dark wooden bow with its string, big curled spiral ram horns at both tips, white wool grip, one sky blue gem",
-"texto": "Cuernos en espiral en cada punta y lana blanca de la montaña."
+"pedido": "slim pale ash wood bow with thin string, tiny curled ram horn at each tip, steel bands, sky blue gem",
+"texto": "Madera clara, bandas de acero y un cuerno enroscado en cada punta."
 },
 {
 "objetos": [
@@ -3646,8 +3646,8 @@
 "nombre": "Arco Recurvo del Cerezo",
 "efecto": "petalos",
 "color": "FFA8CC",
-"pedido": "black bow with string, golden tips, one big pink cherry blossom flower at the grip",
-"texto": "Laca negra, ataduras rojas y una flor rosada que no se marchita."
+"pedido": "slim glossy black recurve bow with thin string, tiny pink cherry blossoms painted along limbs, gold tips",
+"texto": "Laca negra y un reguero de flores claras pintadas a pincel."
 },
 {
 "objetos": [
@@ -3657,8 +3657,8 @@
 "nombre": "Arco Recurvo de la Ola",
 "efecto": "agua",
 "color": "5CC8FF",
-"pedido": "recurve bow with its string, deep blue limbs whose tips curl like breaking sea waves, white foam edges, one round aqua gem",
-"texto": "Las puntas se enroscan como el mar justo antes de romper."
+"pedido": "slim deep blue recurve bow with thin string, white foam line along limbs, tips curled as small waves, aqua gem",
+"texto": "Azul profundo, espuma blanca y puntas que rompen como el mar."
 },
 {
 "objetos": [
@@ -3668,8 +3668,8 @@
 "nombre": "Arco de Cazador del Oso",
 "efecto": "sangre",
 "color": "FF5A5A",
-"pedido": "rough brown hunting bow with its string, shaggy fur wrapped limbs, three long ivory claws at each tip, one red gem",
-"texto": "Piel hirsuta y tres garras largas en cada punta."
+"pedido": "slim dark walnut bow with thin string, row of small ivory bear claws on outer edge, red leather grip",
+"texto": "Nogal oscuro y una hilera de garras que todavía cortan."
 },
 {
 "objetos": [
@@ -3698,11 +3698,11 @@
 1683
 ],
 "tipo": "arco",
-"nombre": "Ballesta Pesada del Ancla",
+"nombre": "Ballesta Pesada de la Marejada",
 "efecto": "agua",
 "color": "6FD8E8",
-"pedido": "heavy crossbow shaped like a ship anchor, dark iron curved limbs with arrow shaped flukes, rope wrapped wooden stock, one teal gem",
-"texto": "Hierro de barco, soga gruesa y olor a puerto."
+"pedido": "slim heavy crossbow, dark teal steel limbs, black wood stock, thin string, silver trident tipped bolt, aqua gem",
+"texto": "Palas verde mar y una saeta que pega como el mar en invierno."
 },
 {
 "objetos": [
@@ -3722,53 +3722,53 @@
 "tipo": "arco",
 "nombre": "Arco Élfico de la Libélula",
 "efecto": "destellos",
-"color": "9CF5D8",
-"pedido": "slender silver elven bow with its string, thin segmented body limbs, two pairs of narrow translucent wings at the grip, one turquoise gem",
-"texto": "Un cuerpo fino de plata y alas que tiemblan con la cuerda."
+"color": "6CF0DC",
+"pedido": "slim silver elven bow with thin string, limbs like long narrow translucent wings, silver veins, turquoise gem",
+"texto": "Nervaduras de plata sobre palas translúcidas, livianas como el aire."
 },
 {
 "objetos": [
 1684
 ],
 "tipo": "arco",
-"nombre": "Arco de Batalla de las Espadas",
+"nombre": "Arco de Batalla de los Sables",
 "efecto": "destellos",
 "color": "E4ECFF",
-"pedido": "war bow with its string, both limbs are curved shiny steel sword blades joined at a golden crossguard grip, one red gem",
-"texto": "Dos hojas de acero curvo unidas por una misma guarda dorada."
+"pedido": "slim war bow with thin string, both limbs are curved bright steel saber blades, gold collar, red leather grip",
+"texto": "Dos hojas curvas de acero claro que también saben cortar."
 },
 {
 "objetos": [
 1684
 ],
 "tipo": "arco",
-"nombre": "Arco de Batalla del León",
+"nombre": "Arco de Batalla de la Garra de León",
 "efecto": "llamas",
 "color": "FFB347",
-"pedido": "war bow with its string, bronze limbs ending in lion paws, golden lion head with thick mane on the grip, one red gem",
-"texto": "Melena dorada en el centro y una zarpa de bronce en cada punta."
+"pedido": "slim golden bronze recurve bow with thin string, dark red leather grip, clawed tips",
+"texto": "Bronce dorado y garras en las puntas: ruge al soltar la cuerda."
 },
 {
 "objetos": [
 1787
 ],
 "tipo": "arco",
-"nombre": "Arco Silvestre de los Hongos",
+"nombre": "Arco Silvestre de las Esporas",
 "efecto": "humo",
 "color": "C9A6FF",
-"pedido": "crooked mossy brown branch bow with its string, small pale mushrooms along the limbs, one big red spotted mushroom cap on the grip",
-"texto": "Una rama musgosa donde crecieron sombreros de todos los tamaños."
+"pedido": "slim dark violet wood recurve bow with thin string, three small glowing blue dots on each limb",
+"texto": "Madera oscura que respira esporas azules al caer la noche."
 },
 {
 "objetos": [
 1787
 ],
 "tipo": "arco",
-"nombre": "Arco Silvestre del Girasol",
+"nombre": "Arco Silvestre del Estío",
 "efecto": "petalos",
 "color": "FFDE4A",
-"pedido": "bow, thin curved green stem limbs, small leaves, yellow sunflower on grip, tight straight bowstring",
-"texto": "Tallo verde y una flor amarilla que busca la luz al apuntar."
+"pedido": "slim light wood recurve bow with thin string, green leather grip, golden tips",
+"texto": "Madera color miel que guarda el calor de la siesta."
 },
 {
 "objetos": [
@@ -3789,8 +3789,8 @@
 "nombre": "Arco Largo del Tótem",
 "efecto": "runas",
 "color": "5CF0D0",
-"pedido": "very long wooden bow with its string, carved like a totem pole with stacked red, white and brown blocks, beak tips, one teal gem",
-"texto": "Caras talladas una sobre otra, pintadas de rojo y blanco."
+"pedido": "very long slim red cedar bow with thin string, glowing teal runes carved along limbs, white bone tips",
+"texto": "Cedro rojo con los signos de los ancestros encendidos."
 },
 {
 "objetos": [
@@ -3800,8 +3800,8 @@
 "nombre": "Arco Volcánico de la Salamandra",
 "efecto": "llamas",
 "color": "FF6E3C",
-"pedido": "bow with its string, formed by a curved black lizard with orange spots, head at the top, curled tail at the bottom, yellow gem",
-"texto": "Un lagarto negro de manchas naranjas que duerme entre las brasas."
+"pedido": "slim fiery red scaled bow with thin string, small salamander head at upper tip, black grip, golden eyes",
+"texto": "Escamas rojas y una cabeza pequeña que respira entre las brasas."
 },
 {
 "objetos": [
@@ -3820,7 +3820,7 @@
 ],
 "tipo": "arco",
 "nombre": "Arco de Fresno Negro del Violín",
-"efecto": "notas",
+"efecto": "destellos",
 "color": "FFC27A",
 "pedido": "long black varnished bow with its string, tips carved as curled violin scrolls with small pegs, waisted wooden grip, one amber gem",
 "texto": "Volutas talladas y clavijas: la cuerda está siempre afinada."
@@ -3830,11 +3830,11 @@
 1685
 ],
 "tipo": "arco",
-"nombre": "Arco de Fresno Negro del Farol",
+"nombre": "Arco de Fresno Negro del Fuego Fatuo",
 "efecto": "almas",
 "color": "8CF5C0",
-"pedido": "long thin black wooden bow with its string, hooked upper tip holding a small hanging iron lantern with green light, grey cloth grip",
-"texto": "De la punta cuelga una lucecita verde que nadie encendió."
+"pedido": "slim black wood recurve bow with thin string, bright green grip, green pointed tips",
+"texto": "Una luz camina por la madera y nadie la encendió."
 },
 {
 "objetos": [
@@ -3866,8 +3866,8 @@
 "nombre": "Arco Abismal de las Guadañas",
 "efecto": "sangre",
 "color": "FF4D5E",
-"pedido": "dark bow with its string, each limb a long curved black scythe blade with sharp steel edge, red cloth grip, one crimson gem",
-"texto": "Dos filos negros y curvos, atados con un trapo rojo."
+"pedido": "slim crimson bow with thin string, small black scythe blade at each tip, dark bone grip, glowing red veins",
+"texto": "Palas carmesí rematadas en dos pequeñas guadañas negras."
 },
 {
 "objetos": [
@@ -3918,22 +3918,22 @@
 1973
 ],
 "tipo": "arco",
-"nombre": "Arco del Montaraz del Cuerno de Caza",
-"efecto": "notas",
-"color": "FFD98A",
-"pedido": "bow with its string, limbs are two curved polished brown hunting horns with wide bronze mouths at the tips, green cord grip",
-"texto": "Asta pulida con bocas de bronce, para llamar a toda la partida."
+"nombre": "Arco del Montaraz de la Cacería",
+"efecto": "hojas",
+"color": "7CE07A",
+"pedido": "slim forest green bow with thin string, bronze vine filigree along limbs, arrowhead tips, small emerald",
+"texto": "Verde de monte y bronce fino, para la última batida del día."
 },
 {
 "objetos": [
 1973
 ],
 "tipo": "arco",
-"nombre": "Arco del Montaraz del Cepo",
-"efecto": "engranajes",
+"nombre": "Arco del Montaraz de la Niebla",
+"efecto": "humo",
 "color": "C8D8E8",
-"pedido": "steel bow with its string, limbs shaped like open toothed bear trap jaws, coil spring grip, rusty rivets, one orange gem",
-"texto": "Mandíbulas de acero dentado y un resorte siempre tenso."
+"pedido": "slim smoke grey wood bow with thin string, silver thorn shaped tips, pale mist trailing on limbs, white gem",
+"texto": "Gris como el monte al alba: la presa no ve de dónde viene."
 },
 {
 "objetos": [
@@ -3951,11 +3951,11 @@
 1810
 ],
 "tipo": "arco",
-"nombre": "Arco Celestial de la Nube",
+"nombre": "Arco Celestial del Relámpago",
 "efecto": "rayos",
 "color": "FFE66B",
-"pedido": "pearl white bow with its string, limbs of puffy curled cloud shapes, small golden lightning bolt hanging at the grip, pale blue shading",
-"texto": "Volutas blancas y esponjosas con un relámpago dorado adentro."
+"pedido": "slim golden recurve bow with thin string, bright blue grip, tips shaped as small lightning bolts",
+"texto": "Oro, y un relámpago en cada punta que no termina de caer."
 },
 {
 "objetos": [
@@ -3976,19 +3976,19 @@
 "nombre": "Arco Glacial del Narval",
 "efecto": "cristales",
 "color": "8CE4FF",
-"pedido": "bow with its string, limbs are two long spiral twisted ivory tusks, dark blue sealskin grip, silver bands, one pale cyan gem",
-"texto": "Dos colmillos en espiral traídos del mar congelado."
+"pedido": "slim bow with clearly visible thin string, two spiral ivory tusk limbs, navy grip, silver bands, cyan gem",
+"texto": "Dos colmillos en espiral del mar congelado y una cuerda tirante."
 },
 {
 "objetos": [
 1775
 ],
 "tipo": "arco",
-"nombre": "Arco Glacial del Copo",
+"nombre": "Arco Glacial de la Escarcha",
 "efecto": "escarcha",
 "color": "DDF4FF",
-"pedido": "thin silver white bow with its string, forked frosty branch tips, one large six pointed blue snowflake as the grip",
-"texto": "Seis puntas de hielo perfecto en el centro, ninguna igual a otra."
+"pedido": "slim smooth silver white bow with thin string, pale blue grip, pointed ice tips",
+"texto": "Plata helada y puntas de hielo que nunca se quiebran."
 },
 {
 "objetos": [
@@ -4009,8 +4009,8 @@
 "nombre": "Arco Cazademonios de las Estacas",
 "efecto": "sangre",
 "color": "FF6B6B",
-"pedido": "brown bow with its string, limbs made of sharpened wooden stakes bound with silver wire, pointed tips, leather grip, one red gem",
-"texto": "Madera afilada y atada con alambre de plata bendita."
+"pedido": "slim dark crimson wood bow with thin string, both tips are long silver stakes, silver wire wraps, red ruby",
+"texto": "Madera carmesí, puntas de plata bendita y un rubí en el puño."
 },
 {
 "objetos": [
@@ -4028,11 +4028,11 @@
 666
 ],
 "tipo": "arco",
-"nombre": "Arco Cazademonios de los Grilletes",
+"nombre": "Arco Cazademonios de las Cadenas",
 "efecto": "almas",
 "color": "A8D8FF",
-"pedido": "steel bow with its string, limbs shaped as thick chain links, open iron shackle at each tip, dark grip, one light blue gem",
-"texto": "Eslabones gruesos y dos argollas que esperan un prisionero."
+"pedido": "slim black steel bow with thin string, fine silver chain coiled around both limbs, sharp tips, pale blue glow",
+"texto": "Acero negro, retorcido como la cadena que ningún demonio rompió."
 },
 {
 "objetos": [
@@ -4050,11 +4050,11 @@
 1820
 ],
 "tipo": "arco",
-"nombre": "Arco Abisal del Hipocampo",
-"efecto": "agua",
-"color": "4DE0D0",
-"pedido": "bow with its string, formed by one long teal seahorse, crested head at the top, ringed belly grip, curled tail bottom, coral gem",
-"texto": "Cresta arriba y cola enroscada abajo, en verde mar."
+"nombre": "Arco Abisal del Arrecife",
+"efecto": "burbujas",
+"color": "FF8C9C",
+"pedido": "slim red coral bow with thin string, dark grip, three tiny white pearls on the limbs",
+"texto": "Coral rojo de aguas hondas, con perlas que nadie bajó a buscar."
 },
 {
 "objetos": [
@@ -4075,8 +4075,8 @@
 "nombre": "Arco Astral de la Luna Creciente",
 "efecto": "estrellas",
 "color": "D6DEFF",
-"pedido": "bow made of one big smooth silver crescent moon with sharp points, its string between them, midnight blue grip, one pearl white gem",
-"texto": "Una medialuna de plata entera, tensada de cuerno a cuerno."
+"pedido": "slim silver bow with thin string, limbs curved as a narrow crescent moon, midnight blue grip, pearl gem",
+"texto": "Una medialuna fina de plata, tensada de cuerno a cuerno."
 },
 {
 "objetos": [
@@ -4105,11 +4105,11 @@
 989
 ],
 "tipo": "arco",
-"nombre": "Arco Simple del Espantapájaros",
-"efecto": "plumas",
+"nombre": "Arco Simple del Trigal",
+"efecto": "destellos",
 "color": "FFE08A",
-"pedido": "crooked stick bow with its string, bundles of yellow straw sticking out at both tips, patched burlap grip, one big red button",
-"texto": "Paja, arpillera remendada y un botón rojo bien cosido."
+"pedido": "slim dark wood bow with thin string, limbs wrapped in braided golden wheat, one black feather at the grip",
+"texto": "Espigas doradas trenzadas sobre madera oscura."
 },
 {
 "objetos": [
@@ -4119,52 +4119,52 @@
 "nombre": "Arco Simple del Náufrago",
 "efecto": "agua",
 "color": "7CD8F0",
-"pedido": "bleached grey driftwood bow with its string, knotted old rope wraps, small seashells, one big orange starfish on the grip",
-"texto": "Madera que trajo la marea, soga vieja y una estrella de mar."
+"pedido": "slim bleached driftwood bow with thin string, fine rope wraps, pointed sea glass tips, small aqua gem",
+"texto": "Madera que trajo la marea, con puntas de vidrio de mar."
 },
 {
 "objetos": [
 1001
 ],
 "tipo": "arco",
-"nombre": "Arco Simple Reforzado del Molinero",
-"efecto": "engranajes",
-"color": "E8C08A",
-"pedido": "light wooden bow with its string, one wooden cogwheel at the grip, tips like small windmill sails with white cloth, blue gem",
-"texto": "Un engranaje de madera y aspas de lona en las puntas."
+"nombre": "Arco Simple Reforzado del Otoño",
+"efecto": "hojas",
+"color": "FF9A4D",
+"pedido": "slim dark oak bow with thin string, copper bands, small red and orange autumn leaves carved along the limbs",
+"texto": "Roble con aros de cobre y hojas talladas que arden de otoño."
 },
 {
 "objetos": [
 1001
 ],
 "tipo": "arco",
-"nombre": "Arco Simple Reforzado del Minero",
+"nombre": "Arco Simple Reforzado de la Veta Azul",
 "efecto": "cristales",
 "color": "6BE0FF",
-"pedido": "wooden bow with its string, iron pickaxe points as tips, metal bands on the limbs, one big raw blue crystal at the grip",
-"texto": "Puntas de pico y un cristal azul sin pulir, recién sacado."
+"pedido": "slim dark iron bow with thin string, glowing blue crystal vein running along both limbs, sharp steel tips",
+"texto": "Una veta azul recorre el hierro, como en lo hondo de la mina."
 },
 {
 "objetos": [
 1613
 ],
 "tipo": "arco",
-"nombre": "Arco de Guerra del Yelmo",
+"nombre": "Arco de Guerra del Penacho",
 "efecto": "plumas",
-"color": "FF8C7A",
-"pedido": "dark steel war bow with its string, plain plated limbs, knight helmet with tall red plume on the grip, brass rivets",
-"texto": "Placas de armadura y un penacho rojo que se ve de lejos."
+"color": "FF6B5A",
+"pedido": "slim polished steel war bow with thin string, gold edges, short crimson plume at upper tip, red leather grip",
+"texto": "Acero pulido, bordes de oro y un penacho rojo en la punta."
 },
 {
 "objetos": [
 1613
 ],
 "tipo": "arco",
-"nombre": "Arco de Guerra de los Martillos",
-"efecto": "rayos",
-"color": "FFF07A",
-"pedido": "war bow with its string, thick dark wooden limbs ending in square steel hammer heads, gold bands, one yellow gem on the grip",
-"texto": "Una cabeza de acero cuadrada en cada punta y bandas de oro."
+"nombre": "Arco de Guerra del Acero Veteado",
+"efecto": "brasas",
+"color": "FF9A3C",
+"pedido": "slim dark damascus steel war bow with thin string, wavy grain, copper inlay on limbs, ember orange gem",
+"texto": "Acero plegado cien veces a martillo, con una brasa en el puño."
 },
 {
 "objetos": [

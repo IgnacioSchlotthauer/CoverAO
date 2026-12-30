@@ -664,11 +664,12 @@ impl World {
                 f.target_obj_y = oy;
                 f.target_obj = oi;
             }
-            let (name, tipo) = {
+            let (name, tipo, fijo) = {
                 let o = self.obj(oi)?;
-                (o.name.clone(), o.obj_type)
+                // D-661: de lo que no se puede agarrar (buzones, lápidas, antorchas) tampoco se dice cuántos hay.
+                (o.name.clone(), o.obj_type, o.agarrable == 1)
             };
-            let msg = if mostrar_cantidad(tipo) {
+            let msg = if mostrar_cantidad(tipo) && !fijo {
                 format!("{name} ({amount})")
             } else {
                 name

@@ -31,9 +31,21 @@ OTRAS = {k: (h, i) for h, ks in P.OTRAS.items() for i, k in enumerate(ks)}
 PRECIO = {1: 200, 2: 300, 3: 400}
 
 
+def sin_chispas(im):
+    """Saca las chispas sueltas (5 píxeles o menos): en la mano serían manchas quietas, y el efecto de fondo ya lo mueve el cliente."""
+    a_ = im.getchannel('A').load(); falta = {(x, y) for x in range(im.width) for y in range(im.height) if a_[x, y]}
+    while falta:
+        parte, borde = set(), [falta.pop()]
+        while borde:
+            x, y = borde.pop(); parte.add((x, y)); cerca = {(x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)} & falta; falta -= cerca; borde += cerca
+        for q in parte if len(parte) <= 5 else ():
+            im.putpixel(q, (0, 0, 0, 0))
+    return im
+
+
 def icono(k):
     h, i = OTRAS.get(k) or (k // P.POR_HOJA, k % P.POR_HOJA); e = ELEGIDAS.get(k, 0); h, n = e if isinstance(e, list) else (h, i * 4 + e)
-    return F.limpiar(P.hoja(h).crop((n % 8 * 32, n // 8 * 32, n % 8 * 32 + 32, n // 8 * 32 + 32)))
+    return sin_chispas(F.limpiar(P.hoja(h).crop((n % 8 * 32, n // 8 * 32, n % 8 * 32 + 32, n // 8 * 32 + 32))))
 
 
 def en_mano(k, ico=None):
