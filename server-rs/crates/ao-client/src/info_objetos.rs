@@ -37,6 +37,8 @@ const OT_MUNICION: i32 = 32;
 const OT_ANILLO: i32 = 18;
 const OT_NUDILLOS: i32 = 46;
 const OT_ANILLOS: i32 = 47;
+const OT_BARCOS: i32 = 31;
+const OT_MONTURAS: i32 = 44;
 
 /// Se equipa (arma, ropa, casco, escudo, anillo, flechas o nudillos).
 fn se_equipa(tipo: i32) -> bool {
@@ -130,7 +132,7 @@ pub fn lineas(it: &Item, info: Option<&ObjInfo>, lugar: Lugar) -> Vec<String> {
         .map(|o| (o.min_def, o.max_def))
         .filter(|d| d.1 > 0)
         .unwrap_or((it.def as i32, it.def as i32));
-    let defensa = matches!(tipo, OT_ARMADURA | OT_CASCO | OT_ESCUDO);
+    let defensa = matches!(tipo, OT_ARMADURA | OT_CASCO | OT_ESCUDO | OT_BARCOS | OT_MONTURAS);
     if (max_def > 0 && (defensa || matches!(tipo, OT_ANILLO | OT_ANILLOS) || info.is_none()))
         || (defensa && info.is_some() && max_def == 0)
     {
@@ -172,6 +174,7 @@ pub fn lineas(it: &Item, info: Option<&ObjInfo>, lugar: Lugar) -> Vec<String> {
         match o.razas.as_str() {
             "altas" => l.push("Razas: Humano, Elfo, Drow y Orco".to_string()),
             "bajas" => l.push("Razas: Enano y Gnomo".to_string()),
+            "orcos" => l.push("Razas: Orco".to_string()),
             "ninguna" => l.push("Razas: ninguna".to_string()),
             _ => {}
         }

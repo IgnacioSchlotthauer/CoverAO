@@ -35,6 +35,8 @@ pub const CASTIGOS: bool = false;
 pub struct PartyMember {
     pub user_index: i16,
     pub experiencia: f64,
+    /// Lo que además le sumó su manual (D-656).
+    pub manual: f64,
 }
 
 /// Estado privado de `clsParty` (clsParty.cls:48-56).
@@ -99,6 +101,24 @@ impl Party {
 /// `ELV ^ ExponenteNivelParty` (Double).
 fn pot(elv: u8, e: f32) -> f64 {
     (elv as f64).powf(e as f64)
+}
+
+/// De dónde sale la experiencia que se reparte.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Origen {
+    /// Una criatura, con su nivel si cuenta (D-532, ver `nivel_que_cuenta`: el de los jefes no).
+    Criatura(Option<f64>),
+    /// El muñeco de entrenar, o lo que se pierde al morir.
+    Otro,
+}
+
+impl Origen {
+    fn nivel(self) -> Option<f64> {
+        match self {
+            Origen::Criatura(n) => n,
+            Origen::Otro => None,
+        }
+    }
 }
 
 impl World {
@@ -169,7 +189,8 @@ impl World {
             return Ok(());
         };
         let nombre = self.users[sale as usize].name.clone();
-        let gano = fix(self.party(pi)?.members[i].experiencia);
+        let m = self.party(pi)?.members[i];
+        let gano = fix(m.experiencia) + m.manual;
         self.users[sale as usize].party_index = 0;
         let mut t = if echado { "Te sacaron del grupo.".to_string() } else { "Saliste del grupo.".to_string() };
         if gano > 0.0 {
@@ -236,9 +257,10 @@ impl World {
         mapa: i16,
         x: i16,
         y: i16,
-        criatura: Option<f64>,
+        de: Origen,
     ) -> VbResult<()> {
         let e = self.exponente_nivel_party();
+        let criatura = de.nivel();
         // D-532: pelear acompañado es más fácil, no más rápido.
         let grupo = match criatura {
             Some(_) if self.data.niveles.is_some() => {
@@ -282,7 +304,10 @@ impl World {
                     let gano = fix(m.experiencia) - antes;
                     if self.opts.grupo_simple {
                         if gano > 0.0 {
-                            self.write_console_msg(2, ui, &format!("Has ganado {gano} puntos de experiencia."), font::FIGHT);
+                            let (con, manual) = if matches!(de, Origen::Criatura(_)) { self.con_manual(ui, gano as i32) } else { (gano as i32, String::new()) };
+                            self.party_mut(pi)?.members[i].manual += con as f64 - gano;
+                            let gano = con as f64;
+                            self.write_console_msg(2, ui, &format!("Has ganado {gano} puntos de experiencia{manual}."), font::FIGHT);
                             self.party_sumar_exp(ui, gano);
                             self.write_update_user_stats(ui)?;
                         }
@@ -345,6 +370,7 @@ impl World {
         p.members[i - 1] = PartyMember {
             user_index: ui,
             experiencia: 0.0,
+            manual: 0.0,
         };
         p.cant_miembros += 1;
         p.suma_niveles_elevados = (p.suma_niveles_elevados as f64 + pot(elv, e)) as f32;
@@ -962,7 +988,6 @@ impl World {
     }
 
     /// `mdParty.ObtenerExito` (mdParty.bas:362). Sin party → error 9/91.
-    /// `criatura` (D-532): el nivel de la que se está matando, si cuenta (ver `nivel_que_cuenta`).
     pub fn obtener_exito(
         &mut self,
         ui: i16,
@@ -970,13 +995,13 @@ impl World {
         map: i16,
         x: i16,
         y: i16,
-        criatura: Option<f64>,
+        de: Origen,
     ) -> VbResult<()> {
         if exp <= 0 && !CASTIGOS {
             return Ok(());
         }
         let pi = self.users[ui as usize].party_index;
-        self.party_obtener_exito(pi, exp, map, x, y, criatura)
+        self.party_obtener_exito(pi, exp, map, x, y, de)
     }
 
     /// `CantMiembros` (mdParty.bas:367).

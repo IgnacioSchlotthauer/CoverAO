@@ -46,6 +46,7 @@ impl World {
         }
         // D-350: invocaciones de familiares en curso.
         self.familiares_juego();
+        self.segundos_pasos(); // D-655
         self.invocaciones_juego();
         self.zonas_juego();
     }

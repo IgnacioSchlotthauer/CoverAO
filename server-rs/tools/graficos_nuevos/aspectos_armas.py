@@ -185,6 +185,12 @@ def main():
 
 INICIO = '; Un aspecto por arma (P-254, D-596). Los escribe tools/graficos_nuevos/aspectos_armas.py.'
 SE_FUE = 'Hasta=2026-12-28'
+A_MANO = 776    # de este número en adelante, los productos escritos a mano junto a los colgantes: los programas no los cuentan
+
+
+def ultimo(s, a_mano=False):
+    """El producto más alto de los que escriben estos programas; con `a_mano`, de todos."""
+    return max(n for n in map(int, re.findall(r'(?m)^\[PRODUCTO(\d+)\]', s)) if a_mano or n < A_MANO)
 
 
 def tienda(productos):

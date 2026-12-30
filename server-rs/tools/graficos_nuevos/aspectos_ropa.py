@@ -332,7 +332,7 @@ def main():
         lineas.append(f'{icono[k]}={n_ic},{x},{y},32,32,0 ; {nombre} (ícono)')
     W.guardar(ic, n_ic); out = [INICIO, '; Objetos=: en qué se ve cada una. El número de un producto no cambia: los nuevos se agregan al final de la lista del script.']
     p = os.path.join(W.DATOS, 'Tienda.dat'); s = open(p, encoding='cp1252', newline='').read().split(INICIO)[0].rstrip('\n') + '\n'
-    assert max(int(x) for x in re.findall(r'(?m)^\[PRODUCTO(\d+)\]', s)) == PROD0 - 1; suelto = {}
+    assert W.ultimo(s) == PROD0 - 1; suelto = {}
 
     def producto(n, campos):
         out.extend([f'[PRODUCTO{n}]', *(f'{a}={b}' for a, b in campos.items()), ''])

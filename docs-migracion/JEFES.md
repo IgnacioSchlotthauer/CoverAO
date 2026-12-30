@@ -69,6 +69,17 @@ editor de datos). Siete jefes las usan, y no todos igual:
   como pelear con el jefe para repartir el oro. Si se alejan más de 11 casillas vuelven a su lado.
 - Los jefes nuevos, sus números y dónde están: `server-rs/tools/jefes_nuevos.py`.
 
+## Las monturas que dejan (D-659)
+
+Garveloth deja el Unicornio (2 %, para altos o para enanos y gnomos, cada uno por su cuenta) y el Gran Dragón Negro, el Dragón Legendario y el Rey Dragón del mapa 250,
+el Guiverno (1 %). Qué da cada montura: `MONTURAS.md`.
+
+## Cómo caminan (`[compat] caminan_bien`, D-655)
+
+Vale para los jefes y para todas las criaturas. Buscan el camino más corto hasta quedar al lado del objetivo, rodean paredes y a las otras criaturas y se reparten
+alrededor. En cada turno (380 ms) caminan o pegan, y miran al que le pegan. Las que guardan distancia retroceden hacia donde hay lugar. Lo que está encerrado o
+del otro lado del agua se acerca lo que puede y espera ahí. Para dar la vuelta a una pared pueden perderte de vista unos segundos: no se olvidan.
+
 ## Ataques en el piso (`[compat] jefes_ataques_zona`, D-536)
 
 Todos los jefes marcan el piso y un par de segundos después cae algo ahí. El que sale a tiempo no pierde nada. Se cambia por criatura en

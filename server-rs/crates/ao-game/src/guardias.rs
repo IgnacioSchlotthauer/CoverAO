@@ -243,7 +243,11 @@ impl World {
 
     /// Paso hacia `target`: `FindDirection` del VB6 y, si no da una dirección (por ejemplo
     /// por `Rodeado`, R-041), el paso más directo que esté libre.
-    fn paso_hacia(&mut self, ni: i16, target: WorldPos) -> VbResult<()> {
+    /// Hasta un intruso va hasta quedar al lado (`cerca` 1); hasta su puesto, hasta pisarlo (0).
+    fn paso_hacia(&mut self, ni: i16, target: WorldPos, cerca: i16) -> VbResult<()> {
+        if self.opts.caminan_bien {
+            return self.dar_paso(ni, target, cerca).map(|_| ());
+        }
         let np = self.npcs[ni as usize].pos;
         let mut h = if distancia(np, target) > 1 {
             self.find_direction(ni, target)?
@@ -387,7 +391,7 @@ impl World {
 
     /// D-282: un paso del guardia hacia `p`.
     pub(crate) fn guardia_paso_hacia(&mut self, ni: i16, p: WorldPos) -> VbResult<()> {
-        self.paso_hacia(ni, p)
+        self.paso_hacia(ni, p, 1)
     }
 
     /// IA del guardia defensor (reemplaza a `GuardiasAI` y al movimiento del VB6).
@@ -428,7 +432,7 @@ impl World {
         };
         if mov == tipo_ai::MUEVE_AL_AZAR && inmov == 0 && self.rng.random_number(1, 12) == 3 {
             if distancia(pos, puesto) > 3 {
-                self.paso_hacia(ni, puesto)?;
+                self.paso_hacia(ni, puesto, 0)?;
             } else {
                 let h = self
                     .rng
@@ -479,7 +483,7 @@ impl World {
             return Ok(());
         }
         if self.npcs[ni as usize].flags.inmovilizado == 0 {
-            self.paso_hacia(ni, up)?;
+            self.paso_hacia(ni, up, 1)?;
         }
         Ok(())
     }
@@ -508,7 +512,7 @@ impl World {
         if h != 0 {
             self.move_npc_char(ni, h);
         } else {
-            self.paso_hacia(ni, puesto)?;
+            self.paso_hacia(ni, puesto, 0)?;
         }
         if self.npcs[ni as usize].pos == puesto {
             let n = &mut self.npcs[ni as usize];

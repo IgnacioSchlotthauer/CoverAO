@@ -79,11 +79,15 @@ pub fn dibujar_colgante(r: &mut Recursos, b: &Brillo, x: f32, y: f32, t: f64, fa
 }
 
 /// D-596: el brillo de un aspecto es del arma misma, aparte del efecto de fondo, que dice cómo es de verdad la que
-/// se lleva. Nivel 1, un contorno que late; 2, un contorno más ancho y un reflejo que la recorre; 3, además chispas.
+/// se lleva. Nivel 1, un resplandor que late; 2, más fuerte y un reflejo que la recorre; 3, además chispas.
 ///
-/// Cuánto suma cada copia de la figura en cada anillo del contorno, de adentro para afuera: en el borde se encima la
-/// mitad de las ocho y con más se pierde el color.
-const ANILLOS: [[f32; 3]; ao_recursos::aspectos::NIVEL_MAXIMO as usize] = [[0.13, 0.0, 0.0], [0.16, 0.07, 0.0], [0.18, 0.09, 0.05]];
+/// C-312 (P-327): va detrás de todo el personaje y no pegado al arma. Con un borde brillante alrededor, el dibujo del arma
+/// quedaba como un hueco oscuro. Cuánto suma cada copia de la figura en cada anillo, de adentro para afuera.
+const ANILLOS: [[f32; 3]; ao_recursos::aspectos::NIVEL_MAXIMO as usize] = [[0.0, 0.018, 0.022], [0.0, 0.025, 0.031], [0.0, 0.031, 0.038]];
+/// Lo que se le pone pegado, por delante de la ropa, para que un arma oscura no se pierda contra una túnica oscura.
+const BORDE: f32 = 0.028;
+/// Las franjas del reflejo: medio alto y cuánto aclara cada una.
+const FRANJAS: [(i32, f32); 2] = [(2, 0.16), (1, 0.16)];
 /// Cada cuántos segundos pasa el reflejo y cuánto tarda.
 const REFLEJO: (f64, f64) = (2.6, 0.55);
 /// Lo que dura una chispa.
@@ -100,7 +104,11 @@ fn luz(rgb: [u8; 3], k: f32) -> Color {
 /// El contorno: el corrimiento de cada copia de la figura y cuánto brilla, a los `t` segundos.
 fn contorno(nivel: u8, t: f64) -> impl Iterator<Item = (Vec2, f32)> {
     let late = 0.82 + 0.18 * (t * 2.4).sin() as f32;
-    ANILLOS[(nivel.clamp(1, ao_recursos::aspectos::NIVEL_MAXIMO) - 1) as usize].into_iter().enumerate().filter(|a| a.1 > 0.0).flat_map(move |(i, k)| {
+    anillos(ANILLOS[(nivel.clamp(1, ao_recursos::aspectos::NIVEL_MAXIMO) - 1) as usize], late)
+}
+
+fn anillos(fuerza: [f32; 3], late: f32) -> impl Iterator<Item = (Vec2, f32)> {
+    fuerza.into_iter().enumerate().filter(|a| a.1 > 0.0).flat_map(move |(i, k)| {
         let d = i as f32 + 1.0;
         [(1.0, 0.0), (0.0, 1.0), (0.7, 0.7), (0.7, -0.7)]
             .into_iter()
@@ -115,19 +123,23 @@ fn reflejo(alto: u16, t: f64) -> Option<i32> {
     (p < 1.0).then(|| alto as i32 - (p * (alto as f64 + 6.0)) as i32 + 3)
 }
 
-/// Antes de dibujar el arma, que está en (x, y) a `e` por píxel.
-pub fn detras_del_arma(r: &mut Recursos, b: &Aspecto, cual: (i32, usize), en: (f32, f32), e: f32, t: f64) {
+/// Antes de dibujar al personaje. El arma va en (x, y) a `e` por píxel.
+pub fn detras_del_personaje(r: &mut Recursos, b: &Aspecto, cual: (i32, usize), en: (f32, f32), e: f32, t: f64) {
     r.dibujar_siluetas(cual, en, e, contorno(b.nivel, t).map(|(v, k)| (v, 0..u16::MAX, luz(b.rgb, k))));
 }
 
-/// Después de dibujarla.
+/// Después de dibujar el arma.
 pub fn sobre_el_arma(r: &mut Recursos, b: &Aspecto, (grh, cuadro): (i32, usize), en: (f32, f32), e: f32, t: f64) {
     let Some(alto) = r.graficos.cuadro(grh, cuadro).map(|g| g.alto) else { return };
     if let Some(y) = reflejo(alto, t).filter(|_| b.nivel >= 2) {
         let fila = |y: i32| y.clamp(0, alto as i32) as u16;
-        let franjas = [(3, 0.22), (1, 0.38)];
-        r.dibujar_siluetas((grh, cuadro), en, e, franjas.into_iter().map(|(m, k)| (Vec2::ZERO, fila(y - m)..fila(y + m), Color::new(k, k, k, 1.0))));
+        r.dibujar_siluetas((grh, cuadro), en, e, FRANJAS.into_iter().map(|(m, k)| (Vec2::ZERO, fila(y - m)..fila(y + m), Color::new(k, k, k, 1.0))));
     }
+}
+
+/// Sobre la ropa y justo antes del arma: lo que la despega del fondo y las chispas, que así salen de atrás de ella.
+pub fn junto_al_arma(r: &mut Recursos, b: &Aspecto, (grh, cuadro): (i32, usize), en: (f32, f32), e: f32, t: f64) {
+    r.dibujar_siluetas((grh, cuadro), en, e, anillos([BORDE, 0.0, 0.0], 1.0).map(|(v, k)| (v, 0..u16::MAX, luz(b.rgb, k))));
     if b.nivel < 3 {
         return;
     }
@@ -204,6 +216,12 @@ mod tests {
         let filas: Vec<i32> = (0..10).filter_map(|i| reflejo(52, i as f64 * REFLEJO.1 / 10.0)).collect();
         assert!(filas.len() == 10 && filas.windows(2).all(|w| w[0] > w[1]) && filas[0] >= 52 && filas[9] < 6, "{filas:?}");
         assert_eq!(reflejo(52, 1.5), None);
+        // C-312: ni alrededor ni pegado compite con el arma, aunque se encimen todas las copias que pueden (seis de cada anillo).
+        for n in 1..=3 {
+            let k = ANILLOS[n - 1];
+            assert!(k[0] == 0.0 && (k.iter().sum::<f32>() + BORDE) * 6.0 < 0.6, "{n}");
+        }
+        assert!(FRANJAS.iter().map(|f| f.1).sum::<f32>() < 0.35);
         // Las chispas salen de toda el arma.
         let v: Vec<f32> = (0..200).map(|n| chispa(1, n as f64 * CHISPA).0).collect();
         assert!(v.iter().all(|x| (0.0..1.0).contains(x)));

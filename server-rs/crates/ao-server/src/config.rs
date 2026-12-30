@@ -825,6 +825,9 @@ pub struct Compat {
     /// D-537: criaturas que guardan distancia, llaman a las suyas, escapan, curan o se sueltan.
     #[serde(default = "yes")]
     pub criaturas_astutas: bool,
+    /// D-655: las criaturas buscan el camino hasta su objetivo en vez del `FindDirection` del VB6.
+    #[serde(default = "yes")]
+    pub caminan_bien: bool,
     /// D-540: energía, descanso y límites del trabajo, y `/TRABAJADORES` (`Dat/Trabajo.dat`).
     #[serde(default = "yes")]
     pub trabajo_continuo: bool,
@@ -1091,6 +1094,7 @@ impl Default for Compat {
             jefes_que_invocan: true,
             jefes_ataques_zona: true,
             criaturas_astutas: true,
+            caminan_bien: true,
             trabajo_continuo: true,
             fabricar_con_boveda: true,
             nudillos_guardados: true,

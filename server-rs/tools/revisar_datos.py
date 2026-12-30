@@ -414,6 +414,31 @@ for s, kv in ini(efectivo('Dat/obj.dat')).items():
     elif tipo == 44 and nivel_para(pide) != min(max(nivel, 1), 40):  # desde el 40 la skill ya no sube
         error(f'obj.dat [{s}] {kv.get("NAME")}: MinELV={nivel} y su Equitación ({pide}) se alcanza en el {nivel_para(pide)}')
 
+# D-657: las monturas. El nivel (y con él lo que corren) sale del cuerpo: `MONTURAS` en ao-protocol/src/cuerpos.rs.
+_t = re.search(r'MONTURAS: \[\(i16, u8\); \d+\] = \[(.*?)\];', open(os.path.join(REPO, 'server-rs/crates/ao-protocol/src/cuerpos.rs'), encoding='utf-8').read(), re.S)
+TIER = {int(c): int(n) for c, n in re.findall(r'\((\d+), (\d)\)', _t.group(1))}
+_viejos = {l.split('=')[0].strip() for l in open(os.path.join(REPO, 'cliente-editado/cuerpos-nuevos.txt'), encoding='cp1252') if '=' in l}
+_mont = []
+for n, kv in OBJ.items():
+    if ival(kv.get('OBJTYPE', '0')) != 44:
+        continue
+    quien, cuerpo = f'obj.dat [{n}] {kv.get("NAME")}', ival(kv.get('NUMROPAJE', '0'))
+    if cuerpo not in TIER:
+        error(f'{quien}: su cuerpo {cuerpo} no está en MONTURAS (ao-protocol/src/cuerpos.rs) y correría como una común')
+        continue
+    if cuerpo >= 600 and str(cuerpo) not in _viejos:
+        error(f'{quien}: el cuerpo {cuerpo} es nuestro y falta en cuerpos-nuevos.txt, así que el .exe viejo no la vería')
+    for o in filter(None, kv.get('OTRARAZA', '').split(',')):
+        otra = OBJ.get(f'OBJ{o.strip()}', {})
+        if ival(otra.get('OBJTYPE', '0')) != 44 or ival(otra.get('VALOR', '0')) != ival(kv.get('VALOR', '0')):
+            error(f'{quien}: OtraRaza={o} tiene que ser otra montura del mismo precio')
+    if not ival(kv.get('RESISTENCIAMAGICA', '0')):  # la que protege de los hechizos cubre menos de los golpes
+        _mont.append((ival(kv.get('MINELV', '0')), TIER[cuerpo], ival(kv.get('MAXDEF', '0')), quien))
+_mont.sort()
+for a, b in ((a, b) for i, a in enumerate(_mont) for b in _mont[i + 1:] if b[0] > a[0]):
+    if b[1] < a[1] or b[2] < a[2]:
+        error(f'{b[3]}: pide más nivel que {a[3]} y corre o defiende menos')
+
 # ------------------------------------------------------------------ habilidades (D-627)
 for s, kv in hechizos_ini.items():
     v = lambda k: ival(kv.get(k, '0'))  # noqa: B023,E731

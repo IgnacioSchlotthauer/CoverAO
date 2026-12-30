@@ -274,6 +274,16 @@ impl Srv {
         }
     }
 
+    /// Saca a las demás criaturas que atacan: caminan (D-655) y se meten en lo que se mide.
+    fn sin_criaturas(&mut self, map: i16) {
+        for i in 1..=self.w.last_npc {
+            let n = &self.w.npcs[i as usize];
+            if n.flags.npc_active && n.pos.map == map && n.flags.old_hostil != 0 {
+                self.w.quitar_npc(i);
+            }
+        }
+    }
+
     /// Centro de una plaza de `map`: un lugar con todas las baldosas a `radio` o menos libres.
     fn plaza(&self, map: i16, radio: i16) -> WorldPos {
         for y in (12 + radio)..=(88 - radio) {
@@ -822,6 +832,7 @@ fn jinete(s: &mut Srv, map: i16) -> (Arc<AtomicU32>, i32, i16, WorldPos) {
     let (c, ui) = s.pj(1, "Jinete", 3, 30);
     s.w.users[ui as usize].stats.user_skills[(skill::EQUITACION - 1) as usize] = 100;
     dar(s, ui, 5, MONTURA);
+    s.sin_criaturas(map);
     let p = s.plaza(map, 4);
     s.llevar(ui, p);
     s.drain(c);
@@ -829,7 +840,8 @@ fn jinete(s: &mut Srv, map: i16) -> (Arc<AtomicU32>, i32, i16, WorldPos) {
 }
 
 fn montar(s: &mut Srv, ui: i16) {
-    s.w.do_equita(ui, MONTURA, 5).unwrap();
+    let oi = s.w.users[ui as usize].invent.object[4].obj_index;
+    s.w.do_equita(ui, oi, 5).unwrap();
     assert_eq!(s.w.users[ui as usize].flags.montando, 1);
 }
 
@@ -859,7 +871,7 @@ fn montado_se_camina_mas_rapido_y_el_speedhack_se_frena() {
     r.fetch_add(5000, Ordering::SeqCst);
     let a_pie = pasos(&mut s, &r, c, ui, 120, 185);
     assert!(a_pie < 120, "a pie {a_pie}");
-    // Montado a 185 ms: todos (se aceptan hasta un 30 % más rápido).
+    // Montado a 185 ms: todos (se acepta un 10 % más rápido).
     montar(&mut s, ui);
     r.fetch_add(5000, Ordering::SeqCst);
     assert_eq!(pasos(&mut s, &r, c, ui, 120, 185), 120);
@@ -867,6 +879,105 @@ fn montado_se_camina_mas_rapido_y_el_speedhack_se_frena() {
     r.fetch_add(5000, Ordering::SeqCst);
     let hack = pasos(&mut s, &r, c, ui, 60, 100);
     assert!(hack < 50, "speedhack {hack}");
+}
+
+/// D-657: cada nivel de montura corre lo suyo. El servidor acepta el paso del cliente y no uno un 25 % más rápido.
+#[test]
+fn cada_nivel_de_montura_corre_lo_suyo() {
+    let mut s = Srv::nuevo("");
+    let (r, c, ui, plaza) = jinete(&mut s, 1);
+    // Común, reforzada y de guerra (Corcel de Batalla).
+    for (oi, velocidad) in [(MONTURA, 120), (1346, 125), (2080, 130)] {
+        // Los pasos que no se aceptan lo corren del centro.
+        s.llevar(ui, plaza);
+        s.w.users[ui as usize].stats.elv = 50;
+        dar(&mut s, ui, 5, oi);
+        montar(&mut s, ui);
+        assert_eq!(ao_protocol::cuerpos::velocidad(s.w.users[ui as usize].ch.body, 0), velocidad);
+        let justo = (32.0 / (8.0 * 0.018) / (velocidad as f64 / 100.0)) as u32;
+        r.fetch_add(5000, Ordering::SeqCst);
+        assert_eq!(pasos(&mut s, &r, c, ui, 200, justo), 200, "{velocidad}");
+        r.fetch_add(5000, Ordering::SeqCst);
+        let rapido = pasos(&mut s, &r, c, ui, 200, justo * 8 / 10);
+        assert!(rapido < 195, "{velocidad}: {rapido}");
+        s.w.desmontar(ui).unwrap();
+    }
+}
+
+/// D-658: los huargos son de los orcos, de cualquier clase. A quien ya tenía uno y es de otra raza se le cambia por la montura
+/// del mismo precio, sin duplicar ni perder nada.
+#[test]
+fn los_huargos_son_de_los_orcos() {
+    use ao_data::consts::{class, race};
+    let mut s = Srv::nuevo("");
+    let (_, c, ui, _) = jinete(&mut s, 1);
+    let u = ui as usize;
+    s.w.users[u].stats.elv = 50;
+    let probar = |s: &mut Srv, raza: u8, clase: u8, oi: i16| {
+        s.w.users[u].raza = raza as i32;
+        s.w.users[u].clase = clase as i32;
+        dar(s, ui, 5, oi);
+        s.w.users[u].counters.timer_usar = 0;
+        s.drain(c);
+        s.w.use_inv_item(ui, 5).unwrap();
+        let i = &s.w.users[u].invent;
+        // Con las ranuras de equipo puede haber quedado en la de la montura.
+        let queda: Vec<(i16, i16)> = i.object.iter().filter(|o| o.obj_index > 0 && s.w.obj(o.obj_index).unwrap().obj_type == 44).map(|o| (o.obj_index, o.amount)).collect();
+        let montado = s.w.users[u].flags.montando;
+        if montado == 1 {
+            assert_eq!(s.w.users[u].ch.body, s.w.obj(queda[0].0).unwrap().ropaje);
+            s.w.desmontar(ui).unwrap();
+        }
+        for o in s.w.users[u].invent.object.iter_mut().filter(|o| (1342..=1351).contains(&o.obj_index)) {
+            *o = Default::default();
+        }
+        (queda, montado)
+    };
+    for clase in [class::MAGO, class::GUERRERO, class::CLERIGO] {
+        assert_eq!(probar(&mut s, race::ORCO, clase, 1344), (vec![(1344, 1)], 1));
+        assert_eq!(probar(&mut s, race::ORCO, clase, 1349), (vec![(1349, 1)], 1));
+        // El orco también anda a caballo.
+        assert_eq!(probar(&mut s, race::ORCO, clase, 1342), (vec![(1342, 1)], 1));
+        assert_eq!(probar(&mut s, race::HUMANO, clase, 1344), (vec![(1342, 1)], 1));
+        assert_eq!(probar(&mut s, race::ELFO, clase, 1349), (vec![(1346, 1)], 1));
+        assert_eq!(probar(&mut s, race::ENANO, clase, 1344), (vec![(1343, 1)], 1));
+        assert_eq!(probar(&mut s, race::GNOMO, clase, 1349), (vec![(1348, 1)], 1));
+    }
+    // Quien sale montado en un huargo que ya no es suyo entra arriba de la otra.
+    s.w.users[u].raza = race::HUMANO as i32;
+    dar(&mut s, ui, 5, 1349);
+    let cuerpo = s.w.obj(1349).unwrap().ropaje;
+    let x = &mut s.w.users[u];
+    (x.flags.montando, x.invent.montura_obj_index, x.invent.montura_slot, x.ch.body) = (1, 1349, 5, cuerpo);
+    s.w.montura_de_su_raza_al_entrar(ui).unwrap();
+    let nuevo = s.w.obj(1346).unwrap().ropaje;
+    let x = &s.w.users[u];
+    assert_eq!((x.flags.montando, x.invent.montura_obj_index, x.invent.object[4].obj_index, x.ch.body), (1, 1346, 1346, nuevo));
+
+    // Quien da en un comercio la montura en la que va se baja, y el que quedó guardado montado en nada, también.
+    assert!(s.w.quitar_objetos(1346, 1, ui).unwrap());
+    let a_pie = |s: &Srv| (s.w.users[u].flags.montando, s.w.users[u].invent.montura_slot, s.w.users[u].ch.body != nuevo);
+    assert_eq!(a_pie(&s), (0, 0, true));
+    let x = &mut s.w.users[u];
+    (x.flags.montando, x.invent.montura_obj_index, x.invent.montura_slot, x.ch.body) = (1, 0, 5, nuevo);
+    s.w.montura_de_su_raza_al_entrar(ui).unwrap();
+    assert_eq!(a_pie(&s), (0, 0, true));
+}
+
+/// D-659: las que dejan los jefes no tienen precio. El establo las pagaría 0 y las revendería gratis.
+#[test]
+fn el_establo_no_compra_las_monturas_de_los_jefes() {
+    let mut s = Srv::nuevo("");
+    let (_, c, ui, _) = jinete(&mut s, 1);
+    let establo = (1..=s.w.last_npc).find(|&n| s.w.npcs[n as usize].numero == 147).expect("un establo");
+    for (oi, queda) in [(1351, 1), (2121, 1), (2122, 1), (2123, 1), (MONTURA, 0)] {
+        dar(&mut s, ui, 5, oi);
+        let f = &mut s.w.users[ui as usize].flags;
+        (f.target_npc, f.comerciando) = (establo, true);
+        let m = s.enviar(c, &ClientPacket::CommerceSell { slot: 5, amount: 1 });
+        assert_eq!((cuantos(&s, ui, oi), dice(&m, "Eso no lo compro")), (queda, queda == 1), "{oi} {m:?}");
+        s.w.users[ui as usize].invent.object[4] = Default::default();
+    }
 }
 
 #[test]
@@ -1241,6 +1352,7 @@ fn lobo_entre_dos(compat: &str) -> (Srv, Arc<AtomicU32>, i16, [i16; 2], WorldPos
     let (_, beto) = s.pj(2, "Beto", 3, 30);
     let c = s.plaza(1, 4);
     s.sin_guardias(1);
+    s.sin_criaturas(1);
     s.llevar(ana, WorldPos { x: c.x - 1, ..c });
     s.llevar(beto, WorldPos { x: c.x + 1, ..c });
     let ni = s.w.spawn_npc(LOBO, c, false, false).unwrap();

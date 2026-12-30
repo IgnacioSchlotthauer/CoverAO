@@ -66,7 +66,7 @@ def a_html(texto, enlace=None):
         elif ln.startswith('|'):
             filas = []
             while i < len(lineas) and lineas[i].startswith('|'):
-                filas.append([c.strip() for c in lineas[i].strip().strip('|').split('|')])
+                filas.append([c.strip() for c in re.split(r'\|(?![^\[]*\]\])', lineas[i].strip().strip('|'))])  # no la de [[Nombre|texto]]
                 i += 1
             cab, resto = filas[0], [f for f in filas[1:] if not all(re.fullmatch(r':?-+:?', c) for c in f)]
             out.append('<div class="tabla"><table><thead><tr>' + ''.join(f'<th>{en_linea(c, enlace)}</th>' for c in cab)

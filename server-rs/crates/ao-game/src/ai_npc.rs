@@ -440,6 +440,14 @@ impl World {
                 if inmov == 1 {
                     return Ok(());
                 }
+                if self.opts.caminan_bien && self.opts.foco_al_primero {
+                    // Contra quién va lo decidió `foco_ai`: sin nadie, pasea como las demás.
+                    if self.rng.random_number(0, 10) == 0 {
+                        let h = self.rng.random_number(heading::NORTH as i32, heading::WEST as i32);
+                        self.move_npc_char(ni, h as u8);
+                    }
+                    return Ok(());
+                }
                 if self.re_calculate_path(ni)? {
                     self.path_finding_ai(ni)?;
                     if self.npcs[ni as usize].pfinfo.no_path {
@@ -464,6 +472,9 @@ impl World {
             let n = &self.npcs[ni as usize];
             (n.ch.body, n.ch.head)
         };
+        if self.opts.caminan_bien && self.npcs[ni as usize].ch.heading == h as i32 {
+            return; // El paquete, además, le borra el efecto que tenga encima.
+        }
         self.change_npc_char(ni, b, hd, h as i32);
     }
 
@@ -625,6 +636,9 @@ impl World {
     /// sin volver a la baldosa de la que vino.
     pub(crate) fn paso_familiar(&mut self, ni: i16, target: WorldPos) -> VbResult<()> {
         use heading::{EAST, NORTH, SOUTH, WEST};
+        if self.opts.caminan_bien {
+            return self.dar_paso(ni, target, 1).map(|_| ());
+        }
         let (pos, old) = {
             let n = &self.npcs[ni as usize];
             (n.pos, n.old_pos)
@@ -667,7 +681,18 @@ impl World {
         Ok(())
     }
 
+    /// Como [`World::moverse_hacia`], contra el que pelea.
+    pub(crate) fn moverse_contra(&mut self, ni: i16, ui: i16) -> VbResult<()> {
+        if self.opts.caminan_bien {
+            return self.paso_contra(ni, ui).map(|_| ());
+        }
+        self.moverse_hacia(ni, self.users[ui as usize].pos)
+    }
+
     pub(crate) fn moverse_hacia(&mut self, ni: i16, target: WorldPos) -> VbResult<()> {
+        if self.opts.caminan_bien {
+            return self.dar_paso(ni, target, 1).map(|_| ());
+        }
         let h = self.find_direction(ni, target)?;
         self.move_npc_char(ni, h);
         Ok(())
@@ -727,7 +752,11 @@ impl World {
             let n = &self.npcs[ni as usize];
             (n.pos, n.numero)
         };
-        if distancia(self.users[ui as usize].pos, np) <= 1 && num != 92 {
+        let up = self.users[ui as usize].pos;
+        if distancia(up, np) <= 1 && num != 92 {
+            if self.opts.caminan_bien {
+                self.mirar_a(ni, up);
+            }
             self.npc_ataca_user(ni, ui)?;
         }
         Ok(())
@@ -911,6 +940,14 @@ impl World {
             if self.opts.familiares && self.duenio_familiar(ni) == Some(amo) {
                 let u = &self.users[amo as usize];
                 if up.map == np.map && u.flags.muerto == 0 && distancia(np, up) > 2 {
+                    if self.opts.caminan_bien {
+                        self.dar_paso(ni, up, 2)?;
+                        if distancia(self.npcs[ni as usize].pos, up) > 3 {
+                            let cuando = self.tactual().wrapping_add(crate::pasos::MEDIO_TURNO_MS);
+                            self.users[amo as usize].familiar.segundo_paso = Some(cuando);
+                        }
+                        return Ok(());
+                    }
                     self.paso_familiar(ni, up)?;
                     let np2 = self.npcs[ni as usize].pos;
                     if distancia(np2, up) > 5 {
@@ -941,6 +978,9 @@ impl World {
         } else {
             let (a, b) = (self.npcs[ni as usize].pos, self.npc(objetivo as i32)?.pos);
             if distancia(a, b) <= 1 {
+                if self.opts.caminan_bien {
+                    self.mirar_a(ni, b);
+                }
                 self.npc_ataca_npc(ni, objetivo, true)?;
             }
         }
@@ -957,7 +997,24 @@ impl World {
         let en_borde = |x: i32, y: i32| {
             x >= b.min_x as i32 && x <= b.max_x as i32 && y >= b.min_y as i32 && y <= b.max_y as i32
         };
-        if inmov == 1 && !self.opts.inmovilizada_se_defiende {
+        if self.opts.caminan_bien {
+            // Va derecho a su objetivo: el recorrido del VB6 sólo miraba 6 baldosas a cada lado.
+            let objetivo = self.npcs[ni as usize].target_npc as i16;
+            let a_la_vista = objetivo > 0 && {
+                let o = self.npc(objetivo as i32)?;
+                o.flags.npc_active
+                    && o.pos.map == pos.map
+                    && ((o.pos.x - pos.x).abs() <= RANGO_VISION_X && (o.pos.y - pos.y).abs() <= RANGO_VISION_Y || self.da_la_vuelta_por(ni, -objetivo))
+            };
+            if a_la_vista {
+                self.atacar_target_npc(ni, objetivo)?;
+                let n = &self.npcs[ni as usize];
+                if n.flags.npc_active && n.flags.inmovilizado == 0 && n.target_npc == objetivo as i32 && self.npcs[objetivo as usize].flags.npc_active {
+                    self.paso_contra(ni, -objetivo)?;
+                }
+                return Ok(());
+            }
+        } else if inmov == 1 && !self.opts.inmovilizada_se_defiende {
             let (ns, eo) = signos(h);
             let ys = vb_for(
                 pos.y as i32,

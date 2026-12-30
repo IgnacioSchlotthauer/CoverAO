@@ -36,7 +36,7 @@ ARCH2, ARCH2_FIN = 20000, 20039   # los que se sumaron con P-265
 PROPIO = 483               # del 483 en adelante los cuerpos son nuestros
 # barcas y túnicas de criatura: no llevan el torso en el lugar de siempre. A las monturas (el jinete está
 # bien puesto en todos los cuadros) sólo se les sacan los puntitos sueltos.
-FUERA = {84, 85, 86, 291, 292, 446, 451}
+FUERA = {84, 85, 86, 291, 292, 446, 451, *range(624, 638)}   # las monturas y barcas nuestras las acomoda `monturas.py`
 MONTURAS = {317, 381, 382, 383, 384, 412, 413, 415, 416}
 DIRS = 'NESO'
 N, CX, CY = 200, 84, 120   # lienzo de medida: la celda de 32x32 del personaje empieza en (CX, CY)

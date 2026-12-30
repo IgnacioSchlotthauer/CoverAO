@@ -2,6 +2,7 @@
 
 use crate::consts::*;
 use crate::npc::tipo_ai;
+use crate::party::Origen;
 use crate::pelea_bajos::Paralizador;
 use crate::send::{font, to_u8, SendTarget};
 use crate::protocol::VB_YELLOW;
@@ -833,7 +834,7 @@ impl World {
             if expa > 0 {
                 if self.users[ui as usize].party_index > 0 {
                     let p = self.users[ui as usize].pos;
-                    self.obtener_exito(ui, expa, p.map, p.x, p.y, None)?;
+                    self.obtener_exito(ui, expa, p.map, p.x, p.y, Origen::Otro)?;
                 } else {
                     let tope_exp = self.max_exp();
                     let st = &mut self.users[ui as usize].stats;
@@ -1669,9 +1670,10 @@ impl World {
         if expa > 0 {
             let criatura = self.nivel_que_cuenta(&self.npcs[ni as usize]);
             if self.users[ui as usize].party_index > 0 {
-                self.obtener_exito(ui, expa, pos.map, pos.x, pos.y, criatura)?;
+                self.obtener_exito(ui, expa, pos.map, pos.x, pos.y, Origen::Criatura(criatura))?;
             } else {
                 let expa = self.exp_por_desnivel(ui, criatura, expa)?;
+                let (expa, manual) = self.con_manual(ui, expa);
                 let tope_exp = self.max_exp();
                 let st = &mut self.users[ui as usize].stats;
                 st.exp += expa as f64;
@@ -1681,7 +1683,7 @@ impl World {
                 self.write_console_msg(
                     2,
                     ui,
-                    &format!("Has ganado {expa} puntos de experiencia."),
+                    &format!("Has ganado {expa} puntos de experiencia{manual}."),
                     font::FIGHT,
                 );
             }

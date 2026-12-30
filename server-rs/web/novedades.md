@@ -31,21 +31,47 @@ Lo último que cambió en el juego.
 - Las armas y armaduras de rango del ejército se entregan una sola vez. Si las perdés, las vende el Intendente.
 - Dejar el ejército con el escudo de rango puesto te desconectaba. Ya no.
 
-### Mascotas y monturas <!-- monturas -->
+### Monturas nuevas, y cada una corre lo suyo <!-- monturas -->
+
+- Las monturas van en tres niveles, como las barcas. Las comunes corren un 20 % más que a pie, las reforzadas un 25 % y las de guerra un 30 %, y cada nivel defiende más. Antes corrían todas igual. La velocidad, la defensa y para quién es se ven al mirar el objeto. Está todo en la [guía de monturas](wiki/guias/monturas.html).
+- Cuatro monturas nuevas para conseguir jugando. En los establos, el [[Jabalí Acorazado (Bajos)|Jabalí Acorazado]] para enanos y gnomos (nivel 20) y el [[Huargo de Guerra (Orcos)|Huargo de Guerra]] para orcos (nivel 28). El [[Unicornio (RM +10) (Altos)|Unicornio]] lo deja el [[Gran Hechicero Garveloth]] y protege de los hechizos. El [[Guiverno (Altos)|Guiverno]], de nivel 50, lo dejan los cuatro dragones más grandes.
+- Los huargos son de los orcos, de cualquier clase. Si tenías uno y no sos orco, al usarlo se te cambia por la montura del mismo precio.
+- Las monturas reforzadas ahora se llaman Blanca y Acorazada. Decían "Mágicos" y "Guerreros", pero siempre las pudo usar cualquier clase.
+- Tienda Legión: cinco skins de montura nuevas, en ocho colores. Alce de las Cumbres, Pantera de las Sombras, Rinoceronte Rúnico, Escorpión del Desierto y Fénix. Se ven sobre cualquier montura.
+- Las monturas premium corren apenas más que la que estés usando: hasta un 4 %.
+- Las reforzadas ya no aparecen en rojo, como si no fueran para tu clase.
+- Al cruzar un portal caminando, la pantalla ya no queda corrida una baldosa.
+- Caminar ya no depende de los FPS: con pocos cuadros por segundo se iba un poco más lento.
+- Si salís del juego montado, en la lista de personajes y en la web se te ve a pie, con tu ropa.
+
+### Manuales de experiencia <!-- taller -->
+
+- Tienda Legión: tres manuales que suman 10, 15 o 25 % a la experiencia de las criaturas durante 10 horas de caza. El tiempo corre sólo mientras cazás. No se suman entre sí: se usa el mejor y los demás esperan.
+
+### Mascotas <!-- criaturas -->
 
 - Las mascotas de los demás tienen la misma protección que su dueño: no se pueden atacar las de alguien de tu bando, ni en zona segura, ni las de un personaje de nivel bajo.
 - Las mascotas y el familiar vuelven con vos cuando termina una pelea contra otro jugador. Antes se quedaban plantados.
 - Si cambiás de mapa navegando ya no perdés la mascota: te espera en tierra firme y vuelve cuando bajás del barco.
 - La habilidad Provocar del elemental de tierra ahora sí hace que las criaturas vayan contra él.
-- Si salís del juego montado, en la lista de personajes y en la web se te ve a pie, con tu ropa.
 
 ### Criaturas más bravas <!-- criaturas -->
 
+- Las criaturas saben caminar: rodean las paredes, los árboles y a las otras criaturas para llegar hasta vos, y se reparten a tu alrededor. Antes se trababan, sobre todo cuando te tenían al sur o al oeste.
+- Miran para donde pegan, y en cada turno caminan o pegan, no las dos cosas. Las que atacan de lejos retroceden por donde hay lugar en vez de quedar contra la pared.
+- El movimiento de las criaturas y de los demás jugadores se ve parejo, sin saltos ni frenadas en cada baldosa. El hechizo o la flecha va a donde ves a la criatura, aunque esté caminando.
+- Los familiares te siguen caminando, sin quedarse atrás.
 - Las criaturas del inframundo vuelven a aparecer cuando las matan. Antes se terminaban hasta que se reiniciaba el servidor. Pasaba con [[Dark XoGo]], [[Dark MaRcHaO]], [[Dark Greco]] y algunas más.
 - Las criaturas ya no reaparecen en lugares cerrados a los que no se puede entrar.
 - El [[Gran Dragón Azul]] ahora también tira hechizos: desde un barco no lo matás gratis.
 - Las arañas gigantes, las medusas, la [[Tejedora]] y otras criaturas venenosas ahora sí envenenan, y su veneno es más fuerte que el de una serpiente. Llevá pociones violetas.
 - Al revivir ya no seguís envenenado.
+
+### Skins y brillos <!-- skins -->
+
+- El brillo de las armas queda detrás del personaje y el arma se ve nítida adelante. El borde brillante la tapaba.
+- Las ropas y los sombreros de la tienda cambian de color enteros. En la Túnica del Bosque Encantado, por ejemplo, los hombros y las mangas quedaban verdes. El oro, el acero, el cuero y la piel siguen como estaban.
+- El rojo es rojo: en las telas claras salía salmón.
 
 ### Objetos y oficios <!-- oficios -->
 
@@ -105,7 +131,7 @@ Lo último que cambió en el juego.
 
 - Tres monturas nuevas en los establos, para altos y bajos y para todas las clases: [[Corcel de Batalla (Altos)|Corcel de Batalla]] (nivel 34), [[Oso de Guerra (Altos)|Oso de Guerra]] (nivel 40) y [[León Blanco (Altos)|León Blanco]] (nivel 46).
 - Tres barcas nuevas, que hacen los carpinteros: [[Drakar]], [[Carabela]] y [[Fragata de Guerra]]. Y cada barca se ve como es: la Galera y el Galeón se veían igual que la Barca.
-- Tienda Legión: ocho monturas y barcas premium, que van apenas más rápido. Pegaso, Tigre de la Tormenta, Behemot de Lava y Dragón de Hueso corren un 25 % más que a pie, contra un 20 % de las otras monturas. Leviatán, Galera del Sol, Barco de Hielo y Barco Infernal navegan un 5 % más rápido.
+- Tienda Legión: ocho monturas y barcas premium, que van apenas más rápido. Pegaso, Tigre de la Tormenta, Behemot de Lava y Dragón de Hueso corren un poco más que las otras monturas. Leviatán, Galera del Sol, Barco de Hielo y Barco Infernal navegan un 5 % más rápido.
 - Tienda Legión: el Corcel de Batalla, el Oso de Guerra, el León Blanco, el Drakar, la Carabela y la Fragata de Guerra también se venden como skins, para verlos sobre cualquier montura o barca. Se siguen consiguiendo jugando.
 - Tienda Legión: skins de montura (ciervo, lobo, grifo, caballo de fuego y draco) y de barca (pirata, cisne, élfica, fantasma y dragón). Se ven sobre cualquier montura o barca que uses, y se prueban antes de comprar.
 - Las monturas nuevas y las skins de montura son más grandes, del tamaño de las de siempre. Ahora va arriba tu personaje, con la ropa, el casco y el escudo que lleva puestos, o con sus skins. Antes tenían un jinete de capa gris que no era el tuyo.

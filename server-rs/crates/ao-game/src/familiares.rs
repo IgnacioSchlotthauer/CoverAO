@@ -698,6 +698,8 @@ pub struct Familiar {
     pub otros: Vec<Progreso>,
     /// D-424: cuándo cambió de criatura por última vez ([`ESPERA_CAMBIO_MS`]; no se guarda).
     pub ultimo_cambio: Option<i32>,
+    /// D-655: cuándo da el segundo paso del turno, si corre detrás del dueño.
+    pub segundo_paso: Option<i32>,
     /// D-424: lo último de `FamiliaresPropios` que se le mandó.
     pub enviado_propios: Option<(i16, Vec<FamiliarPropio>)>,
 }

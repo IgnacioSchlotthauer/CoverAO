@@ -15,6 +15,11 @@ Las zonas están en `tintes.json`, por clave: un número es el `Arma=` de `Dat/T
 32x32: la zona se lleva a la mano igual que el arma (`aspectos_armas.py`). En los escudos, cascos y ropas es cada cuadro, y un rectángulo
 puede valer sólo para algunos rumbos: [0, 40, 31, 46, "EO"].
 
+En la ropa y los sombreros (P-328) cambia toda la tela del color principal con sus sombras; el oro, el acero, el cuero, la piel y el pelo quedan.
+`"familia": true` suma, después de elegir los grupos, los puntos del mismo tono que quedaron afuera, y `"tambien": [{"grupos": [2], "caja": …}]`,
+más grupos con su propia caja (en un rumbo sin caja no suma nada). `--revisar` falla si queda sin teñir más del 5 % de su color, salvo que
+la regla diga por qué: `"queda": "sombra del acero"`.
+
 No llama a PixelLab ni cambia ninguna imagen. Cómo se tiñe está en `ao-recursos/src/tinte.rs`, y `tenir` hace lo mismo acá para mirarlo.
 """
 import json
@@ -180,6 +185,24 @@ def zona(x, regla):
     return m & ~en_cajas(m.shape, regla.get('menos', [])) & v
 
 
+def clases(x):
+    """Qué es cada punto (-1 nada, 0 contorno, 1 piel, 2 oro, 3 cuero, 4 negro, 5 gris, 6 blanco, 7 color), su tono en grados y su croma."""
+    r, g, b = (x[..., k].astype(int) for k in range(3)); mx, mn = np.maximum(np.maximum(r, g), b), np.minimum(np.minimum(r, g), b); s = (mx - mn) / np.maximum(mx, 1)
+    lb = lab(x[..., :3]); tono, croma = np.degrees(np.arctan2(lb[..., 2], lb[..., 1])) % 360, np.hypot(lb[..., 1], lb[..., 2]); d = np.maximum(mx - mn, 1).astype(float)
+    h = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60; c = np.full(x.shape[:2], 7)
+    c[(croma < 9) | (s < .14)] = 5; c[(c == 5) & (mx >= 205)] = 6; c[(c == 5) & (mx < 80)] = 4; calido = (h >= 12) & (h <= 62) & (c == 7)
+    c[calido & (mx < 175)] = 3; c[calido & (mx >= 175) & (s >= .45) | calido & (h >= 36) & (s >= .6) & (mx >= 120)] = 2; c[calido & (mx >= 175) & (s < .45)] = 1
+    c[mx <= OSCURO] = 0; c[x[..., 3] == 0] = -1
+    return c, tono, croma
+
+
+def del_mismo_tono(m, zs):
+    """{gráfico: puntos de color del tono de lo que ya se tiñe}: los tramos de 10° con el 6 % o más, y uno a cada lado."""
+    d = {g: clases(m.cuadro(g)) for g in zs}; t = np.concatenate([d[g][1][z & (d[g][2] > 10)] for g, z in zs.items()]); n = np.histogram(t, 36, (0, 360))[0]
+    tramos = [(i + k) % 36 for i in range(36) if n[i] >= .06 * max(1, len(t)) for k in (-1, 0, 1)]
+    return {g: (c == 7) & (croma > 12) & np.isin((tono // 10).astype(int) % 36, tramos) for g, (c, tono, croma) in d.items()}
+
+
 def del_rumbo(regla, d):
     """La regla con los rectángulos que valen para el rumbo `d` (N, E, S, O)."""
     return {k: [q[:4] for q in v if len(q) < 5 or 'NESO'[d] in q[4]] if k in ('caja', 'mas', 'menos') else v for k, v in regla.items()}
@@ -205,19 +228,43 @@ def mascaras(m, clave, regla):
         for d, ids in enumerate(m.pasos(clave)):
             for g in dict.fromkeys(ids):
                 out.setdefault(g, zona(m.cuadro(g), del_rumbo(regla, d)))
+        if regla.get('familia'):
+            out = {g: out[g] | z for g, z in del_mismo_tono(m, out).items()}
+        for mas in regla.get('tambien', []):
+            for d, ids in enumerate(m.pasos(clave)):
+                q = del_rumbo({'centros': regla['centros'], **mas}, d)
+                if q.get('caja') != []:
+                    out.update({g: out[g] | zona(m.cuadro(g), q) for g in dict.fromkeys(ids)})
     return out
 
 
+def es_ropa(clave):
+    """Una ropa, un sombrero o un casco; no una montura."""
+    return clave.startswith('casco') or clave.startswith('cuerpo') and int(clave[6:]) < 1100 and int(clave[6:]) not in range(624, 630)
+
+
+def sin_tenir(m, zs):
+    """Qué parte del color de la pieza queda como estaba, de 0 a 1."""
+    suyo = del_mismo_tono(m, zs); n = sum(int((suyo[g] | z).sum()) for g, z in zs.items()); return sum(int((suyo[g] & ~z).sum()) for g, z in zs.items()) / max(1, n)
+
+
 # ------------------------------------------------------------------ teñir, igual que `tinte::tenir_zona`
-def tenir(x, z, color):
-    """`x` RGBA con la zona `z` del `color` (1 a 7)."""
+def tenir(x, z, color, ropa=False):
+    """`x` RGBA con la zona `z` del `color` (1 a 7). En la `ropa`, que es casi todo lo que se ve, el color pedido va en la tela más común y la
+    luz no llega tan clara: si no, el rojo de una tela blanca sale salmón."""
     if not z.any():
         return x
     x = x.copy(); y = (x[:, :, :3].astype(int) @ np.array([299, 587, 114])) // 1000; v = np.sort(y[z]); n = len(v)
     lo, hi = int(v[n * 5 // 100]), int(v[n * 95 // 100])
     if hi - lo < 60:
         lo, hi = (lo + hi) // 2 - 30, (lo + hi) // 2 + 30
-    t = np.clip((y - lo) * 256 // (hi - lo), 0, 256); a, b, c = (np.array(q) for q in RAMPAS[color - 1]); t = t[:, :, None]
+    a, b, c = (np.array(q) for q in RAMPAS[color - 1])
+    if ropa:
+        medio = max(lo + (hi - lo) * 140 // 256, int(v[n // 2])); hi = max(hi, medio + 30); c = b + (c - b) // 2
+        t = np.where(y < medio, (y - lo) * 140 // (medio - lo), 140 + (y - medio) * 116 // (hi - medio))
+    else:
+        t = (y - lo) * 256 // (hi - lo)
+    t = np.clip(t, 0, 256)[:, :, None]
     r = np.where(t < 140, a + (b - a) * t // 140, b + (c - b) * (t - 140) // 116)
     x[z, :3] = np.clip(r, 0, 255).astype(np.uint8)[z]
     return x
@@ -249,7 +296,7 @@ def grupos(m, salida, claves):
 
 
 def poner(m, k, regla):
-    regl = json.load(open(REGLAS)) if os.path.exists(REGLAS) else {}; assert k in m.donde and set(regla) <= {'grupos', 'caja', 'mas', 'menos'}, (k, regla)
+    regl = json.load(open(REGLAS)) if os.path.exists(REGLAS) else {}; assert k in m.donde and set(regla) <= {'grupos', 'caja', 'mas', 'menos', 'familia', 'tambien', 'queda'}, (k, regla)
     cs = regl.get(k, {}).get('centros') or centros(np.concatenate([d[visibles(d)][:, :3] for d in dibujos(m, k)])); regl[k] = {'centros': cs, **regla}
     if k.startswith('cuerpo') and (1000 < int(k[6:]) < 1150 or int(k[6:]) in (624, 626, 628)):  # la de los bajos es el mismo dibujo con menos filas (`aspectos_ropa.py`)...
         q = regl[f'cuerpo{int(k[6:]) + 1}'] = dict(regl[k])
@@ -272,15 +319,15 @@ def ver(m, salida, claves):
     import aoidx as a
     pr, regl = productos(), json.load(open(REGLAS)); filas = []; cuerpo = a.body_frames(1)[0]
     for k in claves:
-        r = regl[k]; arma = k.isdigit(); base = np.array(icono(int(k))) if arma else m.cuadro(m.pasos(k)[2][0]); z = zona(base, del_rumbo(r, 2)); ms = mascaras(m, k, r); e = 4 if arma else 3
+        r = regl[k]; arma = k.isdigit(); base = np.array(icono(int(k))) if arma else m.cuadro(m.pasos(k)[2][0]); ms = mascaras(m, k, r); z = zona(base, r) if arma else ms[m.pasos(k)[2][0]]; e = 4 if arma else 3
         h, w = base.shape[:2]; f = Image.new('RGB', (9 * 150 + 10, h * e + 170), (70, 80, 70)); t = ImageDraw.Draw(f)
         vis = sum(int(visibles(m.cuadro(g)).sum()) for g in ms); pct = 100 * sum(int(q.sum()) for q in ms.values()) // max(1, vis)
         t.text((4, 2), f'{k}: {pr[k][0]} | {pr[k][1]} | se tiñe {pct} % de lo que se ve en la mano', fill=(255, 255, 160)); marca = base.copy(); marca[~z, :3] //= 4; marca[z, :3] = (255, 0, 255)
         for c in range(9):
-            x0 = 6 + c * 150; d = marca if c == 0 else base if c == 1 else tenir(base, z, c - 1); f.paste(img(d, e), (x0, 18), img(d, e))
+            x0 = 6 + c * 150; d = marca if c == 0 else base if c == 1 else tenir(base, z, c - 1, es_ropa(k)); f.paste(img(d, e), (x0, 18), img(d, e))
             t.text((x0, h * e + 20), ('zona', 'original', *NOMBRES)[c], fill=(255, 255, 255))
             for j, rumbo in enumerate((2, 1) if c % 2 or not k.startswith('cuerpo') else (0, 3)):
-                g = m.pasos(k)[rumbo][1 % len(m.pasos(k)[rumbo])]; p = m.cuadro(g); p = tenir(p, ms[g], c - 1) if c > 1 else p; o = Image.new('RGBA', (46, 62)); b = cuerpo[rumbo][min(1, len(cuerpo[rumbo]) - 1)]
+                g = m.pasos(k)[rumbo][1 % len(m.pasos(k)[rumbo])]; p = m.cuadro(g); p = tenir(p, ms[g], c - 1, es_ropa(k)) if c > 1 else p; o = Image.new('RGBA', (46, 62)); b = cuerpo[rumbo][min(1, len(cuerpo[rumbo]) - 1)]
                 if not k.startswith('cuerpo'):
                     o.alpha_composite(b, ((46 - b.width) // 2, 58 - b.height))
                 y = 58 - p.shape[0] if arma or k.startswith(('cuerpo', 'escudo')) else 6
@@ -298,19 +345,22 @@ def una(clave_y_regla):
 def texto(m, regl):
     """Un renglón por imagen: el archivo, su tamaño y, de a filas, cuántos puntos no y cuántos sí. Y las skins sin nada para teñir."""
     from multiprocessing import Pool
-    por, vacias = {}, []
+    por, vacias, ropas = {}, [], set()
     with Pool() as p:
         todas = p.map(una, regl.items(), 4)
     for k, ms in zip(regl, todas):
         if not any(z.any() for z in ms.values()):
             vacias.append(k)
+        elif es_ropa(k) and not regl[k].get('familia') and not regl[k].get('queda') and sin_tenir(m, ms) > .05:
+            vacias.append(f'{k} deja sin teñir el {100 * sin_tenir(m, ms):.0f} % de su color')
         for g, z in ms.items():
-            ar, x, y, w, h = m.cuadros[g]; q = por.setdefault(ar, np.zeros(m.hoja(ar).shape[:2], bool)); q[y:y + h, x:x + w] |= z
+            ar, x, y, w, h = m.cuadros[g]; ropas |= {ar} if es_ropa(k) else set(); q = por.setdefault(ar, np.zeros(m.hoja(ar).shape[:2], bool)); q[y:y + h, x:x + w] |= z
     out = ['; Qué parte de cada skin cambia de color (P-312, D-630): lo escribe server-rs/tools/graficos_nuevos/tintes.py. No se edita a mano.',
-           '; archivo=ancho,alto,puntos: de a filas, cuántos quedan como están y cuántos se tiñen, y así hasta el último que se tiñe.']
+           '; archivo=ancho,alto,puntos: de a filas, cuántos quedan como están y cuántos se tiñen, y así hasta el último que se tiñe.',
+           '; Con un asterisco, la ropa: ver `pintar` en ao-recursos/src/tinte.rs.']
     for ar, q in sorted(por.items()):
         v = q.reshape(-1).astype(int); corte = np.flatnonzero(np.diff(np.concatenate([[0], v, [0]]))); largos = np.diff(np.concatenate([[0], corte]))
-        out.append(f'{ar}={q.shape[1]},{q.shape[0]},' + ' '.join(map(str, largos)))
+        out.append(f'{ar}{"*" if ar in ropas else ""}={q.shape[1]},{q.shape[0]},' + ' '.join(map(str, largos)))
     return '\r\n'.join(out) + '\r\n', vacias
 
 
@@ -324,7 +374,7 @@ def main():
         return poner(m, arg[1], json.loads(arg[2]))
     regl = json.load(open(REGLAS)); faltan = [f'{k} ({n})' for k, (n, _) in productos().items() if k not in regl]; t, vacias = texto(m, regl)
     if faltan or vacias:
-        sys.exit(f'Skins sin zona: {", ".join(faltan)}. Con la zona vacía: {", ".join(vacias)}.')
+        sys.exit(f'Skins sin zona: {", ".join(faltan)}. Con la zona vacía o incompleta: {", ".join(vacias)}.')
     if arg == ['--revisar']:
         if not os.path.exists(SALIDA) or open(SALIDA, encoding='cp1252', newline='').read() != t:
             sys.exit('cliente-editado/tintes.txt no está al día: correr tintes.py')

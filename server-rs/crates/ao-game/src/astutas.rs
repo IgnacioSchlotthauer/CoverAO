@@ -88,11 +88,14 @@ impl World {
             return Ok(false);
         }
         // Acorralada pelea.
-        self.se_aleja(ni, self.users[de as usize].pos)
+        self.se_aleja(ni, self.users[de as usize].pos, false)
     }
 
     /// Un paso que la deje más lejos de `de`. `false`: no tiene por dónde.
-    fn se_aleja(&mut self, ni: i16, de: WorldPos) -> VbResult<bool> {
+    fn se_aleja(&mut self, ni: i16, de: WorldPos, sigue_peleando: bool) -> VbResult<bool> {
+        if self.opts.caminan_bien {
+            return self.paso_atras(ni, de, sigue_peleando);
+        }
         let pos = self.npcs[ni as usize].pos;
         let lejos = |p: WorldPos| (p.x - de.x).pow(2) + (p.y - de.y).pow(2);
         let mut mejor: Option<(i16, u8)> = None;
@@ -216,23 +219,25 @@ impl World {
     pub(crate) fn perseguir(&mut self, ni: i16, ui: i16) -> VbResult<()> {
         let up = self.users[ui as usize].pos;
         if !self.astuta(ni) {
-            return self.moverse_hacia(ni, up);
+            return self.moverse_contra(ni, ui);
         }
         let n = &self.npcs[ni as usize];
         let (pos, distancia, manada) = (n.pos, n.invoca.distancia, n.astucia.manada);
-        if distancia > 0 && n.flags.lanza_spells > 0 {
+        // A quien lleva la Orbe de Inhibición no le puede tirar nada: de lejos no hace nada, así que se acerca.
+        let puede_de_lejos = !self.opts.caminan_bien || !self.tiene_objetos(651, 1, ui);
+        if distancia > 0 && n.flags.lanza_spells > 0 && puede_de_lejos {
             let d = (up.x - pos.x).abs().max((up.y - pos.y).abs());
             if d <= distancia {
                 // De cada tres turnos uno se queda: si no, no la alcanza nadie sin arco ni magia.
                 if d < distancia && self.rng.random_number(1, 3) > 1 {
-                    self.se_aleja(ni, up)?;
+                    self.se_aleja(ni, up, true)?;
                 }
                 return Ok(());
             }
         }
-        self.moverse_hacia(ni, up)?;
+        self.moverse_contra(ni, ui)?;
         let p = self.npcs[ni as usize].pos;
-        if manada && (p.x, p.y) == (pos.x, pos.y) && (up.x - pos.x).abs() + (up.y - pos.y).abs() > 1 {
+        if manada && !self.opts.caminan_bien && (p.x, p.y) == (pos.x, pos.y) && (up.x - pos.x).abs() + (up.y - pos.y).abs() > 1 {
             self.paso_familiar(ni, up)?;
         }
         Ok(())

@@ -1218,6 +1218,7 @@ impl World {
             self.write(ui, &ServerPacket::NavigateToggle);
         }
         if self.users[ui as usize].flags.montando == 1 {
+            self.montura_de_su_raza_al_entrar(ui)?;
             self.write(ui, &ServerPacket::EquitateToggle);
         }
         if self.criminal(ui) {

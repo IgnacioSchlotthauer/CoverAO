@@ -118,7 +118,8 @@ enum Solapa {
     #[default]
     Destacados,
     Aspectos,
-    Colgantes,
+    /// Colgantes y manuales de experiencia.
+    Mejoras,
     Cara,
     Comodidad,
     Mias,
@@ -127,7 +128,7 @@ enum Solapa {
 const SOLAPAS: [(Solapa, &str); 6] = [
     (Solapa::Destacados, "Destacados"),
     (Solapa::Aspectos, "Aspectos"),
-    (Solapa::Colgantes, "Colgantes"),
+    (Solapa::Mejoras, "Mejoras"),
     (Solapa::Cara, "Tu cara"),
     (Solapa::Comodidad, "Comodidad"),
     (Solapa::Mias, "Mis cosas"),
@@ -137,7 +138,7 @@ fn va_en(p: &Producto, s: Solapa) -> bool {
     match s {
         Solapa::Destacados => p.estado != estado::YA_LO_TIENE && (p.destacado || p.antes > 0 || p.dias >= 0),
         Solapa::Aspectos => es_aspecto(p.tipo),
-        Solapa::Colgantes => p.tipo == tipo::COLGANTE,
+        Solapa::Mejoras => matches!(p.tipo, tipo::COLGANTE | tipo::MANUAL),
         Solapa::Cara => matches!(p.tipo, tipo::CABEZA | tipo::GENERO | tipo::NOMBRE | tipo::FOTO),
         Solapa::Comodidad => matches!(p.tipo, tipo::LUGAR | tipo::BOVEDA | tipo::ATAJOS | tipo::PREMIUM),
         Solapa::Mias => false,
@@ -260,6 +261,7 @@ fn clase_de(p: &Producto) -> String {
         tipo::CABEZA if p.clase > 0 => format!("Caras {}", clase::nombre(p.tipo, p.clase)),
         tipo::CABEZA | tipo::GENERO | tipo::NOMBRE | tipo::FOTO => "Para este personaje".into(),
         tipo::COLGANTE => "Colgante: se lleva uno por vez".into(),
+        tipo::MANUAL => "Manual: para este personaje".into(),
         _ => "Para toda la cuenta".into(),
     }
 }
@@ -334,6 +336,7 @@ fn pregunta(p: &Producto, o: &Opcion, saldo: i64) -> String {
         tipo::CABEZA | tipo::GENERO => "Se aplica ahora y no se puede devolver.",
         tipo::FOTO => "Incluye tres dibujos. Si no te ponés ninguno, durante 24 horas la devolvés y te vuelven los créditos (una vez cada 30 días).",
         t if es_aspecto(t) || t == tipo::COLGANTE => "Si no te lo ponés, lo podés devolver durante 24 horas.",
+        tipo::MANUAL => "Las horas son de este personaje y no se pueden devolver.",
         tipo::PREMIUM => "Dura 30 días, es para toda la cuenta y no se puede devolver.",
         _ => "Es para toda la cuenta y no se puede devolver.",
     };
@@ -478,7 +481,7 @@ impl VTienda {
     /// Muestra un producto que ya es suyo, en su solapa.
     fn mostrar(&mut self, id: i16) {
         let Some(t) = self.d.producto(id).map(|p| p.tipo) else { return };
-        (self.solapa, self.sel) = (Solapa::Colgantes, Some(id));
+        (self.solapa, self.sel) = (Solapa::Mejoras, Some(id));
         if es_aspecto(t) {
             (self.solapa, self.filtro) = (Solapa::Aspectos, filtro_de(t));
         }
@@ -563,6 +566,7 @@ impl App {
         }
         let t = match v.solapa {
             Solapa::Cara => "Lo de esta sección es sólo para el personaje con el que estás jugando.",
+            Solapa::Mejoras => "Los colgantes sirven para todos tus personajes. Los manuales, sólo para éste.",
             _ => "Los aspectos se compran sueltos o por conjunto. Lo que comprás es para todos los personajes de tu cuenta.",
         };
         self.tl_texto(t, r(c.x, c.y + c.h - 16.0, c.w, 16.0), O_APAGADO, Alin::Centro, 11.0);
@@ -740,7 +744,17 @@ impl App {
         if let Some(b) = &fondo {
             crate::efectos::dibujar(&mut self.r, b, en, self.ui.escala * s, get_time(), false);
         }
-        for &mundo::Parte { grh: g, cuadro: n, dx, dy, filas, es_arma } in mundo::partes(&self.r, v, rumbo, cuadro, cuadro).iter() {
+        let partes = mundo::partes(&self.r, v, rumbo, cuadro, cuadro);
+        // El mismo orden que en el mapa (`mundo::dibujar_partes`).
+        let mut con_arma = false;
+        for p in partes.iter().filter(|p| p.es_arma) {
+            if let (Some(b), Some((cx, cy))) = (&brillo, self.r.graficos.get(p.grh).map(crate::recursos::centrado)) {
+                let en = (self.ui.x(tx + (p.dx + cx) * s), self.ui.y(ty + (p.dy + cy) * s));
+                crate::brillos::detras_del_personaje(&mut self.r, b, (p.grh, p.cuadro), en, self.ui.escala * s, get_time());
+                con_arma = true;
+            }
+        }
+        for &mundo::Parte { grh: g, cuadro: n, dx, dy, filas, es_arma } in partes.iter() {
             if g < 0 {
                 let (px, py) = (self.ui.x(tx + (dx + 8.0) * s), self.ui.y(ty + (dy + 16.0) * s));
                 self.r.dibujar_cabeza_propia(-g, n, px, py, self.ui.escala * s, WHITE);
@@ -756,14 +770,15 @@ impl App {
             }
             let brillo = brillo.filter(|_| es_arma);
             if let Some(b) = &brillo {
-                crate::brillos::detras_del_arma(&mut self.r, b, (g, n), (px, py), e, get_time());
+                crate::efectos::dibujar(&mut self.r, b, en, e, get_time(), true);
+                crate::brillos::junto_al_arma(&mut self.r, b, (g, n), (px, py), e, get_time());
             }
             self.r.dibujar_grh_escalado(g, n, px, py, w * e, h * e, WHITE, 0.0);
             if let Some(b) = &brillo {
                 crate::brillos::sobre_el_arma(&mut self.r, b, (g, n), (px, py), e, get_time());
             }
         }
-        if let Some(b) = &fondo {
+        if let Some(b) = fondo.as_ref().filter(|_| !con_arma) {
             crate::efectos::dibujar(&mut self.r, b, en, self.ui.escala * s, get_time(), true);
         }
         self.ui.recortar(None);
@@ -980,6 +995,7 @@ impl App {
         let aclara = match p.tipo {
             t if es_aspecto(t) => Some(format!("{} Pega y defiende lo mismo.", sobre_que(&v.d, &p, &v.puesto))),
             tipo::COLGANTE => Some("Sólo cuenta contra criaturas, nunca contra otros jugadores. No ocupa lugar en el inventario ni se cae al morir, y va junto con tu anillo.".into()),
+            tipo::MANUAL => Some("No suma en misiones ni con el muñeco. Si tenés dos distintos se usa el mejor y el otro espera: nunca pasa del 25 %.".into()),
             _ => None,
         };
         if let Some(t) = aclara {
@@ -1238,7 +1254,7 @@ pub fn demo(app: &mut App, arg: &str) {
     });
     let premium = [("Pegaso", 1121), ("Tigre de la Tormenta", 1123), ("Behemot de Lava", 1125), ("Dragón de Hueso", 1127), ("Leviatán", 1171), ("Galera del Sol", 1172), ("Barco de Hielo", 1173), ("Barco Infernal", 1174)];
     let premium = premium.into_iter().enumerate().map(|(i, (nombre, cuerpo))| {
-        let (t, precio, texto) = if cuerpo < 1150 { (tipo::MONTURA, 1000, "Corre un 25 % más que a pie; las otras monturas, un 20 %.") } else { (tipo::BARCA, 800, "Navega un 5 % más rápido que las otras.") };
+        let (t, precio, texto) = if cuerpo < 1150 { (tipo::MONTURA, 1000, "Corre apenas más que la montura que uses: hasta un 4 %.") } else { (tipo::BARCA, 800, "Navega un 5 % más rápido que las otras.") };
         Producto { icono: 46011 + i as i32, aspecto: as_(cuerpo, 0, 0, 0), ..p(356 + i as i16, t, nombre, texto, precio) }
     });
     // Las de `tools/graficos_nuevos/variantes_armas.py`.
@@ -1266,6 +1282,7 @@ pub fn demo(app: &mut App, arg: &str) {
         Producto { clase: nivel_cara::LIBRE, ..p(20, tipo::CABEZA, "Cambio de cabeza", "Elegís otra de las caras de siempre, de tu raza y tu género. Es para este personaje.", 100) },
         Producto { clase: nivel_cara::PREMIUM, antes: 250, ..p(11, tipo::CABEZA, "Cara de Premium", "Una cara dibujada para el juego, de tu raza y tu género. Con Premium es gratis. Es para este personaje.", 0) },
         Producto { clase: nivel_cara::TIENDA, destacado: true, ..p(12, tipo::CABEZA, "Cara de la tienda", "Las caras más trabajadas: las de mago, asesino y nigromante. Sólo se consiguen acá. Es para este personaje.", 400) },
+        Producto { icono: 17475, ..p(778, tipo::MANUAL, "Manual de Experiencia III", "Las criaturas te dan 25 % más de experiencia durante 10 horas de caza. Te quedan 7 h 30 min.", 1000) },
         Producto { icono: 26195, destacado: true, ..p(13, tipo::PREMIUM, "Premium", "30 días para toda la cuenta: las caras de Premium son gratis, al crear un personaje y al cambiarla, y cada semana recibís 75 créditos (300 en total).", 500) },
         p(21, tipo::GENERO, "Cambio de género", "Este personaje cambia de género y elegís su cabeza nueva. Si alguna prenda no le sirve, vuelve al inventario.", 300),
         Producto { icono: 12819, ..p(22, tipo::NOMBRE, "Cambio de nombre", "Este personaje pasa a llamarse como quieras. Se puede una vez cada 30 días y el nombre viejo te queda reservado 90 días.", 500) },
@@ -1326,8 +1343,8 @@ mod tests {
         let t = Tienda { productos: vec![prod(1, tipo::ARMA), prod(2, tipo::NOMBRE), prod(3, tipo::BOVEDA)], ..Default::default() };
         assert_eq!(solapas(&t).iter().map(|s| s.1).collect::<Vec<_>>(), ["Aspectos", "Tu cara", "Comodidad", "Mis cosas"]);
         // Todos los tipos entran en una y sólo una, sin contar destacados.
-        for n in tipo::ARMADURA..=tipo::BARCA {
-            let en = [Solapa::Aspectos, Solapa::Colgantes, Solapa::Cara, Solapa::Comodidad].into_iter().filter(|&s| va_en(&prod(1, n), s)).count();
+        for n in tipo::ARMADURA..=tipo::MANUAL {
+            let en = [Solapa::Aspectos, Solapa::Mejoras, Solapa::Cara, Solapa::Comodidad].into_iter().filter(|&s| va_en(&prod(1, n), s)).count();
             assert_eq!(en, 1, "tipo {n}");
         }
         assert!(va_en(&Producto { antes: 700, ..prod(1, tipo::ARMA) }, Solapa::Destacados));
@@ -1404,7 +1421,7 @@ mod tests {
         // Ver un colgante no deja filtrada la lista de aspectos.
         v.d.productos.push(prod(26, tipo::COLGANTE));
         v.mostrar(26);
-        assert!(v.solapa == Solapa::Colgantes && v.sel == Some(26));
+        assert!(v.solapa == Solapa::Mejoras && v.sel == Some(26));
         v.ir_a(Solapa::Aspectos);
         assert!(v.ids().contains(&2));
     }

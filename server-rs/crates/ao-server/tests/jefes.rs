@@ -1089,9 +1089,13 @@ fn el_bandido_escapa_una_sola_vez() {
     piensa(&mut s, &e, 3);
     assert!(a_que_distancia(&s, b, e.ui) >= 2, "escapa");
     piensa(&mut s, &e, 8);
+    // Se fue de la vista: el jugador lo alcanza.
+    let donde = s.w.npcs[b as usize].pos;
+    let p = s.libre(donde.map, Some(WorldPos { y: donde.y - 2, ..donde }));
+    s.llevar(e.ui, p);
     s.w.npc_atacado(b, e.ui).unwrap();
     piensa(&mut s, &e, 25);
-    assert_eq!(a_que_distancia(&s, b, e.ui), 1, "vuelve y no escapa más");
+    assert_eq!(a_que_distancia(&s, b, e.ui), 1, "no escapa más");
 }
 
 #[test]
@@ -1330,4 +1334,205 @@ fn las_criaturas_venenosas_envenenan_al_vivo() {
         assert!(vivo == fuerza && muertes > 50, "{n}: {vivo} {muertes}");
         s.w.quitar_npc(ni);
     }
+}
+
+// ---------------------------------------------------------------- D-655 (P-333): cómo caminan
+
+const ESQUELETO: i16 = 503;
+
+fn lugar(s: &Srv, ni: i16) -> (i16, i16) {
+    (s.w.npcs[ni as usize].pos.x, s.w.npcs[ni as usize].pos.y)
+}
+
+/// Baldosas hasta quedar encima (sin contar diagonales).
+fn pasos_hasta(s: &Srv, ni: i16, ui: i16) -> i16 {
+    let (a, b) = (s.w.npcs[ni as usize].pos, s.w.users[ui as usize].pos);
+    (a.x - b.x).abs() + (a.y - b.y).abs()
+}
+
+fn pared(s: &mut Srv, e: &Escena, donde: &[(i16, i16)]) {
+    let yo = s.w.users[e.ui as usize].pos;
+    for &(dx, dy) in donde {
+        s.w.tile_mut(yo.map, yo.x + dx, yo.y + dy).unwrap().blocked = 1;
+    }
+}
+
+/// Limpia de paredes los alrededores: el mapa de la escena tiene árboles.
+fn claro(s: &mut Srv, e: &Escena) {
+    let yo = s.w.users[e.ui as usize].pos;
+    for y in yo.y - 9..=yo.y + 9 {
+        for x in yo.x - 9..=yo.x + 9 {
+            let t = s.w.tile_mut(yo.map, x, y).unwrap();
+            (t.blocked, t.trigger) = (0, 0);
+        }
+    }
+}
+
+#[test]
+fn las_criaturas_se_reparten_alrededor() {
+    // Con la baldosa del este ocupada, el VB6 dejaba a todas las demás paradas.
+    let al_lado = |compat: &str| {
+        let (mut s, e) = solo(compat);
+        claro(&mut s, &e);
+        let todas: Vec<i16> = [(1, 0), (4, 1), (5, 0), (4, -2)].map(|(x, y)| criatura(&mut s, &e, ESQUELETO, x, y)).to_vec();
+        piensa(&mut s, &e, 14);
+        todas.iter().filter(|&&k| pasos_hasta(&s, k, e.ui) == 1).count()
+    };
+    assert_eq!(al_lado(""), 4);
+    assert!(al_lado("caminan_bien = false") < 4);
+}
+
+#[test]
+fn rodean_una_pared_para_llegar() {
+    for npc in [ESQUELETO, JEFE, 543] {
+        let (mut s, e) = solo("");
+        claro(&mut s, &e);
+        pared(&mut s, &e, &[(2, -2), (2, -1), (2, 0), (2, 1), (2, 2), (1, 2), (1, -2)]);
+        let k = criatura(&mut s, &e, npc, 4, 0);
+        let mut turnos = 0;
+        while pasos_hasta(&s, k, e.ui) > 1 && turnos < 30 {
+            piensa(&mut s, &e, 1);
+            turnos += 1;
+        }
+        // La bruja y los que pelean de lejos no se arriman: ninguno de estos lo es.
+        assert!(turnos <= 14, "{npc}: {turnos} turnos");
+    }
+}
+
+#[test]
+fn la_que_no_entra_espera_cerca_y_quieta() {
+    let (mut s, e) = solo("");
+    claro(&mut s, &e);
+    // En un pasillo de una baldosa pasa una sola.
+    pared(&mut s, &e, &[(-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (2, 1), (2, -1), (3, 1), (3, -1), (4, 1), (4, -1)]);
+    let (una, otra) = (criatura(&mut s, &e, ESQUELETO, 3, 0), criatura(&mut s, &e, ESQUELETO, 5, 0));
+    piensa(&mut s, &e, 10);
+    assert_eq!((pasos_hasta(&s, una, e.ui), pasos_hasta(&s, otra, e.ui)), (1, 2));
+    let antes = lugar(&s, otra);
+    piensa(&mut s, &e, 10);
+    assert_eq!(lugar(&s, otra), antes, "no da vueltas mientras espera");
+}
+
+#[test]
+fn pega_o_camina_y_siempre_lo_mira() {
+    let (mut s, e) = solo("");
+    claro(&mut s, &e);
+    let b = criatura(&mut s, &e, LA_BRUJA, 1, 0);
+    let (mut pego, mut quieta) = (0, 0);
+    for _ in 0..60 {
+        let (antes, ultimo) = (lugar(&s, b), s.w.npcs[b as usize].ultimo_ataque);
+        piensa(&mut s, &e, 1);
+        let n = &s.w.npcs[b as usize];
+        let ataco = n.ultimo_ataque != ultimo;
+        if lugar(&s, b) != antes {
+            assert!(!ataco || pasos_hasta(&s, b, e.ui) > 1, "pegó y caminó en el mismo turno");
+        } else {
+            let yo = s.w.users[e.ui as usize].pos;
+            let (dx, dy) = (yo.x - n.pos.x, yo.y - n.pos.y);
+            let bien = match n.ch.heading {
+                1 => dy < 0,
+                2 => dx > 0,
+                3 => dy > 0,
+                _ => dx < 0,
+            };
+            assert!(bien, "de espaldas: mira {} y lo tiene en {dx},{dy}", n.ch.heading);
+            quieta += 1;
+        }
+        pego += ataco as i32;
+        s.w.npc_ataca_timer();
+    }
+    assert!(pego > 3 && quieta > 3, "{pego} {quieta}");
+}
+
+#[test]
+fn con_la_orbe_de_inhibicion_la_que_pelea_de_lejos_se_acerca() {
+    let (mut s, e) = solo("");
+    claro(&mut s, &e);
+    let b = criatura(&mut s, &e, LA_BRUJA, 4, 0);
+    s.dar(e.ui, &[(ORBE_INHIBICION, 1)]);
+    piensa(&mut s, &e, 8);
+    assert_eq!(pasos_hasta(&s, b, e.ui), 1);
+}
+
+/// Dar la vuelta a una pared lo obliga a perderlo de vista: no se lo olvida a mitad de camino. Si es demasiado larga no se va.
+#[test]
+fn rodea_una_pared_aunque_deje_de_verlo() {
+    for (hasta, llega) in [(7, true), (13, false)] {
+        let (mut s, e) = solo("");
+        claro(&mut s, &e);
+        let muro: Vec<(i16, i16)> = (-14..=hasta).map(|dy| (4, dy)).collect();
+        pared(&mut s, &e, &muro);
+        let k = criatura(&mut s, &e, ESQUELETO, 6, 0);
+        s.w.npc_atacado(k, e.ui).unwrap();
+        let mut sin_verlo = 0;
+        for _ in 0..40 {
+            piensa(&mut s, &e, 1);
+            let (a, b) = (s.w.npcs[k as usize].pos, s.w.users[e.ui as usize].pos);
+            sin_verlo += ((a.x - b.x).abs() > 8 || (a.y - b.y).abs() > 6) as i32;
+        }
+        assert_eq!((pasos_hasta(&s, k, e.ui) == 1, sin_verlo > 0), (llega, llega), "{:?}", lugar(&s, k));
+    }
+}
+
+/// La que huye con poca vida se va de la pantalla: no se queda en el borde yendo y viniendo.
+#[test]
+fn la_que_escapa_se_va_de_la_vista() {
+    let (mut s, e) = solo("");
+    claro(&mut s, &e);
+    let b = criatura(&mut s, &e, BANDIDO, 6, 4);
+    s.w.npc_atacado(b, e.ui).unwrap();
+    s.w.npcs[b as usize].stats.min_hp = s.w.npcs[b as usize].stats.max_hp / 10;
+    let mas = (0..5).map(|_| { piensa(&mut s, &e, 1); a_que_distancia(&s, b, e.ui) }).max().unwrap();
+    assert!(mas >= 9, "{mas}");
+}
+
+/// Sobre los mapas de verdad: desde donde el jugador se puede alcanzar caminando, la criatura llega, y sin dar vueltas de más.
+#[test]
+fn en_los_mapas_de_verdad_llegan_siempre() {
+    let (mut s, e) = solo("");
+    let (map, vuelve) = (s.w.users[e.ui as usize].pos.map, s.w.users[e.ui as usize].pos);
+    let mut semilla = 12345u32;
+    let mut azar = |n: i16| {
+        semilla = semilla.wrapping_mul(1_103_515_245).wrapping_add(12345);
+        ((semilla >> 16) % n as u32) as i16
+    };
+    let (mut casos, mut de_mas) = (0, 0);
+    while casos < 300 {
+        let yo = WorldPos { map, x: 15 + azar(70), y: 15 + azar(70) };
+        let suyo = WorldPos { x: yo.x + azar(15) - 7, y: yo.y + azar(11) - 5, ..yo };
+        let libre = |s: &Srv, p: WorldPos| s.w.legal_pos(p.map, p.x, p.y, false, true).unwrap_or(false);
+        if (yo.x, yo.y) == (suyo.x, suyo.y) || !libre(&s, yo) || !libre(&s, suyo) {
+            continue;
+        }
+        // El camino más corto que hay, para comparar.
+        let mut dist = std::collections::HashMap::from([((yo.x, yo.y), 0)]);
+        let mut cola = std::collections::VecDeque::from([(yo.x, yo.y)]);
+        while let Some((x, y)) = cola.pop_front() {
+            for (a, b) in [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)] {
+                let p = WorldPos { map, x: a, y: b };
+                if (a - yo.x).abs() <= 12 && (b - yo.y).abs() <= 12 && !dist.contains_key(&(a, b)) && s.w.legal_pos_npc(map, a, b, false).unwrap_or(false) && libre(&s, p) {
+                    dist.insert((a, b), dist[&(x, y)] + 1);
+                    cola.push_back((a, b));
+                }
+            }
+        }
+        let Some(&corto) = dist.get(&(suyo.x, suyo.y)).filter(|&&d| d <= 16) else { continue };
+        s.w.tile_mut(map, vuelve.x, vuelve.y).unwrap().user_index = 0;
+        s.w.users[e.ui as usize].pos = yo;
+        s.w.tile_mut(yo.map, yo.x, yo.y).unwrap().user_index = e.ui;
+        let k = s.w.spawn_npc(ESQUELETO, suyo, false, false).unwrap();
+        if lugar(&s, k) == (suyo.x, suyo.y) {
+            let mut turnos = 0;
+            while pasos_hasta(&s, k, e.ui) > 1 && turnos < 40 {
+                piensa(&mut s, &e, 1);
+                turnos += 1;
+            }
+            assert!(turnos < 40, "de {:?} a {:?} no llegó (son {corto} pasos)", (suyo.x, suyo.y), (yo.x, yo.y));
+            de_mas += (turnos + 1 - corto).max(0);
+            casos += 1;
+        }
+        s.w.quitar_npc(k);
+        s.w.tile_mut(yo.map, yo.x, yo.y).unwrap().user_index = 0;
+    }
+    assert!(de_mas <= casos / 10, "{de_mas} pasos de más en {casos}");
 }

@@ -78,7 +78,7 @@ pub struct Objeto {
     pub efecto: String,
     pub newbie: bool,
     /// D-413: quién puede vestir la ropa (sólo cuerpo, `CheckRazaUsaRopa`): "" (todos),
-    /// "altas" (Humano, Elfo, Drow, Orco) o "bajas" (Enano, Gnomo).
+    /// "altas" (Humano, Elfo, Drow, Orco), "bajas" (Enano, Gnomo) u "orcos".
     #[serde(skip_serializing_if = "String::is_empty")]
     pub razas: String,
     /// D-413: "Mujer" u "Hombre" si sólo la puede vestir uno (sólo cuerpo, `SexoPuedeUsarItem`).
@@ -99,15 +99,15 @@ fn es_cero(n: &i32) -> bool {
     *n == 0
 }
 
-/// D-413: razas que pueden vestir una ropa de cuerpo (como `CheckRazaUsaRopa`, ao-game/src/inv.rs).
+/// D-413: razas que pueden vestir una ropa de cuerpo o usar una montura (como `CheckRazaUsaRopa`, ao-game/src/inv.rs).
 fn razas_ropa(o: &ObjData) -> String {
-    if o.obj_type != OT_ARMADURA || o.sub_tipo != 0 {
+    if o.obj_type != OT_MONTURAS && (o.obj_type != OT_ARMADURA || o.sub_tipo != 0) {
         return String::new();
     }
     match (o.raza_tipo, o.raza_enana) {
         (1, _) | (0, 0) => "altas".into(),
         (2, _) | (0, _) => "bajas".into(),
-        // `RazaTipo=3` (orcos) no lo puede vestir nadie (la rama del Orco es inalcanzable).
+        (3, _) => "orcos".into(), // D-658
         _ => "ninguna".into(),
     }
 }
@@ -507,11 +507,17 @@ pub fn efecto(
         OT_MINERALES if o.min_skill > 0 => partes.push(format!("Se funde en lingotes: pide {} de Minería", o.min_skill)),
         OT_MINERALES => partes.push("Se funde en lingotes".into()),
         OT_BARCOS => partes.push(format!(
-            "Sirve para navegar: {}; pescadores y mercenarios, {}",
+            "Sirve para navegar, a la misma velocidad que a pie: {}; pescadores y mercenarios, {}",
             pide_skill(o.min_skill as i32, "Navegación"),
             o.min_skill as i32 * 3 / 4
         )),
-        OT_MONTURAS => partes.push(format!("Sirve para montar: {}", pide_skill(o.min_skill as i32, "Equitación"))),
+        // D-657
+        OT_MONTURAS => partes.push(format!(
+            "Montura {}: corre un {} % más que a pie; {}",
+            ["común", "reforzada", "de guerra"][ao_protocol::cuerpos::nivel_montura(o.ropaje).clamp(1, 3) as usize - 1],
+            ao_protocol::cuerpos::velocidad(o.ropaje, 0) - ao_protocol::cuerpos::A_PIE,
+            pide_skill(o.min_skill as i32, "Equitación")
+        )),
         OT_RUNA => partes.push("Te lleva a tu ciudad de hogar (desde una ciudad, sin haber peleado hace 10 segundos)".into()),
         OT_PASAJES => match mapa(o.hasta_map) {
             Some(m) if !m.is_empty() => partes.push(format!("Viaje a {m}")),
@@ -840,7 +846,7 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
                 clases_prohibidas: o
                     .clase_prohibida_v09
                     .iter()
-                    .filter(|&&c| c > 0)
+                    .filter(|&&c| c > 0 && o.clase_tipo == 0)
                     .map(|&c| clase_nombre(c).to_string())
                     .collect(),
                 descripcion: match fichas.get(&(o.hechizo_index as i32)) {
@@ -970,6 +976,8 @@ mod tests {
         assert_eq!((o(1611).dano_magico, o(1611).nivel), (5, 40));
         assert_eq!((o(1147).min_hit, o(1147).max_hit, o(1147).dano_magico), (17, 22, 20));
         assert!(d.objetos.values().any(|x| x.resistencia_magica > 0));
+        // Las monturas reforzadas las usa cualquier clase (`ClaseTipo` anula la lista); la de Nigromante, no.
+        assert!((1345..=1348).all(|i| o(i).clases_prohibidas.is_empty()) && o(1350).clases_prohibidas.len() > 10);
         // D-524, D-526: los jefes se marcan, y la Cripta se entra por el Bosque Desconocido.
         assert!(d.npcs[&597].jefe && d.npcs[&633].jefe && !d.npcs[&500].jefe);
         assert_eq!(d.mapas[&853].entradas[0].0, 72);

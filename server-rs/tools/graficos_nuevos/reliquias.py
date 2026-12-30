@@ -99,10 +99,15 @@ def armar():
     return {p: ('cp1252', '\n'.join(ls) + '\n'), q: ('utf-16', o), d: ('cp1252', g)}
 
 
+def sin_orden(t):
+    """Las secciones (o las líneas, si no hay) sin importar en qué orden están: otros programas también agregan al final."""
+    t = t.replace('\r', ''); return sorted(x.strip() for x in (re.split(r'(?m)^(?=\[)', t) if re.search(r'(?m)^\[', t) else t.split('\n')) if x.strip())
+
+
 def main():
     imagen = a_rgb(tira())[0]; b = f'{ED}/Graficos/{ARCHIVO}.bmp'; textos = armar()
     if ARGS[:1] == ['--revisar']:
-        mal = [os.path.basename(p) for p, (cod, t) in textos.items() if open(p, encoding=cod, newline='').read() != t]
+        mal = [os.path.basename(p) for p, (cod, t) in textos.items() if sin_orden(open(p, encoding=cod, newline='').read()) != sin_orden(t)]
         if Image.open(b).convert('RGB').tobytes() != imagen.tobytes():
             mal.append(os.path.basename(b))
         print(f'{len(LISTA) - 1} reliquias; desactualizados: {mal or 0}'); sys.exit(1 if mal else 0)

@@ -372,13 +372,14 @@ impl App {
         let py = self.ui.mouse.y - vista.y;
         let (tx, ty) = self.mundo.baldosa_en(px, py);
         let (x, y) = (tx as u8, ty as u8);
+        let (bx, by) = self.mundo.blanco_en(px, py);
         if !izquierdo {
             // C-289: un clic en el yacimiento y sigue solo; en una criatura, le sigue pegando.
             if self.trabajar_en(tx, ty, true) {
                 return;
             }
             self.enviar(C::DoubleClick { x, y });
-            self.atacar_a(tx, ty);
+            self.atacar_a(bx, by);
             return;
         }
         // D-422: Shift + click sobre el propio personaje (su baldosa o la de la cabeza, arriba)
@@ -400,7 +401,7 @@ impl App {
         }
         if self.usando_skill == 0 && get_time() < self.iv.pidio_hechizo {
             // El servidor todavía no contestó "elegí el objetivo": el clic queda esperando.
-            self.iv.objetivo_guardado = Some(((x, y), self.iv.pidio_hechizo));
+            self.iv.objetivo_guardado = Some(((bx as u8, by as u8), self.iv.pidio_hechizo));
             return;
         }
         // C-289: la herramienta usada con la tecla y el clic, y también el clic solo, siguen solos.
@@ -411,7 +412,7 @@ impl App {
             }
             self.usando_skill = skill;
         }
-        if self.tirar_en(x, y) || self.trabajar_en(tx, ty, false) {
+        if self.tirar_en(bx as u8, by as u8) || self.trabajar_en(tx, ty, false) {
             return;
         }
         self.enviar(C::LeftClick { x, y });
@@ -445,7 +446,7 @@ impl App {
             // donde se hizo el clic.
             let vista = self.vista();
             let (x, y) = if vista.contiene(self.ui.mouse) {
-                let (x, y) = self.mundo.baldosa_en(self.ui.mouse.x - vista.x, self.ui.mouse.y - vista.y);
+                let (x, y) = self.mundo.blanco_en(self.ui.mouse.x - vista.x, self.ui.mouse.y - vista.y);
                 (x as u8, y as u8)
             } else {
                 donde
@@ -868,7 +869,7 @@ impl App {
             .get(&self.mundo.user_char)
             .map_or((0, 0), |p| (p.cuerpo, p.aspecto.cuerpo));
         if self.user.montando && !self.user.navegando && !self.user.muerto() && !mundo::es_cuerpo_montura(cuerpo) {
-            cuerpo = ao_protocol::cuerpos::MONTURAS[0];
+            cuerpo = ao_protocol::cuerpos::MONTURAS[0].0;
         }
         self.mundo.fijar_velocidad_propia(mundo::velocidad_cuerpo(cuerpo, aspecto));
         // C-210 (P-88): la opción se lee en cada cuadro (cambia al aceptar Opciones).

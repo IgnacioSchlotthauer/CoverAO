@@ -741,7 +741,8 @@ Control: `ropa_puesta.py --revisar`, `alinear_cuerpos.py --revisar`.
 ## Las skins en varios colores (D-609, D-630, P-312)
 
 No llevan imágenes: `ao-recursos/src/tinte.rs` tiñe el dibujo de la skin al cargarlo. Cambia sólo el adorno (la bola, la gema, la llama, la tela), nunca la madera, el
-hueso, el cuero ni el metal. Qué parte es se elige a mano para cada skin, con `server-rs/tools/graficos_nuevos/tintes.py`:
+hueso, el cuero ni el metal; en la ropa y los sombreros, toda la tela del color principal (`"familia": true`, C-313). Qué parte es se elige a mano para cada skin, con
+`server-rs/tools/graficos_nuevos/tintes.py`:
 
 ```bash
 cd server-rs/tools/graficos_nuevos
@@ -801,6 +802,10 @@ los gráficos, los objetos y los productos. Unas 370 generaciones entre las dos 
 - Cambian de color las astas, el hielo, las alas, el fuego o las velas. El Draco cambia entero: las escamas son lo suyo.
 - `monturas.py ver F.png` (o `bajos`, `barcas`) las muestra con un personaje arriba, como el cliente, y al lado de una del juego.
 - Las premium (D-640) son las últimas cuatro de cada lista: sus cuerpos empiezan en 1121 y 1171, y por ese número van más rápido (`ao-protocol/src/cuerpos.rs`).
+- Las de D-659 (`SOLAS` en `monturas2_pl.py`; `NUEVAS` y `SKINS2` en `monturas.py`) se pidieron ya sin jinete y de costado, de frente y de espaldas: `solas`, `costados`,
+  `caminar`, `iconos` y `acomodar`. Unas 190 generaciones. Donde un ala o las astas tapan la silla, la altura del asiento va escrita en `ASIENTO`. Van al final de cada
+  lista para no cambiar los números de las que ya estaban, y las de `NUEVAS` no se venden como skin.
+- Los productos del 776 en adelante (`A_MANO` en `aspectos_armas.py`) están escritos a mano, arriba, y ningún programa los toca.
 - Cuatro programas escriben `Tienda.dat`, y cada uno corta el archivo donde empieza lo suyo. Van siempre en este orden: `aspectos_armas.py`, `aspectos_ropa.py`,
   `monturas.py`, `variantes_armas.py`. Al final, `tintes.py`.
 

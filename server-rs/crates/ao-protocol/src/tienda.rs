@@ -35,6 +35,8 @@ pub mod tipo {
     /// D-633: se ven sobre cualquier montura o barca.
     pub const MONTURA: u8 = 15;
     pub const BARCA: u8 = 16;
+    /// D-656: horas de caza con más experiencia, para un personaje.
+    pub const MANUAL: u8 = 17;
 }
 
 /// D-626: de quién es cada cara.

@@ -19,6 +19,7 @@ use ao_creditos::mercado::{Estado, Publicar, Venta, PERSONAJE};
 use ao_data::accounts::{add_user_in_account, num_pjs};
 use ao_data::charfile::CharFile;
 use ao_data::consts::{BOVEDA_SLOTS_TOTAL, LISTA_ATRIBUTOS, MAX_BANCOINVENTORY_SLOTS, SKILLS_NAMES};
+use ao_data::tienda::Tipo;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use vb6compat::ini::ProfileFile;
@@ -117,7 +118,8 @@ impl World {
         if boveda[MAX_BANCOINVENTORY_SLOTS as usize..].iter().any(|c| c.0 > 0) {
             return Some("Tiene cosas en las pestañas compradas de la bóveda, que son de tu cuenta. Pasalas a la primera o dejáselas a otro personaje.".into());
         }
-        let cambio = self.con_libro(|l| l.pendientes(&CAMBIOS)).unwrap_or_default();
+        let sin_aplicar = [&CAMBIOS[..], &[Tipo::Manual.texto()]].concat();
+        let cambio = self.con_libro(|l| l.pendientes(&sin_aplicar)).unwrap_or_default();
         if cambio.iter().any(|c| c.personaje.eq_ignore_ascii_case(personaje)) {
             return Some("Tiene una compra de la Tienda Legión sin aplicar. Entrá con él al juego para que se termine.".into());
         }

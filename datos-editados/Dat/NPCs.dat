@@ -116,20 +116,20 @@ Heading=3
 Movement=1
 Comercia=1
 TipoItems=44
-NROITEMS=16
+NROITEMS=18
 'Montura (Altos)
 Obj1=1342-100
 'Montura (Bajos)
 Obj2=1343-100
 'Huargo (Orcos)
 Obj3=1344-100
-'Montura Reforzada (Altos - Mágicos)
+'Montura Reforzada Blanca (Altos)
 Obj4=1345-100
-'Montura Reforzada (Altos - Guerreros)
+'Montura Reforzada Acorazada (Altos)
 Obj5=1346-100
-'Montura Reforzada (Bajos - Mágicos)
+'Montura Reforzada Blanca (Bajos)
 Obj6=1347-100
-'Montura Reforzada (Bajos - Guerreros)
+'Montura Reforzada Acorazada (Bajos)
 Obj7=1348-100
 'Huargo Reforzado (Orcos)
 Obj8=1349-100
@@ -149,6 +149,10 @@ Obj14=2083-100
 Obj15=2084-100
 'León Blanco (Bajos)
 Obj16=2085-100
+'Jabalí Acorazado (Bajos)
+Obj17=2119-100
+'Huargo de Guerra (Orcos)
+Obj18=2120-100
 LocaleID=133
 
 '--------------> Carpintería <--------------
@@ -7697,7 +7701,7 @@ Sp2=25
 miedo=10
 TiraItem=10
 LocaleID=173
-NROITEMS=7
+NROITEMS=9
 Obj1=388-10-40
 Obj2=1081-1-2
 Obj3=1903-3-60
@@ -7705,6 +7709,8 @@ Obj4=652-1-4
 Obj5=495-1-4
 Obj6=2011-1-4
 Obj7=410-1-5
+Obj8=2122-1-1
+Obj9=2123-1-1
 
 [NPC512] 'Hechicero
 Name=Hechicero de Fuego
@@ -8601,7 +8607,7 @@ Sp2=25
 miedo=10
 TiraItem=10
 LocaleID=204
-NROITEMS=8
+NROITEMS=10
 Obj1=388-10-30
 Obj2=1081-1-1
 Obj3=1903-3-60
@@ -8610,6 +8616,8 @@ Obj5=1217-1-4
 Obj6=1218-1-4
 Obj7=2009-1-3
 Obj8=408-1-5
+Obj9=2122-1-1
+Obj10=2123-1-1
 
 [NPC543] ' Demonio
 Name=Demonio
@@ -10082,7 +10090,7 @@ Sp4=65
 miedo=11
 TiraItem=100
 LocaleID=252
-NROITEMS=9
+NROITEMS=11
 Obj1=26-1
 Obj2=388-15-40
 Obj3=1081-1-2
@@ -10092,6 +10100,8 @@ Obj6=876-1-5
 Obj7=878-1-5
 Obj8=2011-1-5
 Obj9=406-1-5
+Obj10=2122-1-1
+Obj11=2123-1-1
 
 [NPC591] ' Dark Greco
 Name=Dark Greco
@@ -10328,7 +10338,7 @@ Sp3=66
 Sp4=65
 miedo=11
 TiraItem=100
-NROITEMS=11
+NROITEMS=13
 Obj1=481-1
 Obj2=388-10-40
 Obj3=1095-1-1
@@ -10340,6 +10350,8 @@ Obj8=2011-1-4
 Obj9=406-1-3
 Obj10=1081-1-1
 Obj11=652-1-3
+Obj12=2122-1-1
+Obj13=2123-1-1
 
 '[NPC598] 'Vaca loca
 'Name=Vaca
@@ -10790,7 +10802,7 @@ Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=270
-NROITEMS=10
+NROITEMS=12
 Obj1=388-5-25
 Obj2=670-1-1
 Obj3=1149-1-1
@@ -10801,6 +10813,8 @@ Obj7=1770-1-4
 Obj8=2008-1-3
 Obj9=2010-1-2
 Obj10=410-1-1
+Obj11=1351-1-2
+Obj12=2121-1-2
 Snd1=563
 
 [NPC615] 'Guardian

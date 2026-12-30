@@ -297,6 +297,13 @@ impl App {
         }
     }
 
+    /// D-658: a quien no es orco el servidor le cambia el huargo por la montura del mismo precio. El atajo que lo tenía pasa a ésa.
+    fn montura_por_el_huargo(&mut self, todo: &[Item], huargo: i16) -> Option<usize> {
+        let d = self.datos_juego()?;
+        let era = d.objeto(huargo as i32).filter(|o| o.razas == "orcos")?;
+        todo.iter().position(|it| it.cantidad > 0 && d.objeto(it.obj as i32).is_some_and(|o| o.tipo == era.tipo && o.valor == era.valor))
+    }
+
     /// Usa el atajo `i`.
     pub fn usar_atajo(&mut self, i: usize) {
         let Some(a) = self.atajos().get(i).cloned() else {
@@ -306,7 +313,14 @@ impl App {
             OBJETO => {
                 // D-439: también en las ranuras de equipo (casillas 37..=43).
                 let todo = self.todo_inv();
-                let Some(s) = buscar_objeto(&todo, a.indice, a.casilla) else {
+                let s = buscar_objeto(&todo, a.indice, a.casilla).or_else(|| {
+                    let s = self.montura_por_el_huargo(&todo, a.indice)?;
+                    let it = &todo[s];
+                    let casilla = crate::equipo::slot_de_indice(s);
+                    self.asignar_atajo(i, Atajo { indice: it.obj, casilla, nombre: it.nombre.clone(), grh: it.grh, ..a.clone() });
+                    Some(s)
+                });
+                let Some(s) = s else {
                     self.consola_fuente(format!("No tenés {}.", a.nombre), 3, Canal::Chat);
                     return;
                 };

@@ -8,7 +8,7 @@
 //! [PRODUCTO1]
 //! Nombre=Armadura del Alba
 //! Tipo=Armadura          ; Armadura, Arma, Escudo, Casco, Conjunto, Cabeza, Genero, Nombre, Lugar,
-//!                        ; Boveda, Atajos, Colgante, Foto (la cara propia, D-553), Montura o Barca (D-633)
+//!                        ; Boveda, Atajos, Colgante, Foto (la cara propia, D-553), Montura o Barca (D-633), Manual (D-656)
 //! Precio=500
 //! Descripcion=...
 //! Icono=32740            ; GrhIndex del dibujo en la lista
@@ -23,7 +23,8 @@
 //! Casco=60
 //! Incluye=1,2,3          ; conjunto: los productos que trae
 //! Efecto=Vida            ; colgante: Vida o Mana (del daño que se hace), Oro o Botin (al matar)...
-//! Cuanto=3               ; ...y cuánto, en %
+//! Cuanto=3               ; ...y cuánto, en %. En un manual, la experiencia que suma (hasta 25)...
+//! Horas=10               ; ...y cuántas horas de caza dura
 //! Desde=2027-01-15       ; sólo se vende entre esas fechas
 //! Hasta=2027-02-15
 //! PrecioOferta=400       ; más barato hasta OfertaHasta
@@ -63,12 +64,14 @@ pub enum Tipo {
     /// D-633: se ve montado, sobre cualquier montura, o navegando, sobre cualquier barca.
     Montura = 15,
     Barca = 16,
+    /// D-656: más experiencia de las criaturas, por unas horas de caza, para un personaje.
+    Manual = 17,
 }
 
 impl Tipo {
     pub const DIAS_PREMIUM: i64 = 30;
 
-    pub const TODOS: [(Tipo, &'static str); 16] = [
+    pub const TODOS: [(Tipo, &'static str); 17] = [
         (Tipo::Armadura, "Armadura"),
         (Tipo::Arma, "Arma"),
         (Tipo::Escudo, "Escudo"),
@@ -85,6 +88,7 @@ impl Tipo {
         (Tipo::Premium, "Premium"),
         (Tipo::Montura, "Montura"),
         (Tipo::Barca, "Barca"),
+        (Tipo::Manual, "Manual"),
     ];
 
     /// Cómo se escribe en `Tienda.dat` y en el libro de créditos.
@@ -150,6 +154,7 @@ pub struct Producto {
     pub efecto: Efecto,
     /// En %.
     pub cuanto: i32,
+    pub horas: i32,
     /// Días desde 1970 (el último cuenta entero).
     pub desde: Option<i64>,
     pub hasta: Option<i64>,
@@ -299,6 +304,7 @@ pub fn load_tienda_from(f: &ProfileFile) -> Tienda {
                 .find(|x| x.1.eq_ignore_ascii_case(&texto("Efecto")))
                 .map_or(Efecto::Ninguno, |x| x.0),
             cuanto: num("Cuanto", 100),
+            horas: num("Horas", 100),
             desde,
             hasta,
             precio_oferta: num("PrecioOferta", 1_000_000),
@@ -314,6 +320,7 @@ pub fn load_tienda_from(f: &ProfileFile) -> Tienda {
             Tipo::Casco if p.casco == 0 => Some("falta Casco"),
             Tipo::Conjunto if p.incluye.is_empty() => Some("falta Incluye"),
             Tipo::Colgante if p.efecto == Efecto::Ninguno || p.cuanto == 0 => Some("faltan Efecto y Cuanto"),
+            Tipo::Manual if !(1..=25).contains(&p.cuanto) || p.horas == 0 => Some("faltan Horas y Cuanto, que va de 1 a 25"),
             _ => None,
         };
         match falta {

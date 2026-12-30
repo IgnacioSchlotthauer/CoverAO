@@ -5,7 +5,7 @@ use crate::inv::{distancia, Obj};
 use crate::send::font;
 use crate::tcp::{I_CABEZA_MUERTO, I_CUERPO_MUERTO, NINGUN_ARMA, NINGUN_CASCO, NINGUN_ESCUDO};
 use crate::world::World;
-use ao_data::consts::{class, skill};
+use ao_data::consts::{class, obj_type::OT_MONTURAS, skill};
 use ao_data::maps::WorldPos;
 use ao_data::objs::ObjData;
 use ao_protocol::server::CarpItem;
@@ -197,6 +197,49 @@ impl World {
                 invisible: false,
             },
         );
+    }
+
+    /// D-658: los huargos pasaron a ser sólo de los orcos. A quien ya tenía uno y es de otra raza se le cambia, en la misma
+    /// casilla, por la montura del mismo precio que sí puede usar (`OtraRaza` en obj.dat). Devuelve el objeto que queda.
+    pub(crate) fn montura_de_su_raza(&mut self, ui: i16, slot: u8) -> VbResult<i16> {
+        let oi = self.users[ui as usize].invent.slot(slot as i32)?.obj_index;
+        if oi < 1 || self.check_raza_usa_ropa(ui, oi) {
+            return Ok(oi);
+        }
+        let d = self.obj(oi)?.clone();
+        let Some(otra) = d.otra_raza.iter().copied().find(|&o| self.check_raza_usa_ropa(ui, o)) else {
+            return Ok(oi);
+        };
+        let u = &mut self.users[ui as usize];
+        u.invent.slot_mut(slot as i32)?.obj_index = otra;
+        if u.invent.montura_slot == slot && u.invent.montura_obj_index == oi {
+            u.invent.montura_obj_index = otra;
+        }
+        self.write_change_inventory_slot(ui, slot);
+        let nueva = self.obj(otra)?.name.clone();
+        self.info(ui, &format!("{}: ahora sólo le responde a los orcos. Te la cambiamos por {nueva}, que vale lo mismo.", d.name));
+        Ok(otra)
+    }
+
+    /// D-658: lo mismo para quien entra montado en una que ya no es de su raza.
+    pub fn montura_de_su_raza_al_entrar(&mut self, ui: i16) -> VbResult<()> {
+        let u = &self.users[ui as usize];
+        let (slot, antes) = (u.invent.montura_slot, u.invent.montura_obj_index);
+        if u.flags.montando == 1 && (antes < 1 || self.obj(antes)?.obj_type != OT_MONTURAS) {
+            // Quedó guardado montado en algo que ya no tiene: los golpes daban error y no le hacían nada.
+            let i = &mut self.users[ui as usize].invent;
+            (i.montura_slot, i.montura_obj_index) = (0, 0);
+            return self.desmontar(ui);
+        }
+        if u.flags.montando != 1 || slot == 0 || u.invent.slot(slot as i32)?.obj_index != antes {
+            return Ok(());
+        }
+        let oi = self.montura_de_su_raza(ui, slot)?;
+        if oi != antes && self.users[ui as usize].flags.muerto == 0 {
+            self.users[ui as usize].ch.body = self.obj(oi)?.ropaje;
+            self.refresh_user_char(ui);
+        }
+        Ok(())
     }
 
     /// `DoEquita` (Trabajo.bas:173).

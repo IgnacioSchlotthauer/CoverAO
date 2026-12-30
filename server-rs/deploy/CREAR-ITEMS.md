@@ -59,7 +59,7 @@ que querés.
 | **Material** (29), **Piel** (30), **Mineral** (23) | Para vender o fabricar. | — |
 | **Llave** (9), **Libro** (12) | Abre puertas / se lee. | `Clave` / `Texto` |
 | **Anillo** (18) — parcial | Defensa mágica. Los anillos especiales (laúd, súper anillo) los reconoce el juego por su número: uno nuevo no los copia. | `DefensaMagica` |
-| **Montura** (44) — parcial | Montar. El servidor no lee la skill mínima en las monturas. | `NumRopaje`, `MINDEF`/`MAXDEF` |
+| **Montura** (44) — parcial | Montar. Lo que corre sale del `NumRopaje`: uno nuevo va también en el código (`docs-migracion/MONTURAS.md`). | `NumRopaje`, `MINDEF`/`MAXDEF`, `MinSkill` (Equitación), `RazaTipo` (3: sólo orcos), `ResistenciaMagica` |
 
 Un **arma** o unos **nudillos** también pueden llevar `Potenciador` (velocidad, robo de vida, perforar armadura, daño a criaturas o ahorro de maná): los valores que ya están
 medidos son los de `docs-migracion/RELIQUIAS.md`.
@@ -212,7 +212,8 @@ subido se ve sin imagen. Con un ícono existente se ve bien.
 ## 7. La Tienda Legión (créditos)
 
 Lo que se vende por créditos está en `datos-editados/Dat/Tienda.dat`, un archivo de texto que se edita a mano (guardarlo en
-ANSI / Windows-1252, como los otros `.dat`). Es apariencia, comodidad y los colgantes: nada de ahí cuenta en una pelea entre jugadores.
+ANSI / Windows-1252, como los otros `.dat`). Es apariencia, comodidad, los colgantes y los
+manuales de experiencia: nada de ahí cuenta en una pelea entre jugadores.
 
 ```ini
 [PRODUCTO11]
@@ -226,7 +227,7 @@ Descripcion=Lo que lee el jugador.
 ```
 
 - `Tipo`: `Armadura`, `Arma`, `Escudo`, `Casco`, `Conjunto`, `Cabeza`, `Genero`, `Nombre`, `Lugar`, `Boveda`, `Atajos`,
-  `Colgante`, `Foto`, `Montura` o `Barca`.
+  `Colgante`, `Foto`, `Montura`, `Barca` o `Manual`.
 - Según el tipo: `Cuerpo` y `CuerpoBajo` (enanos y gnomos), `Arma` y `Objetos` (los números de las armas en las que se
   ve, separados por comas: el arma y sus mejoras), `Escudo`, `Casco`, o `Incluye=1,2,3` en un conjunto.
 - En vez de `Objetos`, `TipoArma` (`Espada`, `Hacha`, `Maza`, `Lanza`, `Daga`, `Baculo` o `Arco`) lo hace valer para todas las de ese tipo. Si
@@ -237,6 +238,7 @@ Descripcion=Lo que lee el jugador.
   escribe `tools/graficos_nuevos/monturas.py`, junto con las que se consiguen jugando. Las monturas nuestras se dibujan sin jinete: `silla` en
   `cliente-editado/monturas.txt` dice a qué altura va el personaje. Con un `Cuerpo` de 1121 a 1149 (montura) o de 1171 a 1199
   (barca) va apenas más rápido: son las premium.
+- `Manual` lleva `Cuanto` (el % de experiencia de más, hasta 25) y `Horas` (de caza). Un número nuevo va del 776 en adelante: los de antes los reparten los programas.
 - Las otras skins de cada arma, con su efecto de fondo (del `[PRODUCTO400]` en adelante), las escribe `tools/graficos_nuevos/variantes_armas.py`: para sumar
   una, un renglón al final de `variantes.json` (`docs-migracion/GRAFICOS-NUEVOS.md`, "Varias skins para cada arma").
 - En `[INIT]`, `PorcentajeColor` y `PorcentajeColores` son lo que sale un color de una skin y los siete juntos, en % de su precio (25 y 75).

@@ -199,6 +199,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         jefes_que_invocan: cfg.compat.jefes_que_invocan,
         jefes_ataques_zona: cfg.compat.jefes_ataques_zona,
         criaturas_astutas: cfg.compat.criaturas_astutas,
+        caminan_bien: cfg.compat.caminan_bien,
         trabajo_continuo: cfg.compat.trabajo_continuo,
         fabricar_con_boveda: cfg.compat.fabricar_con_boveda,
         nudillos_guardados: cfg.compat.nudillos_guardados,

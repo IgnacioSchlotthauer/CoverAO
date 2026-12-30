@@ -37,7 +37,7 @@ pub struct ObjInfo {
     /// estar vacío.
     pub efecto: String,
     pub newbie: bool,
-    /// D-413: "altas", "bajas" o "ninguna" para la ropa de cuerpo; vacío si no depende de la raza.
+    /// D-413: "altas", "bajas", "orcos" o "ninguna" para la ropa de cuerpo y las monturas; vacío si no depende de la raza.
     pub razas: String,
     /// D-413: "Mujer" u "Hombre" si sólo la puede vestir uno.
     pub sexo: String,
@@ -207,6 +207,7 @@ pub fn puede_usar(o: &ObjInfo, clase: u8, raza: u8, genero: u8) -> bool {
     match o.razas.as_str() {
         "altas" if baja => return false,
         "bajas" if alta => return false,
+        "orcos" if (alta || baja) && raza != 6 => return false,
         "ninguna" if alta || baja => return false,
         _ => {}
     }

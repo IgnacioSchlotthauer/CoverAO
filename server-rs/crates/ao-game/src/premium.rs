@@ -97,6 +97,8 @@ pub struct EstadoPremium {
     pub colores: BTreeMap<i16, u8>,
     /// Centésimas de punto del colgante que todavía no llegaron a uno.
     resto: i32,
+    /// D-656: los manuales de experiencia.
+    pub manuales: crate::manuales::Manuales,
     /// Lo último que se mandó al área.
     enviado: pt::Aspecto,
 }
@@ -346,7 +348,7 @@ impl World {
         let puestos = f.get(SEC, "Puestos").split(',').filter_map(|x| x.trim().parse().ok()).filter(|p| tiene.contains(p)).collect();
         let mut colores = leer_colores(&f);
         colores.retain(|&p, &mut c| tiene.contains(&p) && self.colores_de(&compras, p) & (1 << c) != 0);
-        self.users[ui as usize].premium = EstadoPremium { cargado: true, tiene, puestos, colores, ..Default::default() };
+        self.users[ui as usize].premium = EstadoPremium { cargado: true, tiene, puestos, colores, manuales: crate::manuales::Manuales::leer(&f), ..Default::default() };
         if self.entiende_beneficios(ui) {
             let p = vigentes(&compras, Tipo::Boveda).count().min(MAX_PESTANIAS) as u8;
             self.users[ui as usize].banco_invent.max_slots = MAX_BANCOINVENTORY_SLOTS * (1 + p);
@@ -366,6 +368,7 @@ impl World {
                 self.con_libro(|l| l.marcar_usada(c.id));
             }
         }
+        self.manual_al_entrar(ui);
         Ok(())
     }
 
@@ -378,11 +381,13 @@ impl World {
         let mut f = ProfileFile::load(path);
         let v = e.puestos.iter().map(|p| p.to_string()).collect::<Vec<_>>().join(",");
         let c = e.colores.iter().map(|(p, c)| format!("{p}:{c}")).collect::<Vec<_>>().join(",");
-        if !self.guardar_cara(ui, &mut f) && f.get(SEC, "Puestos") == v && f.get(SEC, "Colores") == c {
+        let [m1, m2] = e.manuales.claves();
+        let claves = [(SEC, "Puestos", v), (SEC, "Colores", c), m1, m2];
+        if !self.guardar_cara(ui, &mut f) && claves.iter().all(|(s, k, v)| f.get(s, k) == *v) {
             return;
         }
-        for (clave, v) in [("Puestos", v), ("Colores", c)] {
-            f.set(SEC, clave, (!v.is_empty()).then_some(v.as_str()));
+        for (s, k, v) in claves {
+            f.set(s, k, (!v.is_empty()).then_some(v.as_str()));
         }
         if let Err(err) = f.save(path) {
             tracing::error!("No se pudieron guardar los aspectos de {}: {err}", self.users[ui as usize].name);
@@ -676,6 +681,7 @@ impl World {
                 self.brillo_revisar(ui);
                 self.jinete_revisar(ui);
                 self.cara_segundo(ui);
+                self.manual_segundo(ui);
             }
         }
     }
@@ -845,6 +851,12 @@ impl World {
             let queda = if dias == 1 { "Te queda 1 día".into() } else { format!("Te quedan {dias} días") };
             descripcion += &format!(" {queda}: si lo comprás de nuevo se suman {}.", Tipo::DIAS_PREMIUM);
         }
+        let mut no_manual = None;
+        if p.tipo == Tipo::Manual {
+            let (texto, no) = self.manual_en_tienda(ui, p);
+            descripcion += &texto;
+            no_manual = no;
+        }
         let piezas = if p.tipo.se_pone() || p.tipo == Tipo::Conjunto { t.piezas(p.id) } else { Vec::new() };
         let faltan: Vec<&Producto> = piezas.iter().filter(|x| !e.tiene.contains(x)).filter_map(|&x| t.producto(x)).collect();
         if p.tipo == Tipo::Conjunto && faltan.len() < piezas.len() {
@@ -877,7 +889,7 @@ impl World {
                     (pt::estado::NO, m.into())
                 }
                 Tipo::Lugar if self.opts.max_personajes_cuenta == 0 => (pt::estado::NO, "Acá no hay límite de personajes.".into()),
-                _ => (pt::estado::SE_PUEDE, String::new()),
+                _ => no_manual.map_or((pt::estado::SE_PUEDE, String::new()), |m| (pt::estado::NO, m)),
             }
         };
         let mut aspecto = pt::Aspecto::default();
@@ -1008,6 +1020,13 @@ impl World {
                 self.users[ui as usize].banco_invent.max_slots += MAX_BANCOINVENTORY_SLOTS;
                 self.write_beneficios(ui, &cuenta);
                 "Listo: tu bóveda tiene una pestaña más, y la tienen todos los personajes de tu cuenta."
+            }
+            Tipo::Manual => {
+                self.manual_aplicar(ui, compra, true, (p.cuanto, p.horas));
+                if let Some((por, _)) = self.users[ui as usize].premium.manuales.en_uso().filter(|m| m.0 > p.cuanto) {
+                    return Ok(Ok(format!("Listo: empieza cuando se termine el de +{por} %, que suma más.")));
+                }
+                "Listo: suma desde la próxima criatura, y el tiempo corre sólo mientras cazás."
             }
             Tipo::Premium => {
                 self.premium_semanas(&cuenta);
@@ -1492,6 +1511,7 @@ impl World {
                 (tiene >= self.tope_personajes(&c.cuenta)).then(|| "Ese lugar está ocupado: primero tiene que borrar un personaje.".into())
             }
             "Premium" => Some("Los créditos de Premium se dan de a uno por semana. Si hace falta, dale los créditos con /DARCREDITOS.".into()),
+            "Manual" if c.usada => Some("Las horas ya están en el personaje. Si hace falta, dale los créditos con /DARCREDITOS.".into()),
             "Boveda" if conectado => Some("Tiene que estar desconectado.".into()),
             "Boveda" => {
                 let ultima = MAX_BANCOINVENTORY_SLOTS as usize * self.extras_de(&c.cuenta).pestanias;
@@ -1587,7 +1607,7 @@ mod tests {
     #[test]
     fn los_numeros_son_los_del_protocolo() {
         use pt::tipo::*;
-        let n = [ARMADURA, ARMA, ESCUDO, CASCO, CONJUNTO, CABEZA, GENERO, NOMBRE, LUGAR, BOVEDA, ATAJOS, COLGANTE, FOTO, PREMIUM, MONTURA, BARCA];
+        let n = [ARMADURA, ARMA, ESCUDO, CASCO, CONJUNTO, CABEZA, GENERO, NOMBRE, LUGAR, BOVEDA, ATAJOS, COLGANTE, FOTO, PREMIUM, MONTURA, BARCA, MANUAL];
         assert_eq!(Tipo::TODOS.map(|t| t.0 as u8), n);
         assert_eq!(CAMBIOS, [Tipo::Cabeza, Tipo::Genero, Tipo::Nombre].map(|t| t.texto()));
     }

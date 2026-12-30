@@ -1,6 +1,7 @@
 //! D-609 y D-630: una skin de la Tienda Legión en otro color. No hay un dibujo por color: se tiñe el de la skin al cargarlo.
 //!
-//! Sólo cambia el adorno: la bola de un báculo y no la madera, la tela de una empuñadura y no la hoja. Qué puntos son lo
+//! Sólo cambia el adorno: la bola de un báculo y no la madera, la tela de una empuñadura y no la hoja; en la ropa, toda la
+//! tela de su color principal (P-328). Qué puntos son lo
 //! dice, imagen por imagen, `cliente-editado/tintes.txt` ([`Zonas`]), que escribe `tools/graficos_nuevos/tintes.py`.
 //! El color viaja en los bits de arriba del número de gráfico ([`con`]), que los [`crate::indices::Graficos`] no miran.
 
@@ -43,6 +44,8 @@ pub fn partir(grh: i32) -> (i32, u8) {
 struct Zona {
     ancho: u32,
     alto: u32,
+    /// Una ropa o un sombrero: ver [`pintar`].
+    ropa: bool,
     tramos: Vec<u32>,
 }
 
@@ -51,7 +54,7 @@ struct Zona {
 pub struct Zonas(HashMap<u32, Zona>);
 
 impl Zonas {
-    /// Lee [`LISTA`]: `archivo=ancho,alto,tramos separados por espacios`.
+    /// Lee [`LISTA`]: `archivo=ancho,alto,tramos separados por espacios`, con un asterisco después del archivo si es ropa.
     pub fn leer(texto: &str) -> Result<Self, String> {
         let mut m = HashMap::new();
         for (i, l) in texto.lines().enumerate() {
@@ -61,11 +64,12 @@ impl Zonas {
             }
             let uno = || {
                 let (n, resto) = l.split_once('=')?;
+                let (n, ropa) = n.trim().strip_suffix('*').map_or((n.trim(), false), |n| (n, true));
                 let mut v = resto.splitn(3, ',');
                 let (ancho, alto): (u32, u32) = (v.next()?.trim().parse().ok()?, v.next()?.trim().parse().ok()?);
                 let tramos = v.next()?.split_whitespace().map(|t| t.parse().ok()).collect::<Option<Vec<u32>>>()?;
                 let suma: u64 = tramos.iter().map(|&t| t as u64).sum();
-                (suma <= ancho as u64 * alto as u64).then_some((n.trim().parse::<u32>().ok()?, Zona { ancho, alto, tramos }))
+                (suma <= ancho as u64 * alto as u64).then_some((n.parse::<u32>().ok()?, Zona { ancho, alto, ropa, tramos }))
             };
             let (n, z) = uno().ok_or_else(|| format!("{}, línea {}: no se entiende", LISTA.0, i + 1))?;
             if m.insert(n, z).is_some() {
@@ -90,12 +94,13 @@ impl Zonas {
             }
             i += t as usize;
         }
-        pintar(px, &puntos, rampa);
+        pintar(px, &puntos, rampa, z.ropa);
     }
 }
 
-/// Lleva los `puntos` a la `rampa`: el más oscuro a la sombra y el más claro a la luz.
-fn pintar(px: &mut [u8], puntos: &[usize], rampa: &[[i32; 3]; 3]) {
+/// Lleva los `puntos` a la `rampa`: el más oscuro a la sombra y el más claro a la luz. En la `ropa`, que es casi todo lo que se
+/// ve, el color pedido va en la tela más común y la luz no llega tan clara: si no, el rojo de una tela blanca sale salmón.
+fn pintar(px: &mut [u8], puntos: &[usize], rampa: &[[i32; 3]; 3], ropa: bool) {
     if puntos.is_empty() {
         return;
     }
@@ -108,9 +113,22 @@ fn pintar(px: &mut [u8], puntos: &[usize], rampa: &[[i32; 3]; 3]) {
         let medio = (lo + hi) / 2;
         (lo, hi) = (medio - 30, medio + 30);
     }
-    let [sombra, tono, claro] = rampa;
+    let [sombra, tono, mut claro] = *rampa;
+    // Dónde va el color pedido: a 140 de 256, o en la tela más común si es más clara.
+    let mut medio = lo + (hi - lo) * 140 / 256;
+    if ropa {
+        medio = medio.max(v[v.len() / 2]);
+        hi = hi.max(medio + 30);
+        claro = [0, 1, 2].map(|c| tono[c] + (claro[c] - tono[c]).div_euclid(2));
+    }
     for &p in puntos {
-        let t = ((luz(px, p) - lo) * 256 / (hi - lo)).clamp(0, 256);
+        let y = luz(px, p);
+        let t = match (ropa, y < medio) {
+            (false, _) => (y - lo) * 256 / (hi - lo),
+            (_, true) => (y - lo) * 140 / (medio - lo),
+            _ => 140 + (y - medio) * 116 / (hi - medio),
+        };
+        let t = t.clamp(0, 256);
         for c in 0..3 {
             let n = if t < 140 { sombra[c] + (tono[c] - sombra[c]) * t / 140 } else { tono[c] + (claro[c] - tono[c]) * (t - 140) / 116 };
             px[p * 4 + c] = n.clamp(0, 255) as u8;
@@ -165,6 +183,21 @@ mod tests {
         }
     }
 
+    /// P-328: una tela casi toda blanca, en rojo, sale roja y no salmón.
+    #[test]
+    fn la_ropa_toma_el_color_pedido() {
+        // Mucha tela clara, con alguna sombra.
+        let gris = |v: u8| [v, v, v, 255];
+        let dibujo: Vec<u8> = [gris(60), gris(120)].into_iter().chain([gris(240); 8]).flatten().collect();
+        let tela = |lista: &str| {
+            let mut p = dibujo.clone();
+            Zonas::leer(lista).unwrap().tenir(7, 10, &mut p, 1);
+            [p[36], p[37], p[38]].map(|c| c as i32)
+        };
+        let lejos = |q: [i32; 3]| (0..3).map(|j| (q[j] - COLORES[0][j] as i32).abs()).sum::<i32>();
+        assert!(lejos(tela("7*=10,1,0 10")) < 30 && lejos(tela("7=10,1,0 10")) > 150);
+    }
+
     #[test]
     fn lo_mal_escrito_se_avisa() {
         for (mal, dice) in [("7=5,2", "línea 1"), ("\n7=5,2,1 x", "línea 2"), ("7=5,2,6 5", "línea 1"), ("7=5,2,1\n7=5,2,1", "repetida"), ("hola", "no se entiende")] {
@@ -213,7 +246,8 @@ mod tests {
             let mut p = img.px.clone();
             z.tenir(n, img.ancho, &mut p, 3);
             let (vis, cambian) = img.px.chunks_exact(4).zip(p.chunks_exact(4)).filter(|(a, _)| a[3] > 0).fold((0, 0), |(v, c), (a, b)| (v + 1, c + (a != b) as usize));
-            assert!(cambian * 100 >= vis * 2 && cambian * 100 <= vis * 85, "imagen {n}: cambian {cambian} de {vis}");
+            let tope = if zona.ropa { 92 } else { 85 };
+            assert!(cambian * 100 >= vis * 2 && cambian * 100 <= vis * tope, "imagen {n}: cambian {cambian} de {vis}");
         }
     }
 }

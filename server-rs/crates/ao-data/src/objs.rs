@@ -217,6 +217,9 @@ pub struct ObjData {
     pub reliquias: Vec<i16>,
     /// D-644: `Potenciador=`. El VB6 no lo lee.
     pub potenciador: Option<(Potenciador, i32)>,
+    /// D-658 `OtraRaza=1342,1343`: una montura de una sola raza que ya tenía alguien de otra se le cambia, al usarla, por la
+    /// primera (razas altas) o la segunda (bajas). El VB6 no la lee.
+    pub otra_raza: Vec<i16>,
     /// D-523 `InmovilizaMs`: boleadoras, milisegundos que inmovilizan al acertar. El VB6 no la lee.
     pub inmoviliza_ms: i32,
     /// D-578 `InmovilizaNpcMs`: lo mismo, contra criaturas (0 = `InmovilizaMs`). El VB6 no la lee.
@@ -654,7 +657,9 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
     let n = |k: &str| vi(&g(k)).unwrap_or(0);
     o.golpe_en_area = n("GolpeEnArea").clamp(0, 100); // D-635
     o.potenciador = Potenciador::leer(&g("Potenciador"));
-    o.reliquias = g("Reliquias").split(',').map(|x| val(x) as i16).filter(|&x| x > 0).collect();
+    let lista = |k: &str| g(k).split(',').map(|x| val(x) as i16).filter(|&x| x > 0).collect::<Vec<_>>();
+    o.reliquias = lista("Reliquias");
+    o.otra_raza = lista("OtraRaza");
     o.herramienta = n("Herramienta").clamp(0, 255) as u8;
     o.sk_pociones = n("SkPociones");
     o.raices = n("Raices");

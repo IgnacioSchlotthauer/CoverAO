@@ -1,4 +1,4 @@
-"""P-314 (P-274, D-633) y P-316 (D-640): las monturas y las barcas nuevas, las que se consiguen jugando y las que son skins.
+"""P-314 (P-274, D-633), P-316 (D-640) y P-335 (D-657, D-659): las monturas y las barcas nuevas, las que se consiguen jugando y las que son skins.
 
     python3 monturas.py                  escribe cliente-editado/monturas.txt y sus imágenes, los cuerpos del .exe viejo, los íconos, los objetos y los productos
     python3 monturas.py ver F [altos|bajos|barcas] [aumento] [cuáles]   las muestra caminando, con un personaje arriba
@@ -19,6 +19,7 @@ from PIL import Image, ImageDraw, ImageOps
 
 import aspectos_armas as W
 import cuadros as Q
+import guia_datos as D
 import emparejar as EM
 import faccion as F
 import monturas2_pl as M2
@@ -58,8 +59,29 @@ def leer(k, d):
         x = np.array(Image.open(f'{M2.SAL}/{k}/{d}_{j}.png').convert('RGBA')); x[x[..., 3] < 128] = 0; x[x[..., 3] > 0, 3] = 255
         if (k, d) == ('pesadilla', 'north'):
             x[x[..., :3].min(-1) > 170] = 0        # unos puntos blancos que no son del fuego
-        r.append(suelto(x))
+        if k in M2.SOLAS:
+            retocar(k, d, x)
+        r.append(mover(suelto(x), CORRE_SILLA.get(k, 0) if d == 'east' else 0, 0))
     return r
+
+
+# Cuánto se corre el dibujo de costado para que la silla quede debajo del jinete.
+CORRE_SILLA = {'rinoceronte': 8, 'escorpion': 5}
+# El asiento, en píxeles desde el piso, donde un ala o las astas pasan por encima de la silla y no se lo puede medir.
+ASIENTO = {'guiverno': 54, 'alce': 61}
+
+
+def retocar(k, d, x):
+    """Lo que PixelLab agregó al animar, y lo que taparía al que va arriba."""
+    m = LADO // 2; f = piso(x); c = x[..., :3].astype(int); gris = (c.max(-1) - c.min(-1) < 26) & (c.max(-1) > 70)
+    if (k, d) == ('escorpion', 'south'):
+        x[:f - 46, m - 17:m + 18] = 0          # el arranque de la cola, que está detrás del jinete
+    elif (k, d) == ('fenix', 'south'):
+        x[:f - 60][gris[:f - 60]] = 0          # humo
+    elif (k, d) == ('fenix', 'east'):
+        x[:f - 30, :m - 25][gris[:f - 30, :m - 25]] = 0     # un trazo suelto junto a la cola
+    elif (k, d) == ('fenix', 'north'):
+        x[:f - 84, m - 20:m + 20] = 0          # la cresta: delante del pájaro va el jinete
 
 
 def asiento(x):
@@ -118,7 +140,7 @@ def altos(k):
     for d in ('east', 'north', 'south'):
         x = leer(k, d); x = [mover(q, 0, PIE - piso(q)) for q in x]; ref = x[0]
         if y is None:
-            y = asiento(ref)
+            y = PIE - ASIENTO[k] if k in ASIENTO else asiento(ref)
         x0, x1, a, b = FIJO[d]; caja = x0, x1, y - 8 + a, y - 8 + b; r[d] = []
         for q in x:
             dx, dy = cuanto(ref, q, caja); r[d].append(Image.fromarray(correr(mover(q, dx, 0), dy, (PIE - 24, PIE - 5)), 'RGBA'))
@@ -235,7 +257,7 @@ TAMBIEN = [('corcel', 400, 'Caballo de guerra con barda de acero. También se co
            ('fragata', 400, 'Tres mástiles y una fila de cañones. También la hace un carpintero.')]
 # Las premium: lo que corren está en `ao-protocol/src/cuerpos.rs`, por el número de cuerpo.
 PMONT0, PBARC0 = 1121, 1171
-CORRE, NAVEGA = 'Corre un 25 % más que a pie; las otras monturas, un 20 %.', 'Navega un 5 % más rápido que las otras.'
+CORRE, NAVEGA = 'Corre apenas más que la montura que uses: hasta un 4 %.', 'Navega un 5 % más rápido que las otras.'
 PREMIUM = [('pegaso', 'Pegaso', 1000, f'Un corcel blanco con alas de puntas doradas. {CORRE}'),
            ('tigre', 'Tigre de la Tormenta', 1000, f'Un tigre negro con rayas de relámpago. {CORRE}'),
            ('behemot', 'Behemot de Lava', 1000, f'Una bestia de piedra con lava entre las grietas. {CORRE}'),
@@ -244,18 +266,37 @@ PREMIUM = [('pegaso', 'Pegaso', 1000, f'Un corcel blanco con alas de puntas dora
            ('solar', 'Galera del Sol', 800, f'Casco de oro y un sol en la vela. {NAVEGA}'),
            ('glaciar', 'Barco de Hielo', 800, f'Casco de cristales de hielo y velas de escarcha. {NAVEGA}'),
            ('infernal', 'Barco Infernal', 800, f'Hierro negro con lava y una calavera con cuernos en la proa. {NAVEGA}')]
-CUAL_ICONO = {'oso': 1, 'leon': 1, 'lobo': 1, 'carabela': 1, 'fantasma': 1, 'cisne': 1, 'dragon': 1, 'pegaso': 1, 'tigre': 1, 'behemot': 1, 'osario': 1, 'leviatan': 1, 'solar': 3, 'glaciar': 3}
+CUAL_ICONO = {'jabali': 1, 'huargo': 2, 'guiverno': 0, 'pantera': 3, 'rinoceronte': 2, 'fenix': 3, 'oso': 1, 'leon': 1, 'lobo': 1, 'carabela': 1, 'fantasma': 1, 'cisne': 1, 'dragon': 1, 'pegaso': 1, 'tigre': 1, 'behemot': 1, 'osario': 1, 'leviatan': 1, 'solar': 3, 'glaciar': 3}
+# P-335: van al final para no cambiar los números de lo que ya estaba. Las de `NUEVAS` se consiguen jugando y no están a la venta como skin; las de `SKINS2`, sólo como skin.
+OBJ1, CUERPO1, ICO1, MONT1 = 2119, 633, 17476, 1111
+ARCH_ICO1 = 20016
+NUEVAS = {  # nombre, para quién (nombre, RazaTipo, en qué tamaño va, el cuerpo que ve el .exe viejo), nivel, skill, golpe, defensa, precio (0: lo deja un jefe)
+    'jabali': ('Jabalí Acorazado', (('Bajos', 2, True, 382),), 20, 50, 30, (30, 30), 410000),
+    'huargo': ('Huargo de Guerra', (('Orcos', 3, False, 413),), 28, 70, 32, (40, 40), 700000),
+    'unicornio': ('Unicornio (RM +10)', (('Bajos', 2, True, 382),), 34, 85, 30, (30, 30), 0),
+    'guiverno': ('Guiverno', (('Altos', 1, False, 383), ('Bajos', 2, True, 382)), 50, 100, 38, (50, 50), 0)}
+SKINS2 = [('alce', 'Alce de las Cumbres', 500, 'Astas anchas con nieve, melena gris y una manta azul.'),
+          ('pantera', 'Pantera de las Sombras', 500, 'Negra, con runas violetas y arnés de plata.'),
+          ('rinoceronte', 'Rinoceronte Rúnico', 600, 'Placas de piedra con runas que brillan y la punta del cuerno de oro.'),
+          ('escorpion', 'Escorpión del Desierto', 600, 'Ocho patas, dos pinzas y el aguijón por encima del jinete.'),
+          ('fenix', 'Fénix', 700, 'Plumas de brasa, alas plegadas y una cola larga de fuego.')]
 INICIO = '; Skins de monturas y barcas (P-314, D-633). Las escribe tools/graficos_nuevos/monturas.py.'
 RACIAL = {False: 'Altos', True: 'Bajos'}
 
 
 def icono(k):
-    cuales, hoja = (P.ICONO, 'iconos') if k in P.ICONO else (P.ICONO2, 'iconos2'); c, f = list(cuales).index(k), CUAL_ICONO.get(k, 0); return F.limpiar(Image.open(f'{P.SAL}/{hoja}.png').crop((c * 32, f * 32, c * 32 + 32, f * 32 + 32)))
+    cuales, hoja = (P.ICONO, f'{P.SAL}/iconos') if k in P.ICONO else (P.ICONO2, f'{P.SAL}/iconos2') if k in P.ICONO2 else (M2.ICONO, f'{M2.SAL}/iconos3')
+    c, f = list(cuales).index(k), CUAL_ICONO.get(k, 0); return F.limpiar(Image.open(f'{hoja}.png').crop((c * 32, f * 32, c * 32 + 32, f * 32 + 32)))
 
 
 def reescribir(nombre, nuevas):
     mios = {l.split('=')[0] for l in nuevas}; t = open(f'{W.ED}/{nombre}', encoding='cp1252', newline='').read().replace('\r', '').rstrip('\n').split('\n')
     t = [l for l in t if MARCA not in l and l.split('=')[0].strip() not in mios] + nuevas; open(f'{W.ED}/{nombre}', 'w', encoding='cp1252', newline='').write('\r\n'.join(t) + '\r\n')
+
+
+def unicornio():
+    """El del juego (cuerpo 317), que sólo estaba para razas altas, achicado como las demás. Trae su jinete dibujado."""
+    return [[achicar(Q.cuerpo(317, d, j), BAJOS) for j in range(6)] for d in range(4)], round(Q.a.CUERPOS[317][5] * BAJOS)
 
 
 def main():
@@ -264,7 +305,7 @@ def main():
         if re.fullmatch(r'4[6-9]\d{3}\.bmp', f):
             os.remove(f'{W.ED}/Graficos/{f}')
 
-    def poner(cuerpo, fr, silla, nombre):
+    def poner(cuerpo, fr, silla, nombre, cabeza=0):
         """Una imagen por cuerpo: una fila por rumbo. Los cuadros que se repiten van una vez."""
         ar_, dirs, vistos, col = next(ar), [], {}, max(len({f.tobytes() for f in d}) for d in fr); w = max(d[0].width for d in fr); h = max(d[0].height for d in fr); img = Image.new('RGBA', (w * col, h * 4))
         for r, d in enumerate(fr):
@@ -275,7 +316,7 @@ def main():
                     vistos[b] = next(g); img.paste(f, (c * w, r * h)); lineas.append(f'{vistos[b]}={ar_},{c * w},{r * h},{fw},{fh},0 ; {nombre} {"NESO"[r]}{c + 1}'); c += 1
                 ids.append(vistos[b])
             n = next(g); dirs.append(n); lineas.append(f'{n}=anim,1,' + ','.join(map(str, ids)) + f' ; {nombre} caminar {"NESO"[r]}')
-        W.guardar(img, ar_); puestos.append(f'cuerpo {cuerpo}={",".join(map(str, dirs))},0,{-silla[2] - 21 if silla else 0} ; {nombre}')
+        W.guardar(img, ar_); puestos.append(f'cuerpo {cuerpo}={",".join(map(str, dirs))},0,{-silla[2] - 21 if silla else cabeza} ; {nombre}')
         if silla:
             puestos.append(f'silla {cuerpo}={",".join(map(str, silla))}')
 
@@ -297,7 +338,7 @@ def main():
             _, viejo, nav, carp, madera, x = FABRICA[k]; poner(cuerpo, barca(k), None, nombre); viejos.append(f'{cuerpo}={cajas[viejo]} ; {nombre} {MARCA}')
             objetos.append((obj, [f'Name={nombre}', f'GrhIndex={ICO0 + n}', f'NumRopaje={cuerpo}', 'ObjType=31', f'SkCarpinteria={carp}', f'Madera={madera}', 'Valor=0', f'MinSkill={nav}', f'MinHIT={x}',
                                   f'MaxHIT={x}', f'MINDEF={x}', f'MAXDEF={x}', 'Subastable=1', 'Crucial=1', 'NoSeCae=1'])); cuerpo += 1; obj += 1
-    tira.save(f'{W.ED}/Graficos/{ARCH_ICO}.bmp'); reescribir('graficos-nuevos.txt', ico_l); reescribir('cuerpos-nuevos.txt', viejos)
+    tira.save(f'{W.ED}/Graficos/{ARCH_ICO}.bmp')
     out = [INICIO]; mc, bc = MONT0, BARC0
     for prod, (k, nombre, precio, texto) in enumerate(SKINS + [(k, suyo[k][0], p, t) for k, p, t in TAMBIEN] + PREMIUM, PROD0):
         if k == PREMIUM[0][0]:
@@ -312,23 +353,42 @@ def main():
         else:
             poner(bc, barca(k), None, nombre); out.append(f'Cuerpo={bc}'); bc += 1
         out += [f'Descripcion={texto}', '']
+    # P-335
+    n_ico = next(ar); tira = Image.new('RGBA', (32 * len(SKINS2), 32)); cuerpo, obj, mc = CUERPO1, OBJ1, MONT1; ico2 = Image.new('RGB', (32 * len(NUEVAS), 32))
+    for n, (k, nombre, precio, texto) in enumerate(SKINS2):
+        prod += 1; tira.alpha_composite(icono(k), (n * 32, 0)); ico[k] = next(g); lineas.append(f'{ico[k]}={n_ico},{n * 32},0,32,32,0 ; {nombre} (ícono)')
+        for bajo in (False, True):
+            poner(mc + bajo, *montura(k, bajo), nombre + (' (Bajos)' if bajo else ''))
+        out += [f'[PRODUCTO{prod}]', f'Nombre={nombre}', 'Tipo=Montura', f'Precio={precio}', f'Icono={ico[k]}', f'Cuerpo={mc}', f'CuerpoBajo={mc + 1}', f'Descripcion={texto}', '']; mc += 2
+    W.guardar(tira, n_ico)
+    for n, (k, (nombre, quienes, nivel, skill, golpe, defensa, precio)) in enumerate(NUEVAS.items()):
+        grh = int(D.OBJ[1351]['GRHINDEX']) if k == 'unicornio' else ICO1 + n
+        if k != 'unicornio':
+            im = EM.clasico(W.a_rgb(icono(k))[0], grh, **EM.FUERTE); ico2.paste(im, (n * 32, 0)); m = np.array(im); m = m[m.any(2)].mean(0).astype(int)
+            ico_l.append(f'{grh}={ARCH_ICO1},{n * 32},0,32,32,{m[0] + m[1] * 256 + m[2] * 65536} ; {nombre} (ícono) {MARCA}')
+        for quien, raza, bajo, viejo in quienes:
+            nom = f'{nombre} ({quien})'; v = ','.join(map(str, Q.a.CUERPOS[viejo][:6])); viejos.append(f'{cuerpo}={v} ; {nom} {MARCA}')
+            poner(cuerpo, *(unicornio()[0], None, nom, unicornio()[1]) if k == 'unicornio' else (*montura(k, bajo), nom))
+            objetos.append((obj, [f'Name={nom}', f'GrhIndex={grh}', f'NumRopaje={cuerpo}', 'ObjType=44', f'Valor={precio}', f'MinSkill={skill}', f'MinELV={nivel}', f'MinHIT={golpe}', f'MaxHIT={golpe}',
+                                  f'MINDEF={defensa[0]}', f'MAXDEF={defensa[1]}', *(['ResistenciaMagica=10'] if k == 'unicornio' else []), 'NoSeCae=1', 'Crucial=1', f'RazaTipo={raza}'])); cuerpo += 1; obj += 1
+    ico2.save(f'{W.ED}/Graficos/{ARCH_ICO1}.bmp')
     p = os.path.join(W.DATOS, 'Tienda.dat'); s = open(p, encoding='cp1252', newline='').read().split(INICIO)[0].rstrip('\n') + '\n'
-    assert max(int(x) for x in re.findall(r'(?m)^\[PRODUCTO(\d+)\]', s)) < PROD0
+    assert W.ultimo(s) < PROD0
     s = re.sub(r'(?m)^NumProductos=\d+', f'NumProductos={prod}', s + '\n' + '\n'.join(out).rstrip('\n') + '\n'); open(p, 'w', encoding='cp1252', newline='').write(s)
     cab = ['; Las monturas y barcas que dibujamos nosotros (D-633): las escribe server-rs/tools/graficos_nuevos/monturas.py. No se editan a mano.',
-           '; Las que se consiguen jugando (cuerpos 624 a 632) el .exe viejo las ve como en cuerpos-nuevos.txt. El formato está en server-rs/crates/ao-recursos/src/aspectos.rs.']
+           '; Las que se consiguen jugando (cuerpos 624 a 637) el .exe viejo las ve como en cuerpos-nuevos.txt. El formato está en server-rs/crates/ao-recursos/src/aspectos.rs.']
     open(f'{W.ED}/{LISTA}', 'w', encoding='cp1252', newline='').write('\r\n'.join(cab + lineas + puestos) + '\r\n')
-    datos(objetos); print(len(lineas), 'gráficos;', len(puestos), 'cuerpos; objetos hasta', obj - 1, '; productos hasta', prod)
+    reescribir('graficos-nuevos.txt', ico_l); reescribir('cuerpos-nuevos.txt', viejos); datos(objetos); print(len(lineas), 'gráficos;', len(puestos), 'cuerpos; objetos hasta', obj - 1, '; productos hasta', prod)
 
 
 def datos(objetos):
-    """Los objetos en obj.dat, las monturas en el establo (NPC147) y las barcas en la carpintería."""
+    """Los objetos en obj.dat, las monturas que se venden en el establo (NPC147) y las barcas en la carpintería. Lo que deja un jefe se escribe a mano en NPCs.dat."""
     p = os.path.join(W.DATOS, 'obj.dat'); b = open(p, 'rb').read(); assert b[:2] == b'\xff\xfe'; t = b[2:].decode('utf-16-le')
     for n, ls in objetos:       # cada uno en su lugar, sin tocar lo que haya entre medio
         b = '\r\n'.join([f'[OBJ{n}]', *ls]) + '\r\n'; t, k = re.subn(r'(?m)^\[OBJ%d\]\r\n(?:[^\r\n]+\r\n)*' % n, lambda _: b, t); t = t if k else t.rstrip('\r\n') + '\r\n\r\n' + b
     ultimo = max(int(x) for x in re.findall(r'(?m)^\[OBJ(\d+)\]', t))
     t, k = re.subn(r'(?im)^(NumOBJs)=\d+', r'\g<1>=%d' % max(ultimo, objetos[-1][0]), t); assert k == 1; open(p, 'wb').write(b'\xff\xfe' + t.encode('utf-16-le'))
-    nombre = {n: ls[0].removeprefix('Name=') for n, ls in objetos}; monturas = [n for n, ls in objetos if 'ObjType=44' in ls]; barcas = [n for n, ls in objetos if 'ObjType=31' in ls]
+    nombre = {n: ls[0].removeprefix('Name=') for n, ls in objetos}; monturas = [n for n, ls in objetos if 'ObjType=44' in ls and 'Valor=0' not in ls]; barcas = [n for n, ls in objetos if 'ObjType=31' in ls]
     p = os.path.join(W.DATOS, 'NPCs.dat'); q = open(p, 'rb').read().decode('cp1252'); m = re.search(r'(?m)^\[NPC147\]\n(?:(?!\[).*\n)*', q); s = m.group(0)
     items = [x for x in re.findall(r"(?m)^(?:'(.*)\n)?Obj\d+=(\d+)-(\d+)\n", s) if int(x[1]) not in nombre] + [(nombre[n], str(n), '100') for n in monturas]
     ini, fin = re.search(r'(?m)^NROITEMS=\d+\n', s), max(x.end() for x in re.finditer(r'(?m)^Obj\d+=.*\n', s))

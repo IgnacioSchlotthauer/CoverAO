@@ -1082,14 +1082,19 @@ fn el_familiar_alcanza_al_duenio_caminando() {
     s.llevar(ui, lejos);
     s.w.users[ui as usize].flags.oculto = 1;
     let d0 = d(&s);
-    s.avanzar(380);
+    s.avanzar(190);
     s.w.timer_ai();
+    assert_eq!(d(&s), d0 - 1, "el segundo paso no va pegado al primero");
+    s.avanzar(190);
+    s.w.game_timer();
     let d1 = d(&s);
     assert_eq!(s.w.users[ui as usize].familiar.npc, ni);
     assert!(d1 <= d0 - 2, "no dio dos pasos: {d0} → {d1}");
     for _ in 0..6 {
-        s.avanzar(380);
+        s.avanzar(190);
         s.w.timer_ai();
+        s.avanzar(190);
+        s.w.game_timer();
         s.w.familiares_segundo();
     }
     assert_eq!(s.w.users[ui as usize].familiar.npc, ni, "se teletransportó en vez de caminar");

@@ -28,9 +28,9 @@ use ao_data::consts::player_type;
 pub const PASO_MINIMO_MS: i32 = 200;
 /// D-285: pasos seguidos que se aceptan de golpe (paquetes que llegan juntos por la red).
 pub const PASOS_RAFAGA: i32 = 6;
-/// D-285: montado (o muerto, como `VelocidadMuerto` de V0.9) se aceptan pasos hasta un 30 %
-/// más rápidos. El cliente V0.9 camina un 20 % más rápido montado (`velocidadMontando = 1.2`).
-pub const PASO_MONTADO_MS: i32 = PASO_MINIMO_MS * 10 / 13;
+/// D-285: muerto, como `VelocidadMuerto` de V0.9, se aceptan pasos hasta un 30 % más rápidos. Montado, según la montura
+/// (D-657): el cliente V0.9 camina un 20 % más rápido con cualquiera (`velocidadMontando = 1.2`), que es lo de la más simple.
+pub const PASO_MUERTO_MS: i32 = PASO_MINIMO_MS * 10 / 13;
 
 /// D-417: velocidad mínima y máxima de `/VELOCIDAD`, en centésimas (0,5 a 4).
 pub const VELOCIDAD_STAFF_MIN: i16 = 50;
@@ -281,8 +281,8 @@ impl World {
     }
 
     /// D-285: ¿acepta el paso? Crédito en ms que se recarga con el tiempo (hasta
-    /// [`PASOS_RAFAGA`] pasos) y cada paso gasta [`PASO_MINIMO_MS`] ([`PASO_MONTADO_MS`]
-    /// montado o muerto; en una barca premium, D-640, un poco menos que a pie). Los GMs no se controlan.
+    /// [`PASOS_RAFAGA`] pasos) y cada paso gasta [`PASO_MINIMO_MS`]; montado o en
+    /// una barca premium, menos según lo que corre (D-657), y muerto [`PASO_MUERTO_MS`]. Los GMs no se controlan.
     pub(crate) fn paso_permitido(&mut self, ui: i16) -> bool {
         if !self.opts.control_velocidad {
             return true;
@@ -292,10 +292,11 @@ impl World {
         if u.flags.privilegios & player_type::USER == 0 {
             return true;
         }
-        let costo = if u.flags.montando == 1 || u.flags.muerto == 1 {
-            PASO_MONTADO_MS
-        } else if u.flags.navegando == 1 {
-            PASO_MINIMO_MS * 100 / ao_protocol::cuerpos::velocidad(u.ch.body, self.aspecto_de(ui).cuerpo)
+        let costo = if u.flags.muerto == 1 {
+            PASO_MUERTO_MS
+        } else if u.flags.montando == 1 || u.flags.navegando == 1 {
+            let v = ao_protocol::cuerpos::velocidad(u.ch.body, self.aspecto_de(ui).cuerpo);
+            PASO_MINIMO_MS * 100 / if u.flags.montando == 1 { v.max(ao_protocol::cuerpos::MONTADO) } else { v }
         } else {
             PASO_MINIMO_MS
         };

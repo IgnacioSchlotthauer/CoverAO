@@ -162,6 +162,7 @@ jefes_ataques_zona = true        # los jefes con ZonaTipo= en NPCs.dat marcan el
 trabajo_continuo = true          # trabajar gasta la energía y se descansa solo; un personaje trabajando por jugador; aviso de cargas grandes y /TRABAJADORES; sin pesca ni tala en ciudades; números en Dat/Trabajo.dat (D-540)
 fabricar_con_boveda = true       # en una ciudad propia o neutral, fabricar usa también los materiales de la bóveda (D-542)
 criaturas_astutas = true         # criaturas que guardan distancia, avisan a la manada, escapan, curan o se sueltan de la parálisis, según NPCs.dat (D-537)
+caminan_bien = true              # las criaturas buscan el camino hasta su objetivo y lo miran al pegarle, en vez del FindDirection del VB6 (D-655)
 efectos_anillos = true           # regeneración, maná, veneno, fuego, parálisis, sombras, inhibición y experto de los anillos y orbes (D-505)
 caza_por_clase = true            # daño de cada clase sólo contra criaturas ([MODDAÑOCRIATURAS] de Balance.dat) y manuales de caza (D-511, D-512)
 clic_al_blanco = true            # hechizos y flechas van al que está en la baldosa del clic, no a uno mismo ni al fantasma de abajo (D-503)

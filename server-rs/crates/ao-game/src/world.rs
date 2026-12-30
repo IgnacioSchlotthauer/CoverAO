@@ -600,6 +600,9 @@ pub struct GameOptions {
     /// D-537 (P-150 a P-152, pedido del dueño): criaturas comunes que guardan distancia, llaman a
     /// las suyas, escapan, se curan entre ellas o se sueltan de la parálisis (`astutas.rs`).
     pub criaturas_astutas: bool,
+    /// D-655 (P-333, pedido del dueño): las criaturas buscan el camino hasta su objetivo, lo miran antes de pegarle y no pegan y
+    /// caminan a la vez (`pasos.rs`). Sin esto, el `FindDirection` del VB6 con sus errores.
+    pub caminan_bien: bool,
     /// D-540 (P-167 a P-170, pedido del dueño): trabajar gasta la energía de verdad y se descansa solo;
     /// un personaje trabajando por jugador; se corre la voz de las cargas grandes (`/TRABAJADORES`); ni
     /// pesca ni tala ni raíces en las ciudades (`trabajo_continuo.rs`).
@@ -849,6 +852,7 @@ impl Default for GameOptions {
             jefes_que_invocan: false,
             jefes_ataques_zona: false,
             criaturas_astutas: false,
+            caminan_bien: false,
             trabajo_continuo: false,
             fabricar_con_boveda: false,
             nudillos_guardados: false,

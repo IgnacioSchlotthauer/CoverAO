@@ -13,8 +13,8 @@ para discutir, no salen de ninguna medición.
 ## 1. La idea en corto
 
 - **Créditos**: se compran con plata y son de la cuenta, no del personaje. 100 créditos ≈ 1 dólar **[M1]**.
-- **Se vende apariencia, comodidad y colgantes con una mejora chica [M2]**: nada de armas, armaduras, experiencia, gemas ni
-  pociones. Los colgantes los pidió el dueño el 27/12 (sección 2.4) y sólo cuentan contra criaturas.
+- **Se vende apariencia, comodidad, colgantes con una mejora chica [M2] y manuales de experiencia [M6]**: nada de armas, armaduras,
+  gemas ni pociones. Los colgantes los pidió el dueño el 27/12 (sección 2.4) y sólo cuentan contra criaturas; los manuales, el 30/12 (2.4.1).
 - **Todo se ve antes de comprar**, puesto en tu personaje.
 - **Primero funciona sin plata**: los créditos los da el staff, se prueba con amigos, y recién después se conecta el cobro.
 
@@ -96,6 +96,18 @@ personajes de la cuenta.
 Límites para que nadie gane una pelea por pagar: sólo cuentan contra criaturas, los de vida y maná no andan contra jefes, y ninguno
 funciona en el Battlemap. Con los hechizos de cazar, el de maná devuelve cerca del 14 % de lo que cuestan; con los de pelea, del 1 al 3 %.
 
+### 2.4.1 Manuales de experiencia [M6]
+
+Pedido del dueño del 30/12: "tienen que salir caros porque la idea es que sea progresivo, maximo 25% extra" (D-656).
+
+| Manual | Créditos | Qué hace | Usándolo siempre hasta el nivel 50 |
+|---|---|---|---|
+| I | 300 | +10 % por 10 horas de caza | 23 manuales, 6.900 créditos, 22 horas menos de 245 |
+| II | 500 | +15 % | 22 manuales, 11.000 créditos, 32 horas menos |
+| III | 1.000 | +25 % | 20 manuales, 20.000 créditos, 49 horas menos |
+
+El tiempo corre sólo cazando. No se suman entre sí, no se devuelven y en el Battle no sirven.
+
 ### 2.5 Clan
 
 | Producto | Créditos | Notas |
@@ -126,7 +138,7 @@ semana, y también lo que más trabajo lleva. Va al final.
 ### 2.8 Lo que no se vende
 
 - Equipo con estadísticas, hechizos, gemas, materiales, oro y puntos de habilidad.
-- Experiencia, oro o botín multiplicado **[M6]**.
+- Oro o botín multiplicado, ni más experiencia que la de los manuales (2.4.1) **[M6]**.
 - Cajas sorpresa: pagás sin saber qué te toca, y son un problema legal si juegan menores.
 - Personajes subidos de nivel, perdones, desbaneos o rangos de facción.
 - Entradas a mapas o jefes.
@@ -318,7 +330,7 @@ colores. Lo que cuesta en PixelLab, con lo medido en las tandas anteriores (una 
 | Qué | Cuántos | Generaciones |
 |---|---|---|
 | ✅ Dibujo propio en la mano para cada arma que compartía (D-608) | 83 | 0: salió del ícono |
-| ✅ Cada skin en ocho colores (D-609); cambia sólo el adorno (D-630) | todas | 0: se tiñen |
+| ✅ Cada skin en ocho colores (D-609); en las armas cambia sólo el adorno (D-630) y en la ropa, toda la tela (C-313) | todas | 0: se tiñen |
 | ✅ Barcas (D-633) | 8 | 40 |
 | ✅ Monturas, para altos y bajos (D-633) | 8 | 160 |
 | ✅ Skins de escudo (D-631) | 16 | 50 |
@@ -327,6 +339,7 @@ colores. Lo que cuesta en PixelLab, con lo medido en las tandas anteriores (una 
 | ✅ Armadura de Cuero de Basilisco y Túnica del Archimago (D-632) | 2 | 36 |
 | ✅ Más skins para cada arma, con efecto de fondo propio (D-638) | 376 | 270 |
 | ✅ Monturas y barcas premium (D-640) | 8 | 90 |
+| ✅ Monturas para conseguir jugando y skins nuevas (D-659) | 3 + 5 | 190 |
 
 El plan se subió el 29/12 (3.839 generaciones). Se hicieron 16 de cada una y no 8: cada hoja de diseños da 16 dibujos al mismo costo.
 
@@ -336,7 +349,7 @@ El plan se subió el 29/12 (3.839 generaciones). Se hicieron 16 de cada una y no
   Es el incentivo a comprarlas (P-245).
 - **Colores (D-639):** la skin viene en el suyo. Un color más sale el 25 % de la skin y los siete, el 75 %; se compran juntos o después y se cambian cuando se quiera. Así
   se combinan piezas de conjuntos distintos. Quien compró antes de este cambio conserva los ocho.
-- **Las premium (D-640):** cuatro monturas a 1000 créditos y cuatro barcas a 800. La única ventaja es la velocidad: 125 contra 120 de cualquier montura, 105 contra 100 de
+- **Las premium (D-640):** cuatro monturas a 1000 créditos y cuatro barcas a 800. La única ventaja es la velocidad: 125 o 2 más que la montura que se use (D-657), y 105 contra 100 de
   cualquier barca. No suman golpe ni defensa.
 - Los cuerpos van en `cliente-editado/cuerpos-cliente.txt`, que tiene lugar de sobra (D-599).
 
@@ -417,7 +430,7 @@ Contestá solo las que quieras distinto. Con "como recomendás" arranco la fase 
 | M3 | ¿Bóveda extra por créditos? | **Sí, hasta 2 pestañas.** Es lo más cerca de una ventaja que tiene la lista |
 | M4 | ¿Suscripción mensual? | **Sí, en la fase 4** y sin renovación automática |
 | M5 | ¿Pase de temporada? | **Sí, al final** |
-| M6 | ¿Experiencia u oro multiplicado? | **No.** Contradice la subida lenta que pediste |
+| M6 | ¿Experiencia u oro multiplicado? | **Decidido el 30/12: experiencia sí, con manuales caros y 25 % como mucho** (2.4.1). Oro, no |
 | M7 | ¿Se ganan créditos jugando? | **Sí, hasta 50 por semana** |
 | M8 | ¿Cambiar créditos por oro entre jugadores? | **No al principio** |
 | M9 | ¿Con qué dirección sale la página? | **Un dominio propio de LegionAO.** Lo comprás vos |

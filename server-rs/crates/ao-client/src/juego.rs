@@ -755,8 +755,8 @@ impl App {
                     self.mundo.user_y = p.y;
                     self.user.nombre = self.nombre_pj(char_index);
                 }
-                self.mundo.off_x = 0.0;
-                self.mundo.off_y = 0.0;
+                (self.mundo.off_x, self.mundo.off_y) = (0.0, 0.0);
+                (self.mundo.add_x, self.mundo.add_y) = (0, 0);
                 self.mundo.user_moving = false;
             }
             S::CharacterCreate {

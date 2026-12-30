@@ -9037,3 +9037,96 @@ mas lindo y prolijo". Reemplaza la pantalla de C-283.
   dibujaba una tabla de madera sobre el mundo. Con varios clics seguidos sale una vez.
 - `/MOD` nivel (P-331) llegaba a 255 porque el campo es un byte. El panel ofrece hasta 60, el tope del servidor (D-450), y explica que cambia sólo el número: la
   vida, el maná y el golpe no se recalculan, como en el VB6. Para subir como jugando está la opción de experiencia.
+
+## D-655 — Las criaturas buscan el camino (`[compat] caminan_bien`)
+
+Reporte del dueño (P-333): "¿arreglaste el movimiento de los npcs? Habiamos hablado algo de hacerlo al estilo imitando un user, pero me parece que quedo mal,
+a veces se bugea". D-536, D-537, D-593 y D-621 cambiaron a quién atacan y sus costumbres; el paso seguía siendo el `FindDirection` del VB6, que mira una baldosa
+adelante, no se mueve si la del este del objetivo está ocupada (R-041) y para ir al norte pregunta por la del sur.
+
+- `ao-game/src/pasos.rs`: cada paso sale de buscar el camino más corto hasta quedar al lado, con las reglas de `MoveNPCChar` (agua, tierra, techos, fantasmas). Busca
+  hasta 8 baldosas más allá del objetivo y 24 como mucho. Si otra criatura tapa el paso y el rodeo es de más de 8, espera detrás.
+- En cada turno pega o camina, y mira al que le pega. Si algo que puede atacar le cierra el camino, le pega a eso.
+- Las que guardan distancia (D-537) eligen hacia dónde hay lugar mirando 5 pasos, sin salir de la vista del rival. Contra la Orbe de Inhibición se acercan a pegar.
+- Los guardias vuelven a su puesto exacto. El familiar da su segundo paso medio turno después (190 ms), no en el mismo instante.
+- Si para llegar tiene que dar la vuelta a una pared y perderlo de vista, no se lo olvida: hasta 24 pasos y 10 segundos, sin tirarle hechizos mientras no lo ve. Si la
+  vuelta es más larga, se queda en lo más cerca desde donde lo ve. La que huye con poca vida sí se va de la vista.
+- Prueba: 300 casos al azar en los mapas del juego; llegan los 300. Con rodeos de verdad (86 en 15 mapas) llegan todos los de hasta 24 pasos y ninguna se va de la pelea.
+  Con `caminan_bien = false` queda el paso del VB6.
+
+## C-311 — El paso de los demás dura lo que tarda en llegar el siguiente
+
+El cliente movía a todos a la velocidad del jugador: una criatura que camina cada 380 ms llegaba en 222, frenaba y volvía a arrancar en cada baldosa.
+`ao-client/src/andar.rs` mide cada cuánto da los pasos cada uno y los estira hasta el siguiente; lo que sobra de un cuadro pasa al otro. Las piernas no vuelven a
+empezar en cada baldosa. El personaje propio se dibuja aunque el servidor haya puesto a otro en su lugar.
+
+Como el dibujo viene más atrás que el servidor, un hechizo, una flecha o el clic derecho sobre alguien que camina van a la baldosa donde está de verdad
+(`Mundo::blanco_en`). Y al cruzar un portal en medio de un paso la cámara ya no queda corrida una baldosa.
+
+## C-312 — El arma se ve adelante de su brillo
+
+P-327: "me gustan los efectos sobre los baculos, pero que tenga el borde recontra brilloso arruina el baculo, lo deja como en segundo plano". El efecto se dibuja detrás
+del personaje entero, junto al arma queda un filo muy tenue, y encima sólo pasa el reflejo. Vale para todas las armas, a pie, montado y en la tienda.
+
+## C-313 — Las skins de ropa se tiñen enteras
+
+P-328: "la tunica del bosque cambia de color solo la parte de abajo. Debe suceder con otras tambien esto". La zona se elegía por grupos de color y dejaba afuera las
+sombras y los bordados del mismo tono. Se revisaron las 18 ropas y los 20 cascos en los ocho colores; cambian 11 ropas y tres sombreros.
+
+- `tintes.json`: `"familia": true` suma lo que tiene el mismo tono que lo elegido, y `"tambien"` agrega grupos con su propia caja. El oro, el acero, el cuero y la piel no.
+- En la ropa el color pedido va en la tela más común y la luz es menos clara (`tinte::pintar`): el rojo de una tela blanca salía salmón. En `tintes.txt` esas imágenes
+  llevan un asterisco. Las armas y las monturas no cambian.
+- `tintes.py --revisar` falla si queda sin teñir más del 5 % del color de una ropa, salvo que la regla diga por qué.
+- La esclavina blanca del Cardenal toma el color, igual que el velo del Espíritu y la mortaja del Rey Liche.
+
+## D-656 — Manuales de experiencia en la Tienda Legión
+
+Pedido del dueño (P-332): "en la tienda tiene que haber manuales de bonus de experiencia, tienen que salir caros porque la idea es que sea progresivo, maximo 25%
+extra". Cambia lo que decía el plan premium (M6: nada de experiencia multiplicada).
+
+- Tres, de 10 horas cada uno: +10 % a 300 créditos, +15 % a 500 y +25 % a 1.000 (`Tipo=Manual` en `Dat/Tienda.dat`, productos 776 a 778; `ao-game/src/manuales.rs`).
+- El tiempo corre sólo cazando: cada vez que una criatura da experiencia sigue un minuto más. Parado en la ciudad, trabajando o desconectado no corre.
+- Suma sobre lo que cobra ese personaje de una criatura, solo o en grupo. No cambia la parte de los compañeros, ni las misiones, ni la chance de un cofre. En el
+  Battle y en el nivel máximo no se vende.
+- No se suman: corre el mejor y los demás esperan. De cada uno se juntan hasta 30 horas. Son del personaje y no se devuelven. Uno cobrado que no llegó a
+  aplicarse se da al entrar, y hasta entonces ese personaje no se puede vender.
+- Usándolos siempre, de las 245 horas hasta el 50 se ahorran 22 (23 manuales, 6.900 créditos), 32 (22, 11.000) o 49 (20, 20.000).
+
+## D-657 — Las monturas van por niveles
+
+Pedido del dueño (P-335): "las monturas reforzadas deberian ser mas rapidas y con un poco de defensa a diferencia de la simple. Esta todo igual". La defensa ya subía
+pero no se veía en ningún lado, y todas corrían lo mismo. Son tres niveles, como las barcas: común (120 % de lo que se camina), reforzada (125) y de guerra (130). La
+tabla está en `ao-protocol/src/cuerpos.rs`, por número de cuerpo, y la usan el servidor y el cliente. Todo el sistema: `docs-migracion/MONTURAS.md`.
+
+- El control de velocidad (D-285) le cobra a cada paso lo que corre esa montura, con el mismo 11 % de margen que a pie. Antes dejaba ir con cualquiera al ritmo de 130.
+- Las skins premium (D-640) corren 125 o 2 más que la montura de verdad: nunca la frenan. Es lo que se paga y es menos que pasar de nivel jugando.
+- Velocidad, defensa y para quién es se ven en la ventana del objeto y en la wiki.
+- `revisar_datos.py` da error si una montura no está en la tabla o si una que pide más nivel corre o defiende menos.
+- Quien da en un comercio la montura en la que va se baja. Antes quedaba montado en nada y al volver a entrar no le hacían daño los golpes; al que quedó guardado así se
+  lo baja al entrar.
+- El cliente ya no dice que las cuatro Montura Reforzada son de pocas clases: con `ClaseTipo` la lista de clases no cuenta.
+- El `.exe` viejo no conoce la tabla: camina a su ritmo y ve la montura clásica que más se parece.
+
+## D-658 — Los huargos son de los orcos
+
+El Huargo y el Huargo Reforzado decían "(Orcos)" pero la lista de clases del VB6 los dejaba sólo al Guerrero, de cualquier raza. En V0.9 eran de los orcos de cualquier
+clase. Ahora `RazaTipo=3` es "sólo orcos"; pueden seguir usando los caballos.
+
+- A quien ya tiene uno y no es orco se le cambia por la montura del mismo precio (`OtraRaza` en `obj.dat`) al usarlo o al entrar montado, con un aviso. Sirve también
+  para lo que está en la bóveda.
+- Las cuatro Montura Reforzada decían "Mágicos" y "Guerreros", y las usa cualquier clase: se llaman Blanca y Acorazada, por su dibujo.
+
+## D-659 — Cuatro monturas para conseguir jugando y cinco skins
+
+"Las monturas nuevas deberian ser items, no skins. Tenes que tener ambos, completamente nuevos." Dibujos de PixelLab, sin jinete (D-642), con ocho pasos por rumbo.
+
+- Objetos: Jabalí Acorazado (2119, enanos y gnomos, nivel 20) y Huargo de Guerra (2120, orcos, nivel 28), en los establos; Unicornio (1351 y 2121, nivel 34, 10 de
+  resistencia mágica), 2 % de Garveloth; Guiverno (2122 y 2123, nivel 50), 1 % de los cuatro dragones más grandes (uno pide cinco jugadores y los demás ocho, D-527). El Unicornio estaba en los datos y no lo daba nadie.
+  No tienen precio, y por eso los vendedores no los compran (los pagarían 0 y los revenderían gratis), como las reliquias.
+- Skins: Alce de las Cumbres, Pantera de las Sombras, Rinoceronte Rúnico, Escorpión del Desierto y Fénix (productos 364 a 368, de 500 a 700 créditos), en ocho colores.
+  No corren más: ningún objeto se ve así.
+
+## C-314 — Lo que sobra de una baldosa pasa a la siguiente
+
+Al terminar una baldosa el cliente tiraba lo que se había pasado en ese cuadro, así que la velocidad dependía del monitor: a 60 cuadros por segundo, 125 y 130 daban lo
+mismo. Ahora se suma al paso que sigue, en la cámara y en el personaje. De paso, a pie y a 60 cuadros se camina a los 222 ms que correspondían, y no a 233.

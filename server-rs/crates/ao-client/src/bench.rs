@@ -488,7 +488,7 @@ fn demo_brillos(app: &mut App) {
 }
 
 /// `escena`: arma lo que dice el archivo, un renglón por cosa, y lo deja sin nombres ni ventanas:
-/// `mapa N X Y`; `pj X Y RUMBO CUERPO CABEZA CASCO ARMA ESCUDO [BRILLO]` (el primero es el del jugador);
+/// `mapa N X Y`; `pj X Y RUMBO CUERPO CABEZA CASCO ARMA ESCUDO [BRILLO [ROPA]]` (el primero es el del jugador; `ROPA`, si va montado);
 /// `obj X Y GRH`; `conjuro HECHIZO DESDE HACIA` (personajes, desde 1).
 fn demo_escena(app: &mut App, archivo: &str) {
     let texto = std::fs::read_to_string(archivo).unwrap_or_default();
@@ -525,6 +525,9 @@ fn demo_escena(app: &mut App, archivo: &str) {
                 if let Some(b) = p.get(9) {
                     let brillo = ao_protocol::brillo::Brillo::desde_texto(b);
                     app.paquete_extra(ao_protocol::PaqueteExtra::Brillo { char_index: ci, brillo });
+                }
+                if v(10) > 0 {
+                    app.paquete_extra(ao_protocol::PaqueteExtra::Jinete { char_index: ci, ropa: v(10), aspecto: 0 });
                 }
             }
             Some("obj") => app.paquete(S::ObjectCreate { x: v(1) as u8, y: v(2) as u8, grh_index: v(3), name: String::new() }),

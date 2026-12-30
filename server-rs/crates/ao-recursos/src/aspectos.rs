@@ -48,7 +48,7 @@ pub const ESTILOS: [&str; 18] = [
 /// El brillo de un aspecto, sobre el arma misma.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Brillo {
-    /// 1: un contorno que late; 2: además lo recorre un reflejo; 3: además suelta chispas.
+    /// 1: un resplandor que late; 2: además la recorre un reflejo; 3: además suelta chispas.
     pub nivel: u8,
     pub rgb: [u8; 3],
     /// Su efecto de fondo: el lugar en [`ESTILOS`], desde 1. 0: el del arma de verdad.
@@ -284,10 +284,12 @@ mod tests {
         assert!(puesta.cuerpos.len() >= 32 && puesta.cascos.len() >= 16 && puesta.escudos.len() >= 16);
         assert!(puesta.cuerpos.keys().chain(puesta.cascos.keys()).chain(puesta.escudos.keys()).all(|n| *n >= PRIMERO));
         use ao_protocol::cuerpos::{es_barca, es_montura};
-        assert!(monturas.cuerpos.len() == 6 + 3 + 10 + 5 + 8 + 4 && monturas.cuerpos.keys().all(|&n| es_montura(n) || es_barca(n)));
-        // D-642: todas las monturas nuevas van sin jinete, con la silla donde la altura es de un animal.
-        assert!(monturas.cuerpos.keys().filter(|&&n| es_montura(n)).all(|n| monturas.sillas.get(n).is_some_and(|s| s.iter().all(|a| (40..=70).contains(a)))));
-        assert_eq!(monturas.sillas.len(), 24);
+        assert!(monturas.cuerpos.len() == 6 + 3 + 10 + 5 + 8 + 4 + 5 + 10 && monturas.cuerpos.keys().all(|&n| es_montura(n) || es_barca(n)));
+        // D-642: todas las monturas nuevas van sin jinete, con la silla donde la altura es de un animal. El unicornio de razas
+        // bajas (D-659) es el del juego achicado y trae el suyo.
+        const UNICORNIO_BAJO: i16 = 635;
+        assert!(monturas.cuerpos.keys().filter(|&&n| es_montura(n) && n != UNICORNIO_BAJO).all(|n| monturas.sillas.get(n).is_some_and(|s| s.iter().all(|a| (36..=70).contains(a)))));
+        assert_eq!(monturas.sillas.len(), 24 + 4 + 10);
         let mut vistos = std::collections::HashSet::new();
         let mut medidas = HashMap::new();
         for g in a.graficos.iter().chain(&puesta.graficos).chain(&mas.graficos).chain(&monturas.graficos).chain(&ropa.graficos).chain(&armas.graficos) {

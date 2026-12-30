@@ -74,8 +74,8 @@ def armar():
 def main():
     revisar = sys.argv[1:] == ['--revisar']; lista, imagenes, productos = armar(); p = os.path.join(W.DATOS, 'Tienda.dat'); q = f'{W.ED}/{LISTA}'
     hay = open(p, encoding='cp1252', newline='').read(); s = hay.split(INICIO)[0].rstrip('\n') + '\n'
-    assert max(int(x) for x in re.findall(r'(?m)^\[PRODUCTO(\d+)\]', s)) < PROD0
-    s = re.sub(r'(?m)^NumProductos=\d+', f'NumProductos={PROD0 + len(P.LISTA) - 1}', s + '\n' + productos)
+    assert W.ultimo(s) < PROD0; assert PROD0 + len(P.LISTA) <= W.A_MANO, 'hay que mover los escritos a mano'; s += '\n' + productos
+    s = re.sub(r'(?m)^NumProductos=\d+', f'NumProductos={W.ultimo(s, True)}', s)
     if revisar:
         mal = [n for n, im in imagenes.items() if not os.path.exists(f'{W.ED}/Graficos/{n}.bmp')]
         if hay != s or mal or not os.path.exists(q) or open(q, encoding='cp1252', newline='').read() != lista:

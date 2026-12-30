@@ -37,6 +37,7 @@ from sitio import NOMBRE, Sitio, casilla, ficha, filtros, miles, sin_porcentajes
 FACCIONES = {'Real': ('Imperio', 'imperio'), 'Milicia': ('República', 'republica'), 'Caos': ('Caos', 'caos'),
              'Neutral': ('Neutral', 'neutral')}
 RAZAS = ['Humano', 'Elfo', 'Drow', 'Gnomo', 'Enano', 'Orco']
+BARCA, MONTURA = 31, 44  # `ObjType`
 # La cabeza propia de cada clase, de distintas razas (`CABEZAS_CLASE` de ao-protocol/src/tienda.rs, C-277).
 CABEZA = {1: 41, 2: 42, 3: 43, 4: 84, 5: 45, 6: 155, 7: 137, 8: 48, 9: 49, 10: 140, 17: 51, 18: 52,
           11: 53, 12: 333, 13: 143, 14: 93, 15: 433, 16: 162}
@@ -248,8 +249,9 @@ class Wiki:
         return '', -1
 
     def defensa(self, i):
-        if tipo(i) == 3 and D.g(i, 'MAXDEF'):
-            return f"{D.g(i, 'MINDEF')}–{D.g(i, 'MAXDEF')}", D.g(i, 'MAXDEF')
+        a, b = D.g(i, 'MINDEF'), D.g(i, 'MAXDEF')
+        if tipo(i) in (3, BARCA, MONTURA) and b:
+            return f'{a}–{b}' if a != b else str(b), b
         return '', -1
 
     def donde(self, i):
@@ -300,7 +302,7 @@ class Wiki:
         o = self.datos['objetos'][str(i)]
         cat = self.categoria(i)
         perm = D.clases_permitidas(i)
-        equipa = tipo(i) in (2, 3, 18, 24, 32, 46, 47) or D.ranura(i)
+        equipa = tipo(i) in (2, 3, 18, 24, 32, 46, 47, MONTURA) or D.ranura(i)
         if D.g(i, 'NIVELMAXIMO'):
             nivel = f"hasta el {D.g(i, 'NIVELMAXIMO')}"
         else:
@@ -315,7 +317,7 @@ class Wiki:
             ('Nivel', nivel),
             ('Enseña', f'<a href="@/{self.url_hz[h]}">{esc(D.HZ[h].get("NOMBRE", ""))}</a>' if h in self.url_hz else ''),
             ('Clases', '' if not equipa else 'Todas' if len(perm) == 18 else self.a_clases(perm)),
-            ('Razas', 'Enano y Gnomo' if D.es_ropa(i) and D.es_bajos(i) else 'Humano, Elfo, Drow y Orco' if D.es_ropa(i) else ''),
+            ('Razas', RAZAS_DE.get(o.get('razas'), '')),
             ('Precio de tienda', f"{miles(o['valor'])} de oro" if D.en_tienda(i) else ''),
         ]
         # El golpe y la defensa van en la ficha; acá, lo que hace además.
@@ -363,10 +365,10 @@ class Wiki:
         for i in sorted(self.objetos, key=lambda i: (D.nivel_min(i), D.nombre(i))):
             cat = self.categoria(i)
             de = self.de_donde(i)
-            ropa = D.es_ropa(i)
+            razas = self.datos['objetos'][str(i)].get('razas')
             dm, rm = D.dano_magico(i), D.g(i, 'RESISTENCIAMAGICA')
             filas.append({'datos': {'tipo': cat[0], 'clase': ' '.join(str(c) for c in D.clases_permitidas(i)), 'nivel': D.nivel_min(i),
-                                    'raza': ('baja' if D.es_bajos(i) else 'alta') if ropa else 'alta baja', 'da': ' '.join(self.da(i)), 'de': ' '.join(de)},
+                                    'raza': {'bajas': 'baja', 'altas': 'alta', 'orcos': 'alta'}.get(razas, 'alta baja'), 'da': ' '.join(self.da(i)), 'de': ' '.join(de)},
                           'celdas': [(self.a_obj(i), D.nombre(i)), (cat[1], cat[1]), self.dano(i), self.defensa(i),
                                      (f'+{dm} daño' if dm else f'+{rm} resistencia' if rm else '', dm or rm or -1),
                                      (str(D.nivel_min(i) or ''), D.nivel_min(i)), (', '.join(DE_DONDE[k] for k in de), ' '.join(de))]})
@@ -777,6 +779,7 @@ GLOBALES = {int(x) for kv in D.ini(D.efectivo('Dat/DropGlobal.dat')).values() fo
 SERVICIOS = {1: 'sacerdote', 4: 'banquero', 7: 'viajes en barco', 11: 'veterinaria', 12: 'timbero', 13: 'misiones', 16: 'subastas', 17: 'clanes'}
 TIPOS = {'ciudad': ('ciudades', 'Ciudad'), 'dungeon': ('dungeons', 'Dungeon'), 'campo': ('campos', 'Campo'), 'mar': ('mar', 'Mar'), 'inframundo': ('inframundo', 'Inframundo')}
 OP_CLASES = [(c, D.CLASES[c]) for c in D.ORDEN]
+RAZAS_DE = {'altas': 'Humano, Elfo, Drow y Orco', 'bajas': 'Enano y Gnomo', 'orcos': 'Orco'}
 OP_RAZAS = [('alta', 'Humano, Elfo, Drow u Orco'), ('baja', 'Enano o Gnomo')]
 DE_DONDE = {'tienda': 'Tienda', 'fabricado': 'Fabricado', 'criaturas': 'Criaturas', 'jefes': 'Jefes', 'cofre': 'Cofre de Reliquias', 'mision': 'Misión', 'ejercito': 'Ejército', 'inicio': 'De nacimiento'}
 HACE = {'dano': 'Daño', 'cura': 'Curación', 'frena': 'Paraliza o inmoviliza', 'suelta': 'Quita la parálisis', 'veneno': 'Veneno', 'ciega': 'Ciega o atonta',
@@ -832,7 +835,7 @@ def texto_efecto(h):
     return ', '.join(out) or 'utilidad'
 
 
-ORDEN_GUIAS = ['cuenta.md', 'controles.md', 'comandos.md', 'facciones.md', 'trabajo.md', 'jefes.md', 'clanes.md']
+ORDEN_GUIAS = ['cuenta.md', 'controles.md', 'comandos.md', 'facciones.md', 'trabajo.md', 'monturas.md', 'jefes.md', 'clanes.md']
 
 
 def revisar_enlaces(s):

@@ -119,7 +119,7 @@ impl World {
             && u.flags.user_logged
             && u.flags.muerto == 0
             && u.flags.admin_perseguible
-            && self.en_vision(ni, ui, None)
+            && (self.en_vision(ni, ui, None) || self.da_la_vuelta_por(ni, ui))
     }
 
     /// A quién ataca: el primero que le pegó (D-621), después el de más amenaza a la vista; si nadie le pegó todavía, el más
@@ -149,7 +149,8 @@ impl World {
             self.npcs[ni as usize].zona.ultimo = None; // la próxima pelea empieza de cero
             return Ok(false);
         };
-        if self.invocador_turno(ni)? || self.zona_turno(ni, ui)? {
+        let lo_ve = self.en_vision(ni, ui, None);
+        if self.invocador_turno(ni)? || lo_ve && self.zona_turno(ni, ui)? {
             return Ok(true); // D-535, D-536
         }
         let up = self.users[ui as usize].pos;
@@ -157,16 +158,22 @@ impl World {
             self.jefe_pega(ni, ui)?;
             return Ok(true);
         }
-        if self.npcs[ni as usize].flags.lanza_spells > 0 {
+        if lo_ve && self.npcs[ni as usize].flags.lanza_spells > 0 {
             self.npc_lanza_un_spell(ni, ui)?;
         }
         // D-535: el que pelea de lejos no se arrima.
         let (p, lejos) = (self.npcs[ni as usize].pos, self.npcs[ni as usize].invoca.distancia);
         if self.opts.jefes_que_invocan && (up.x - p.x).abs().max((up.y - p.y).abs()) <= lejos {
+            if self.opts.caminan_bien {
+                self.mirar_a(ni, up);
+            }
             return Ok(true);
         }
         let quieto = self.npcs[ni as usize].flags.inmovilizado == 1;
         if self.users[ui as usize].flags.muerto == 0 && (quieto || !self.jefe_avanza(ni, ui, up)?) {
+            if self.opts.caminan_bien {
+                self.mirar_a(ni, up);
+            }
             // Le cierran el paso, o está inmovilizado: le pega al que tiene al lado.
             let vecino = self.npcs[ni as usize].amenaza.iter().filter(|a| self.al_lado(ni, a.0)).max_by_key(|a| a.1);
             if let Some(v) = vecino.map(|a| a.0) {
@@ -238,6 +245,9 @@ impl World {
 
     /// Un paso hacia el objetivo; si algo lo tapa, busca un camino. Devuelve si se movió.
     pub(crate) fn jefe_avanza(&mut self, ni: i16, ui: i16, donde: WorldPos) -> VbResult<bool> {
+        if self.opts.caminan_bien {
+            return self.paso_contra(ni, ui);
+        }
         let antes = self.npcs[ni as usize].pos;
         let movio = |w: &World| (w.npcs[ni as usize].pos.x, w.npcs[ni as usize].pos.y) != (antes.x, antes.y);
         self.moverse_hacia(ni, donde)?;

@@ -337,6 +337,9 @@ impl World {
         let hp = self.npcs[h as usize].pos;
         if crate::inv::distancia(np, hp) <= 1 {
             if self.npcs[ni as usize].can_attack == 1 {
+                if self.opts.caminan_bien {
+                    self.mirar_a(ni, hp);
+                }
                 self.npc_ataca_npc(ni, h, true)?;
                 if self.npcs[h as usize].stats.min_hp <= 0 && self.npcs[h as usize].flags.npc_active {
                     self.muere_npc(h, 0);

@@ -66,7 +66,7 @@ fn datos_combinados() -> &'static Path {
 
 #[allow(dead_code)]
 /// Números de cada producto de la prueba.
-const CATALOGO: &str = "[INIT]\nNumProductos=32
+const CATALOGO: &str = "[INIT]\nNumProductos=34
 [PRODUCTO1]\nNombre=Placas\nTipo=Armadura\nPrecio=500\nCuerpo=560\nCuerpoBajo=561
 [PRODUCTO2]\nNombre=Filo\nTipo=Arma\nPrecio=200\nArma=60\nTipoArma=Espada
 [PRODUCTO3]\nNombre=Egida\nTipo=Escudo\nPrecio=200\nEscudo=40
@@ -98,7 +98,9 @@ const CATALOGO: &str = "[INIT]\nNumProductos=32
 [PRODUCTO29]\nNombre=Lobo\nTipo=Montura\nPrecio=500\nCuerpo=1103\nCuerpoBajo=1104
 [PRODUCTO30]\nNombre=Pirata\nTipo=Barca\nPrecio=400\nCuerpo=1151
 [PRODUCTO31]\nNombre=Pegaso\nTipo=Montura\nPrecio=1000\nCuerpo=1121\nCuerpoBajo=1122
-[PRODUCTO32]\nNombre=Leviatan\nTipo=Barca\nPrecio=800\nCuerpo=1171\n";
+[PRODUCTO32]\nNombre=Leviatan\nTipo=Barca\nPrecio=800\nCuerpo=1171
+[PRODUCTO33]\nNombre=Manual I\nTipo=Manual\nPrecio=30\nCuanto=10\nHoras=10
+[PRODUCTO34]\nNombre=Manual III\nTipo=Manual\nPrecio=100\nCuanto=25\nHoras=10\n";
 
 const DIA: i64 = 86_400;
 
@@ -446,7 +448,7 @@ fn se_cobra_una_sola_vez_y_cambia_el_dibujo_pero_no_las_estadisticas() {
     s.vestir(a);
     let m = s.cmd(a, "TIENDA");
     let t = m.tienda();
-    assert!(t.abrir && t.saldo() == 0 && t.productos.len() == 32 && t.mios.is_empty());
+    assert!(t.abrir && t.saldo() == 0 && t.productos.len() == 34 && t.mios.is_empty());
     assert!(t.productos.iter().all(|p| p.estado == estado::SE_PUEDE));
     assert!(s.comprar(a, 1, 500, "").dice("No te alcanzan los créditos"));
     s.regalar("CTA1", 2000);
@@ -694,7 +696,8 @@ fn montado_se_ve_la_ropa_propia() {
     let ropa = s.w.obj(puesta).unwrap().ropaje;
     let monta = s.w.obj(2084).unwrap().ropaje;
     let u = &mut s.w.users[ui as usize];
-    (u.flags.montando, u.ch.body, u.invent.montura_obj_index) = (1, monta, 2084);
+    (u.flags.montando, u.ch.body, u.invent.montura_obj_index, u.invent.montura_slot) = (1, monta, 2084, 10);
+    (u.invent.object[9].obj_index, u.invent.object[9].amount) = (2084, 1);
     s.w.refresh_user_char(ui);
     assert_eq!(s.drain(b).jinetes(ci), [(ropa, 560)]);
     // Se saca la armadura: sigue montado, y ahora se lo ve sin ropa. Se la pone de nuevo, igual.
@@ -796,14 +799,18 @@ fn el_catalogo_de_verdad() {
     use ao_data::tienda::Tipo;
     use ao_protocol::cuerpos::{es_barca, es_montura, PREMIUM_BARCA, PREMIUM_MONTURA};
     let de = |q: Tipo| t.productos.iter().filter(move |p| p.tipo == q);
-    assert!(de(Tipo::Montura).count() == 5 + 3 + 4 && de(Tipo::Montura).all(|p| p.cuerpo.iter().all(|&c| es_montura(c))));
+    assert!(de(Tipo::Montura).count() == 5 + 3 + 4 + 5 && de(Tipo::Montura).all(|p| p.cuerpo.iter().all(|&c| es_montura(c))));
     assert!(de(Tipo::Barca).count() == 5 + 3 + 4 && de(Tipo::Barca).all(|p| es_barca(p.cuerpo[0])));
     // D-640: las premium lo dicen, y las que no lo son no prometen nada.
     let premium = |p: &ao_data::tienda::Producto| PREMIUM_MONTURA.contains(&p.cuerpo[0]) || PREMIUM_BARCA.contains(&p.cuerpo[0]);
     assert_eq!(de(Tipo::Montura).chain(de(Tipo::Barca)).filter(|p| premium(p)).count(), 8);
     assert!(de(Tipo::Montura).chain(de(Tipo::Barca)).all(|p| premium(p) == p.descripcion.contains('%')));
-    // Lo que se gana jugando también está a la venta como skin.
+    // Lo primero que se ganó jugando también está a la venta como skin; lo de D-659, sólo jugando.
     assert!((624..=632).all(|c| t.productos.iter().any(|p| p.cuerpo.contains(&c))));
+    assert!((633..=637).all(|c| es_montura(c) && !t.productos.iter().any(|p| p.cuerpo.contains(&c))));
+    // D-656: los manuales, y nunca más del 25 %.
+    let manuales: Vec<_> = de(Tipo::Manual).map(|p| (p.id, p.precio, p.cuanto, p.horas)).collect();
+    assert_eq!(manuales, [(776, 300, 10, 10), (777, 500, 15, 10), (778, 1000, 25, 10)]);
     let nombres: std::collections::HashSet<_> = armas.iter().map(|p| &p.nombre).collect();
     assert_eq!(nombres.len(), armas.len(), "dos aspectos con el mismo nombre");
 }
@@ -1483,6 +1490,121 @@ fn colgantes() {
     s.cmd(a, "TIENDA USAR 16");
     let con = caen(&mut s);
     assert!((11_700..12_300).contains(&sin) && (12_300..12_900).contains(&con), "{sin} {con}");
+}
+
+/// D-656: suman a lo que da una criatura, no se suman entre sí y sólo corren cazando.
+#[test]
+fn manuales_de_experiencia() {
+    let mut s = Srv::nuevo();
+    let a = s.pj(1, "Ana", true);
+    s.regalar("CTA1", 1000);
+    let ui = s.ui(a);
+    let pos = s.u(a).pos;
+    let ni = s.w.spawn_npc(553, pos, false, false).unwrap();
+    // `n` golpes a una criatura que da un punto por punto de daño: el daño y la experiencia.
+    let pegar = |s: &mut Srv, n: usize| {
+        let mut t = (0, 0);
+        for _ in 0..n {
+            let c = &mut s.w.npcs[ni as usize];
+            (c.stats.min_hp, c.stats.max_hp, c.maestro_user, c.flags.reaparece_min) = (30_000_000, 30_000_000, 0, 60);
+            (c.give_exp, c.flags.exp_count) = (30_000_000, 30_000_000);
+            let elu = s.w.elu_nivel(45);
+            let st = &mut s.u(a).stats;
+            (st.max_hp, st.min_hp, st.elv, st.elu, st.exp, st.user_atributos[0]) = (30_000, 30_000, 45, elu, 0.0, 35);
+            s.w.user_dano_npc(ui, ni).unwrap();
+            t = (t.0 + 30_000_000 - s.w.npcs[ni as usize].stats.min_hp, t.1 + s.u(a).stats.exp as i32);
+        }
+        t
+    };
+    let quedan = |s: &mut Srv| s.u(a).premium.manuales.quedan.iter().map(|(&p, &q)| (p, q)).collect::<Vec<_>>();
+    let (dano, exp) = pegar(&mut s, 200);
+    assert_eq!(dano, exp);
+    assert!(s.comprar(a, 33, 30, "").dice("Manual I (30 créditos). Listo"));
+    assert!(s.drain(a).msgs.is_empty());
+    let (dano, exp) = pegar(&mut s, 200);
+    assert!((exp - dano * 11 / 10).abs() <= 1, "{dano} {exp}");
+    assert!(s.drain(a).msgs.iter().any(|m| m.starts_with("Has ganado ") && m.ends_with(" del manual).")));
+    // El mejor va primero y el otro espera: nunca pasa de 25.
+    s.comprar(a, 34, 100, "");
+    let (dano, exp) = pegar(&mut s, 200);
+    assert!((exp - dano * 5 / 4).abs() <= 1, "{dano} {exp}");
+    // Corre un minuto desde el último golpe, por más golpes que haya.
+    assert_eq!(quedan(&mut s), [(10, 36_000), (25, 36_000)]);
+    s.segundos(300);
+    assert_eq!(quedan(&mut s), [(10, 36_000), (25, 35_940)]);
+    for _ in 0..200 {
+        pegar(&mut s, 3);
+        s.segundos(2);
+    }
+    assert_eq!(quedan(&mut s)[1], (25, 35_540));
+    // La tienda dice lo que queda y hasta cuánto se junta. No se devuelve.
+    let de = |s: &mut Srv, id: i16| s.cmd(a, "TIENDA").tienda().producto(id).unwrap().clone();
+    assert!(de(&mut s, 34).descripcion.ends_with(" Te quedan 9 h 53 min."));
+    s.comprar(a, 34, 100, "");
+    s.comprar(a, 34, 100, "");
+    let p = de(&mut s, 34);
+    assert_eq!((p.estado, p.motivo.as_str()), (estado::NO, "Te quedan 29 h 53 min: se juntan hasta 30 h."));
+    let saldo = s.saldo("CTA1");
+    assert!(s.comprar(a, 34, 100, "").dice("se juntan hasta 30 h"));
+    assert!(s.cmd(a, "TIENDA DEVOLVER 1").dice("Sólo se devuelve"));
+    s.u(a).flags.privilegios = player_type::DIOS;
+    assert!(s.cmd(a, "DEVOLVER 1").dice("ya están en el personaje"));
+    s.u(a).flags.privilegios = player_type::USER;
+    assert_eq!(s.saldo("CTA1"), saldo);
+    // Se termina uno y sigue el otro.
+    s.u(a).premium.manuales.quedan.insert(25, 603);
+    pegar(&mut s, 1);
+    s.segundos(5);
+    assert!(s.drain(a).dice("Te quedan 10 min de caza con tu manual de +25 %"));
+    s.u(a).premium.manuales.quedan.insert(25, 2);
+    s.segundos(5);
+    assert!(s.drain(a).dice("Se terminó tu manual de +25 % de experiencia. Ahora sigue el de +10 %, con 10 h."));
+    let queda = quedan(&mut s);
+    assert_eq!(queda, [(10, 35_997)]);
+    // Con el nivel máximo no gasta.
+    s.w.users[ui as usize].stats.elv = s.w.nivel_maximo();
+    assert_eq!(s.cmd(a, "TIENDA").tienda().producto(33).unwrap().motivo, "Ya tenés el nivel máximo.");
+    s.u(a).stats.elv = 45;
+
+    // Queda guardado. Uno que se cobró y no llegó a aplicarse se aplica al entrar, una sola vez.
+    s.salir(a);
+    let cobrar = |s: &mut Srv, pedido: &str| {
+        let p = ao_creditos::Pedido { cuenta: "CTA1", personaje: "Ana", producto: 34, nombre: "Manual III", tipo: "Manual", precio: 100, pedido, datos: "" };
+        let c = s.w.premium.libro.as_mut().unwrap().comprar(&p, 5).unwrap();
+        let ao_creditos::Comprado::Hecha(id) = c else { panic!("{c:?}") };
+        id
+    };
+    let id = cobrar(&mut s, "cortado001");
+    s.reiniciar();
+    let conn = 11;
+    s.cuenta(conn, 1, true);
+    assert!(s.entrar(conn, 1, "Ana").dice("Tu manual suma 25 % de experiencia al cazar: te quedan 10 h."));
+    let tiene = |s: &mut Srv, c: i32| s.u(c).premium.manuales.quedan.iter().map(|(&p, &q)| (p, q)).collect::<Vec<_>>();
+    assert_eq!(tiene(&mut s, conn), [(10, 35_997), (25, 36_000)]);
+    s.salir(conn);
+    // Con el personaje ya guardado y la compra sin marcar, no se repite.
+    let otra = cobrar(&mut s, "cortado002");
+    assert!(otra > id);
+    let ch = s.save.join("Charfile/ANA.chr");
+    let mut f = ProfileFile::load(&ch);
+    f.set("MANUALES", "Compra", Some(&otra.to_string()));
+    f.save(&ch).unwrap();
+    s.cuenta(13, 1, true);
+    s.entrar(13, 1, "Ana");
+    assert_eq!(tiene(&mut s, 13), [(10, 35_997), (25, 36_000)]);
+    assert!(s.w.premium.libro.as_ref().unwrap().pendientes(&["Manual"]).unwrap().is_empty());
+    // El que suma menos espera, y se lo dice.
+    assert!(s.comprar(13, 33, 30, "").dice("empieza cuando se termine el de +25 %"));
+    assert_eq!(tiene(&mut s, 13)[0], (10, 71_997));
+    // Con el libro restaurado de una copia, los números de compra vuelven más atrás: la que se paga ahora se da igual.
+    s.salir(13);
+    let mut f = ProfileFile::load(&ch);
+    f.set("MANUALES", "Compra", Some("9999"));
+    f.save(&ch).unwrap();
+    s.cuenta(14, 1, true);
+    s.entrar(14, 1, "Ana");
+    s.comprar(14, 34, 100, "");
+    assert_eq!(tiene(&mut s, 14)[1], (25, 72_000));
 }
 
 #[test]

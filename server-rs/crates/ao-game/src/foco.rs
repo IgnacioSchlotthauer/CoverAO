@@ -18,6 +18,8 @@ pub struct Foco {
     /// Usuarios; las mascotas y familiares, con el número de NPC en negativo.
     agresores: Vec<i16>,
     visto: i16,
+    /// D-655: contra quién va mientras rodea una pared y no lo ve, y hasta cuándo.
+    pub(crate) vuelta: Option<(i16, i32)>,
 }
 
 impl World {
@@ -59,10 +61,10 @@ impl World {
     fn sigue_en_la_pelea(&self, ni: i16, quien: i16) -> bool {
         if quien > 0 {
             let u = &self.users[quien as usize];
-            return u.flags.user_logged && self.visible_vivo(quien) && self.a_la_vista(ni, u.pos);
+            return u.flags.user_logged && self.visible_vivo(quien) && (self.a_la_vista(ni, u.pos) || self.da_la_vuelta_por(ni, quien));
         }
         let m = &self.npcs[-quien as usize];
-        m.flags.npc_active && m.maestro_user > 0 && self.a_la_vista(ni, m.pos)
+        m.flags.npc_active && m.maestro_user > 0 && (self.a_la_vista(ni, m.pos) || self.da_la_vuelta_por(ni, quien))
     }
 
     /// La hostil a la que nadie le pegó: el que ya perseguía, o el más cercano. Si tiene a uno al lado y el otro está lejos,
@@ -72,11 +74,13 @@ impl World {
         if n.flags.old_hostil == 0 || n.stats.alineacion == 0 {
             return None;
         }
-        let (pos, persigue, visto) = (n.pos, n.flags.old_movement == tipo_ai::NPC_MALO_ATACA_USERS_BUENOS, n.foco.visto);
+        let como = n.flags.old_movement;
+        let persigue = como == tipo_ai::NPC_MALO_ATACA_USERS_BUENOS || self.opts.caminan_bien && como == tipo_ai::NPC_PATHFINDING;
+        let (pos, visto) = (n.pos, n.foco.visto);
         let mut mejor: Option<(i16, i16)> = None;
         for ui in self.conn_groups.get(pos.map as usize).cloned().unwrap_or_default() {
             let u = &self.users[ui as usize];
-            if !self.a_la_vista(ni, u.pos) {
+            if !self.a_la_vista(ni, u.pos) && !(ui == visto && self.da_la_vuelta_por(ni, ui)) {
                 continue;
             }
             if !self.visible_vivo(ui) || !u.flags.admin_perseguible {
@@ -148,6 +152,9 @@ impl World {
             (n.flags.lanza_spells > 0, n.invoca.distancia > 0)
         };
         let al_lado = self.al_lado(ni, ui);
+        if self.opts.caminan_bien {
+            return self.pelear_caminando_bien(ni, ui, (al_lado, lanza, quieta, guarda_distancia));
+        }
         if al_lado {
             self.pega_al_lado(ni, ui)?;
             // La que pelea de lejos se aleja; las demás se quedan pegándole.
@@ -170,6 +177,41 @@ impl World {
         if al_lado || (p.x, p.y) != (antes.x, antes.y) {
             return Ok(());
         }
+        self.pega_al_que_estorba(ni)
+    }
+
+    /// D-655: pega o camina, no las dos cosas en el mismo turno, y si se queda donde está mira a su objetivo.
+    fn pelear_caminando_bien(&mut self, ni: i16, ui: i16, (al_lado, lanza, quieta, distancia): (bool, bool, bool, bool)) -> VbResult<()> {
+        let antes = self.npcs[ni as usize].pos;
+        let podia = self.npcs[ni as usize].can_attack == 1;
+        if al_lado {
+            self.pega_al_lado(ni, ui)?;
+        } else if lanza && self.en_vision(ni, ui, None) {
+            self.npc_lanza_un_spell(ni, ui)?;
+        }
+        if self.users[ui as usize].flags.muerto != 0 || !self.npcs[ni as usize].flags.npc_active {
+            return Ok(());
+        }
+        // La que pelea de lejos se aleja cuando no tiene con qué pegar; las demás se quedan pegándole.
+        if al_lado && (podia || !distancia || !lanza) {
+            return Ok(());
+        }
+        if !quieta {
+            self.perseguir(ni, ui)?;
+        }
+        let p = self.npcs[ni as usize].pos;
+        if (p.x, p.y) != (antes.x, antes.y) {
+            return Ok(());
+        }
+        self.mirar_a(ni, self.users[ui as usize].pos);
+        if al_lado {
+            return Ok(());
+        }
+        self.pega_al_que_estorba(ni)
+    }
+
+    fn pega_al_que_estorba(&mut self, ni: i16) -> VbResult<()> {
+        let p = self.npcs[ni as usize].pos;
         // Quieta, o le cierran el paso: le pega al que tenga al lado, sin olvidarse del primero.
         let vecinos: Vec<i16> = self.conn_groups.get(p.map as usize).cloned().unwrap_or_default();
         let vecino = vecinos.into_iter().find(|&o| self.al_lado(ni, o) && self.visible_vivo(o));
@@ -191,6 +233,9 @@ impl World {
             let f = &self.npcs[ni as usize].flags;
             (f.lanza_spells != 0, f.ataca_doble != 0)
         };
+        if self.opts.caminan_bien {
+            self.mirar(ni, h);
+        }
         if lanza && !(doble && self.rng.random_number(0, 1) != 0) {
             self.mirar(ni, h);
             self.npc_lanza_un_spell(ni, ui)?;

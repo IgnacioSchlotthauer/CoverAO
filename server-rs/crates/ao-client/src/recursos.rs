@@ -984,9 +984,9 @@ impl Anim {
         }
     }
 
-    /// Índice de cuadro (desde 0) para dibujar.
+    /// Índice de cuadro (desde 0) para dibujar: redondeado, como el VB6 (truncando no se veía el último).
     pub fn indice(&self) -> usize {
-        (self.cuadro.floor() as usize).saturating_sub(1)
+        (self.cuadro.round() as usize).saturating_sub(1)
     }
 }
 

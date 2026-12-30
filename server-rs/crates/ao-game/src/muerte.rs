@@ -4,6 +4,7 @@
 use crate::consts::*;
 use crate::inv::Obj;
 use crate::npc::{tipo_ai, Npc};
+use crate::party::Origen;
 use crate::send::{font, SendTarget};
 use crate::tcp::{I_CABEZA_MUERTO, I_CUERPO_MUERTO, NINGUN_ARMA, NINGUN_CASCO, NINGUN_ESCUDO};
 use crate::world::World;
@@ -95,10 +96,11 @@ impl World {
                 let criatura = self.nivel_que_cuenta(&mi_npc);
                 if self.users[ui as usize].party_index > 0 {
                     let p = mi_npc.pos;
-                    self.obtener_exito(ui, mi_npc.flags.exp_count, p.map, p.x, p.y, criatura)?;
+                    self.obtener_exito(ui, mi_npc.flags.exp_count, p.map, p.x, p.y, Origen::Criatura(criatura))?;
                 } else {
                     let tope_exp = self.max_exp();
                     let expa = self.exp_por_desnivel(ui, criatura, mi_npc.flags.exp_count)?;
+                    let (expa, manual) = self.con_manual(ui, expa);
                     let st = &mut self.users[ui as usize].stats;
                     st.exp += expa as f64;
                     if st.exp > tope_exp {
@@ -107,7 +109,7 @@ impl World {
                     self.write_console_msg(
                         2,
                         ui,
-                        &format!("Has ganado {expa} puntos de experiencia."),
+                        &format!("Has ganado {expa} puntos de experiencia{manual}."),
                         font::FIGHT,
                     );
                 }
@@ -613,7 +615,7 @@ impl World {
                 .checked_mul(-10)
                 .and_then(|v| v.checked_mul(self.cant_miembros(ui).unwrap_or(0)))
                 .ok_or(vb6compat::VbError::Overflow)?;
-            self.obtener_exito(ui, e as i32, p.map, p.x, p.y, None)?;
+            self.obtener_exito(ui, e as i32, p.map, p.x, p.y, Origen::Otro)?;
         }
         Ok(())
     }

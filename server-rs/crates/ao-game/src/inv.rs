@@ -603,10 +603,9 @@ impl World {
             .any(|&x| x as i32 == r);
         if d.raza_tipo > 0 {
             if grandes {
-                d.raza_tipo == 1
-            } else if r == race::ORCO as i32 {
-                // Inalcanzable: Orco ya entra en la primera rama.
-                d.raza_tipo == 3
+                // El VB6 pregunta por el Orco después de las razas altas, que ya lo incluyen: nadie podía usar lo de `RazaTipo=3`.
+                // Hasta D-658 (los huargos) ningún objeto lo tenía. El Orco también usa lo de las altas.
+                d.raza_tipo == 1 || (d.raza_tipo == 3 && r == race::ORCO as i32)
             } else {
                 d.raza_tipo == 2
             }
@@ -1863,6 +1862,7 @@ impl World {
                     );
                     return Ok(());
                 }
+                let oi = self.montura_de_su_raza(ui, slot)?;
                 let montando = self.users[ui as usize].flags.montando;
                 if self.opts.montar_en_tierra {
                     if montando == 0 && self.users[ui as usize].flags.navegando == 1 {
@@ -2293,6 +2293,11 @@ impl World {
         for i in self.users[ui as usize].invent.slots_activos() {
             if self.users[ui as usize].invent.object[(i - 1) as usize].obj_index == item {
                 self.desequipar(ui, i)?;
+                let u = &self.users[ui as usize];
+                if u.flags.montando == 1 && u.invent.montura_slot == i && u.invent.object[(i - 1) as usize].amount <= cant {
+                    // Dio en un comercio la montura en la que iba: sin bajarse quedaba montado en nada.
+                    self.desmontar(ui)?;
+                }
                 {
                     let o = &mut self.users[ui as usize].invent.object[(i - 1) as usize];
                     o.amount = o.amount.checked_sub(cant).ok_or(VbError::Overflow)?;

@@ -3,7 +3,7 @@
 ; El numero de [PRODUCTOn] queda en cada compra: no se reutiliza ni se cambia. Para dejar de vender algo
 ; se pone Hasta=AAAA-MM-DD con una fecha pasada.
 [INIT]
-NumProductos=775
+NumProductos=778
 
 ; El conjunto del Cuervo (dibujos propios: tools/graficos_nuevos/cuervo.py). Del 14 al 19 quedan libres.
 [PRODUCTO1]
@@ -206,6 +206,36 @@ Icono=15561
 Efecto=Botin
 Cuanto=5
 Descripcion=Cuando matás una criatura, tenés 5 % más de probabilidad de que suelte objetos. Por ejemplo, algo que caía 20 de cada 100 veces cae 21.
+
+; Manuales de experiencia (D-656): Cuanto % más de experiencia de las criaturas durante Horas de caza. El tiempo corre sólo al
+; cazar. No se suman: corre el mejor y los demás esperan. Otro igual agrega horas. Van desde el 776: los programas que escriben
+; las skins numeran las suyas antes.
+[PRODUCTO776]
+Nombre=Manual de Experiencia I
+Tipo=Manual
+Precio=300
+Icono=17473
+Cuanto=10
+Horas=10
+Descripcion=Las criaturas te dan 10 % más de experiencia durante 10 horas de caza. El tiempo corre sólo mientras cazás.
+
+[PRODUCTO777]
+Nombre=Manual de Experiencia II
+Tipo=Manual
+Precio=500
+Icono=17474
+Cuanto=15
+Horas=10
+Descripcion=Las criaturas te dan 15 % más de experiencia durante 10 horas de caza. El tiempo corre sólo mientras cazás.
+
+[PRODUCTO778]
+Nombre=Manual de Experiencia III
+Tipo=Manual
+Precio=1000
+Icono=17475
+Cuanto=25
+Horas=10
+Descripcion=Las criaturas te dan 25 % más de experiencia durante 10 horas de caza. El tiempo corre sólo mientras cazás.
 
 ; La cara propia (D-553, D-554): el jugador manda su foto desde la tienda y la dibuja coverao-fotos (deploy/FOTOS.md).
 ; Sin ese servicio la hace el staff con tools/foto_personaje.py y la pone con /CARA nombre.
@@ -2642,7 +2672,7 @@ Precio=1000
 Icono=46011
 Cuerpo=1121
 CuerpoBajo=1122
-Descripcion=Un corcel blanco con alas de puntas doradas. Corre un 25 % más que a pie; las otras monturas, un 20 %.
+Descripcion=Un corcel blanco con alas de puntas doradas. Corre apenas más que la montura que uses: hasta un 4 %.
 
 [PRODUCTO357]
 Nombre=Tigre de la Tormenta
@@ -2651,7 +2681,7 @@ Precio=1000
 Icono=46012
 Cuerpo=1123
 CuerpoBajo=1124
-Descripcion=Un tigre negro con rayas de relámpago. Corre un 25 % más que a pie; las otras monturas, un 20 %.
+Descripcion=Un tigre negro con rayas de relámpago. Corre apenas más que la montura que uses: hasta un 4 %.
 
 [PRODUCTO358]
 Nombre=Behemot de Lava
@@ -2660,7 +2690,7 @@ Precio=1000
 Icono=46013
 Cuerpo=1125
 CuerpoBajo=1126
-Descripcion=Una bestia de piedra con lava entre las grietas. Corre un 25 % más que a pie; las otras monturas, un 20 %.
+Descripcion=Una bestia de piedra con lava entre las grietas. Corre apenas más que la montura que uses: hasta un 4 %.
 
 [PRODUCTO359]
 Nombre=Dragón de Hueso
@@ -2669,7 +2699,7 @@ Precio=1000
 Icono=46014
 Cuerpo=1127
 CuerpoBajo=1128
-Descripcion=Un esqueleto de dragón con fuego violeta en las costillas. Corre un 25 % más que a pie; las otras monturas, un 20 %.
+Descripcion=Un esqueleto de dragón con fuego violeta en las costillas. Corre apenas más que la montura que uses: hasta un 4 %.
 
 [PRODUCTO360]
 Nombre=Leviatán
@@ -2702,6 +2732,51 @@ Precio=800
 Icono=46018
 Cuerpo=1174
 Descripcion=Hierro negro con lava y una calavera con cuernos en la proa. Navega un 5 % más rápido que las otras.
+
+[PRODUCTO364]
+Nombre=Alce de las Cumbres
+Tipo=Montura
+Precio=500
+Icono=47075
+Cuerpo=1111
+CuerpoBajo=1112
+Descripcion=Astas anchas con nieve, melena gris y una manta azul.
+
+[PRODUCTO365]
+Nombre=Pantera de las Sombras
+Tipo=Montura
+Precio=500
+Icono=47148
+Cuerpo=1113
+CuerpoBajo=1114
+Descripcion=Negra, con runas violetas y arnés de plata.
+
+[PRODUCTO366]
+Nombre=Rinoceronte Rúnico
+Tipo=Montura
+Precio=600
+Icono=47221
+Cuerpo=1115
+CuerpoBajo=1116
+Descripcion=Placas de piedra con runas que brillan y la punta del cuerno de oro.
+
+[PRODUCTO367]
+Nombre=Escorpión del Desierto
+Tipo=Montura
+Precio=600
+Icono=47294
+Cuerpo=1117
+CuerpoBajo=1118
+Descripcion=Ocho patas, dos pinzas y el aguijón por encima del jinete.
+
+[PRODUCTO368]
+Nombre=Fénix
+Tipo=Montura
+Precio=700
+Icono=47367
+Cuerpo=1119
+CuerpoBajo=1120
+Descripcion=Plumas de brasa, alas plegadas y una cola larga de fuego.
 
 ; Más skins para cada arma (P-315, D-638). Las escribe tools/graficos_nuevos/variantes_armas.py.
 [PRODUCTO400]

@@ -3,6 +3,7 @@
 
 use std::path::PathBuf;
 
+use ao_game::party::Origen;
 use ao_game::world::World;
 use ao_server::config::Config;
 
@@ -69,7 +70,7 @@ fn crear_aceptar_repartir_y_disolver() {
     assert_eq!(w.cant_miembros(1).unwrap(), 2);
 
     // Mismo nivel: la experiencia se reparte por mitades (clsParty.cls:130).
-    w.obtener_exito(1, 1000, 1, 50, 50, None).unwrap();
+    w.obtener_exito(1, 1000, 1, 50, 50, Origen::Otro).unwrap();
     let p = w.parties[pi as usize].as_ref().unwrap();
     assert_eq!(p.exp_total, 1000);
     assert!((p.members[0].experiencia - 500.0).abs() < 1e-3);
@@ -109,7 +110,7 @@ fn el_grupo_y_el_desnivel_achican_la_experiencia() {
     let pi = w.users[1].party_index as usize;
     let da = |w: &mut World, criatura| {
         let antes = w.parties[pi].as_ref().unwrap().members.map(|m| m.experiencia);
-        w.obtener_exito(1, 1000, 1, 50, 50, criatura).unwrap();
+        w.obtener_exito(1, 1000, 1, 50, 50, Origen::Criatura(criatura)).unwrap();
         let m = w.parties[pi].as_ref().unwrap().members.map(|m| m.experiencia);
         ((m[0] - antes[0]).round(), (m[1] - antes[1]).round())
     };
@@ -269,13 +270,19 @@ fn se_invita_con_un_boton_y_la_experiencia_llega_en_el_momento() {
 
     // Carla está lejos: Ana y Beto se reparten todo, y lo cobran sin salir del grupo.
     let antes = [w.users[1].stats.exp, w.users[2].stats.exp, w.users[3].stats.exp];
-    w.obtener_exito(1, 1000, 1, 50, 50, None).unwrap();
+    w.obtener_exito(1, 1000, 1, 50, 50, Origen::Otro).unwrap();
     let gano = |w: &World| [1, 2, 3].map(|i| w.users[i].stats.exp - antes[i - 1]);
     assert_eq!(gano(&w), [500.0, 500.0, 0.0]);
     // De a un punto entre dos: no se pierde el medio.
-    w.obtener_exito(1, 1, 1, 50, 50, None).unwrap();
-    w.obtener_exito(1, 1, 1, 50, 50, None).unwrap();
+    w.obtener_exito(1, 1, 1, 50, 50, Origen::Otro).unwrap();
+    w.obtener_exito(1, 1, 1, 50, 50, Origen::Otro).unwrap();
     assert_eq!(gano(&w), [501.0, 501.0, 0.0]);
+    // D-656: el manual suma sobre la parte de Beto y no le saca nada a Ana. Con el muñeco no cuenta.
+    w.users[2].premium.manuales.quedan.insert(25, 3600);
+    w.obtener_exito(1, 1000, 1, 50, 50, Origen::Criatura(None)).unwrap();
+    assert_eq!(gano(&w), [1001.0, 1126.0, 0.0]);
+    w.obtener_exito(1, 1000, 1, 50, 50, Origen::Otro).unwrap();
+    assert_eq!(gano(&w), [1501.0, 1626.0, 0.0]);
 
     w.users[2].stats.max_hp = 200;
     w.users[2].stats.min_hp = 50;
@@ -289,7 +296,10 @@ fn se_invita_con_un_boton_y_la_experiencia_llega_en_el_momento() {
     w.handle_comando_extra(1, "GRUPO SALIR").unwrap();
     assert_eq!((w.users[1].party_index, w.cant_miembros(3).unwrap()), (0, 2));
     assert!(recibido(&mut w, 3).0.contains("Carla es el nuevo líder"));
+    recibido(&mut w, 2);
     w.handle_comando_extra(3, "GRUPO ECHAR Beto").unwrap();
+    let dice = recibido(&mut w, 2).0;
+    assert!(dice.contains(&format!("En total ganaste {} puntos", gano(&w)[1])), "{dice}");
     assert_eq!((w.users[2].party_index, w.users[3].party_index), (0, 0));
     assert!(w.parties[pi as usize].is_none());
 }

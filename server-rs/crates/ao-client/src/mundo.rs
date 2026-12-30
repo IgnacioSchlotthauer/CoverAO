@@ -88,6 +88,10 @@ pub struct Personaje {
     pub dir_y: i32,
     pub moviendo: bool,
     pub cuadro_caminar: f32,
+    /// C-311: a cuántos píxeles por milisegundo termina el paso, cuándo llegó ([`Mundo::reloj`]) y hace cuánto está quieto.
+    pub px_ms: f32,
+    pub llego_paso: f64,
+    pub quieto_ms: f32,
     pub nombre: String,
     pub criminal: u8,
     pub privilegios: u8,
@@ -170,6 +174,8 @@ pub struct Mundo {
     pub add_y: i32,
     pub off_x: f32,
     pub off_y: f32,
+    /// Los píxeles que la cámara se pasó de la baldosa en el último cuadro: el paso siguiente arranca con ellos.
+    sobra: f32,
     pub user_moving: bool,
     /// Multiplica la velocidad de desplazamiento del propio personaje y de la cámara: 1 a pie,
     /// [`VELOCIDAD_MONTADO`] montado (como `velocidadMontando` de V0.9). Lo fija el juego en cada
@@ -233,6 +239,8 @@ pub struct Mundo {
     /// C-243: nombres de criaturas y vendedores siempre a la vista; si no, sólo con el mouse
     /// encima (`juego.nombres_criaturas`).
     pub nombres_criaturas: bool,
+    /// Milisegundos dibujados.
+    pub reloj: f64,
     /// Cuántos gráficos de la capa 3 había dibujados al dibujar el propio personaje.
     orden_propio: usize,
 }
@@ -460,6 +468,7 @@ impl Mundo {
             add_y: 0,
             off_x: 0.0,
             off_y: 0.0,
+            sobra: 0.0,
             user_moving: false,
             velocidad_propia: 1.0,
             velocidad_staff: 1.0,
@@ -477,6 +486,7 @@ impl Mundo {
             textos_pj: Vec::new(),
             cuerpos_dib: Vec::new(),
             nombres_criaturas: true,
+            reloj: 0.0,
             orden_propio: 0,
             luces: Vec::new(),
             nombres: true,
@@ -731,6 +741,7 @@ impl Mundo {
             }
         }
         let (ax, ay) = (nx - x, ny - y);
+        let reloj = self.reloj;
         if let Some(p) = self.personajes.get_mut(&ci) {
             let mut rumbo = p.rumbo;
             if ax > 0 {
@@ -747,8 +758,10 @@ impl Mundo {
             }
             p.x = nx;
             p.y = ny;
-            p.mov_x = -32.0 * ax as f32;
-            p.mov_y = -32.0 * ay as f32;
+            let velocidad = velocidad_cuerpo(p.cuerpo, p.aspecto.cuerpo);
+            let hace = (reloj - p.llego_paso) as f32;
+            ((p.mov_x, p.mov_y), p.px_ms) = crate::andar::nuevo_paso((p.mov_x, p.mov_y), (ax, ay), hace, velocidad, p.brillo.is_none());
+            p.llego_paso = reloj;
             // Saltos grandes (teletransporte): sin animación.
             if ax.abs() > 1 || ay.abs() > 1 {
                 p.mov_x = 0.0;
@@ -789,11 +802,12 @@ impl Mundo {
         if let Some(b) = self.bm(nx, ny) {
             b.personaje = ci;
         }
+        let falta = 32.0 - if ci == self.user_char { self.sobra } else { 0.0 };
         if let Some(p) = self.personajes.get_mut(&ci) {
             p.x = nx;
             p.y = ny;
-            p.mov_x = -32.0 * dx as f32;
-            p.mov_y = -32.0 * dy as f32;
+            p.mov_x = -falta * dx as f32;
+            p.mov_y = -falta * dy as f32;
             p.moviendo = true;
             p.rumbo = rumbo;
             p.dir_x = dx;
@@ -810,6 +824,9 @@ impl Mundo {
         }
         self.add_x = dx;
         self.add_y = dy;
+        let sobra = std::mem::take(&mut self.sobra);
+        self.off_x = -sobra * dx as f32;
+        self.off_y = -sobra * dy as f32;
         self.user_x = tx;
         self.user_y = ty;
         self.user_moving = true;
@@ -922,13 +939,16 @@ impl Mundo {
             (centesimas as f32 / 100.0).clamp(VELOCIDAD_STAFF_MIN, VELOCIDAD_STAFF_MAX);
     }
 
-    /// Avanza la cámara (`RenderScreen`, primera parte).
+    /// Avanza la cámara (`RenderScreen`, primera parte). Lo que se pasa de la baldosa queda en [`Mundo::sobra`] para el paso
+    /// siguiente: si no, a 60 cuadros por segundo una montura de guerra y una común tardaban lo mismo (C-314).
     fn avanzar_camara(&mut self, ms: f32) {
         let ticks = ms * VELOCIDAD_BASE * self.velocidad_propia;
+        self.sobra = 0.0;
         if self.user_moving {
             if self.add_x != 0 {
                 self.off_x -= 8.0 * self.add_x as f32 * ticks;
                 if self.off_x.abs() >= 32.0 {
+                    self.sobra = (self.off_x.abs() - 32.0).min(SOBRA_MAXIMA);
                     self.off_x = 0.0;
                     self.add_x = 0;
                     self.user_moving = false;
@@ -937,6 +957,7 @@ impl Mundo {
             if self.add_y != 0 {
                 self.off_y -= 8.0 * self.add_y as f32 * ticks;
                 if self.off_y.abs() >= 32.0 {
+                    self.sobra = (self.off_y.abs() - 32.0).min(SOBRA_MAXIMA);
                     self.off_y = 0.0;
                     self.add_y = 0;
                     self.user_moving = false;
@@ -955,6 +976,20 @@ impl Mundo {
         (tx.clamp(1, 100), ty.clamp(1, 100))
     }
 
+    /// La baldosa a la que va un tiro o un golpe con el mouse en ese punto: si ahí no hay nadie y se ve pasar a alguien que para
+    /// el servidor ya está en la de al lado, la de él.
+    pub fn blanco_en(&self, px: f32, py: f32) -> (i32, i32) {
+        let (x, y) = self.baldosa_en(px, py);
+        let ahi = |(a, b): (i32, i32)| a == x && (b == y || b == y + 1);
+        let mut hay = self.personajes.iter().filter(|(_, p)| !p.invisible);
+        if hay.clone().any(|(_, p)| ahi((p.x, p.y))) {
+            return (x, y);
+        }
+        let dibujado = |p: &Personaje| (p.x + (p.mov_x / 32.0).round() as i32, p.y + (p.mov_y / 32.0).round() as i32);
+        let pasa = hay.find(|(ci, p)| **ci != self.user_char && p.moviendo && ahi(dibujado(p)));
+        pasa.map_or((x, y), |(_, p)| (p.x, p.y))
+    }
+
     /// Dibuja el mundo en la vista actual (la cámara ya apunta a la textura de 544×416).
     pub fn dibujar(&mut self, r: &mut Recursos, ms: f32) {
         self.textos.clear();
@@ -963,6 +998,7 @@ impl Mundo {
         self.textos_pj.clear();
         self.cuerpos_dib.clear();
         self.defensas.clear();
+        self.reloj += ms as f64;
         self.avanzar_camara(ms);
         let tile_x = self.user_x - self.add_x;
         let tile_y = self.user_y - self.add_y;
@@ -1067,6 +1103,11 @@ impl Mundo {
                     } else {
                         self.baldosas[i].personaje = 0;
                     }
+                }
+                // El propio se dibuja siempre, aunque la baldosa haya quedado anotada para otro.
+                let yo = self.user_char;
+                if ci != yo && self.personajes.get(&yo).is_some_and(|p| (p.x, p.y) == (x, y)) {
+                    self.dibujar_personaje(r, yo, px(x), py(y), ms);
                 }
             }
         }
@@ -1307,7 +1348,14 @@ impl Mundo {
         };
         let ticks_paso = ticks * velocidad;
         let mut movio = false;
-        if p.moviendo {
+        // Cuánto avanzan las piernas: medio cuadro cada 8 píxeles.
+        let mut piernas = ticks_paso * 0.5;
+        if p.moviendo && !es_user {
+            let px = p.px_ms * ms;
+            movio = p.mov_x != 0.0 || p.mov_y != 0.0;
+            (p.mov_x, p.mov_y) = (crate::andar::acercar(p.mov_x, px), crate::andar::acercar(p.mov_y, px));
+            piernas = px / 16.0;
+        } else if p.moviendo {
             if p.dir_x != 0 {
                 p.mov_x += 8.0 * p.dir_x as f32 * ticks_paso;
                 movio = true;
@@ -1333,15 +1381,22 @@ impl Mundo {
         let g_cuerpo = r.cuerpos.get(vista.cuerpo.max(0) as usize).map_or(0, |c| c.caminar[d]);
         if movio {
             let n = r.cuadros(g_cuerpo).max(1) as f32;
-            p.cuadro_caminar += ms * VELOCIDAD_BASE * 0.5 * velocidad;
+            p.cuadro_caminar += piernas;
             if p.cuadro_caminar > n {
                 p.cuadro_caminar = 1.0 + (p.cuadro_caminar % n).floor();
             }
+            p.quieto_ms = 0.0;
         } else {
-            p.cuadro_caminar = 1.0;
-            p.moviendo = false;
+            // Entre un paso y otro no junta los pies.
+            p.quieto_ms += ms;
+            movio = p.moviendo && !es_user && p.quieto_ms < crate::andar::espera_ms(p.brillo.is_none());
+            if !movio {
+                p.cuadro_caminar = 1.0;
+                p.moviendo = false;
+            }
         }
-        let cuadro = (p.cuadro_caminar.floor() as usize).saturating_sub(1);
+        // Redondeado, como el VB6: truncando, el último cuadro no se veía nunca y las criaturas de dos no aleteaban.
+        let cuadro = (p.cuadro_caminar.round() as usize).saturating_sub(1);
         let x = (x + p.mov_x).round();
         let y = (y + p.mov_y).round();
 
@@ -1398,10 +1453,11 @@ impl Mundo {
 
         let paso = if movio { cuadro } else { 0 };
         let brillo = r.brillo_del_arma(&vista).filter(|_| !p.invisible && !p.muerto).map(|b| (b, ci as f64 * 0.7));
-        dibujar_partes(r, &partes(r, &Vista { translucido: color.a < 1.0, ..vista }, p.rumbo, cuadro, paso), x, y, color, brillo);
+        let con_arma = dibujar_partes(r, &partes(r, &Vista { translucido: color.a < 1.0, ..vista }, p.rumbo, cuadro, paso), x, y, color, brillo);
         if !p.invisible && !p.muerto {
             crate::brillos::dibujar_colgante(r, &p.brillo_colgante, x, y, get_time(), ci as f64 * 0.37, true);
-            if let Some((b, fase)) = brillo.filter(|b| crate::efectos::tiene(&b.0)) {
+            // Montado o en barca, sin el arma a la vista.
+            if let Some((b, fase)) = brillo.filter(|_| !con_arma) {
                 crate::efectos::dibujar(r, &b, (x, y), 1.0, get_time() + fase, true);
             }
         }
@@ -1772,19 +1828,32 @@ pub fn partes(r: &Recursos, v: &Vista, rumbo: u8, cuadro: usize, paso: usize) ->
 }
 
 /// Dibuja [`partes`] con la baldosa en (x, y), y el arma con su `brillo` (el del aspecto que lleva, con lo que se
-/// corre el latido).
-fn dibujar_partes(r: &mut Recursos, partes: &Partes, x: f32, y: f32, color: Color, brillo: Option<(Brillo, f64)>) {
-    for &Parte { grh: g, cuadro, dx, dy, filas, es_arma } in partes.iter() {
+/// corre el latido). El arma va adelante: lo único que se le pone encima es el reflejo (C-312). Devuelve si dibujó una.
+fn dibujar_partes(r: &mut Recursos, partes: &Partes, x: f32, y: f32, color: Color, brillo: Option<(Brillo, f64)>) -> bool {
+    let brillo_en = |r: &Recursos, p: &Parte| {
+        let (b, fase) = brillo.filter(|_| p.es_arma)?;
+        let (cx, cy) = r.graficos.get(p.grh).map(crate::recursos::centrado)?;
+        Some((b, ((x + p.dx + cx).round(), (y + p.dy + cy).round()), get_time() + fase))
+    };
+    let mut hay_arma = false;
+    for p in partes.iter() {
+        if let Some((b, en, t)) = brillo_en(r, p) {
+            crate::brillos::detras_del_personaje(r, &b, (p.grh, p.cuadro), en, 1.0, t);
+            hay_arma = true;
+        }
+    }
+    for p in partes.iter() {
+        let brillo = brillo_en(r, p);
+        let &Parte { grh: g, cuadro, dx, dy, filas, .. } = p;
         if g < 0 {
             r.dibujar_cabeza_propia(-g, cuadro, (x + dx).round() + 8.0, (y + dy).round() + 16.0, 1.0, color);
         } else if let Some(filas) = filas {
             let (cx, cy) = r.graficos.get(g).map_or((0.0, 0.0), crate::recursos::centrado);
             r.dibujar_filas(g, cuadro, filas, ((x + dx + cx).round(), (y + dy + cy).round()), 1.0, color);
         } else {
-            let brillo = brillo.filter(|_| es_arma).zip(r.graficos.get(g).map(crate::recursos::centrado));
-            let brillo = brillo.map(|((b, fase), (cx, cy))| (b, ((x + dx + cx).round(), (y + dy + cy).round()), get_time() + fase));
             if let Some((b, en, t)) = &brillo {
-                crate::brillos::detras_del_arma(r, b, (g, cuadro), *en, 1.0, *t);
+                crate::efectos::dibujar(r, b, (x, y), 1.0, *t, true);
+                crate::brillos::junto_al_arma(r, b, (g, cuadro), *en, 1.0, *t);
             }
             r.dibujar_grh(g, cuadro, x + dx, y + dy, color, true);
             if let Some((b, en, t)) = &brillo {
@@ -1792,6 +1861,7 @@ fn dibujar_partes(r: &mut Recursos, partes: &Partes, x: f32, y: f32, color: Colo
             }
         }
     }
+    hay_arma
 }
 
 impl Default for Mundo {
@@ -1802,14 +1872,16 @@ impl Default for Mundo {
 
 pub use ao_protocol::cuerpos::{es_barca as es_cuerpo_barco, es_montura as es_cuerpo_montura};
 
-/// Tope de la velocidad montado (+30 %), por si alguna montura llega a ir más rápido.
-pub const VELOCIDAD_MAXIMA: f32 = 1.3;
+/// Tope de la velocidad montado (+35 %): entra la montura de guerra con un aspecto premium (132).
+pub const VELOCIDAD_MAXIMA: f32 = 1.35;
+/// Lo más que se arrastra de un paso al siguiente, en píxeles: un tirón de la computadora no regala media baldosa.
+const SOBRA_MAXIMA: f32 = 16.0;
 /// D-417: límites del multiplicador de `/VELOCIDAD` del staff (los mismos que el servidor).
 pub const VELOCIDAD_STAFF_MIN: f32 = 0.5;
 pub const VELOCIDAD_STAFF_MAX: f32 = 4.0;
 
-/// Velocidad de desplazamiento de un personaje según su cuerpo y el que se le ve por la Tienda Legión: montado, un 20 % más
-/// rápido (`velocidadMontando = 1.2` de V0.9, CoverAO Expansiones); con una montura o una barca premium, apenas más (D-640).
+/// Velocidad de desplazamiento de un personaje según su cuerpo y el que se le ve por la Tienda Legión: montado, entre un 20 %
+/// (`velocidadMontando = 1.2` de V0.9, CoverAO Expansiones) y un 30 % más rápido según la montura (D-657); con una premium, apenas más.
 pub fn velocidad_cuerpo(body: i16, aspecto: i16) -> f32 {
     ao_protocol::cuerpos::velocidad(body, aspecto) as f32 / 100.0
 }
@@ -1976,6 +2048,66 @@ mod tests {
         assert_eq!(montado, 19);
     }
 
+    /// Mientras camina se la ve en la baldosa de antes, y para el servidor ya está en la otra: el tiro va a la de verdad.
+    #[test]
+    fn el_tiro_va_a_la_que_se_ve() {
+        let mut m = Mundo::new();
+        (m.user_char, m.user_x, m.user_y) = (1, 50, 50);
+        let clic = |m: &Mundo, x: i32, y: i32| m.blanco_en(((x - 50 + MITAD_W) * 32 + 5) as f32, ((y - 50 + MITAD_H) * 32 + 5) as f32);
+        let p = |x, y, mov_x: f32| Personaje { x, y, mov_x, moviendo: mov_x != 0.0, ..Default::default() };
+        m.personajes.insert(1, p(50, 50, 0.0));
+        m.personajes.insert(2, p(54, 50, -28.0));
+        assert_eq!([clic(&m, 53, 50), clic(&m, 53, 49), clic(&m, 54, 50), clic(&m, 52, 50)], [(54, 50), (54, 50), (54, 50), (52, 50)]);
+        // Ya va más cerca de la nueva.
+        m.personajes.insert(2, p(54, 50, -10.0));
+        assert_eq!(clic(&m, 53, 50), (53, 50));
+        // Si ahí hay otro, es para ése.
+        m.personajes.insert(2, p(54, 50, -28.0));
+        m.personajes.insert(3, p(53, 50, 0.0));
+        assert_eq!(clic(&m, 53, 50), (53, 50));
+    }
+
+    /// C-314: sin perder lo que sobra de cada baldosa, los tres niveles de montura se notan a cualquier cantidad de cuadros.
+    #[test]
+    fn cada_nivel_de_montura_se_nota() {
+        const PASOS: i32 = 60;
+        for cuadros in [30.0f32, 60.0, 75.0, 120.0, 144.0] {
+            let ms = 1000.0 / cuadros;
+            let tarda = |cuerpo: i16| {
+                let mut m = Mundo::new();
+                m.user_char = 1;
+                (m.user_x, m.user_y) = (20, 20);
+                m.fijar_velocidad_propia(velocidad_cuerpo(cuerpo, 0));
+                let (mut n, mut t) = (0, 0.0f32);
+                while n < PASOS || m.user_moving {
+                    if !m.user_moving {
+                        m.mover_pantalla(ESTE);
+                        n += 1;
+                    }
+                    m.avanzar_camara(ms);
+                    t += ms;
+                }
+                t / PASOS as f32
+            };
+            for (cuerpo, v) in [(1, 1.0), (416, 1.2), (381, 1.25), (624, 1.3)] {
+                let justo = 32.0 / (8.0 * VELOCIDAD_BASE * v);
+                let medido = tarda(cuerpo);
+                assert!((medido / justo - 1.0).abs() < 0.02, "{cuadros} cuadros, cuerpo {cuerpo}: {medido} ms y no {justo}");
+            }
+        }
+        // Al frenar no queda nada guardado para el paso que venga después.
+        let mut m = Mundo::new();
+        m.fijar_velocidad_propia(1.3);
+        m.mover_pantalla(ESTE);
+        while m.user_moving {
+            m.avanzar_camara(33.0);
+        }
+        assert!(m.sobra > 0.0);
+        m.avanzar_camara(33.0);
+        m.mover_pantalla(ESTE);
+        assert_eq!(m.off_x, 0.0);
+    }
+
     /// D-417: con `/VELOCIDAD 2` una baldosa tarda la mitad; fuera de rango se recorta.
     #[test]
     fn velocidad_staff_multiplica() {
@@ -2004,7 +2136,7 @@ mod tests {
     fn cuerpos_de_montura_y_barco() {
         assert!(es_cuerpo_montura(416) && es_cuerpo_montura(317) && !es_cuerpo_montura(1));
         assert_eq!((velocidad_cuerpo(412, 0), velocidad_cuerpo(412, 1121), velocidad_cuerpo(21, 0)), (1.2, 1.25, 1.0));
-        assert!(velocidad_cuerpo(412, 1121) <= VELOCIDAD_MAXIMA);
+        assert!((1..700).all(|c| velocidad_cuerpo(c, 1121) <= VELOCIDAD_MAXIMA));
         for b in [84, 85, 86, 87, 189, 190, 396, 400] {
             assert!(es_cuerpo_barco(b), "{b}");
         }
