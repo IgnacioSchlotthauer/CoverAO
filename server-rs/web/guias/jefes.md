@@ -13,7 +13,7 @@ Un jefe no es una criatura con más vida: llama ayuda, marca el piso y castiga a
 - Va contra el **primero que le pegó** hasta que muere o se aleja: que empiece el guerrero.
 - Si el piso se **marca**, movete: ahí cae fuego, veneno, un temblor o ceguera.
 - Si el jefe **llama criaturas**, casi siempre hay que matarlas primero. Mientras quede una, algunos no reciben daño y otros se curan.
-- **Paralizar** e **Inmovilizar** frenan a un jefe 3 segundos, y recién un minuto después se puede otra vez, lo lance quien lo lance. Guardalo para curar o levantar a alguien.
+- **Paralizar**, **Inmovilizar** y la [[Flecha Paralizante]] frenan a un jefe 3 segundos, y recién un minuto después se puede otra vez, lo haga quien lo haga. Guardalo para curar o levantar a alguien.
 - Las **mejoras de anillos y amuletos** rinden menos contra los jefes.
 - Llevá pociones para rato: hay peleas de diez minutos.
 

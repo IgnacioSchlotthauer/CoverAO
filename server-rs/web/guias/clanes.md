@@ -11,7 +11,7 @@ Hablá con el **Maestre de Clanes** de tu ciudad, al lado del banquero. Ahí ves
 ## Fundar uno
 
 - Estar en un ejército. El clan es de ese ejército.
-- Nivel 25 y 90 de Liderazgo. A 90 se llega recién en el nivel 36.
+- Nivel 40 y 90 de Liderazgo.
 - 5.000.000 de oro.
 - Cuatro gemas: [[Gema Lunar]], [[Gema Naranja]], [[Gema Dorada]] y [[Gema Gris]].
 

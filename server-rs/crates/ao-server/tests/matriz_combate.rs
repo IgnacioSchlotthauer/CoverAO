@@ -738,7 +738,9 @@ impl Srv {
         if clase == class::CAZADOR {
             eq.arma = self.equipar_mejor(conn, ui, SLOT_ARMA, &cat.arcos);
             if eq.arma > 0 {
-                eq.flechas = self.equipar_mejor(conn, ui, SLOT_FLECHAS, &cat.flechas);
+                // `MATRIZ_FLECHA=1084`: con esa flecha en lugar de la que más pega.
+                let pedida: Option<i16> = std::env::var("MATRIZ_FLECHA").ok().and_then(|v| v.parse().ok());
+                eq.flechas = self.equipar_mejor(conn, ui, SLOT_FLECHAS, &pedida.map_or(cat.flechas.clone(), |f| vec![f]));
                 if eq.flechas > 0 {
                     self.w.users[ui as usize].invent.object[(SLOT_FLECHAS - 1) as usize].amount = 500;
                 }
@@ -1810,11 +1812,16 @@ fn matriz_completa() {
         .split(',')
         .filter_map(|x| x.trim().parse().ok())
         .collect();
+    // `MATRIZ_SOLO=10`: sólo los duelos de esa clase.
+    let solo = env_u32("MATRIZ_SOLO", 0) as u8;
     let mut trabajos = Vec::new();
     for &pociones in &[false, true] {
         for &n in &niveles {
             for (i, &a) in CLASES_COMBATE.iter().enumerate() {
                 for &b in &CLASES_COMBATE[i..] {
+                    if solo > 0 && ![a, b].contains(&solo) {
+                        continue;
+                    }
                     trabajos.push(Celda {
                         a: (a, race::HUMANO),
                         b: (b, race::HUMANO),
@@ -2424,6 +2431,10 @@ impl Srv {
         let (roja, azul) = (self.cat.roja, self.cat.azul);
         self.poner(l.ui, l.slot_roja, roja, POCIONES);
         self.poner(l.ui, l.slot_azul, azul, POCIONES);
+        // Sin esto el arquero se quedaba sin flechas a mitad de la medición (500 por personaje).
+        if l.eq.flechas > 0 {
+            self.w.users[l.ui as usize].invent.object[(SLOT_FLECHAS - 1) as usize].amount = 500;
+        }
         let ni = self.w.spawn_npc(c, pb, false, false).unwrap();
         let n = &self.w.npcs[ni as usize];
         let exp = self.w.exp_por_desnivel(l.ui, self.w.nivel_que_cuenta(n), n.give_exp).unwrap() as f64;

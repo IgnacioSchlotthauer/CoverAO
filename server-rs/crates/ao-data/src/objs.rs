@@ -169,6 +169,10 @@ pub struct ObjData {
     pub alcance: u8,
     /// D-635: qué parte del golpe, en %, les llega a las criaturas pegadas a la golpeada.
     pub golpe_en_area: i16,
+    /// D-649, flechas: vida por segundo que saca el fuego durante `duracion_efecto` milisegundos.
+    pub quema: i16,
+    /// D-649, flechas: cuántas de cada 100 que aciertan hacen su efecto; 0, todas.
+    pub prob_efecto: u8,
     pub municion: i16,
     pub crucial: u8,
     pub newbie: i16,
@@ -548,6 +552,10 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
             o.min_hit = vi(&g("MinHIT"))?;
             o.envenena = vb(&g("Envenena"))?;
             o.paraliza = vb(&g("Paraliza"))?;
+            // D-649. `DuracionEfecto` estaba en la Paralizante y el VB6 no lo lee en las flechas.
+            o.quema = vi(&g("Quema")).unwrap_or(0).max(0);
+            o.prob_efecto = vi(&g("ProbEfecto")).unwrap_or(0).clamp(0, 100) as u8;
+            o.duracion_efecto = vl(&g("DuracionEfecto")).unwrap_or(0).max(0);
         }
         OT_ANILLO => {
             o.ling_h = vi(&g("LingH"))?;

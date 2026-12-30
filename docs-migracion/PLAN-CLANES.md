@@ -18,7 +18,7 @@ que el líder los pasa a su ejército.
   clan queda trabado.
 - No hay bóveda, ni oro, ni tope de miembros. Ninguna versión de referencia (CoverAO V0.9, InmortalAO, Imperium
   Clásico) tenía bóveda de clan ni rangos en su código, así que esto es nuevo.
-- Fundar cuesta 4 gemas y 5.000.000 de oro (D-528), con nivel 25 y 90 de Liderazgo.
+- Fundar cuesta 4 gemas y 5.000.000 de oro (D-528), con nivel 40 (D-650; era 25) y 90 de Liderazgo.
 
 ## Roles
 
@@ -123,7 +123,7 @@ El dueño aprobó el diseño completo ("me gustó bastante, procede"), así que 
 2. Sacar la votación de líder. *Recomendado: sí; con roles y ausencia no hace falta.*
 3. Tope de miembros. *Recomendado: 20 al fundar, hasta 50 con mejoras; así hay lugar para más de un clan.*
 4. Nivel para fundar: hoy 25; CoverAO V0.9, InmortalAO e Imperium Clásico pedían 40. *Recomendado: 25, porque con las gemas y
-   el oro ya cuesta.*
+   el oro ya cuesta.* El 30/12 el dueño pidió 40 (D-650).
 
 ## Más adelante
 

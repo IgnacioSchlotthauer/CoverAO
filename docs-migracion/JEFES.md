@@ -35,8 +35,8 @@ antes; las gemas y el Pendiente del Sacrificio siguen igual.
 
 - Los golpes, las boleadoras y los familiares no los dejan quietos. En el original cada golpe los frenaba unos 3 minutos
   con probabilidad Artes Marciales / 4 %: un guerrero solo los mataba sin recibir un golpe.
-- Paralizar e Inmovilizar los frenan 3 segundos, y recién un minuto después se puede otra vez, sea quien sea el que lance
-  (`jefes_se_paralizan`, D-593). Alcanza para curar o levantar a uno; el resto de la pelea alguien aguanta los golpes.
+- Paralizar, Inmovilizar y la Flecha Paralizante (D-649) los frenan 3 segundos, y recién un minuto después se puede otra
+  vez, sea quien sea (`jefes_se_paralizan`, D-593). Alcanza para curar o levantar a uno; el resto de la pelea alguien aguanta los golpes.
   Mientras resisten, el hechizo no gasta maná y dice cuántos segundos faltan.
 - Ven a los invisibles, así que el Anillo de Invisibilidad no sirve contra ellos.
 - No los afectan la Orbe Acuática (paraliza), la Orbe de la Ponzoña (envenena) ni la Orbe de Inhibición.

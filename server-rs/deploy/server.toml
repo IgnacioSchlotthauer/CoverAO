@@ -146,6 +146,7 @@ mod_oro_hasta_maxoro = true      # /MOD ORO acepta hasta 90 millones (MAXORO) en
 nudillos_paralizan = true        # el golpe con nudillos puede paralizar (jugadores y NPCs); el Bardo con más probabilidad (D-411)
 dano_por_parte = true            # el golpe entre jugadores hace más en la cabeza y menos en las piernas; el promedio es el mismo (D-594)
 golpe_en_area = true             # hachas del Guerrero, el Mercenario y el Gladiador y Flecha Eléctrica del Cazador: GolpeEnArea de obj.dat, sólo a criaturas (D-635)
+flechas_con_efecto = true        # flechas de obj.dat con Envenena, Quema o Paraliza: envenenan, queman o paralizan (D-649)
 espera_hechizos_area = true      # EsperaAreaMs de Hechizos.dat: espera entre dos hechizos que dañan en área (D-637)
 armas_largas = true              # el Guerrero y el Mercenario pegan a dos casillas con lanzas y alabardas, Alcance=2 en obj.dat (D-595)
 paralisis_criaturas_segundos = 60 # lo máximo que una criatura queda paralizada o inmovilizada, sin superponer una cosa con la otra; 0 = como el original, 190 (D-578)

@@ -82,6 +82,7 @@ impl World {
             self.pasar_segundo_user(i);
             i += 1;
         }
+        self.flechas_segundo(); // D-649
         self.enviar_posiciones_party();
         self.grupo_segundo(); // D-584
         self.sociales_segundo();

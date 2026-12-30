@@ -37,6 +37,7 @@ pub mod familiares;
 pub mod gamelogic;
 pub mod gm_a;
 pub mod gm_b;
+pub mod flechas;
 pub mod golpe_area;
 pub mod grupo;
 pub mod guardias;

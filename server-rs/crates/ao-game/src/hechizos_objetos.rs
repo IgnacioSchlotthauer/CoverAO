@@ -203,9 +203,7 @@ impl World {
         {
             return;
         }
-        let n = &mut self.npcs[ni as usize];
-        n.flags.envenenado = 1;
-        n.contadores.veneno_restante = crate::ai_npc::VENENO_NPC_TICS;
+        self.npcs[ni as usize].envenenar(1, false);
         self.write_console_msg(1, ui, "¡Tu orbe envenenó a la criatura!", font::FIGHT);
     }
 

@@ -243,7 +243,7 @@ fn fundar_pide_cuatro_gemas_y_oro() {
     let mut w = ao_server::build_world(&config(&save)).unwrap();
     let dat = data_dir().join("../datos-editados/Dat/Clanes.dat");
     let r = ao_data::clanes::load_fundar_clan_from(&ProfileFile::load(&dat));
-    assert_eq!((r.nivel, r.liderazgo, r.oro), (25, 90, 5_000_000));
+    assert_eq!((r.nivel, r.liderazgo, r.oro), (40, 90, 5_000_000));
     assert_eq!(r.objetos, GEMAS.map(|g| (g, 1)));
     w.data.fundar_clan = Some(r);
     preparar_user(&mut w, 1, "Fundador");
@@ -254,7 +254,7 @@ fn fundar_pide_cuatro_gemas_y_oro() {
     };
 
     let u = &mut w.users[1];
-    u.stats.elv = 24;
+    u.stats.elv = 39;
     u.stats.gld = 1_250_000;
     u.invent.object[0].obj_index = 406;
     u.invent.object[0].amount = 1;
@@ -263,14 +263,14 @@ fn fundar_pide_cuatro_gemas_y_oro() {
         puede(&w),
         (
             false,
-            "Para fundar un clan te falta: ser nivel 25, 90 skills en Liderazgo, 1 Gema Naranja, 1 Gema Dorada, \
+            "Para fundar un clan te falta: ser nivel 40, 90 skills en Liderazgo, 1 Gema Naranja, 1 Gema Dorada, \
              1 Gema Gris, 5.000.000 de oro encima (tenés 1.250.000)."
                 .to_string()
         )
     );
 
     let u = &mut w.users[1];
-    u.stats.elv = 25;
+    u.stats.elv = 40;
     u.stats.user_skills[16] = 90;
     u.stats.gld = 5_000_300;
     for (i, g) in GEMAS.into_iter().enumerate() {

@@ -99,7 +99,7 @@ pub const DEFS: &[Def] = &[
         cantidad: None,
         tipo: None,
         recarga: "",
-        plantilla: "' Los clanes (D-528 y D-530).\n[FUNDAR]\nNivel=25\nLiderazgo=90\nOro=0\n[BOVEDA]\nInicial=20\nMejora1=40-10000000\n[CUPO]\nInicial=20\nMejora1=30-10000000\n[MIEMBROS]\nEspera=3\nAusencia=30\n[SEDE]\nMapa=859\nEntrada=51-50\n",
+        plantilla: "' Los clanes (D-528 y D-530).\n[FUNDAR]\nNivel=40\nLiderazgo=90\nOro=0\n[BOVEDA]\nInicial=20\nMejora1=40-10000000\n[CUPO]\nInicial=20\nMejora1=30-10000000\n[MIEMBROS]\nEspera=3\nAusencia=30\n[SEDE]\nMapa=859\nEntrada=51-50\n",
     },
     Def {
         id: "trabajo",

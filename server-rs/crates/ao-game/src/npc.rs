@@ -61,6 +61,8 @@ pub struct NpcCounters {
     /// D-291: tics de IA que le quedan al veneno y tics desde el último daño.
     pub veneno_restante: i16,
     pub veneno: i16,
+    /// D-649: lo envenenó una flecha (`ai_npc::VENENO_DE_FLECHA_TOPE`).
+    pub veneno_de_flecha: bool,
     pub tiempo_existencia: i32,
     /// D-454: `(paralizado, inmovilizado, paralisis)` del último `EstadoNpc` avisado
     /// (`estado_npc`).
@@ -223,6 +225,21 @@ pub struct Npc {
     pub astucia: crate::astutas::Astucia,
     /// Cuántas criaturas nacieron en este lugar de la lista: para saber si sigue siendo la misma.
     pub nacio: u32,
+}
+
+impl Npc {
+    /// Envenena a la criatura (o renueva el veneno). Devuelve si ya estaba envenenada. Una flecha no le suma fuerza
+    /// al veneno de un hechizo, que no tiene tope.
+    pub(crate) fn envenenar(&mut self, fuerza: u8, con_flecha: bool) -> bool {
+        let ya = self.flags.envenenado;
+        let c = &mut self.contadores;
+        if ya == 0 || !con_flecha || c.veneno_de_flecha {
+            self.flags.envenenado = ya.max(fuerza);
+            c.veneno_de_flecha = con_flecha;
+        }
+        c.veneno_restante = crate::ai_npc::VENENO_NPC_TICS;
+        ya != 0
+    }
 }
 
 impl World {
@@ -646,6 +663,7 @@ impl World {
             f.old_movement = 0;
             f.paralizado = 0;
             f.inmovilizado = 0;
+            f.golpe_paraliza_hasta = 0;
             f.respawn = 0;
             f.respawn_orig_pos = 0;
             f.reaparece_min = 0;

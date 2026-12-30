@@ -1,7 +1,7 @@
 ' Objetos que fabrica el carpintero
 ' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
 [INIT]
-NumObjs=31
+NumObjs=34
 
 [Obj1] ' Caña de Pesca
 Index=881
@@ -24,74 +24,83 @@ Index=899
 [Obj7] ' Flecha
 Index=480
 
-[Obj8] ' Flecha +1
+[Obj8] ' Flecha Envenenante
+Index=1083
+
+[Obj9] ' Flecha +1
 Index=551
 
-[Obj9] ' Flecha +2
+[Obj10] ' Flecha +2
 Index=552
 
-[Obj10] ' Flecha +3
+[Obj11] ' Flecha +3
 Index=553
 
-[Obj11] ' Flecha Explosiva
+[Obj12] ' Flecha Explosiva
 Index=1082
 
-[Obj12] ' Flecha Eléctrica
+[Obj13] ' Flecha Incendiaria
+Index=1084
+
+[Obj14] ' Flecha Paralizante
+Index=1085
+
+[Obj15] ' Flecha Eléctrica
 Index=1086
 
-[Obj13] ' Laúd
+[Obj16] ' Laúd
 Index=469
 
-[Obj14] ' Flauta
+[Obj17] ' Flauta
 Index=540
 
-[Obj15] ' Barca
+[Obj18] ' Barca
 Index=474
 
-[Obj16] ' Galera
+[Obj19] ' Galera
 Index=475
 
-[Obj17] ' Galeón
+[Obj20] ' Galeón
 Index=476
 
-[Obj18] ' Cuchara de Madera
+[Obj21] ' Cuchara de Madera
 Index=163
 
-[Obj19] ' Sillón
+[Obj22] ' Sillón
 Index=167
 
-[Obj20] ' Arco Glacial
+[Obj23] ' Arco Glacial
 Index=1775
 
-[Obj21] ' Arco Silvestre
+[Obj24] ' Arco Silvestre
 Index=1787
 
-[Obj22] ' Arco Volcánico
+[Obj25] ' Arco Volcánico
 Index=1798
 
-[Obj23] ' Égida de Madera Élfica
+[Obj26] ' Égida de Madera Élfica
 Index=1917
 
-[Obj24] ' Égida del Árbol Ancestral
+[Obj27] ' Égida del Árbol Ancestral
 Index=1918
 
-[Obj25] ' Arco Celestial
+[Obj28] ' Arco Celestial
 Index=1810
 
-[Obj26] ' Arco Abisal
+[Obj29] ' Arco Abisal
 Index=1820
 
-[Obj27] ' Rodela Astral
+[Obj30] ' Rodela Astral
 Index=1987
 
-[Obj28] ' Arco Astral
+[Obj31] ' Arco Astral
 Index=1990
 
-[Obj29] ' Drakar
+[Obj32] ' Drakar
 Index=2086
 
-[Obj30] ' Carabela
+[Obj33] ' Carabela
 Index=2087
 
-[Obj31] ' Fragata de Guerra
+[Obj34] ' Fragata de Guerra
 Index=2088

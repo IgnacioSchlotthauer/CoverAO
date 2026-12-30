@@ -8938,3 +8938,31 @@ Buscada en grupos y subastas, duelos y torneos, comandos de GM y editores, y ven
 - Opciones se abre con lo que se cambió por tecla o comando.
 - Panel de GM: "Ir" y "Borrar" de los pedidos de ayuda sacan bien el nombre, y `/BANIP` y `/TELEP` andan con nombres con espacios.
 - Textos de la casa de subastas: la solapa se llama Vender y el correo se abre frente a un banquero.
+
+## D-649 — Las flechas envenenante, incendiaria y paralizante hacen lo que dicen
+
+Pedido del dueño (P-322): "las paralizantes tiene 30% de chances de paralizar, las enevenenantes envenenan y las incendiarias queman, un efecto
+prolongado durante 3 segundos y supone que sean 30 de daño por segundo". Reemplaza lo que decía D-647 de estas tres: vuelven al carpintero con el
+costo del original (15, 20 y 390 de madera).
+
+- Datos nuevos de una flecha (`ao-data/src/objs.rs`): `Envenena` 1 a 5, `Quema` vida por segundo, `Paraliza=1`, `ProbEfecto` de cada 100 que aciertan
+  (sin el dato, todas) y `DuracionEfecto` en milisegundos. El VB6 las distinguía sólo por `SubTipo`, que no lee.
+- `ao-game/src/flechas.rs`, con `[compat] flechas_con_efecto`. Sale sólo si la flecha acertó y el otro quedó vivo.
+- **Envenenante** (1083): veneno de fuerza 2, el del hechizo Envenenar. En una criatura, la parte que va por su vida tiene tope
+  (`VENENO_DE_FLECHA_TOPE`, unos 30 por segundo en total): sin él, una flecha cada medio minuto le sacaba 135 por segundo a una de 40.500 de vida y el
+  Cazador subía el doble de rápido desde el nivel 40. El veneno de los hechizos queda como estaba.
+- **Incendiaria** (1084): 30 por segundo durante 3 segundos, sin restar armadura. Otra flecha empieza la cuenta de nuevo, no la suma. La muerte y la
+  experiencia son del que tiró. Se apaga si uno de los dos muere, sale del juego, cambia de mapa, o entra o sale de una arena. Al que se hizo invisible le
+  sigue sacando vida, pero no se ve.
+- **Paralizante** (1085): 30 %. A una criatura la paraliza 4 segundos; a un jugador lo inmoviliza (D-523), con la pausa y la diferencia de nivel de las demás
+  parálisis. A los jefes, 3 segundos por minuto (D-593). A los inmunes, nada.
+- La espera entre dos parálisis de una criatura (`golpe_paraliza_hasta`) la heredaba la que nacía en su lugar. Pasaba también con los nudillos.
+- Medido con el Cazador (`MATRIZ_FLECHA`, `MATRIZ_SOLO`), en miles de experiencia por hora a nivel 25/30/40/50: común 658/808/1364/2484, incendiaria
+  781/1044/1466/2532, paralizante 571/726/1240/2192. En duelos, a nivel 50 con pociones gana 89, 91 y 85 de cada 100.
+- El banco de pruebas (`caza_seguida`) le daba 500 flechas al arquero para toda la medición. A nivel 35 se quedaba sin ninguna y daba 0.
+
+## D-650 — Fundar un clan pide nivel 40
+
+Pedido del dueño (P-321): "el clan se debe fundar cuando SOS facción y para ser facción precisas lvl 40". `Dat/Clanes.dat`, `Nivel=40` (era 25), como
+CoverAO V0.9 e Imperium Clásico. Estar en un ejército ya se pedía (`clanes_de_faccion`). El Liderazgo sigue en 90, que se alcanza en el nivel 36.
+Los clanes que ya existen no cambian. El nivel para entrar a cada ejército no se tocó: 25 la Sagrada Orden y la Milicia, 40 el Caos.

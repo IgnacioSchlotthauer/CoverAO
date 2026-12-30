@@ -566,6 +566,8 @@ pub struct GameOptions {
     /// D-635: las hachas del Guerrero, el Mercenario y el Gladiador y la Flecha Eléctrica del Cazador (`GolpeEnArea` en
     /// `obj.dat`) alcanzan a las criaturas pegadas a la golpeada.
     pub golpe_en_area: bool,
+    /// D-649: las flechas con `Envenena`, `Quema` o `Paraliza` en `obj.dat` hacen eso (`flechas.rs`).
+    pub flechas_con_efecto: bool,
     /// D-637: `EsperaAreaMs` de `Hechizos.dat`, lo que hay que esperar entre dos hechizos que dañan en área.
     pub espera_hechizos_area: bool,
     /// D-575: la puñalada a un jugador suma entre un 70 y un 90 % del golpe, y no el 140 % (Asesino)
@@ -833,6 +835,7 @@ impl Default for GameOptions {
             dano_por_parte: false,
             armas_largas: false,
             golpe_en_area: false,
+            flechas_con_efecto: false,
             espera_hechizos_area: false,
             apunalada_suave: false,
             paralisis_criaturas_ms: 0,
@@ -888,6 +891,9 @@ pub struct World {
     pub opts: GameOptions,
     /// Paneles de cuenta pendientes tras `/SALIR` (slot, conexión, cuenta), D-065.
     pub cuentas_diferidas: Vec<(i16, i32, String)>,
+    /// D-649: los que se están quemando por una flecha, y el número del último.
+    pub(crate) fuegos: Vec<crate::flechas::Fuego>,
+    pub(crate) proximo_fuego: u32,
     /// D-549: la clave secreta X25519 del servidor para la entrada cifrada del cliente nuevo.
     /// `None`: no la ofrece.
     pub clave_servidor: Option<ao_protocol::sellado::Clave>,
@@ -1004,6 +1010,8 @@ impl World {
             data,
             opts,
             cuentas_diferidas: Vec::new(),
+            fuegos: Vec::new(),
+            proximo_fuego: 0,
             clave_servidor: None,
             claves: Default::default(),
             codigos: Default::default(),

@@ -787,6 +787,9 @@ pub struct Compat {
     /// Hachas y Flecha Eléctrica: parte del golpe a las criaturas de al lado (D-635).
     #[serde(default = "yes")]
     pub golpe_en_area: bool,
+    /// Las flechas envenenante, incendiaria y paralizante hacen lo que dice su nombre (D-649).
+    #[serde(default = "yes")]
+    pub flechas_con_efecto: bool,
     /// Espera entre dos hechizos que dañan en área (D-637).
     #[serde(default = "yes")]
     pub espera_hechizos_area: bool,
@@ -1070,6 +1073,7 @@ impl Default for Compat {
             dano_por_parte: true,
             armas_largas: true,
             golpe_en_area: true,
+            flechas_con_efecto: true,
             espera_hechizos_area: true,
             apunalada_suave: true,
             paralisis_criaturas_segundos: sesenta(),

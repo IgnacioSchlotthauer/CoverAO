@@ -138,6 +138,7 @@ mod_oro_hasta_maxoro = true
 nudillos_paralizan = true
 dano_por_parte = true
 golpe_en_area = true
+flechas_con_efecto = true
 espera_hechizos_area = true
 armas_largas = true
 apunalada_suave = true

@@ -53,6 +53,10 @@ fn signos(h: i32) -> (i16, i16) {
 pub const VENENO_NPC_CADA: i16 = 8;
 /// D-291: cuánto dura el veneno en una criatura, en tics de IA (~30 s).
 pub const VENENO_NPC_TICS: i16 = 80;
+/// D-649: lo más que saca, por punto de fuerza, la parte del veneno que va por la vida de la criatura si vino de
+/// una flecha (con fuerza 2 son unos 30 por segundo, como el fuego). Una sola flecha cada medio minuto le sacaba
+/// 135 por segundo a una criatura de 40.500 de vida: el Cazador subía el doble de rápido desde el nivel 40.
+pub const VENENO_DE_FLECHA_TOPE: i32 = 40;
 
 impl World {
     /// `PuedeNpc` (GameLogic.bas:1229). Sin chequeo de límites (error 9 fuera del mapa).
@@ -244,6 +248,7 @@ impl World {
         // D-524: a un jefe el veneno no le saca un porcentaje de la vida.
         let por_vida = if self.es_jefe(ni) { 0 } else { self.npcs[ni as usize].stats.max_hp * fuerza / 200 };
         let n = &mut self.npcs[ni as usize];
+        let por_vida = if n.contadores.veneno_de_flecha { por_vida.min(VENENO_DE_FLECHA_TOPE * fuerza) } else { por_vida };
         if n.contadores.veneno_restante <= 0 {
             n.flags.envenenado = 0;
             n.contadores.veneno = 0;

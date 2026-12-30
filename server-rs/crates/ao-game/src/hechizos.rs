@@ -1419,9 +1419,7 @@ impl World {
             }
             self.npc_atacado(ni, ui)?;
             self.info_hechizo(ui)?;
-            let n = &mut self.npcs[ni as usize];
-            n.flags.envenenado = n.flags.envenenado.max(intensidad_veneno(sp.envenena));
-            n.contadores.veneno_restante = crate::ai_npc::VENENO_NPC_TICS;
+            self.npcs[ni as usize].envenenar(intensidad_veneno(sp.envenena), false);
             *b = true;
         }
         if sp.cura_veneno == 1 {
@@ -1767,8 +1765,7 @@ impl World {
     fn estados_de_hechizo_de_dano_npc(&mut self, sp: &ao_data::spells::Hechizo, ni: i16) {
         let n = &mut self.npcs[ni as usize];
         if sp.envenena != 0 && n.flags.npc_active {
-            n.flags.envenenado = n.flags.envenenado.max(intensidad_veneno(sp.envenena));
-            n.contadores.veneno_restante = crate::ai_npc::VENENO_NPC_TICS;
+            n.envenenar(intensidad_veneno(sp.envenena), false);
         }
     }
 

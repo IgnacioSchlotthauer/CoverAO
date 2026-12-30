@@ -443,11 +443,19 @@ pub fn efecto(
                 "Golpe {}",
                 rango(o.min_hit as i32, o.max_hit as i32)
             ));
-            if o.envenena == 1 {
-                partes.push("envenena".into());
+            let veces = match o.prob_efecto {
+                0 | 100 => String::new(),
+                p => format!("{p} de cada 100 que aciertan "),
+            };
+            let segundos = o.duracion_efecto / 1000;
+            if o.envenena > 0 {
+                partes.push(format!("{veces}envenena"));
             }
-            if o.paraliza == 1 {
-                partes.push("paraliza".into());
+            if o.quema > 0 {
+                partes.push(format!("{veces}prende fuego: saca {} por segundo durante {segundos} s", o.quema));
+            }
+            if o.paraliza > 0 {
+                partes.push(format!("{veces}paraliza {segundos} s a una criatura o inmoviliza a un jugador"));
             }
             if o.golpe_en_area > 0 {
                 partes.push(format!("tirada por un Cazador, el {} % del golpe alcanza a las criaturas de al lado", o.golpe_en_area));

@@ -902,6 +902,7 @@ impl World {
                 self.nudillos_paralizan_npc(ui, ni);
             }
             self.anillo_envenena_npc(ui, ni);
+            self.flechazo_a_criatura(ui, ni, nacio); // D-649
         } else {
             let p = self.users[ui as usize].pos;
             self.play_wave_pc_area(ui, snd::SWING, p.x, p.y);
@@ -1258,7 +1259,18 @@ impl World {
                 self.subir_skill(atacante, skill::APUNALAR)?;
             }
         }
-        if self.users[victima as usize].stats.min_hp <= 0 {
+        if !self.usuario_sin_vida(atacante, victima)? {
+            self.flechazo_a_usuario(atacante, victima)?; // D-649
+        }
+        self.check_user_level(atacante);
+        self.flush_buffer(victima);
+        Ok(())
+    }
+
+    /// `atacante` le sacó vida a `victima`: si la dejó sin nada, muere, y si no, se le avisa cuánta le queda. Devuelve si murió.
+    pub(crate) fn usuario_sin_vida(&mut self, atacante: i16, victima: i16) -> VbResult<bool> {
+        let murio = self.users[victima as usize].stats.min_hp <= 0;
+        if murio {
             // Statistics.StoreFrag: sólo estadísticas en disco (no portado, D-026).
             self.contar_muerte(victima, atacante)?;
             for j in 0..MAXMASCOTAS as usize {
@@ -1274,9 +1286,7 @@ impl World {
             let hp = self.users[victima as usize].stats.min_hp;
             self.write(victima, &ServerPacket::UpdateHP { min_hp: hp });
         }
-        self.check_user_level(atacante);
-        self.flush_buffer(victima);
-        Ok(())
+        Ok(murio)
     }
 
     /// `UsuarioAtacadoPorUsuario` (SistemaCombate.bas:1059).
@@ -1708,6 +1718,9 @@ impl World {
             if self.obj(oi)?.proyectil == 1 {
                 oi = self.users[att as usize].invent.municion_eqp_obj_index;
             }
+            if self.flecha_con_efecto(oi) {
+                return Ok(()); // D-649: `flechazo_a_usuario`
+            }
             if oi > 0 && self.obj(oi)?.envenena == 1 && self.rng.random_number(1, 100) < 60 {
                 self.users[vic as usize].flags.envenenado = 1;
                 let an = self.users[att as usize].name.clone();
@@ -1908,23 +1921,22 @@ impl World {
         (self.rng.random_number(1, tope) as f64) <= prob
     }
 
+    /// ¿A `vic` no lo paraliza un golpe? (ya lo está, recién se soltó, o lleva el anillo antiparálisis)
+    pub(crate) fn no_se_deja_paralizar(&self, vic: i16) -> bool {
+        let v = &self.users[vic as usize];
+        v.flags.paralizado == 1
+            || v.flags.muerto == 1
+            || self.get_tick_count() < v.flags.golpe_paraliza_hasta
+            || self.en_pausa_de_paralisis(vic)
+            || v.invent.anillo_eqp_obj_index == SUPERANILLO
+    }
+
     /// D-411: golpe con nudillos a un jugador. La parálisis dura como la de los guantes
     /// (`IntervaloParalizado / 2` tics de 40 ms, 10 s) y no se repite hasta 2 s después de
     /// terminada. El anillo antiparálisis (`SUPERANILLO`) la rechaza como al hechizo.
     pub fn nudillos_paralizan_usuario(&mut self, ui: i16, vic: i16) -> VbResult<()> {
         let ahora = self.get_tick_count();
-        {
-            let v = &self.users[vic as usize];
-            if v.flags.paralizado == 1
-                || v.flags.muerto == 1
-                || ahora < v.flags.golpe_paraliza_hasta
-                || self.en_pausa_de_paralisis(vic)
-                || v.invent.anillo_eqp_obj_index == SUPERANILLO
-            {
-                return Ok(());
-            }
-        }
-        if !self.golpe_nudillos_paraliza(ui) {
+        if self.no_se_deja_paralizar(vic) || !self.golpe_nudillos_paraliza(ui) {
             return Ok(());
         }
         let tics = cint(self.data.server_ini.intervalos.intervalo_paralizado as f64 / 2.0)?;

@@ -34,7 +34,8 @@ Lo último que cambió en el juego.
 - El [[Pendiente del Sacrificio]] cuida tus objetos a cualquier nivel y con cualquier clase. Se rompe al morir y no queda en el piso. El oro se cae igual.
 - La [[Lanza]] y la [[Lanza +1]] se usan en la mano, y ya no se tiran: el Guerrero y el Mercenario pegan con ellas a dos casillas. Como las otras armas largas, pegan un poco menos que las demás de su nivel.
 - El [[Carro de Minería]] no servía para nada. Ahora, si lo llevás puesto y morís, conservás 70 de cada 100 minerales.
-- Carpintería: salieron de la lista las flechas envenenante, incendiaria y paralizante. Costaban madera, no hacían lo que decían y pegaban menos que la común.
+- Las flechas especiales del carpintero hacen lo que dice su nombre. La [[Flecha Envenenante]] envenena. La [[Flecha Incendiaria]] prende fuego: saca 30 por segundo durante 3 segundos, y si acertás otra empieza de nuevo. La [[Flecha Paralizante]], 30 de cada 100 veces que acierta, paraliza 4 segundos a una criatura o inmoviliza a un jugador. Pegan menos que las comunes.
+- Para fundar un clan hay que ser nivel 40 (antes 25), además de estar en un ejército. Los clanes que ya existen siguen igual.
 - Las mascotas y el familiar vuelven con vos cuando termina una pelea contra otro jugador. Antes se quedaban plantados.
 - Si cambiás de mapa navegando ya no perdés la mascota: te espera en tierra firme y vuelve cuando bajás del barco.
 - La habilidad Provocar del elemental de tierra ahora sí hace que las criaturas vayan contra él.

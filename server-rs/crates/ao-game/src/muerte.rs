@@ -376,6 +376,7 @@ impl World {
 
     fn user_die_inner(&mut self, ui: i16) -> VbResult<()> {
         self.cortar_habilidad(ui); // D-627: las esperas siguen.
+        self.fuego_al_morir(ui); // D-649
         let f = &mut self.users[ui as usize].flags;
         (f.resucitando, f.resucitar_completo) = (false, false);
         // La defensa que dieron los hechizos (D-261, D-453) no sigue al revivir.

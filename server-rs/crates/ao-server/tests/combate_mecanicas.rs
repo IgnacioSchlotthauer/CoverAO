@@ -1083,6 +1083,283 @@ fn sin_hacha_o_con_otra_clase_no_hay_golpe_en_area() {
     assert!(solo("", class::GUERRERO, ARCO, FLECHA_ELECTRICA));
 }
 
+const FLECHA_ENVENENANTE: i16 = 1083;
+const FLECHA_INCENDIARIA: i16 = 1084;
+const FLECHA_PARALIZANTE: i16 = 1085;
+
+/// Un cazador con esa flecha y su blanco al lado. El fuego y el veneno se cuentan aparte del golpe.
+fn arquero(compat: &str, flecha: i16) -> (Srv, Duelo) {
+    let mut s = Srv::nuevo(compat);
+    let d = duelo(&mut s, class::CAZADOR, class::CLERIGO);
+    let u = &mut s.w.users[d.a as usize];
+    (u.invent.weapon_eqp_obj_index, u.invent.weapon_eqp_slot) = (ARCO, 1);
+    (u.invent.municion_eqp_obj_index, u.invent.municion_eqp_slot) = (flecha, 2);
+    for (k, o) in [(0, ARCO), (1, flecha)] {
+        let c = &mut u.invent.object[k];
+        (c.obj_index, c.amount, c.equipped) = (o, 10_000, 1);
+    }
+    (s, d)
+}
+
+/// Tira hasta acertarle a B, que queda con la vida que tenía.
+fn flechazo(s: &mut Srv, d: &Duelo) -> Vec<String> {
+    for _ in 0..80 {
+        d.r.fetch_add(3000, Ordering::SeqCst);
+        let u = &mut s.w.users[d.a as usize];
+        (u.stats.user_skills, u.stats.min_sta) = ([100; 27], 100);
+        let v = &mut s.w.users[d.b as usize].stats;
+        let antes = std::mem::replace(&mut v.min_hp, 30_000);
+        let msj = s.enviar(d.ca, &ClientPacket::WorkLeftClick { x: d.p.x as u8 + 1, y: d.p.y as u8, skill: skill::PROYECTILES });
+        let v = &mut s.w.users[d.b as usize].stats;
+        let acerto = v.min_hp < 30_000;
+        v.min_hp = antes;
+        if acerto {
+            return msj;
+        }
+    }
+    panic!("nunca acertó");
+}
+
+#[test]
+fn la_flecha_incendiaria_quema_tres_segundos() {
+    let (mut s, d) = arquero("", FLECHA_INCENDIARIA);
+    let vida = |s: &Srv| s.w.users[d.b as usize].stats.min_hp;
+    s.w.users[d.b as usize].stats.min_hp = 1000;
+    let m = flechazo(&mut s, &d);
+    assert!(dice(&m, "¡Tu flecha prendió fuego a Victima!"), "{m:?}");
+    assert_eq!(vida(&s), 1000, "el fuego empieza al segundo");
+    let mut v = Vec::new();
+    for _ in 0..5 {
+        s.w.pasar_segundo();
+        v.push(vida(&s));
+    }
+    assert_eq!(v, [970, 940, 910, 910, 910]);
+    // Otra flecha empieza la cuenta de nuevo, no la suma.
+    flechazo(&mut s, &d);
+    s.w.pasar_segundo();
+    let m = flechazo(&mut s, &d);
+    assert!(!dice(&m, "prendió fuego"), "ya se quemaba: {m:?}");
+    for _ in 0..5 {
+        s.w.pasar_segundo();
+    }
+    assert_eq!(vida(&s), 910 - 30 - 90);
+}
+
+#[test]
+fn el_que_muere_quemado_cuenta_para_el_que_tiro() {
+    let (mut s, d) = arquero("", FLECHA_INCENDIARIA);
+    s.w.users[d.b as usize].stats.min_hp = 40;
+    flechazo(&mut s, &d);
+    let exp = s.w.users[d.a as usize].stats.exp;
+    s.w.pasar_segundo();
+    assert_eq!((s.w.users[d.b as usize].stats.min_hp, s.w.users[d.b as usize].flags.muerto), (10, 0));
+    s.w.pasar_segundo();
+    assert_eq!(s.w.users[d.b as usize].flags.muerto, 1);
+    let m = s.drain(d.ca);
+    assert!(dice(&m, "Has matado a Victima!") && s.w.users[d.a as usize].stats.exp > exp, "{m:?}");
+    // Revive enseguida: ya no se quema.
+    s.w.revivir_usuario(d.b);
+    s.w.users[d.b as usize].stats.min_hp = 200;
+    s.w.pasar_segundo();
+    assert_eq!(s.w.users[d.b as usize].stats.min_hp, 200);
+}
+
+#[test]
+fn el_fuego_se_apaga_si_uno_de_los_dos_ya_no_esta() {
+    for caso in 0..4 {
+        let (mut s, d) = arquero("", FLECHA_INCENDIARIA);
+        s.w.users[d.b as usize].stats.min_hp = 200;
+        flechazo(&mut s, &d);
+        match caso {
+            0 => s.w.user_die(d.a),
+            1 => s.w.close_user(d.a),
+            2 | 3 => {
+                let quien = if caso == 2 { d.a } else { d.b };
+                s.w.warp_user_char(quien, 34, 50, 50, false).unwrap();
+                assert_ne!(s.w.users[quien as usize].pos.map, d.p.map);
+            }
+            _ => unreachable!(),
+        }
+        s.w.pasar_segundo();
+        assert_eq!(s.w.users[d.b as usize].stats.min_hp, 200, "caso {caso}");
+    }
+}
+
+#[test]
+fn el_fuego_se_apaga_al_salir_de_la_arena() {
+    // Los dos adentro quema; si uno pone un pie afuera, no: la muerte contaría como una de la calle.
+    for sale in [None, Some(true), Some(false)] {
+        let (mut s, d) = arquero("", FLECHA_INCENDIARIA);
+        let t = |s: &mut Srv, x: i16, v: i32| s.w.tile_mut(d.p.map, d.p.x + x, d.p.y).unwrap().trigger = v;
+        t(&mut s, 0, 6);
+        t(&mut s, 1, 6);
+        s.w.users[d.b as usize].stats.min_hp = 200;
+        flechazo(&mut s, &d);
+        if let Some(el_que_tira) = sale {
+            t(&mut s, if el_que_tira { 0 } else { 1 }, 0);
+        }
+        s.w.pasar_segundo();
+        assert_eq!(s.w.users[d.b as usize].stats.min_hp, if sale.is_some() { 200 } else { 170 }, "{sale:?}");
+    }
+}
+
+#[test]
+fn el_fuego_no_delata_al_que_no_se_ve() {
+    for escondido in [false, true] {
+        let (mut s, d) = arquero("", FLECHA_INCENDIARIA);
+        s.w.users[d.b as usize].stats.min_hp = 200;
+        flechazo(&mut s, &d);
+        s.w.users[d.b as usize].flags.invisible = u8::from(escondido) as _;
+        s.drain(d.ca);
+        s.w.pasar_segundo();
+        let p = s.paquetes(d.ca);
+        let marca = p.iter().any(|p| matches!(p, ServerPacket::CharParticleCreate { .. } | ServerPacket::CreateFX { .. }));
+        assert_eq!(marca, !escondido, "{p:?}");
+        assert_eq!(s.w.users[d.b as usize].stats.min_hp, 170);
+    }
+}
+
+#[test]
+fn el_fuego_en_una_criatura_da_experiencia_y_la_mata() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::CAZADOR, class::CLERIGO);
+    let z = zombies(&mut s, &d);
+    let (_, m) = golpe_a_los_zombies(&mut s, &d, &z[..1], ARCO, FLECHA_INCENDIARIA);
+    assert!(dice(&m, "prendió fuego a la criatura"), "{m:?}");
+    let n = &mut s.w.npcs[z[0]];
+    (n.stats.max_hp, n.stats.min_hp, n.give_exp, n.flags.exp_count) = (100, 50, 1000, 1000);
+    let exp = |s: &Srv| s.w.users[d.a as usize].stats.exp;
+    let e0 = exp(&s);
+    s.w.pasar_segundo();
+    assert_eq!(s.w.npcs[z[0]].stats.min_hp, 20);
+    let e1 = exp(&s);
+    assert!(e1 > e0);
+    let nacio = s.w.npcs[z[0]].nacio;
+    s.w.pasar_segundo();
+    assert!(!s.w.npcs[z[0]].flags.npc_active || s.w.npcs[z[0]].nacio != nacio, "murió");
+    assert!(exp(&s) > e1);
+    // A la que ocupe su lugar no le pasa nada.
+    s.w.npcs[z[0]].stats.min_hp = 77;
+    s.w.pasar_segundo();
+    assert_eq!(s.w.npcs[z[0]].stats.min_hp, 77);
+}
+
+#[test]
+fn la_flecha_paralizante_sale_tres_de_cada_diez() {
+    // A un jugador lo inmoviliza y respeta la pausa entre dos.
+    let (mut s, d) = arquero("", FLECHA_PARALIZANTE);
+    s.w.users[d.b as usize].stats.min_hp = 1000;
+    let mut veces = 0;
+    for _ in 0..400 {
+        flechazo(&mut s, &d);
+        let u = &mut s.w.users[d.b as usize];
+        if u.flags.paralizado == 1 {
+            assert_eq!((u.flags.inmovilizado, u.counters.paralisis), (1, 100), "4 s");
+            veces += 1;
+            (u.flags.paralizado, u.flags.inmovilizado, u.counters.paralisis, u.flags.golpe_paraliza_hasta) = (0, 0, 0, 0);
+        }
+    }
+    assert!((85..=155).contains(&veces), "{veces} de 400");
+    let ahora = s.w.get_tick_count();
+    s.w.users[d.b as usize].flags.pelea.pausa_hasta = ahora + 10_000_000;
+    for _ in 0..40 {
+        flechazo(&mut s, &d);
+        assert_eq!(s.w.users[d.b as usize].flags.paralizado, 0, "en la pausa no");
+    }
+}
+
+#[test]
+fn la_flecha_paralizante_en_criaturas_jefes_e_inmunes() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::CAZADOR, class::CLERIGO);
+    // La marca que dejan los golpes con Artes marciales no es la de la flecha.
+    let z = zombies(&mut s, &d);
+    let n = z[0];
+    let tirar = |s: &mut Srv, veces: usize| -> Vec<(u8, u8, i16)> {
+        let mut v = Vec::new();
+        for _ in 0..veces {
+            let (_, m) = golpe_a_los_zombies(s, &d, &z[..1], ARCO, FLECHA_PARALIZANTE);
+            if dice(&m, "paralizó a la criatura") {
+                let c = &s.w.npcs[n];
+                v.push((c.flags.paralizado, c.flags.inmovilizado, c.contadores.paralisis));
+            }
+            let c = &mut s.w.npcs[n];
+            (c.flags.paralizado, c.flags.inmovilizado, c.contadores.paralisis, c.flags.golpe_paraliza_hasta) = (0, 0, 0, 0);
+        }
+        v
+    };
+    let v = tirar(&mut s, 100);
+    let tics = (4000 / s.w.data.server_ini.intervalos.timer_ai - 1) as i16;
+    assert!((10..=45).contains(&v.len()) && v.iter().all(|&x| x == (1, 0, tics)), "{v:?}");
+    // A un jefe, 3 segundos y una vez por minuto (el reloj corre 3 s por flecha).
+    s.w.npcs[n].flags.reaparece_min = 60;
+    let v = tirar(&mut s, 60);
+    assert!((1..=4).contains(&v.len()), "{v:?}");
+    assert!(v.iter().all(|x| x.2 < tics), "{v:?}");
+    s.w.npcs[n].flags.reaparece_min = 0;
+    s.w.npcs[n].flags.afecta_paralisis = 1;
+    assert_eq!(tirar(&mut s, 60), []);
+}
+
+#[test]
+fn la_flecha_envenenante_envenena_siempre() {
+    let (mut s, d) = arquero("", FLECHA_ENVENENANTE);
+    for _ in 0..15 {
+        s.w.users[d.b as usize].flags.envenenado = 0;
+        let m = flechazo(&mut s, &d);
+        assert_eq!(s.w.users[d.b as usize].flags.envenenado, 2, "{m:?}");
+        assert!(dice(&m, "¡Tu flecha envenenó a Victima!"), "{m:?}");
+    }
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::CAZADOR, class::CLERIGO);
+    let z = zombies(&mut s, &d);
+    golpe_a_los_zombies(&mut s, &d, &z[..1], ARCO, FLECHA_ENVENENANTE);
+    let n = &s.w.npcs[z[0]];
+    assert_eq!((n.flags.envenenado, n.contadores.veneno_restante), (2, ao_game::ai_npc::VENENO_NPC_TICS));
+}
+
+/// El veneno le saca a la criatura un porcentaje de la vida. El de una flecha tiene tope; el de un hechizo, no.
+#[test]
+fn el_veneno_de_la_flecha_tiene_tope() {
+    let saca = |s: &mut Srv, n: usize| -> i32 {
+        let c = &mut s.w.npcs[n];
+        c.stats.min_hp = c.stats.max_hp;
+        for _ in 0..ao_game::ai_npc::VENENO_NPC_CADA {
+            s.w.efecto_veneno_npc(n as i16);
+        }
+        s.w.npcs[n].stats.max_hp - s.w.npcs[n].stats.min_hp
+    };
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::CAZADOR, class::CLERIGO);
+    let z = zombies(&mut s, &d);
+    golpe_a_los_zombies(&mut s, &d, &z[..1], ARCO, FLECHA_ENVENENANTE);
+    s.w.npcs[z[0]].stats.max_hp = 40_000;
+    let v = saca(&mut s, z[0]);
+    assert!((82..=90).contains(&v), "{v}");
+    // Envenenada por un hechizo: la flecha no le agrega fuerza ni le pone tope.
+    s.w.npcs[z[0]].contadores.veneno_de_flecha = false;
+    s.w.npcs[z[0]].flags.envenenado = 1;
+    golpe_a_los_zombies(&mut s, &d, &z[..1], ARCO, FLECHA_ENVENENANTE);
+    assert_eq!(s.w.npcs[z[0]].flags.envenenado, 1);
+    s.w.npcs[z[0]].stats.max_hp = 40_000;
+    let v = saca(&mut s, z[0]);
+    assert!((201..=205).contains(&v), "{v}");
+}
+
+#[test]
+fn con_la_opcion_apagada_o_una_flecha_comun_no_pasa_nada() {
+    for (compat, flecha) in [("flechas_con_efecto = false", FLECHA_INCENDIARIA), ("flechas_con_efecto = false", FLECHA_PARALIZANTE), ("", 480)] {
+        let (mut s, d) = arquero(compat, flecha);
+        s.w.users[d.b as usize].stats.min_hp = 500;
+        for _ in 0..30 {
+            flechazo(&mut s, &d);
+            s.w.pasar_segundo();
+        }
+        let u = &s.w.users[d.b as usize];
+        assert_eq!((u.stats.min_hp, u.flags.paralizado, u.flags.envenenado), (500, 0, 0), "{flecha}");
+    }
+}
+
 #[test]
 fn entre_dos_hechizos_de_area_hay_que_esperar() {
     const TORMENTA: i16 = 15;

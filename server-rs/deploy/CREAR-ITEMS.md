@@ -50,7 +50,7 @@ que querés.
 | **Invisibilidad** (50) | Te vuelve invisible un rato. | — |
 | **Comida** (1) / **Bebida** (13) | Quita hambre / sed. | `MinHam` / `MinAgu` |
 | **Pergamino** (24) | Enseña un hechizo. | `HechizoIndex` |
-| **Flechas** (32) | Munición de los arcos. | `MinHIT`, `MaxHIT` |
+| **Flechas** (32) | Munición de los arcos. Si querés, con un efecto: envenenar, quemar o paralizar. | `MinHIT`, `MaxHIT`; `Envenena` (1 a 5), `Quema` (vida por segundo) o `Paraliza` = 1, con `DuracionEfecto` en milisegundos y `ProbEfecto` de cada 100 |
 | **Nudillos** (46) | Arma de artes marciales. | `MinHIT`, `MaxHIT`, `Anim` |
 | **Barco** (31) | Navegar. | `NumRopaje` (barco que se ve), `MinSkill` (navegación) |
 | **Cofre** (53) | Se abre con doble clic: da pociones según la clase o, con `Reliquias`, un arma de la lista. | `CofreMinimo`, `CofreMaximo`, `ConMana`, `SinMana`; o `Reliquias` |
