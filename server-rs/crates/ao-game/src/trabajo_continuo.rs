@@ -35,6 +35,7 @@ const MAX_AVISO: usize = 6;
 const MAX_LISTA: usize = 20;
 /// Códigos de `mensaje_trabajo` (del 1 al 10 los usan los oficios).
 const MSG_OTRO_TRABAJA: u8 = 31;
+const MSG_SIN_ENERGIA: u8 = 32;
 
 /// Un trabajador con mucha materia prima encima.
 struct Carga {
@@ -97,6 +98,13 @@ impl World {
             self.quitar_sta(ui, costo_vb6)?;
             return Ok(true);
         }
+        // C-289: el cliente nuevo para solo. Un clic antes de recuperar energía no cuenta como trabajo: frenaba la recuperación.
+        let u = &self.users[ui as usize];
+        let para_solo = u.cliente_nuevo && u.cliente_nuevo_version >= VERSION_CLIC_CONTINUO;
+        if para_solo && u.stats.min_sta <= 0 {
+            self.mensaje_trabajo(ui, MSG_SIN_ENERGIA, "Todavía no recuperaste energía. Vuelve en unos segundos si estás vestido, sin hambre ni sed y, cuando llueve, bajo techo.");
+            return Ok(false);
+        }
         if !self.trabaja_uno_solo(ui) {
             return Ok(false);
         }
@@ -115,10 +123,9 @@ impl World {
         }
         let u = &mut self.users[ui as usize];
         if u.stats.min_sta <= 0 {
-            u.counters.trabajo_descansa = true;
+            // El macro del `.exe` viejo sigue insistiendo, y descansa.
+            u.counters.trabajo_descansa = !para_solo;
             u.counters.trabajo_resto = 0;
-            // C-289: el cliente nuevo para solo. El macro del `.exe` viejo sigue insistiendo, y descansa.
-            let para_solo = u.cliente_nuevo && u.cliente_nuevo_version >= VERSION_CLIC_CONTINUO;
             let msg = if para_solo {
                 "Te quedaste sin energía y dejás de trabajar. En unos segundos la recuperás: hacé otro clic para seguir.".to_string()
             } else {

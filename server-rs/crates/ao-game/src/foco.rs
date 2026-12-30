@@ -32,6 +32,16 @@ impl World {
         }
     }
 
+    /// `quien` pasa a ser el primero (Provocar del familiar, D-351).
+    pub(crate) fn poner_primero(&mut self, ni: i16, quien: i16) {
+        if !self.opts.foco_al_primero || self.npcs[ni as usize].maestro_user != 0 {
+            return;
+        }
+        let lista = &mut self.npcs[ni as usize].foco.agresores;
+        lista.retain(|&q| q != quien);
+        lista.insert(0, quien);
+    }
+
     /// El primero que le pegó a `ni` entre los que cumplen `sirve`; los demás se olvidan.
     pub(crate) fn primer_agresor(&mut self, ni: i16, sirve: impl Fn(&Self, i16) -> bool) -> Option<i16> {
         let mut lista = std::mem::take(&mut self.npcs[ni as usize].foco.agresores);

@@ -55,11 +55,14 @@ if [ -d "$TMP/actualizaciones" ]; then
   if [ -f "$TMP/actualizaciones/manifiesto.json" ] && [ -d "$TMP/actualizaciones/objetos" ]; then
     echo "==> Actualizaciones del cliente -> $ACT"
     install -d -m 0755 -o root -g root "$ACT" "$ACT/objetos"
-    # Primero los archivos y después el manifiesto (de forma atómica), así un jugador que se
-    # está actualizando justo ahora nunca ve un manifiesto que apunte a archivos que no están.
-    rsync -a --delete-after "$TMP/actualizaciones/objetos/" "$ACT/objetos/"
+    # Quien está bajando el parche justo ahora tiene la lista anterior: sus archivos se quedan hasta el
+    # despliegue siguiente. Primero los nuevos, después el manifiesto (de forma atómica) y al final se borra lo que sobra.
+    quedan="$TMP/objetos-que-quedan"
+    { ls "$TMP/actualizaciones/objetos"; grep -oE '[0-9a-f]{64}' "$ACT/manifiesto.json" 2>/dev/null || true; } | LC_ALL=C sort -u > "$quedan"
+    rsync -a "$TMP/actualizaciones/objetos/" "$ACT/objetos/"
     install -m 0644 -o root -g root "$TMP/actualizaciones/manifiesto.json" "$ACT/manifiesto.json.new"
     mv -f "$ACT/manifiesto.json.new" "$ACT/manifiesto.json"
+    find "$ACT/objetos" -maxdepth 1 -type f -printf '%f\n' | LC_ALL=C sort | LC_ALL=C comm -23 - "$quedan" | (cd "$ACT/objetos" && xargs -r -d '\n' rm -f --)
     chown -R root:root "$ACT"
     chmod -R u=rwX,go=rX "$ACT"
   else

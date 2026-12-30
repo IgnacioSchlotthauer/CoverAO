@@ -312,6 +312,7 @@ fn la_barra_dura_veinte_minutos_y_descansa_solo() {
     s.crear_cuenta(900, "minera");
     let (c, ui) = s.pj(1, "10.8.1.1", "minera", "Minera");
     s.a_la_mina(ui);
+    s.w.users[ui as usize].cliente_nuevo_version = 39; // el del macro
     // Trabaja con el macro hasta quedarse sin energía. El reloj de la energía corre igual.
     let mut intentos = 0;
     while s.sta(ui) > 0 {
@@ -354,6 +355,7 @@ fn el_macro_del_cliente_descansa_y_sigue() {
     s.crear_cuenta(900, "minera");
     let (c, ui) = s.pj(1, "10.8.1.1", "minera", "Minera");
     let veta = s.a_la_mina(ui);
+    s.w.users[ui as usize].cliente_nuevo_version = 39; // el del macro
     s.dar(ui, 187, 1);
     let casilla = |s: &Srv| s.w.users[ui as usize].invent.object.iter().position(|o| o.obj_index == 187).unwrap() as u8 + 1;
     let slot = casilla(&s);
@@ -393,6 +395,7 @@ fn si_corta_la_energia_vuelve_como_siempre() {
     s.crear_cuenta(900, "minera");
     let (_, ui) = s.pj(1, "10.8.1.1", "minera", "Minera");
     s.a_la_mina(ui);
+    s.w.users[ui as usize].cliente_nuevo_version = 39; // el del macro
     s.w.users[ui as usize].stats.min_sta = 1;
     for _ in 0..3 {
         s.w.do_mineria(ui);
@@ -550,6 +553,8 @@ fn se_corre_la_voz_de_las_cargas_grandes() {
     for seg in 0..2000 {
         s.ms(1000);
         for ui in [a, b, c] {
+            let e = &mut s.w.users[ui as usize].stats;
+            e.min_sta = e.max_sta;
             s.w.do_mineria(ui);
         }
         s.w.pasar_segundo();
@@ -720,4 +725,31 @@ fn sin_la_opcion_o_con_un_cliente_viejo_la_boveda_no_se_toca() {
         assert!(m.iter().any(|m| m == "No tenes suficientes lingotes de hierro."), "{m:?}");
         assert_eq!((s.cantidad(ui, arma), s.en_boveda(ui, LINGOTE_HIERRO)), (0, hierro as i32));
     }
+}
+
+/// D-647: al que hace otro clic antes de recuperar energía, el intento no le frena la recuperación (quedaba 5 minutos sin sacar nada).
+#[test]
+fn un_clic_apurado_no_frena_la_energia() {
+    let mut s = Srv::nuevo("");
+    s.crear_cuenta(900, "minera");
+    let (c, ui) = s.pj(1, "10.8.1.1", "minera", "Minera");
+    s.a_la_mina(ui);
+    s.w.users[ui as usize].stats.min_sta = 1;
+    for _ in 0..4 {
+        s.w.do_mineria(ui);
+    }
+    assert_eq!(s.sta(ui), 0);
+    let antes = s.cantidad(ui, HIERRO);
+    // Aunque lo pida igual, en cero no saca nada y avisa.
+    let trabajo = s.w.users[ui as usize].counters.trabajo;
+    s.w.do_mineria(ui);
+    assert_eq!((s.cantidad(ui, HIERRO), s.w.users[ui as usize].counters.trabajo), (antes, trabajo));
+    assert!(s.mandar(c, &[]).iter().any(|m| m.contains("Todavía no recuperaste energía")));
+    for _ in 0..60 {
+        if s.sta(ui) > 0 {
+            s.w.do_mineria(ui);
+        }
+        s.segundo(ui);
+    }
+    assert!(s.cantidad(ui, HIERRO) > antes, "energía {}", s.sta(ui));
 }

@@ -220,7 +220,7 @@ usar el pergamino.
 | 76 | Semillas de fuego | HP/atrib | 3 | 1250 | 100 | 85 | daño **100 → 70**–**130 → 90** | 677: no se vende; 1110: Druida | Drui |
 | 77 | Rayo solar | HP/atrib | 3 | **1350 → 700** | 125 | 100 | daño 50–100 | 1111: Druida | Drui |
 | 78 | Terremoto | HP/atrib | 4 | 1180 | 200 | 95 | daño 50–75 | 1112: Druida | Drui |
-| 79 | Resucitar familiar o mascota | estado | 1 | 600 | 120 | 70 |   | 1168: Druida | Drui |
+| 79 | Resucitar familiar | estado | 1 | 600 | 120 | 70 |   | 1168: Druida | Drui |
 | 80 | Sirviente invisible | invoca | 4 | 250 | 250 | 82 |   | 1119: Bardo | Bard |
 | 81 | Mirada penetrante | estado | 3 | 200 | 120 | 45 |   | 1120: Bardo | Bard |
 | 82 | Intimidar al espíritu | HP/atrib | 1 | 75 | 25 | 35 |   | 1121: Bardo | Bard |

@@ -43,6 +43,51 @@ fn lugar(w: &World) -> (i16, (i16, i16), (i16, i16)) {
     panic!("no hay mapa inseguro con lugar libre");
 }
 
+/// D-647: cambiando de mapa en un barco, sin tierra cerca, la mascota espera; antes se perdía para siempre.
+#[test]
+fn la_mascota_espera_si_no_hay_tierra() {
+    let mut w = mundo();
+    let (map, a, _) = lugar(&w);
+    let ui = 1i16;
+    let tierra = WorldPos { map, x: a.0, y: a.1 };
+    let u = &mut w.users[ui as usize];
+    (u.flags.user_logged, u.name, u.pos) = (true, "Domador".into(), tierra);
+    w.last_user = w.last_user.max(ui);
+    let m = w.spawn_npc(80, tierra, false, false).unwrap();
+    w.npcs[m as usize].maestro_user = ui;
+    let u = &mut w.users[ui as usize];
+    (u.mascotas_index[0], u.mascotas_type[0], u.nro_mascotas) = (m, 80, 1);
+    let agua = (1..=w.num_maps())
+        .filter(|&m| w.map_info(m).unwrap().pk)
+        .find_map(|map| {
+            let p = WorldPos { map, x: 50, y: 50 };
+            let mut q = WorldPos::default();
+            let lejos = w.hay_agua(map, 50, 50) && w.closest_legal_pos(p, &mut q, false, true).is_ok() && q.x == 0;
+            lejos.then_some(p)
+        })
+        .expect("hay mar abierto");
+    w.users[ui as usize].flags.navegando = 1;
+    w.warp_user_char(ui, agua.map, agua.x, agua.y, false).unwrap();
+    let u = &w.users[ui as usize];
+    assert_eq!((u.nro_mascotas, u.mascotas_type[0], u.mascotas_index[0]), (1, 80, 0));
+    // Al bajar del barco vuelve sin cambiar de mapa.
+    let costa = w.users[ui as usize].pos;
+    w.users[ui as usize].pos = tierra;
+    w.mascotas_a_tierra(ui).unwrap();
+    let vino = w.users[ui as usize].mascotas_index[0];
+    assert!(vino > 0 && w.npcs[vino as usize].maestro_user == ui);
+    w.mascotas_a_tierra(ui).unwrap();
+    assert_eq!(w.users[ui as usize].mascotas_index[0], vino, "una sola vez");
+    w.users[ui as usize].pos = costa;
+    w.warp_user_char(ui, agua.map, agua.x, agua.y, false).unwrap();
+    assert_eq!((w.users[ui as usize].nro_mascotas, w.users[ui as usize].mascotas_index[0]), (1, 0));
+    w.users[ui as usize].flags.navegando = 0;
+    w.warp_user_char(ui, tierra.map, tierra.x, tierra.y, false).unwrap();
+    let vuelve = w.users[ui as usize].mascotas_index[0];
+    assert!(vuelve > 0);
+    assert_eq!((w.npcs[vuelve as usize].maestro_user, w.npcs[vuelve as usize].movement), (ui, ao_game::npc::tipo_ai::SIGUE_AMO));
+}
+
 #[test]
 fn warp_con_mascota_e_invocacion() {
     let mut w = mundo();

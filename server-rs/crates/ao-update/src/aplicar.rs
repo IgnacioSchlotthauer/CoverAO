@@ -69,10 +69,26 @@ fn escribir_atomico(p: &Path, datos: &[u8]) -> std::io::Result<()> {
     fs::rename(&tmp, p)
 }
 
-fn ruta_old(exe: &Path) -> PathBuf {
-    let mut s = exe.as_os_str().to_owned();
-    s.push(".old");
-    PathBuf::from(s)
+/// Los nombres que puede tomar el ejecutable viejo: `.old` y, si ése lo está usando otro juego abierto, `.old2` a `.old9`.
+fn rutas_old(exe: &Path) -> impl Iterator<Item = PathBuf> + '_ {
+    (1..=9).map(move |i| {
+        let mut s = exe.as_os_str().to_owned();
+        s.push(if i == 1 { ".old".to_string() } else { format!(".old{i}") });
+        PathBuf::from(s)
+    })
+}
+
+/// El primero libre, después de borrar el que haya quedado de otra actualización.
+fn old_libre(exe: &Path) -> std::io::Result<PathBuf> {
+    let mut error = std::io::Error::from(std::io::ErrorKind::AlreadyExists);
+    for p in rutas_old(exe) {
+        match fs::remove_file(&p) {
+            Ok(()) => return Ok(p),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(p),
+            Err(e) => error = e,
+        }
+    }
+    Err(error)
 }
 
 /// Aplica `cambios` (bajados y verificados en `dv`) y marca la versión.
@@ -115,14 +131,7 @@ pub(crate) fn aplicar(
         };
         let respaldo = if cb.es_exe {
             permisos_de_ejecutable(&origen, &cb.destino)?;
-            let old = ruta_old(&cb.destino);
-            // Un `.old` de una actualización anterior que no se pudo borrar todavía.
-            match fs::remove_file(&old) {
-                Ok(()) => {}
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-                Err(e) => return Err(e.into()),
-            }
-            old
+            old_libre(&cb.destino)?
         } else {
             dv.join("respaldo").join(i.to_string())
         };
@@ -244,7 +253,9 @@ pub fn preparar_arranque(dir: &Path, exe: Option<&Path>) -> Result<(), Error> {
     if let Some(exe) = exe {
         // En Windows falla si el viejo sigue abierto (p. ej. no terminó de cerrarse): se
         // reintenta en el próximo arranque.
-        let _ = fs::remove_file(ruta_old(exe));
+        for p in rutas_old(exe) {
+            let _ = fs::remove_file(p);
+        }
     }
     Ok(())
 }
@@ -448,6 +459,23 @@ mod tests {
         assert_eq!(version_local(&dir).unwrap().version, 5);
         assert_eq!(fs::read(dir.join("a.txt")).unwrap(), b"a nuevo");
         assert!(!dir.join(DIR_PARCHE).exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn con_el_old_en_uso_se_usa_otro_nombre() {
+        let dir = tmp("old-en-uso");
+        let exe = dir.join("juego.exe");
+        fs::write(&exe, b"exe viejo").unwrap();
+        fs::create_dir(dir.join("juego.exe.old")).unwrap(); // `remove_file` no la puede borrar
+        let (c, dv, cambios) = preparar(&dir, &[("juego.exe", b"exe nuevo")]);
+        let mut opc = Opciones::para_carpeta("x:1", &dir, [0; 32]);
+        opc.exe_actual = Some(exe.clone());
+        assert!(aplicar(&opc, &c, &dv, &cambios, &mut |_| {}).unwrap());
+        assert_eq!(fs::read(&exe).unwrap(), b"exe nuevo");
+        assert_eq!(fs::read(dir.join("juego.exe.old2")).unwrap(), b"exe viejo");
+        preparar_arranque(&dir, Some(&exe)).unwrap();
+        assert!(!dir.join("juego.exe.old2").exists());
         let _ = fs::remove_dir_all(&dir);
     }
 }

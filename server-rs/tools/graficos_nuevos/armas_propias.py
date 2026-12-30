@@ -44,7 +44,9 @@ ARMAS = {
 # Las reliquias (D-644), que nacen con dibujo propio. Van aparte para no correr los números de las otras.
 RELIQUIAS = {4: (2091, 2092, 2093, 2094, 2113, 2115), 10: (2095, 2096), 8: (2097, 2098, 2099, 2100, 2117, 2118), 7: (2101, 2102, 2103, 2104, 2116),
              6: (2105, 2106, 2107, 2108, 2114)}
-BASE_DE = {o: b for t in (ARMAS, RELIQUIAS) for b, os_ in t.items() for o in os_}
+# La Lanza +1, que hasta D-647 se tiraba y no se veía en la mano.
+LARGAS = {9: (742,)}
+BASE_DE = {o: b for t in (ARMAS, RELIQUIAS, LARGAS) for b, os_ in t.items() for o in os_}
 ANIM = {o: ANIM0 + k for k, o in enumerate(BASE_DE)}
 # El ícono, con el mango abajo a la izquierda y la punta arriba a la derecha.
 T = Image.Transpose
@@ -56,11 +58,11 @@ FORMA = {1681: 709, 1684: 1682, 1685: 478}  # el ícono trae flecha o está de f
 # Para el `.exe` viejo, las otras armas nuevas: por cómo empieza el nombre (D-610).
 PARECIDA = (('Báculo', 6), ('Cayado', 6), ('Arco', 7), ('Daga', 8), ('Kris', 8), ('Puñal', 8), ('Espada', 4), ('Alfanje', 4),
             ('Alabarda', 3), ('Partesana', 9), ('Tridente', 9), ('Lanza', 9))
-TIPO = {1: 'espada', 4: 'espada', 6: 'baculo', 7: 'arco', 8: 'daga', 10: 'hacha', 23: 'baculo', 25: 'daga', 29: 'baculo'}
+TIPO = {9: 'lanza', 1: 'espada', 4: 'espada', 6: 'baculo', 7: 'arco', 8: 'daga', 10: 'hacha', 23: 'baculo', 25: 'daga', 29: 'baculo'}
 # Animación del juego que da la pose, dónde va la mano (parte del largo), escala a lo ancho y tope a cada lado.
 # Achicadas en D-638 para que midan como las del juego.
 MANO = dict(espada=(1, .13, .60, 6), daga=(8, .17, .52, 5), hacha=(1, .11, .62, 9), maza=(1, .11, .62, 8), ballesta=(1, .11, .56, 8),
-            baculo=(23, 0, .62, 9), arco=(7, 0, .50, 8))
+            baculo=(23, 0, .62, 9), arco=(7, 0, .50, 8), lanza=(23, 0, .72, 9))
 
 
 def tipo(o):
@@ -96,7 +98,7 @@ def arma(o):
 def bases():
     """Las cuatro animaciones de cada arma de la base, para el `.exe` viejo."""
     t = open(os.path.join(a.RAIZ, 'Cliente', 'Init', 'armas.dat'), encoding='cp1252').read(); r = {}
-    for b in ARMAS:
+    for b in (*ARMAS, *LARGAS):
         s = re.search(rf'(?is)\[ARMA{b}\](.*?)(?=\n\[|\Z)', t).group(1)
         r[b] = [int(re.search(rf'(?im)^Dir{k}=(\d+)', s).group(1)) for k in (1, 2, 3, 4)]
     return r

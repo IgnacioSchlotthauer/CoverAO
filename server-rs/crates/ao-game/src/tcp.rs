@@ -1832,10 +1832,8 @@ impl World {
         self.guardar_esperas_habilidad(ui);
         let an = self.users[ui as usize].flags.atacado_por_npc;
         if an > 0 {
-            let n = self.npc_mut_checked(an as i32)?;
-            n.movement = n.flags.old_movement;
-            n.hostile = n.flags.old_hostil;
-            n.flags.attacked_by = 0;
+            self.npc_mut_checked(an as i32)?;
+            self.restore_old_movement(an);
         }
         let an = self.users[ui as usize].flags.npc_atacado;
         if an > 0 {
@@ -1843,6 +1841,13 @@ impl World {
             let n = self.npc_mut_checked(an as i32)?;
             if n.flags.attacked_first_by == name {
                 n.flags.attacked_first_by.clear();
+            }
+        }
+        // D-647: el que entre después en este lugar no hereda la pelea con las mascotas de otros.
+        for ni in 1..=self.last_npc {
+            let n = &self.npcs[ni as usize];
+            if n.flags.npc_active && n.maestro_user > 0 && (n.flags.attacked_by == ui || n.target == ui as i32) {
+                self.restore_old_movement(ni);
             }
         }
         let (map, name, ci) = {

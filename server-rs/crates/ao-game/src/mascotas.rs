@@ -20,8 +20,8 @@ impl World {
     ///
     /// Como en el original, `iMinHP`, `PetRespawn` y `PetTiempoDeVida` se
     /// declaran a nivel de procedimiento y arrastran su valor entre mascotas
-    /// (R-063). Si `SpawnNpc` devuelve 0 se accede a `Npclist(0)` antes de
-    /// avisar → error 9.
+    /// (R-063). D-647: si no hay tierra cerca (navegando), la mascota espera y vuelve al bajar del barco o en el próximo mapa; el VB6 daba
+    /// error 9 y se perdía.
     pub fn warp_mascotas(&mut self, ui: i16) -> VbResult<()> {
         let mut nro_pets = self.users[ui as usize].nro_mascotas;
         let can_warp = self.map_info(self.users[ui as usize].pos.map)?.pk;
@@ -29,6 +29,7 @@ impl World {
         let mut pet_respawn = false;
         let mut pet_tiempo_de_vida: i32 = 0;
         let mut i_min_hp: i32 = 0;
+        let mut sin_lugar = false;
         for i in 0..MAXMASCOTAS as usize {
             let index = self.users[ui as usize].mascotas_index[i];
             let pet_type;
@@ -57,20 +58,15 @@ impl World {
                 let pos = self.users[ui as usize].pos;
                 let index = self.spawn_npc(pet_type, pos, false, pet_respawn)?;
                 self.users[ui as usize].mascotas_index[i] = index;
+                if index == 0 {
+                    sin_lugar = true;
+                    continue;
+                }
                 {
                     let n = self.npc_mut_checked(index as i32)?;
                     if i_min_hp != 0 {
                         n.stats.min_hp = i_min_hp;
                     }
-                }
-                if index == 0 {
-                    // Inalcanzable: `Npclist(0)` ya falló arriba.
-                    self.write_console_msg(
-                        1,
-                        ui,
-                        "Tus mascotas no pueden transitar este mapa.",
-                        font::INFO,
-                    );
                 }
                 let n = self.npc_mut_checked(index as i32)?;
                 n.maestro_user = ui;
@@ -89,6 +85,9 @@ impl World {
                 font::INFO,
             );
         }
+        if sin_lugar {
+            self.info(ui, "Tus mascotas no pueden transitar este mapa. Te esperan en tierra firme.");
+        }
         if !can_warp {
             self.write_console_msg(
                 1,
@@ -98,6 +97,29 @@ impl World {
             );
         }
         self.users[ui as usize].nro_mascotas = nro_pets;
+        Ok(())
+    }
+
+    /// D-647: al bajar del barco vuelven las que esperaban en tierra firme.
+    pub fn mascotas_a_tierra(&mut self, ui: i16) -> VbResult<()> {
+        let u = &self.users[ui as usize];
+        let pos = u.pos;
+        if u.flags.muerto != 0 || !self.map_info(pos.map)?.pk {
+            return Ok(());
+        }
+        for i in 0..MAXMASCOTAS as usize {
+            let u = &self.users[ui as usize];
+            let tipo = u.mascotas_type[i];
+            if tipo <= 0 || u.mascotas_index[i] != 0 {
+                continue;
+            }
+            let ni = self.spawn_npc(tipo, pos, true, true)?;
+            if ni > 0 {
+                self.users[ui as usize].mascotas_index[i] = ni;
+                self.npc_mut_checked(ni as i32)?.maestro_user = ui;
+                self.follow_amo(ni);
+            }
+        }
         Ok(())
     }
 

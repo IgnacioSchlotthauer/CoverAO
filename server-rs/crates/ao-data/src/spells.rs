@@ -214,6 +214,11 @@ pub struct Habilidad {
 }
 
 impl Hechizo {
+    /// Casillas que alcanza para cada lado del centro un hechizo de área.
+    pub fn radio_de_area(&self) -> i16 {
+        (self.area_efecto / 2).max(1)
+    }
+
     /// D-627: se usa sobre uno mismo, sin maná, y tiene su propia espera.
     pub fn es_habilidad(&self) -> bool {
         self.habilidad.espera_ms > 0

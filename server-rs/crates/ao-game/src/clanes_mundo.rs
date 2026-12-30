@@ -20,6 +20,7 @@ use crate::clan::Clan;
 use crate::guilds::alineacion;
 use crate::inv::{distancia, Obj};
 use crate::world::World;
+use ao_data::consts::obj_type::{OT_FLECHAS, OT_POCIONES, OT_POTS_INVI, OT_REMUEVE};
 use ao_data::maps::WorldPos;
 use ao_protocol::battle::miles;
 use ao_protocol::clan::{
@@ -809,6 +810,27 @@ impl World {
         self.clan_cambio(gi)
     }
 
+    /// `/CERRARCLAN` (D-647): es el «Disolver el clan» de la ventana. El cliente viejo no la tiene: pide estar solo, como el VB6.
+    pub(crate) fn clan_cerrar(&mut self, ui: i16, gi: i16) -> VbResult<()> {
+        if self.bienes(gi)?.roto {
+            self.info(ui, "Hay un problema con los datos de tu clan. Avisale a un administrador.");
+            return Ok(());
+        }
+        if self.clan_rol(ui)? != rol::LIDER {
+            self.info(ui, "Sólo el líder puede disolver el clan.");
+            return Ok(());
+        }
+        if self.clan_entiende(ui) {
+            self.info(ui, "El clan se disuelve desde esta ventana, con el botón Disolver el clan.");
+            return self.clan_abrir(ui);
+        }
+        if self.bienes(gi)?.fichas.len() > 1 {
+            self.info(ui, "Para cerrar el clan primero tenés que echar a todos los miembros.");
+            return Ok(());
+        }
+        self.clan_disolver(ui, gi)
+    }
+
     /// Termina el clan: sólo el líder y con todo vacío.
     fn clan_disolver(&mut self, ui: i16, gi: i16) -> VbResult<()> {
         if self.clan_rol(ui)? != rol::LIDER {
@@ -971,8 +993,11 @@ impl World {
             return self.clan_mandar_boveda(ui);
         }
         let cant = cant.min(hay);
-        // Los cofres de reliquias no tienen precio y cuentan de a uno.
-        let (nombre, valor) = self.obj(obj).map(|o| (o.name.clone(), if o.reliquias.is_empty() { o.valor } else { i32::MAX }))?;
+        // Lo que no tiene precio (gemas, cofres, equipo que sólo sueltan las criaturas) cuenta de a uno; flechas y pociones, no.
+        let (nombre, valor) = self.obj(obj).map(|o| {
+            let de_a_uno = !o.reliquias.is_empty() || o.valor <= 0 && !matches!(o.obj_type, OT_FLECHAS | OT_POCIONES | OT_REMUEVE | OT_POTS_INVI);
+            (o.name.clone(), if de_a_uno { i32::MAX } else { o.valor })
+        })?;
         let cuenta = cuenta_como(valor, cant);
         match self.clan_cuota(ui, gi, false)? {
             Err(e) => {

@@ -818,3 +818,78 @@ fn apagado_o_con_el_cliente_viejo() {
     let p = s.w.npcs[n as usize].pos;
     assert!(s.enviar(viejo.0, &ClientPacket::DoubleClick { x: p.x as u8, y: p.y as u8 }).dice("con el cliente nuevo"));
 }
+
+/// D-647: `/CERRARCLAN` seguía siendo el del VB6: borraba el clan con el oro y la bóveda adentro y cortaba la conexión.
+#[test]
+fn cerrar_clan_no_pierde_los_bienes() {
+    let mut s = Srv::nuevo(COMPAT);
+    let ana = s.pj(1, "Ana", true);
+    let gi = s.fundar(ana, "Los Halcones");
+    s.w.bienes(gi).unwrap().oro = 5;
+    let o = s.enviar(ana.0, &ClientPacket::CloseGuild);
+    assert!(o.ventana().is_some() && s.w.sock_slots.contains_key(&ana.0), "{:?}", o.msgs);
+    assert_eq!((s.w.users[ana.1 as usize].guild_index, s.w.guild_leader(gi).as_str(), s.w.bienes(gi).unwrap().oro), (gi, "Ana", 5));
+    // El cliente viejo no tiene la ventana: valen las mismas reglas, y además tiene que estar solo.
+    let viejo = s.pj(2, "Viejo", false);
+    let gv = s.fundar(viejo, "Los Zorros");
+    let beto = s.pj(3, "Beto", true);
+    s.entra(viejo.0, beto, "Los Zorros");
+    assert!(s.enviar(viejo.0, &ClientPacket::CloseGuild).dice("echar a todos los miembros"));
+    s.enviar(viejo.0, &ClientPacket::GuildKickMember { user_name: "Beto".into() });
+    s.w.bienes(gv).unwrap().oro = 5;
+    assert!(s.enviar(viejo.0, &ClientPacket::CloseGuild).dice("Antes de disolver el clan"));
+    assert_eq!(s.w.users[viejo.1 as usize].guild_index, gv);
+    s.w.bienes(gv).unwrap().oro = 0;
+    s.enviar(viejo.0, &ClientPacket::CloseGuild);
+    assert!(s.w.users[viejo.1 as usize].guild_index == 0 && s.w.sock_slots.contains_key(&viejo.0));
+    // El nombre de un clan disuelto no se vuelve a usar, y lo dice.
+    let r = s.w.data.fundar_clan.clone().unwrap();
+    s.enlistar(beto.1);
+    let u = &mut s.w.users[beto.1 as usize];
+    (u.stats.elv, u.stats.user_skills[16], u.stats.gld) = (r.nivel, r.liderazgo, r.oro);
+    for (o, n) in r.objetos {
+        s.dar(beto.1, o, n);
+    }
+    for (nombre, motivo) in [("Los Zorros", "fue de un clan que ya no existe"), ("Los Halcones", "Ya existe un clan")] {
+        s.enviar(beto.0, &ClientPacket::GuildFundate { clan_type: ao_protocol::clan::FUNDAR_DE_MI_EJERCITO });
+        let o = s.enviar(
+            beto.0,
+            &ClientPacket::CreateNewGuild { desc: "d".into(), guild_name: nombre.into(), site: String::new(), codex: "uno".into() },
+        );
+        assert!(o.dice(motivo), "{nombre}: {:?}", o.msgs);
+        assert_eq!((s.w.users[beto.1 as usize].guild_index, s.oro(beto.1)), (0, r.oro));
+    }
+}
+
+/// D-647: lo que no tiene precio (gemas, equipo de criaturas) cuenta de a uno para el tope diario; las flechas, de a cien.
+#[test]
+fn lo_que_no_tiene_precio_cuenta_de_a_uno() {
+    const GEMA_LUNAR: i16 = 406;
+    const FLECHA_INCENDIARIA: i16 = 1084;
+    const INVISIBILIDAD: i16 = 1096;
+    let mut s = Srv::nuevo(COMPAT);
+    let ana = s.pj(1, "Ana", true);
+    let beto = s.pj(2, "Beto", true);
+    s.fundar(ana, "Los Halcones");
+    s.entra(ana.0, beto, "Los Halcones");
+    s.cmd(ana.0, "CLAN ROL 2 Beto");
+    s.dias(3);
+    s.al_maestre(ana.1);
+    s.al_maestre(beto.1);
+    s.dar(ana.1, GEMA_LUNAR, 5);
+    s.dar(ana.1, FLECHA_INCENDIARIA, 50);
+    s.dar(ana.1, INVISIBILIDAD, 50);
+    for (o, n) in [(GEMA_LUNAR, 5), (FLECHA_INCENDIARIA, 50), (INVISIBILIDAD, 50)] {
+        let slot = s.slot_de(ana.1, o);
+        let r = s.cmd(ana.0, &format!("CLAN METER {slot} {n}"));
+        assert_eq!(s.cuantos(ana.1, o), 0, "{:?}", r.msgs);
+    }
+    let r = s.cmd(beto.0, "CLAN SACAR 1 5");
+    assert!(r.dice("Hoy podés sacar 3 objetos más"), "{:?}", r.msgs);
+    assert_eq!(s.cuantos(beto.1, GEMA_LUNAR), 0);
+    s.cmd(beto.0, "CLAN SACAR 3 50");
+    s.cmd(beto.0, "CLAN SACAR 2 50");
+    s.cmd(beto.0, "CLAN SACAR 1 1");
+    assert_eq!((s.cuantos(beto.1, INVISIBILIDAD), s.cuantos(beto.1, FLECHA_INCENDIARIA), s.cuantos(beto.1, GEMA_LUNAR)), (50, 50, 1));
+    assert!(s.cmd(beto.0, "CLAN SACAR 1 1").dice("Hoy ya no podés"));
+}

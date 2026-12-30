@@ -1737,7 +1737,7 @@ Target=3
 
 [HECHIZO68] 'Lvl 25 en adelante 
 Nombre=Palabra sagrada
-Desc=Hechizo deshabilitado temporalmente
+Desc=Una palabra de los dioses que deja quieto al que la escucha.
 'Desc=Paraliza, debilita y atonta a la víctima
 PalabrasMagicas=                                       SACRE ASTAIM
 
@@ -1786,7 +1786,7 @@ Target=3
 
 [HECHIZO70] 'Lvl 20 en adelante
 Nombre=Aura sagrada
-Desc=Hechizo deshabilitado temporalmente
+Desc=Un aura de los dioses que da más fuerza y más agilidad.
 'Desc=Crea momentaneamente un escudo sagrado alrededor del usuario
 PalabrasMagicas=                                     Herinoenous
 PropioMsg=Un aura te protege
@@ -1846,7 +1846,7 @@ Desc=Una bendición antes del golpe: más fuerza, más agilidad y un poco de vida.
 PalabrasMagicas=                                   Ar'Sen Benerim
 HechizeroMsg=Has lanzado Golpe certero sobre
 Targetmsg=te ha lanzado Golpe certero
-PropioMsg=¡Tu próximo golpe no fallará!
+PropioMsg=Sentís más fuerza y más agilidad.
 
 Tipo=1
 WAV=71
@@ -2030,8 +2030,8 @@ EsperaAreaMs=5000
 Target=4 'Efecto área
 
 [HECHIZO79]
-Nombre=Resucitar familiar o mascota
-Desc=Trae de vuelta a la mascota o al familiar.
+Nombre=Resucitar familiar
+Desc=Trae de vuelta al familiar caído, propio o de otro.
 PalabrasMagicas=Nature Xâr
 
 TargetMsg=ha resucitado tu familiar.
@@ -2536,8 +2536,8 @@ Target=3
 
 [HECHIZO99]
 Nombre=Remover Invisibilidad
-Desc=Les quita la invisibilidad a los que estén cerca.
-HechizeroMsg=Has Removido la Invisibilidad a
+Desc=Muestra por un instante dónde están los invisibles que haya cerca.
+HechizeroMsg=Has Detectado la Invisibilidad a
 TargetMsg=
 PropioMsg=
 Particle=82

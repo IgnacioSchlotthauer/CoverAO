@@ -1554,3 +1554,124 @@ fn solo_los_dungeons_newbie_son_para_newbies() {
         assert_ne!(s.w.map_info(m).unwrap().restringir.to_uppercase(), "NEWBIE", "mapa {m}");
     }
 }
+
+/// D-647: lo que se gana con el rango se entrega una sola vez; si se pierde, lo vende el Intendente. Pidiendo la recompensa de nuevo
+/// después de dar el equipo salía otro.
+#[test]
+fn el_equipo_de_rango_se_da_una_vez() {
+    let mut s = Srv::nuevo("");
+    let (c, a) = soldado(&mut s, 1, "Legionario");
+    let u = &mut s.w.users[a as usize];
+    (u.carrera.meritos, u.stats.elv) = (190, 50);
+    pasan(&mut s, 45 * DIA);
+    let de_faccion = |s: &Srv| -> Vec<i16> {
+        let v = s.w.users[a as usize].invent.object.iter().map(|o| o.obj_index);
+        v.filter(|&o| o > 0 && s.w.ejercito_de_obj(o).is_some()).collect()
+    };
+    let vaciar = |s: &mut Srv| {
+        for o in de_faccion(s) {
+            s.w.quitar_objetos(o, 1, a).unwrap();
+        }
+        assert!(de_faccion(s).is_empty());
+    };
+    s.enviar(c, &ClientPacket::Reward);
+    let dado = de_faccion(&s);
+    assert!(dado.contains(&1570), "{dado:?}");
+    for r in [4, 7, 8] {
+        assert!(dado.iter().any(|&o| s.w.obj(o).unwrap().rango_faccion == r), "falta lo del rango {r}: {dado:?}");
+    }
+    vaciar(&mut s);
+    s.enviar(c, &ClientPacket::Reward);
+    assert!(de_faccion(&s).is_empty(), "otro juego gratis: {:?}", de_faccion(&s));
+    // El que deja el ejército lo gana de nuevo.
+    s.enviar(c, &ClientPacket::LeaveFaction);
+    s.enviar(c, &ClientPacket::Enlist);
+    s.w.users[a as usize].carrera.meritos = 190;
+    pasan(&mut s, 45 * DIA);
+    s.enviar(c, &ClientPacket::Reward);
+    assert_eq!(de_faccion(&s).len(), dado.len());
+}
+
+/// D-647: `/NOREAL` y `/NOCAOS` a un conectado prohíben volver, como dicen, y lo dejan ciudadano o renegado.
+#[test]
+fn expulsion_definitiva_de_un_gm() {
+    let mut s = Srv::nuevo("");
+    let (c, a) = soldado(&mut s, 1, "Legionario");
+    let (cg, g) = s.pj(2, "Gm");
+    s.w.users[g as usize].flags.privilegios = ao_data::consts::player_type::DIOS;
+    // Al que no es del Caos, `/NOCAOS` no le hace nada.
+    s.w.users[a as usize].carrera.meritos = 50;
+    let m = s.enviar(cg, &ClientPacket::ChaosLegionKick { user_name: "Legionario".into() });
+    assert!(dice(&m, "no está en las fuerzas del caos"), "{m:?}");
+    assert_eq!((s.w.users[a as usize].faccion.armada_real, s.w.users[a as usize].carrera.meritos), (1, 50));
+    con_escudo_de_rango(&mut s, c, a);
+    s.enviar(cg, &ClientPacket::RoyalArmyKick { user_name: "Legionario".into() });
+    let f = &s.w.users[a as usize].faccion;
+    assert_eq!((f.armada_real, f.ciudadano, f.rango), (0, 1, 0));
+    assert!(s.w.sock_slots.contains_key(&cg), "al GM no se le corta la conexión");
+    sin_equipo_de_faccion(&s, a);
+    let chr = vb6compat::ini::ProfileFile::load(&s.w.paths.charfile("Legionario"));
+    assert_eq!(chr.get("FACCIONES", "Reenlistadas"), "200");
+    s.enviar(c, &ClientPacket::Enlist);
+    assert_eq!(s.w.users[a as usize].faccion.armada_real, 0, "la reenlistada está prohibida");
+}
+
+const ESCUDO_DEL_AGUILA: i16 = 1965;
+
+fn con_escudo_de_rango(s: &mut Srv, c: i32, a: i16) {
+    s.w.users[a as usize].stats.elv = 50;
+    s.w.users[a as usize].faccion.rango = 8;
+    assert!(s.w.meter_item_en_inventario(a, ao_game::inv::Obj { obj_index: ESCUDO_DEL_AGUILA, amount: 1 }));
+    let slot = s.w.users[a as usize].invent.object.iter().position(|o| o.obj_index == ESCUDO_DEL_AGUILA).unwrap() as u8 + 1;
+    let m = s.enviar(c, &ClientPacket::EquipItem { item_slot: slot });
+    assert_eq!(s.w.users[a as usize].invent.escudo_eqp_obj_index, ESCUDO_DEL_AGUILA, "{m:?}");
+}
+
+fn sin_equipo_de_faccion(s: &Srv, a: i16) {
+    let inv = &s.w.users[a as usize].invent;
+    assert_eq!(inv.escudo_eqp_obj_index, 0);
+    assert!(!inv.object.iter().any(|o| o.obj_index > 0 && s.w.ejercito_de_obj(o.obj_index).is_some()));
+}
+
+/// D-647: el escudo de rango se sacaba por el número del objeto (R-028), que pasa de 255: se cortaba la conexión y quedaba el equipo.
+#[test]
+fn irse_con_el_escudo_de_rango_puesto() {
+    let mut s = Srv::nuevo("");
+    let (c, a) = soldado(&mut s, 1, "Legionario");
+    con_escudo_de_rango(&mut s, c, a);
+    s.enviar(c, &ClientPacket::LeaveFaction);
+    assert!(s.w.sock_slots.contains_key(&c));
+    assert_eq!(s.w.users[a as usize].faccion.armada_real, 0);
+    sin_equipo_de_faccion(&s, a);
+}
+
+/// D-647: a los soldados de antes, que no lo tienen anotado, les cuenta lo que ya tienen al entrar.
+#[test]
+fn los_soldados_de_antes_no_cobran_de_nuevo() {
+    let mut s = Srv::nuevo("");
+    let (c, a) = soldado(&mut s, 1, "Legionario");
+    let u = &mut s.w.users[a as usize];
+    (u.carrera.meritos, u.stats.elv) = (190, 50);
+    pasan(&mut s, 45 * DIA);
+    s.enviar(c, &ClientPacket::Reward);
+    assert_ne!(s.w.users[a as usize].carrera.entregado, 0);
+    s.w.users[a as usize].carrera.entregado = 0;
+    s.w.closed(c);
+    s.w.close_user(a);
+    s.w.take_outbox();
+    let c = 101;
+    s.w.accept(c, "10.9.0.1");
+    s.drain(c);
+    s.enviar(c, &ClientPacket::ConnectAccount { user_name: "cta1".into(), user_password: "clave".into() });
+    s.enviar(c, &ClientPacket::LoginExistingChar { user_name: "Legionario".into(), cuenta: "cta1".into() });
+    let a = s.w.sock_slots[&c];
+    let suyos: Vec<i16> = s.w.users[a as usize].invent.object.iter().map(|o| o.obj_index).filter(|&o| o > 0 && s.w.ejercito_de_obj(o).is_some()).collect();
+    assert!(suyos.len() >= 4, "{suyos:?}");
+    for o in suyos {
+        s.w.quitar_objetos(o, 1, a).unwrap();
+    }
+    let jerek = s.npc(72, 60);
+    seleccionar(&mut s, a, jerek);
+    let m = s.enviar(c, &ClientPacket::Reward);
+    assert!(!s.w.users[a as usize].invent.object.iter().any(|o| o.obj_index > 0 && s.w.ejercito_de_obj(o.obj_index).is_some()), "{m:?}");
+}

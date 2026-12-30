@@ -313,7 +313,7 @@ fn listas_de_herreria_y_carpinteria_validas() {
     }
     let sub = |t: u8| d.armaduras_herrero.iter().filter(|&&i| o(i).sub_tipo == t).count();
     assert!(sub(0) >= 30 && sub(1) >= 6 && sub(2) >= 9, "{} {} {}", sub(0), sub(1), sub(2));
-    for i in [881, 138, 480, 1085, 478, 474, 475, 476, 469] {
+    for i in [881, 138, 480, 1086, 478, 474, 475, 476, 469] {
         assert!(d.obj_carpintero.contains(&i), "falta el {i} en ObjCarpintero");
     }
     assert_eq!(d.obj_druida.len(), 7);
@@ -321,6 +321,9 @@ fn listas_de_herreria_y_carpinteria_validas() {
     for &i in &d.obj_druida {
         assert!(![649, 895].contains(&i), "la {i} no hace nada");
     }
+    // D-647: ni las flechas que no envenenan, queman ni paralizan.
+    assert_eq!(d.obj_carpintero.len(), 31);
+    assert!(![1083, 1084, 1085].iter().any(|i| d.obj_carpintero.contains(i)));
     assert_eq!(d.obj_sastre.len(), 58); // D-500: + 3 del set Astral; D-301: + 518 Túnica Dorada (Bajos); D-433: + 9 del Sacro intermedio; D-434: + 2 del set Glacial; D-437: + túnica (y bajos) y gorro glaciales; D-442: + 18 de los sets Silvestre, Volcánico, Celestial y Abisal; + 1907 de la auditoría de objetos
 }
 

@@ -64,6 +64,8 @@ pub struct CarreraFaccion {
     pub vetado_hasta: i64,
     /// Última propuesta de evento al staff, en segundos Unix (`UltimaPropuesta`, rango 10).
     pub ultima_propuesta: i64,
+    /// Lo que ya le dieron por su rango (`RecompensasDadas`): 1 y 2, las armaduras de 1.ª y 2.ª; 4, 8 y 16, lo de los rangos 4, 7 y 8.
+    pub entregado: u8,
     /// Víctimas que ya dieron un mérito hace poco: nombre en mayúsculas y segundos Unix
     /// (`VictimasRecientes=NOMBRE:123,OTRO:456`).
     pub victimas: Vec<(String, i64)>,
@@ -83,6 +85,7 @@ impl CarreraFaccion {
             expulsiones: byte("Expulsiones"),
             vetado_hasta: n("VetadoHasta"),
             ultima_propuesta: n("UltimaPropuesta"),
+            entregado: byte("RecompensasDadas"),
             victimas: f
                 .get_value("FACCIONES", "VictimasRecientes")
                 .split(',')
@@ -108,6 +111,7 @@ impl CarreraFaccion {
         w("Expulsiones", self.expulsiones as i64);
         w("VetadoHasta", self.vetado_hasta);
         w("UltimaPropuesta", self.ultima_propuesta);
+        w("RecompensasDadas", self.entregado as i64);
         let v: Vec<String> = self.victimas.iter().map(|(n, t)| format!("{n}:{t}")).collect();
         f.set("FACCIONES", "VictimasRecientes", (!v.is_empty()).then(|| v.join(",")).as_deref());
     }

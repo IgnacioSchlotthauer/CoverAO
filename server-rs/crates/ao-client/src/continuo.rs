@@ -200,6 +200,15 @@ impl App {
             self.enviar(C::WorkLeftClick { x: x as u8, y: y as u8, skill });
             return true;
         }
+        if self.user.max_sta > 0 && self.user.min_sta <= 0 {
+            // Es lo mismo que mira el servidor para recuperarla (`rec_stamina`).
+            self.aviso(if self.user.min_ham == 0 || self.user.min_agu == 0 {
+                "Con hambre o con sed no recuperás energía: comé y tomá algo."
+            } else {
+                "Todavía no recuperaste energía. Vuelve en unos segundos si estás vestido y, cuando llueve, bajo techo."
+            });
+            return true;
+        }
         let t = Trabajo { skill, lugar: (x, y), desde: self.aca() };
         self.continuo.ataque = None;
         self.continuo.ultimo = Some((x, y));

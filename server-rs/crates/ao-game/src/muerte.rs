@@ -463,10 +463,8 @@ impl World {
         }
         let an = self.users[ui as usize].flags.atacado_por_npc;
         if an > 0 {
-            let n = self.npc_mut_checked(an as i32)?;
-            n.movement = n.flags.old_movement;
-            n.hostile = n.flags.old_hostil;
-            n.flags.attacked_by = 0;
+            self.npc_mut_checked(an as i32)?;
+            self.restore_old_movement(an);
         }
         let an = self.users[ui as usize].flags.npc_atacado;
         if an > 0 {
@@ -551,6 +549,7 @@ impl World {
             let s = self.users[ui as usize].invent.escudo_eqp_slot;
             self.desequipar(ui, s)?;
         }
+        let mut atributos = None;
         {
             let u = &mut self.users[ui as usize];
             if u.ch.loops == INFINITE_LOOPS {
@@ -561,6 +560,8 @@ impl World {
                 for i in 0..5 {
                     u.stats.user_atributos[i] = u.stats.user_atributos_backup[i];
                 }
+                (u.flags.tomo_pocion, u.flags.tipo_pocion, u.flags.duracion_efecto) = (false, 0, 0);
+                atributos = Some((u.stats.user_atributos[0], u.stats.user_atributos[1]));
             }
             if u.flags.navegando == 0 {
                 u.ch.body = I_CUERPO_MUERTO;
@@ -571,6 +572,11 @@ impl World {
             } else {
                 u.ch.body = barco::FRAGATA_FANTASMAL;
             }
+        }
+        // D-647: el cliente seguía mostrando la fuerza y la agilidad de la poción.
+        if let Some((fuerza, agilidad)) = atributos {
+            self.write(ui, &ServerPacket::Fuerza { user_atributos: fuerza });
+            self.write(ui, &ServerPacket::Agilidad { user_atributos: agilidad });
         }
         if self.users[ui as usize].flags.montando == 1 {
             self.users[ui as usize].flags.montando = 0;
@@ -874,8 +880,10 @@ impl World {
         }
         let escudo = self.users[ui as usize].invent.escudo_eqp_obj_index;
         if escudo != 0 && es_item_faccion(self.obj(escudo)?) {
-            // ⚠ El original pasa el ObjIndex del escudo como slot (R-028).
-            self.desequipar_i16(ui, escudo)?;
+            // D-647: por su lugar. El VB6 pasaba el número del objeto (R-028): con los escudos de rango, que pasan de 255, daba
+            // error 6 a mitad de la expulsión.
+            let s = self.users[ui as usize].invent.escudo_eqp_slot;
+            self.desequipar(ui, s)?;
         }
         self.quitar_items_faccionarios(ui)?;
         self.avisar_insignia(ui);

@@ -86,7 +86,7 @@ pub const RESPALDO: &[(u16, u8)] = &[
     (459, 17), // Intimidar al espíritu
     (460, 92), // Cobijo seguro de Leomundo
     (461, 124), // Raíces asfixiantes
-    (462, 55), // Resucitar familiar o mascota
+    (462, 55), // Resucitar familiar
     (463, 10), // HechizoNPCB
     (464, 10), // Flecha de la Guardia
     (465, 70), // Fuente de vida

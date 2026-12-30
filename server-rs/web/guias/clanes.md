@@ -37,5 +37,7 @@ El que recién entra no puede sacar nada por 3 días. Si el líder no aparece en
 
 - Empieza con 20 lugares y 20 miembros. Con oro del clan llega a 80 lugares y 50 miembros.
 - Cada movimiento queda anotado: quién, qué y cuándo.
+- Cada rol tiene un tope de objetos por día. Las flechas, las pociones y lo que vale menos de 1.000 de oro cuentan de a 100. Lo que no tiene precio, como una gema, de a uno.
+- Para disolver el clan, el líder tiene que sacar antes todo el oro y los objetos.
 - La **sede** es un lugar sólo de tu clan: salón del trono, templo, taberna, plaza, banquero y subastas. Se entra desde el Maestre.
 - En la bóveda, doble clic guarda o saca. Con Shift apretado, toda la pila.

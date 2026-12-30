@@ -171,6 +171,9 @@ impl World {
         }
         self.refresh_user_char(ui);
         self.write(ui, &ServerPacket::NavigateToggle);
+        if self.users[ui as usize].flags.navegando == 0 {
+            self.mascotas_a_tierra(ui)?;
+        }
         Ok(())
     }
 

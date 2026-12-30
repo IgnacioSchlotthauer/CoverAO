@@ -468,7 +468,9 @@ impl World {
                 u.stats.min_hp = u.stats.max_hp;
                 u.stats.min_man = u.stats.max_man;
                 u.stats.min_sta = u.stats.max_sta;
+                (u.counters.veneno, u.counters.veneno_fuerte) = (0, 0);
             }
+            self.sanar_estados(ui); // D-195: van curados del todo
             self.limpiar_habilidades(ui);
             self.write_update_user_stats(ui)?;
             let orig = WorldPos { map: sala, x, y: 50 };

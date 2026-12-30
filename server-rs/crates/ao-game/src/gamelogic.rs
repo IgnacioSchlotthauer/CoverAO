@@ -403,10 +403,8 @@ impl World {
         // La criatura deja de reconocer al usuario.
         let an = self.users[ui as usize].flags.atacado_por_npc;
         if an > 0 {
-            let n = self.npc_mut_checked(an as i32)?;
-            n.movement = n.flags.old_movement;
-            n.hostile = n.flags.old_hostil;
-            n.flags.attacked_by = 0;
+            self.npc_mut_checked(an as i32)?;
+            self.restore_old_movement(an);
         }
         let an = self.users[ui as usize].flags.npc_atacado;
         if an > 0 {

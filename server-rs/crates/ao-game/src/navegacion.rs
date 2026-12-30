@@ -274,6 +274,7 @@ impl World {
             } else if self.dejar_barco(ui)? {
                 self.refresh_user_char(ui);
                 self.write(ui, &ServerPacket::NavigateToggle);
+                self.mascotas_a_tierra(ui)?;
             }
         }
         Ok(())

@@ -327,3 +327,54 @@ fn tarea_en_segundo_plano() {
     assert_eq!(std::fs::read(dir.join("b.txt")).unwrap(), b"bbb");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// D-647: con dos versiones publicadas mientras alguien baja, lo bajado que sigue sirviendo no se vuelve a pedir.
+#[test]
+fn lo_bajado_para_otra_version_se_aprovecha() {
+    let sk = SigningKey::from_bytes(&[6u8; 32]);
+    let medio: Vec<u8> = (0..300_000u32).map(|i| (i % 251) as u8).collect();
+    let (sha_a, sha_m) = (ao_update::sha256_bytes(b"igual"), ao_update::sha256_bytes(&medio));
+    let mut pub5 = publicar(&sk, 5, &[("a.txt", b"igual"), ("m.bin", &medio), ("n.txt", b"nuevo")]);
+    pub5.remove(&format!("objetos/{sha_a}")); // si lo pidiera, fallaría
+    let f = falso(pub5, 0, 0);
+    let dir = tmp("otra-version");
+    let v4 = dir.join(ao_update::DIR_PARCHE).join("v4");
+    std::fs::create_dir_all(&v4).unwrap();
+    std::fs::write(v4.join(&sha_a), b"igual").unwrap();
+    std::fs::write(v4.join(format!("{sha_m}.parcial")), &medio[..100_000]).unwrap();
+    let mut opc = Opciones::para_carpeta(f.addr.clone(), &dir, sk.verifying_key().to_bytes());
+    (opc.reintentos, opc.espera_reintento) = (1, Duration::from_millis(10));
+    let r = ao_update::actualizar(&opc, &mut |_| {});
+    assert!(matches!(r, Resultado::Actualizado { version: 5, .. }), "{r:?}");
+    assert_eq!(std::fs::read(dir.join("a.txt")).unwrap(), b"igual");
+    assert_eq!(std::fs::read(dir.join("m.bin")).unwrap(), medio);
+    assert!(f.rangos.lock().unwrap().contains(&format!("objetos/{sha_m} 100000-")));
+    assert!(!dir.join(ao_update::DIR_PARCHE).exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// D-647: dos juegos abiertos en la misma carpeta no se actualizan a la vez.
+#[test]
+#[allow(clippy::incompatible_msrv)]
+fn dos_juegos_a_la_vez() {
+    let sk = SigningKey::from_bytes(&[7u8; 32]);
+    let f = falso(publicar(&sk, 2, &[("a.txt", b"nuevo")]), 0, 0);
+    let dir = tmp("dos-juegos");
+    std::fs::write(dir.join("a.txt"), b"viejo").unwrap();
+    // El otro está aplicando: su carpeta no se toca.
+    let v2 = dir.join(ao_update::DIR_PARCHE).join("v2");
+    std::fs::create_dir_all(&v2).unwrap();
+    std::fs::write(v2.join("aplicando.json"), b"del otro").unwrap();
+    let otro = std::fs::File::create(dir.join("actualizando.lock")).unwrap();
+    otro.lock().unwrap();
+    let mut opc = Opciones::para_carpeta(f.addr.clone(), &dir, sk.verifying_key().to_bytes());
+    opc.espera_otro = Duration::from_millis(50);
+    let r = ao_update::actualizar(&opc, &mut |_| {});
+    assert!(matches!(r, Resultado::Fallo(ref m) if m.contains("otro juego")), "{r:?}");
+    assert!(v2.join("aplicando.json").exists());
+    assert_eq!(std::fs::read(dir.join("a.txt")).unwrap(), b"viejo");
+    drop(otro);
+    assert!(matches!(ao_update::actualizar(&opc, &mut |_| {}), Resultado::Actualizado { version: 2, .. }));
+    assert_eq!(std::fs::read(dir.join("a.txt")).unwrap(), b"nuevo");
+    let _ = std::fs::remove_dir_all(&dir);
+}

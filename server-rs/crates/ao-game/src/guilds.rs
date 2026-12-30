@@ -523,7 +523,14 @@ impl World {
             return Ok(false);
         }
         if self.ya_existe(guild_name) {
-            *ref_error = "Ya existe un clan con ese nombre.".to_string();
+            // El nombre no se reusa: los archivos del clan van por nombre.
+            let otro = self.guild_index(&mut guild_name.to_string());
+            *ref_error = if self.opts.clanes_con_roles && !self.clan_activo(otro) {
+                "Ese nombre fue de un clan que ya no existe y no se puede volver a usar: elegí otro."
+            } else {
+                "Ya existe un clan con ese nombre."
+            }
+            .to_string();
             return Ok(false);
         }
         if self.cantidad_de_clanes() >= MAX_GUILDS {

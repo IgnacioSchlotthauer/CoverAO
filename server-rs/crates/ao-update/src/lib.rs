@@ -117,6 +117,8 @@ pub struct Opciones {
     /// Archivo (ruta del manifiesto) que se baja antes que los demás, para mostrarlo mientras tanto
     /// ([`Progreso::adelanto`]).
     pub primero: Option<String>,
+    /// Cuánto espera a otro juego abierto que está actualizando la misma carpeta.
+    pub espera_otro: Duration,
 }
 
 impl Opciones {
@@ -137,6 +139,7 @@ impl Opciones {
             espera_reintento: Duration::from_secs(2),
             reparar: false,
             primero: None,
+            espera_otro: Duration::from_secs(10),
         })
     }
 
@@ -156,6 +159,7 @@ impl Opciones {
             espera_reintento: Duration::from_millis(500),
             reparar: false,
             primero: None,
+            espera_otro: Duration::from_secs(10),
         }
     }
 }
@@ -324,9 +328,36 @@ pub fn buscar_actualizacion(
     Ok(Busqueda::Nueva(m))
 }
 
+/// Un solo juego por vez actualiza la carpeta. Se suelta al cerrar el archivo, también si el proceso muere. `Err`: lo tiene
+/// otro. `Ok(None)`: no se pudo usar (carpeta de sólo lectura, por ejemplo) y se sigue como si no estuviera.
+#[allow(clippy::incompatible_msrv)] // `File::try_lock` es de Rust 1.89 y el pipeline usa 1.97
+fn candado(dir: &Path, espera: Duration) -> Result<Option<std::fs::File>, ()> {
+    use std::fs::TryLockError;
+    let Ok(f) = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(dir.join("actualizando.lock")) else {
+        return Ok(None);
+    };
+    let hasta = std::time::Instant::now() + espera;
+    loop {
+        match f.try_lock() {
+            Ok(()) => return Ok(Some(f)),
+            Err(TryLockError::Error(_)) => return Ok(None),
+            Err(TryLockError::WouldBlock) if std::time::Instant::now() >= hasta => return Err(()),
+            Err(TryLockError::WouldBlock) => std::thread::sleep(Duration::from_millis(200)),
+        }
+    }
+}
+
 /// Hace todo el proceso (ver la documentación del crate). Nunca entra en pánico: cualquier
 /// problema termina en [`Resultado::SinServidor`] o [`Resultado::Fallo`] y el juego sigue.
 pub fn actualizar(opc: &Opciones, progreso: &mut dyn FnMut(&Progreso)) -> Resultado {
+    let antes = version_local(&opc.dir).map(|v| v.version);
+    let Ok(_candado) = candado(&opc.dir, opc.espera_otro) else {
+        return Resultado::Fallo("hay otro juego abierto que se está actualizando".into());
+    };
+    // Otro juego actualizó mientras se esperaba: éste todavía es el programa viejo.
+    if let Some(v) = version_local(&opc.dir).filter(|v| Some(v.version) != antes) {
+        return Resultado::Actualizado { version: v.version, version_texto: v.version_texto, reiniciar: true };
+    }
     if let Err(e) = preparar_arranque(&opc.dir, opc.exe_actual.as_deref()) {
         return Resultado::Fallo(format!(
             "no se pudo terminar la actualización anterior: {e}"

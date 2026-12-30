@@ -47,4 +47,4 @@ Hay 10. Se sube con **méritos**: matar enemigos desde que te enlistaste. No cue
 | 9 | 250 | 50 | 60 | Prestigio |
 | 10 | 330 | 55 | 90 | Título final y 500.000 de oro |
 
-Se cobran con `/RECOMPENSA` frente al líder. Lo que da el ejército **no se cae al morir**.
+Se cobran con `/RECOMPENSA` frente al líder. Lo que da el ejército **no se cae al morir**. Cada cosa se entrega una sola vez; si la perdés, la vende el Intendente.

@@ -121,7 +121,7 @@ archivo, así que sus accesos directos siguen andando.
 | El cliente no compila | Aviso en la ejecución; el servidor se despliega igual y los jugadores siguen con el último parche. |
 | El VPS todavía tiene el script viejo (paso 3) | El despliegue del servidor funciona igual; los parches no llegan al VPS hasta reemplazar el script. |
 | El servidor está apagado o no responde | El juego avisa "No se pudo buscar actualizaciones" y arranca igual con lo que tiene. |
-| Se corta internet a mitad de la descarga | Lo bajado se guarda en `.parche/`; la próxima vez sigue desde donde quedó. |
+| Se corta internet a mitad de la descarga | Lo bajado se guarda en `.parche/`; la próxima vez sigue desde donde quedó, aunque ya haya salido otra versión. |
 | Un archivo llega dañado o adulterado | Se descarta, se reintenta y, si sigue mal, no se instala nada: el juego queda como estaba. |
 | Se corta la luz justo mientras se reemplazan archivos | Al abrir de nuevo, el cliente termina o deshace el cambio a medias (nunca queda mezclado). |
 | Se filtró la clave privada | Generar una nueva (paso 1) y cargarla (paso 2). Los clientes instalados no aceptan la nueva: hay que repartir un ZIP nuevo y cada jugador lo baja una vez. |

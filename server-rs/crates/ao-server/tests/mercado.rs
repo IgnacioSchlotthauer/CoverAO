@@ -976,6 +976,23 @@ fn apagarlo_devuelve_todo() {
     }
 }
 
+/// D-647: el respaldo trae la copia del libro y no el libro. Con la tienda apagada también se devuelve lo que estaba en venta.
+#[test]
+fn un_respaldo_con_la_tienda_apagada_devuelve_lo_que_estaba_en_venta() {
+    let mut f = feria();
+    f.publica(5, "a1");
+    assert_eq!(f.s.guardados("Anita", f.obj), 45);
+    let copia = f.s.save.join("Dat/creditos-copia.db");
+    f.s.w.premium.libro.as_ref().unwrap().copiar(&copia).unwrap();
+    f.s.w.premium.libro = None;
+    for x in ["creditos.db", "creditos.db-wal", "creditos.db-shm"] {
+        let _ = std::fs::remove_file(f.s.save.join(x));
+    }
+    f.s.toml.push_str("[premium]\nactivo = false\n");
+    f.s.se_cae();
+    assert_eq!(f.s.guardados("Anita", f.obj), 50);
+}
+
 // ------------------------------------------------------------------ personajes (D-566)
 
 const CARA: i32 = 7;

@@ -1,6 +1,6 @@
 //! Armas arrojadizas (D-165, `[compat] arrojadizas`): las armas con `SubTipo=5` del `obj.dat` de
-//! CoverAO (Daga Arrojadiza 576/671/751, Lanza 656/742, Shuriken 720, Jabalina 741, Hacha
-//! Arrojadiza 980/1241) se lanzan a distancia con la skill Armas Arrojadizas.
+//! CoverAO (Daga Arrojadiza 576/671/751, Shuriken 720, Jabalina 741, Hacha Arrojadiza 980/1241)
+//! se lanzan a distancia con la skill Armas Arrojadizas. Las lanzas son armas largas (D-647).
 //!
 //! Como V0.9 (`ref2/sf_coverao/x`, `Protocol.bas` `HandleWorkLeftClick`
 //! `Case eSkill.ArmasArrojadizas`; `InvUsuario.bas` `UseInvItem` `Case 2 'Daga arrojadiza`;

@@ -299,7 +299,7 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   siempre `True`.
 - **R-027** `Obj.CantidadSkill` (pasajes) nunca se carga: el chequeo de navegación del pasaje
   compara contra 0 y nunca rechaza.
-- **R-028** `ExpulsarFaccion*` llama `Desequipar(UserIndex, EscudoEqpObjIndex)`: pasa el
+- **R-028** (corregido: D-647) `ExpulsarFaccion*` llama `Desequipar(UserIndex, EscudoEqpObjIndex)`: pasa el
   ObjIndex como slot `Byte` (si > 255 ⇒ error 6, si ≤ 25 desequipa otro slot). Se replica.
 - **R-029** `TirarTodosLosItemsNoNewbies` carga `MiObj.amount = ObjIndex` (sólo afecta la
   búsqueda de `Tilelibre`). Se replica.
@@ -421,7 +421,7 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   líder esté muerto (VB no hace cortocircuito en `And`), así que pueden salir los dos mensajes.
   La experiencia de party sólo se reparte al salir, al disolver o en `ActualizaExperiencias`
   (`/GRABAR`, reinicio), porque `PARTY_EXPERIENCIAPORGOLPE = False`.
-- **R-063** Mascotas: en `WarpMascotas` las variables `iMinHP`, `PetRespawn` y `PetTiempoDeVida`
+- **R-063** (la mascota ya no se pierde: D-647) Mascotas: en `WarpMascotas` las variables `iMinHP`, `PetRespawn` y `PetTiempoDeVida`
   son de procedimiento y arrastran el valor de la mascota anterior (una mascota guardada sin NPC
   puede reaparecer con la vida de la anterior); si `SpawnNpc` devuelve 0 se escribe
   `Npclist(0).Stats.MinHP` antes del aviso → error 9 y el aviso nunca sale. `HandleTrain` no
@@ -486,7 +486,7 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
 - **R-097** `/LASTIP`: el segundo reemplazo busca `\` y reemplaza `/`, así que `/` nunca se quita.
 - **R-098** `/ZMOTD` vacío: `Split("")` devuelve un array vacío y `ReDim MOTD(1 To 0)` da error 9
   (después del `LogGM`). `/MOTDCAMBIA` con el MOTD sin cargar da error 9.
-- **R-099** `/CERRARCLAN`: `m_DesconectarMiembroDelClan(.name, ...)` pasa el nombre a un
+- **R-099** (con `clanes_con_roles` ya no ocurre: D-647) `/CERRARCLAN`: `m_DesconectarMiembroDelClan(.name, ...)` pasa el nombre a un
   parámetro Integer ⇒ error 13. Antes ya se borraron `-members.mem`/`-solicitudes.sol`, las claves
   de `guildsinfo.inf` y del charfile y se expulsó al líder; nunca se recarga `LoadGuildsDB` ni se
   muestra "Clan eliminado" y se cierra la conexión del usuario.
@@ -8859,3 +8859,44 @@ Lo que la primera (D-645) no había mirado: tienda y mercado, oficios y misiones
 - Los botones de seguro y de combate dicen la tecla que está puesta en Controles; decían siempre X, Fin y C.
 - Al pasar a renegado avisa cuánto cuesta volver, en vez de "no se puede deshacer".
 - La ventana de voz manda a la solapa Controles, que es la que existe.
+
+## D-647 — Revisión general, tercera vuelta: textos, clanes y facciones, mascotas, y respaldos
+
+**Objetos y hechizos que no hacían lo que dicen**
+- La Poción de Invisibilidad (1096) manda `SetInvisible`, como el hechizo, y sigue sus reglas (mapas sin invisibilidad, saliendo). El VB6 sólo ponía la marca: "Pasa de Mapa".
+- El Pendiente del Sacrificio (1081) vale también hasta el nivel 12 y para el Mercenario que navegó en Galeón, y se rompe en vez de caer al piso. El oro se cae como siempre.
+- La Lanza (656) y la Lanza +1 (742) dejan de ser arrojadizas (`subtipo=5`): con `Alcance=2` (D-595) tenían las dos cosas, y con un arma arrojadiza no se puede pegar.
+  Golpe 5-8 y 7-10 (eran 9-13 y 10-14): como las otras armas largas, un poco menos que las de su nivel. Por 30 de oro le ganaban a las de nivel 9. El precio no cambia,
+  porque quien tenga una pila la vendería más cara. La +1 tiene su dibujo en la mano (`armas_propias.py`).
+- El Carro de Minería (880, `EfectoMagico=12`) conserva al morir `CuantoAumento` por ciento de los minerales, que es lo que dice el comentario de su dato. Ni el VB6 ni el
+  servidor lo leían y se vendía igual.
+- El carpintero ya no hace las flechas 1083, 1084 y 1085: su efecto estaba sólo en `SubTipo`, que nadie lee, y pegaban 1-3. Programarlas de verdad queda para cuando se pida.
+- Textos: 68 y 70 decían "deshabilitado", 72 prometía no fallar, 99 prometía quitar la invisibilidad, y 79 y su pergamino, revivir mascotas. La ficha de los hechizos de área
+  dice `2r+1` casillas por lado, con el mismo radio que usa el hechizo (`Hechizo::radio_de_area`).
+
+**Clanes y facciones**
+- `/CERRARCLAN` con `clanes_con_roles`: el cliente nuevo abre la ventana y el viejo pasa por las reglas de disolver (`clan_cerrar`). Borraba el clan con el oro y la bóveda adentro.
+- El tope diario de la bóveda cuenta de a uno lo que no tiene precio, salvo flechas y pociones (también las de alquimia). Una gema valía 0 y entraba en la cuenta de a cien.
+- `/NOREAL` y `/NOCAOS` a un conectado escriben la prohibición, lo dejan ciudadano o renegado y miran que sea de ese ejército.
+- `[FACCIONES] RecompensasDadas` anota qué equipo de rango se entregó. Se empieza de nuevo al dejar el ejército. A los soldados de antes les cuenta, al entrar, lo que ya tienen.
+- Irse o ser expulsado con el escudo de rango puesto lo saca por su lugar. Por el número del objeto (R-028) daba error 6: cortaba la conexión y dejaba el equipo.
+- Fundar con el nombre de un clan disuelto dice que ese nombre fue de un clan que ya no existe.
+
+**Mascotas, familiares y estados**
+- Terminada la pelea con un jugador, `restore_old_movement` devuelve la mascota a seguir al dueño. Al desconectarse el agresor se borra de `attacked_by`: atacaba al que ocupaba su lugar.
+- `warp_mascotas` sin tierra cerca guarda la mascota: vuelve al bajar del barco (`mascotas_a_tierra`) o en el mapa siguiente.
+- Provocar pone al familiar primero en `foco` (D-621), que al turno siguiente volvía a elegir al dueño.
+- Trabajo continuo: un clic con la energía en cero avisa y no cuenta como trabajo. Cada intento frenaba la recuperación.
+- Terminar de invocar rompe la invisibilidad común (D-426). La pelea de torneo cura todos los estados (D-195). Al morir se mandan `Fuerza` y `Agilidad`.
+
+**Respaldos y despliegue**
+- `coverao-backup.sh`: tar sale con 1 si un archivo cambia mientras lo lee, y con `set -e` se perdía el respaldo de ese día. Los viejos se borran sólo si el de hoy salió bien.
+- Si falta `creditos.db` y está `Dat/creditos-copia.db`, el libro empieza desde la copia, también con la tienda apagada. Al recuperar un respaldo se empezaba con uno vacío, que al segundo pisaba la copia.
+- El despliegue deja los archivos del parche anterior hasta el siguiente: a quien lo estaba bajando le desaparecían.
+
+## C-307 — El actualizador con cortes y con dos juegos abiertos
+
+- Lo bajado para una versión que no se llegó a instalar se aprovecha en la siguiente si el archivo es el mismo.
+- `actualizando.lock`: un solo juego por vez actualiza la carpeta. El segundo deshacía lo que el primero estaba instalando.
+- Si el `.exe.old` está en uso, el programa viejo va a `.old2` y la actualización sigue.
+- Hacer clic para trabajar sin energía lo avisa en el momento, sin mandar nada.

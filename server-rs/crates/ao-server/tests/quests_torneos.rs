@@ -463,9 +463,16 @@ fn torneo_con_rondas_y_premio() {
     segundos(&mut s, 1);
     let p = s.w.torneos.actual.as_ref().unwrap().pelea.clone().unwrap();
     assert!(!p.en_sala);
-    segundos(&mut s, 11);
-    let sala = s.w.opts.mapa_duelo;
     let (ua, ub) = (s.w.usuario_conectado(&p.a), s.w.usuario_conectado(&p.b));
+    // D-647: van curados también de la parálisis, el veneno y lo demás.
+    let u = &mut s.w.users[ua as usize];
+    (u.flags.paralizado, u.flags.inmovilizado, u.flags.envenenado, u.flags.estupidez) = (1, 1, 2, 1);
+    (u.counters.paralisis, u.counters.veneno_fuerte) = (5000, 10);
+    segundos(&mut s, 11);
+    let u = &s.w.users[ua as usize];
+    assert_eq!((u.flags.paralizado, u.flags.inmovilizado, u.flags.envenenado, u.flags.estupidez), (0, 0, 0, 0));
+    assert_eq!((u.stats.min_hp, u.counters.veneno_fuerte), (u.stats.max_hp, 0));
+    let sala = s.w.opts.mapa_duelo;
     assert_eq!(s.w.users[ua as usize].pos.map, sala);
     assert_eq!(s.w.users[ub as usize].pos.map, sala);
     // Muere `b`: gana `a`, los dos vuelven.

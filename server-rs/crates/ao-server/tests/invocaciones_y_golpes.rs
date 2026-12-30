@@ -608,3 +608,22 @@ fn un_npc_no_pega_dos_veces_seguidas() {
     let min = golpes.windows(2).map(|w| w[1] - w[0]).min().unwrap();
     assert!(min < ataca, "{golpes:?}");
 }
+
+/// D-647: el maná se cobra al terminar de invocar, y ahí se rompe la invisibilidad común (la de los magos, no).
+#[test]
+fn terminar_de_invocar_rompe_la_invisibilidad_comun() {
+    for arcana in [false, true] {
+        let mut s = Srv::nuevo("");
+        let (c, ui) = s.pj(1, "Conjurador", class::MAGO);
+        let p = s.lugar_inseguro();
+        s.llevar(ui, p);
+        let f = &mut s.w.users[ui as usize].flags;
+        (f.invisible, f.invisible_arcana) = (1, arcana);
+        s.tirar_a_terreno(c, ui, ELEMENTAL_FUEGO, WorldPos { x: p.x + 1, ..p });
+        assert_eq!(s.w.users[ui as usize].flags.invisible, 1, "todavía no lo lanzó");
+        s.avanzar(TIEMPO_INVOCACION_MS as u32);
+        s.w.invocaciones_juego();
+        assert_eq!(s.mascotas(ui).len(), 1);
+        assert_eq!(s.w.users[ui as usize].flags.invisible, u8::from(arcana));
+    }
+}

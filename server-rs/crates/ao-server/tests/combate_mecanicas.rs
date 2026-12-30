@@ -894,6 +894,7 @@ fn llega(s: &mut Srv, d: &Duelo, arma: i16, lejos: i16) -> bool {
     s.w.users[d.a as usize].stats.user_skills = [100; 27];
     s.w.users[d.b as usize].stats.user_skills = [0; 27];
     s.llevar(d.b, WorldPos { x: d.p.x + lejos, ..d.p });
+    s.w.users[d.b as usize].stats.min_hp = s.w.users[d.b as usize].stats.max_hp;
     s.w.users[d.a as usize].ch.heading = heading::EAST as i32;
     d.golpes(s, 40) > 0
 }
@@ -906,6 +907,7 @@ fn las_armas_largas_las_usan_el_guerrero_y_el_mercenario() {
     for (k, o) in largas.iter().enumerate() {
         let puede = |c: u8| !o.clase_prohibida_v09.contains(&c);
         assert!(puede(class::GUERRERO) && puede(class::MERCENARIO), "{}", o.name);
+        assert!(!ao_game::arrojadizas::es_arrojadiza(o), "{}: con un arma arrojadiza no se pega", o.name); // D-647
         // Las tres del original las conserva quien ya las usaba; las nuevas son sólo de ellos.
         if k >= 3 {
             assert_eq!((1..=18).filter(|&c| puede(c)).count(), 2, "{}", o.name);
@@ -922,6 +924,9 @@ fn el_guerrero_y_el_mercenario_pegan_a_dos_casillas_con_armas_largas() {
         assert!(llega(&mut s, &d, LANZA_VIGIA, 1));
         assert!(llega(&mut s, &d, LANZA_VIGIA, 2));
         assert!(!llega(&mut s, &d, LANZA_VIGIA, 3));
+        for lanza in [656, 742] {
+            assert!(llega(&mut s, &d, lanza, 1) && llega(&mut s, &d, lanza, 2), "{lanza}");
+        }
         assert!(llega(&mut s, &d, ESPADA_LARGA, 1));
         assert!(!llega(&mut s, &d, ESPADA_LARGA, 2), "con una espada, sólo al de adelante");
         // Una pared en el medio lo tapa.

@@ -30,6 +30,24 @@ Lo último que cambió en el juego.
 - Herrería y carpintería: cada clase fabrica lo que le muestra su ventana.
 - Tienda Legión: si una compra te salió más barata por tener otra, se devuelve primero la más nueva.
 - Los botones de seguro y de combate muestran la tecla que elegiste.
+- La poción de invisibilidad que hacen los alquimistas ahora sí funciona: los que te tenían en pantalla dejan de verte.
+- El [[Pendiente del Sacrificio]] cuida tus objetos a cualquier nivel y con cualquier clase. Se rompe al morir y no queda en el piso. El oro se cae igual.
+- La [[Lanza]] y la [[Lanza +1]] se usan en la mano, y ya no se tiran: el Guerrero y el Mercenario pegan con ellas a dos casillas. Como las otras armas largas, pegan un poco menos que las demás de su nivel.
+- El [[Carro de Minería]] no servía para nada. Ahora, si lo llevás puesto y morís, conservás 70 de cada 100 minerales.
+- Carpintería: salieron de la lista las flechas envenenante, incendiaria y paralizante. Costaban madera, no hacían lo que decían y pegaban menos que la común.
+- Las mascotas y el familiar vuelven con vos cuando termina una pelea contra otro jugador. Antes se quedaban plantados.
+- Si cambiás de mapa navegando ya no perdés la mascota: te espera en tierra firme y vuelve cuando bajás del barco.
+- La habilidad Provocar del elemental de tierra ahora sí hace que las criaturas vayan contra él.
+- Si hacés otro clic para trabajar sin haber recuperado energía, el juego te avisa y la seguís recuperando. Antes podías pasar cinco minutos sin sacar nada.
+- Clanes: `/CERRARCLAN` lleva a la ventana del clan. Antes lo cerraba de golpe y se perdían el oro y la bóveda.
+- Bóveda del clan: lo que no tiene precio, como las gemas, cuenta de a uno para el tope de cada día.
+- Las armas y armaduras de rango del ejército se entregan una sola vez. Si las perdés, las vende el Intendente.
+- Dejar el ejército con el escudo de rango puesto te desconectaba. Ya no.
+- Torneos: entrás a cada pelea sin veneno, parálisis ni ceguera de antes.
+- Al morir, la fuerza y la agilidad de la pantalla vuelven a las tuyas.
+- Invocar criaturas te hace visible, como cualquier otro hechizo.
+- Textos corregidos en Palabra sagrada, Aura sagrada, Golpe certero, Remover Invisibilidad y Resucitar familiar. La ficha de los hechizos de área dice el tamaño verdadero.
+- Actualizaciones: si se te corta la bajada y sale otra versión, sigue con lo que ya tenías. Y se pueden tener dos juegos abiertos mientras se actualiza.
 - Guías corregidas: horas para subir de nivel, trabajo, clanes, facciones y `/AYUDA`.
 
 ## 29 de diciembre de 2026

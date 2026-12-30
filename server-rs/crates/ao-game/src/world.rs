@@ -321,7 +321,7 @@ pub struct GameOptions {
     /// van sólo al cliente nuevo (`PaqueteExtra::RecetasOficio`); el pedido de fabricar llega
     /// por `CraftCarpenter` con el objeto de la receta.
     pub alquimia_sastreria: bool,
-    /// D-165: armas arrojadizas (`SubTipo=5`: dagas arrojadizas, lanzas, shuriken, jabalinas,
+    /// D-165: armas arrojadizas (`SubTipo=5`: dagas arrojadizas, shuriken, jabalinas,
     /// hachas arrojadizas): con doble clic se apunta como con el arco y se lanza una del montón
     /// equipado, con la skill Armas Arrojadizas (V0.9 `HandleWorkLeftClick`
     /// `Case eSkill.ArmasArrojadizas`). Cuerpo a cuerpo no se usan. El VB6 las trata como un arma

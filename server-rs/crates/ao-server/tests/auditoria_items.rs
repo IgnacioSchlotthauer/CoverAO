@@ -666,7 +666,15 @@ fn pocion_de_invisibilidad() {
     // Case OtPOTSINVI (InvUsuario.bas:983-997).
     let mut s = Srv::nuevo("");
     s.dar(INVISIBILIDAD, 2);
+    // D-647: donde la invisibilidad no funciona no se gasta.
+    let mapa = s.w.users[s.ui as usize].pos.map;
+    s.w.map_info_mut(mapa).unwrap().invi_sin_efecto = 1;
     s.usar();
+    assert_eq!((s.w.users[s.ui as usize].flags.invisible, s.cant()), (0, 2));
+    s.w.map_info_mut(mapa).unwrap().invi_sin_efecto = 0;
+    let v = s.usar();
+    let yo = s.w.users[s.ui as usize].ch.char_index;
+    assert!(v.iter().any(|p| matches!(p, ServerPacket::SetInvisible { char_index, invisible: true } if *char_index == yo)), "se avisa: {v:?}");
     assert_eq!(s.w.users[s.ui as usize].flags.invisible, 1);
     assert_eq!(s.cant(), 1);
     let v = s.usar();
@@ -820,4 +828,84 @@ fn comercio_sube_mas_seguido() {
     // 500 operaciones: ≈10 puntos como el VB6, ≈50 con la opción.
     assert!((3..=20).contains(&lento), "VB6: {lento}");
     assert!(rapido >= 35, "rápido: {rapido}");
+}
+
+/// D-647: el Pendiente del Sacrificio cuida los objetos a cualquier nivel y con cualquier clase, y se rompe.
+#[test]
+fn el_pendiente_del_sacrificio_cuida_los_objetos() {
+    const PENDIENTE: i16 = 1081;
+    const HIERRO: i16 = 192;
+    use ao_data::consts::class;
+    for (clase, nivel, galeon, pendiente) in
+        [(class::GUERRERO, 11, 0, true), (class::GUERRERO, 40, 0, true), (class::MERCENARIO, 40, 476, true), (class::GUERRERO, 40, 0, false)]
+    {
+        let mut s = Srv::nuevo("");
+        s.a_zona_insegura();
+        let ui = s.ui;
+        let u = &mut s.w.users[ui as usize];
+        (u.clase, u.stats.elv, u.invent.barco_obj_index) = (clase as i32, nivel, galeon);
+        s.dar(HIERRO, 10);
+        if pendiente {
+            assert!(s.w.meter_item_en_inventario(ui, ao_game::inv::Obj { obj_index: PENDIENTE, amount: 1 }));
+            let slot = s.w.users[ui as usize].invent.object.iter().position(|o| o.obj_index == PENDIENTE).unwrap() as u8 + 1;
+            s.enviar(&ClientPacket::EquipItem { item_slot: slot });
+            assert_eq!(s.w.users[ui as usize].invent.anillo_eqp_obj_index, PENDIENTE);
+        }
+        let p = s.w.users[ui as usize].pos;
+        s.w.user_die(ui);
+        s.w.flush_buffer(ui);
+        let v = s.drain();
+        let lleva = |s: &Srv, o: i16| s.w.users[ui as usize].invent.object.iter().any(|x| x.obj_index == o);
+        assert_eq!((lleva(&s, HIERRO), lleva(&s, PENDIENTE)), (pendiente, false), "clase {clase} nivel {nivel}");
+        assert_eq!(dice(&v, "Se rompió tu Pendiente del Sacrificio"), pendiente);
+        let en_el_piso = (p.y - 15..=p.y + 15)
+            .flat_map(|y| (p.x - 15..=p.x + 15).map(move |x| (x, y)))
+            .any(|(x, y)| s.w.tile(p.map, x, y).is_ok_and(|t| t.obj_info.obj_index == PENDIENTE));
+        assert!(!en_el_piso);
+    }
+}
+
+/// D-647: al morir se va el efecto de las pociones de fuerza y agilidad, y el cliente se entera.
+#[test]
+fn al_morir_se_va_el_efecto_y_el_cliente_se_entera() {
+    let mut s = Srv::nuevo("");
+    s.dar(VERDE, 1);
+    s.usar();
+    let u = &s.w.users[s.ui as usize];
+    let normal = u.stats.user_atributos_backup;
+    assert!(u.flags.tomo_pocion && u.stats.user_atributos[0] > normal[0]);
+    s.w.user_die(s.ui);
+    s.w.flush_buffer(s.ui);
+    let v = s.drain();
+    assert!(v.iter().any(|p| matches!(p, ServerPacket::Fuerza { user_atributos } if *user_atributos == normal[0])), "{v:?}");
+    assert!(v.iter().any(|p| matches!(p, ServerPacket::Agilidad { user_atributos } if *user_atributos == normal[1])));
+    let u = &s.w.users[s.ui as usize];
+    assert_eq!((u.flags.tomo_pocion, u.flags.duracion_efecto), (false, 0));
+}
+
+/// D-647: el Carro de Minería puesto cuida 70 de cada 100 minerales al morir; lo demás se cae igual.
+#[test]
+fn el_carro_de_mineria_cuida_los_minerales() {
+    const CARRO: i16 = 880;
+    const HIERRO: i16 = 192;
+    for (nivel, carro) in [(12, true), (30, true), (30, false)] {
+        let mut s = Srv::nuevo("");
+        s.a_zona_insegura();
+        let ui = s.ui;
+        s.w.users[ui as usize].stats.elv = nivel;
+        s.dar(HIERRO, 200);
+        if carro {
+            assert!(s.w.meter_item_en_inventario(ui, ao_game::inv::Obj { obj_index: CARRO, amount: 1 }));
+            let slot = s.w.users[ui as usize].invent.object.iter().position(|o| o.obj_index == CARRO).unwrap() as u8 + 1;
+            s.enviar(&ClientPacket::EquipItem { item_slot: slot });
+            assert_eq!(s.w.users[ui as usize].invent.anillo_eqp_obj_index, CARRO);
+        }
+        // Con el `.exe` viejo hay casillas que no se ven: valen igual (D-439).
+        s.w.users[ui as usize].invent.max_slots = 25;
+        s.w.users[ui as usize].invent.object[29] = ao_game::user::UserObj { obj_index: HIERRO, amount: 100, ..Default::default() };
+        s.w.users[ui as usize].invent.nro_items += 1;
+        s.w.user_die(ui);
+        let quedan: i16 = s.w.users[ui as usize].invent.object.iter().filter(|o| o.obj_index == HIERRO).map(|o| o.amount).sum();
+        assert_eq!(quedan, if carro { 210 } else { 0 }, "nivel {nivel}");
+    }
 }

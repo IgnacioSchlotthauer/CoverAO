@@ -7,7 +7,7 @@ use crate::tcp::{I_CABEZA_MUERTO, I_CUERPO_MUERTO, NINGUN_ARMA, NINGUN_CASCO, NI
 use crate::world::World;
 use ao_data::consts::{class, gender, npc_type, obj_type as ot, race, skill, NUMCLASES};
 use ao_data::maps::{ObjSlot, WorldPos};
-use ao_data::objs::ObjData;
+use ao_data::objs::{efecto_magico, ObjData};
 use ao_protocol::ServerPacket;
 use vb6compat::num::{cint, long_to_byte, long_to_int};
 use vb6compat::{VbError, VbResult};
@@ -570,13 +570,6 @@ impl World {
         self.write_update_user_stats(ui)?;
         self.update_user_inv(false, ui, slot)?;
         Ok(())
-    }
-
-    /// `Desequipar(UserIndex, X)` con un `Integer` pasado al parámetro `Byte` (p.ej.
-    /// `ExpulsarFaccionReal` pasa `EscudoEqpObjIndex`): `CByte` implícito, error 6 si > 255.
-    pub fn desequipar_i16(&mut self, ui: i16, slot: i16) -> VbResult<()> {
-        let s = long_to_byte(slot as i32)?;
-        self.desequipar(ui, s)
     }
 
     /// D-642: el que se cambia la ropa montado sigue montado (el VB6 le dejaba el cuerpo de la ropa, y al próximo aviso se lo
@@ -1227,9 +1220,21 @@ impl World {
                 if self.battle_a_la_vista(ui, ui) {
                     return Ok(());
                 }
-                self.users[ui as usize].flags.invisible = 1;
-                self.users[ui as usize].flags.invisible_arcana = false;
-                self.write_console_msg(1, ui, "Te has echo invisible Pasa de Mapa", font::GUILD);
+                // D-647: con las reglas del hechizo, y avisa a los que ya lo ven (el VB6 no: había que cambiar de mapa).
+                if self.map_info(self.users[ui as usize].pos.map)?.invi_sin_efecto > 0 {
+                    self.info(ui, "¡La invisibilidad no funciona aquí!");
+                    return Ok(());
+                }
+                if self.users[ui as usize].counters.saliendo {
+                    self.info(ui, "¡No puedes ponerte invisible mientras te encuentres saliendo!");
+                    return Ok(());
+                }
+                let u = &mut self.users[ui as usize];
+                u.counters.invisibilidad = 0;
+                (u.flags.invisible, u.flags.invisible_arcana) = (1, false);
+                let char_index = u.ch.char_index;
+                self.send_data(SendTarget::ToPCArea, ui, &ServerPacket::SetInvisible { char_index, invisible: true });
+                self.write_console_msg(1, ui, "Te hiciste invisible.", font::GUILD);
                 self.quitar_user_inv_item(ui, slot, 1)?;
                 self.update_user_inv(false, ui, slot)?;
             }
@@ -2050,8 +2055,35 @@ impl World {
             && d.no_se_cae == 0)
     }
 
+    /// D-647: el Pendiente del Sacrificio cuida los objetos de cualquiera que lo lleve puesto, y se rompe. En el VB6 no servía
+    /// hasta el nivel 12 ni después de navegar en un Galeón, y quedaba en el piso.
+    fn se_rompe_el_pendiente(&mut self, ui: i16) -> VbResult<bool> {
+        let inv = &self.users[ui as usize].invent;
+        if inv.anillo_eqp_obj_index != SACRI {
+            return Ok(false);
+        }
+        let slot = inv.anillo_eqp_slot;
+        self.quitar_user_inv_item(ui, slot, 1)?;
+        self.update_user_inv(false, ui, slot)?;
+        self.info(ui, "Se rompió tu Pendiente del Sacrificio: no se te cayó ningún objeto.");
+        Ok(true)
+    }
+
+    /// D-647: cuántos de `o` se caen al morir. El Carro de Minería guarda el porcentaje de minerales que dice su dato, para eso
+    /// está; el VB6 nunca lo programó.
+    pub(crate) fn cuantos_se_caen(&self, o: ObjSlot, carro: i32) -> VbResult<i16> {
+        if carro > 0 && self.obj(o.obj_index)?.obj_type == ot::OT_MINERALES {
+            return Ok(o.amount - (o.amount as i32 * carro.min(100) / 100) as i16);
+        }
+        Ok(MAX_INVENTORY_OBJS)
+    }
+
     /// `TirarTodosLosItems` (InvUsuario.bas:1454).
     pub fn tirar_todos_los_items(&mut self, ui: i16) -> VbResult<()> {
+        if self.se_rompe_el_pendiente(ui)? {
+            return Ok(());
+        }
+        let carro = self.suma_del_anillo(ui, efecto_magico::CARRO_MINERALES);
         // D-439: también lo de las ranuras de equipo (con las mismas reglas que el VB6).
         for i in self.users[ui as usize].invent.slots_activos() {
             let it = self.users[ui as usize].invent.object[(i - 1) as usize];
@@ -2073,27 +2105,13 @@ impl World {
                     self.tile_libre(pos, &mut nueva_pos, mi_obj, false, true)?;
                 } else {
                     self.tile_libre(pos, &mut nueva_pos, mi_obj, true, true)?;
-                    if self.users[ui as usize].invent.anillo_eqp_obj_index == SACRI {
-                        self.write_console_msg(
-                            1,
-                            ui,
-                            "Pierdes tu pendiente, pero tu inventario sigue intacto",
-                            font::INFO,
-                        );
-                        let sacrificio = Obj {
-                            obj_index: SACRI,
-                            amount: 1,
-                        };
-                        self.tirar_item_al_piso(pos, sacrificio, true);
-                        self.quitar_objetos(SACRI, 1, ui)?;
-                        return Ok(());
-                    }
                 }
                 if nueva_pos.x != 0 && nueva_pos.y != 0 {
+                    let n = self.cuantos_se_caen(ObjSlot { obj_index: item_index, amount: it.amount }, carro)?;
                     self.drop_obj(
                         ui,
                         i,
-                        MAX_INVENTORY_OBJS,
+                        n,
                         nueva_pos.map,
                         nueva_pos.x,
                         nueva_pos.y,
@@ -2102,18 +2120,20 @@ impl World {
             }
         }
         // D-439: lo guardado en casillas que esta conexión no ve también se cae.
-        self.tirar_ocultas(ui, false)
+        self.tirar_ocultas(ui, false, carro)
     }
 
     /// `TirarTodosLosItemsNoNewbies` (InvUsuario.bas:1504). ⚠ El original carga
     /// `MiObj.amount = ObjIndex` (se replica: sólo afecta la búsqueda de `Tilelibre`).
     pub fn tirar_todos_los_items_no_newbies(&mut self, ui: i16) -> VbResult<()> {
         let p = self.users[ui as usize].pos;
-        if self.tile(p.map, p.x, p.y)?.trigger == 6 {
+        if self.tile(p.map, p.x, p.y)?.trigger == 6 || self.se_rompe_el_pendiente(ui)? {
             return Ok(());
         }
+        let carro = self.suma_del_anillo(ui, efecto_magico::CARRO_MINERALES);
         for i in self.users[ui as usize].invent.slots_activos() {
-            let item_index = self.users[ui as usize].invent.object[(i - 1) as usize].obj_index;
+            let it = self.users[ui as usize].invent.object[(i - 1) as usize];
+            let item_index = it.obj_index;
             if item_index > 0 && self.item_se_cae(item_index)? && self.obj(item_index)?.newbie != 1
             {
                 let mut nueva_pos = WorldPos::default();
@@ -2131,10 +2151,11 @@ impl World {
                         .obj_index
                         == 0
                 {
+                    let n = self.cuantos_se_caen(ObjSlot { obj_index: item_index, amount: it.amount }, carro)?;
                     self.drop_obj(
                         ui,
                         i,
-                        MAX_INVENTORY_OBJS,
+                        n,
                         nueva_pos.map,
                         nueva_pos.x,
                         nueva_pos.y,
@@ -2142,7 +2163,7 @@ impl World {
                 }
             }
         }
-        self.tirar_ocultas(ui, true)
+        self.tirar_ocultas(ui, true, carro)
     }
 
     /// `Tilelibre` (Modulo_UsUaRiOs.bas:1303).

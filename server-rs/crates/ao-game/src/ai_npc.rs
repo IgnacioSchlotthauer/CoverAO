@@ -827,11 +827,14 @@ impl World {
     /// `RestoreOldMovement` (AI_NPC.bas:435).
     pub(crate) fn restore_old_movement(&mut self, ni: i16) {
         let n = &mut self.npcs[ni as usize];
-        if n.maestro_user == 0 {
-            n.movement = n.flags.old_movement;
-            n.hostile = n.flags.old_hostil;
-            n.flags.attacked_by = 0;
+        n.flags.attacked_by = 0;
+        if n.maestro_user > 0 {
+            // D-647: la mascota o el familiar vuelve con su dueño. Se quedaba parado donde terminó la pelea.
+            self.follow_amo(ni);
+            return;
         }
+        n.movement = n.flags.old_movement;
+        n.hostile = n.flags.old_hostil;
     }
 
     /// `PersigueCiudadano` (AI_NPC.bas:445). No mira `AdminPerseguible`. Con ciudades por

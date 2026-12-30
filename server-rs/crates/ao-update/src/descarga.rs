@@ -84,7 +84,7 @@ pub(crate) fn descargar_y_aplicar(
 ) -> Result<(bool, usize), Error> {
     let cambios = calcular_cambios(opc, c, progreso);
     let dv = dir_version(&opc.dir, c.version);
-    limpiar_otras_versiones(&opc.dir, &dv);
+    aprovechar_otras_versiones(&opc.dir, &dv, &cambios);
     if cambios.is_empty() {
         // Todo coincide (p. ej. instalación recién descomprimida sin archivo de versión).
         aplicar::aplicar(opc, c, &dv, &[], progreso)?;
@@ -147,20 +147,30 @@ pub(crate) fn descargar_y_aplicar(
     Ok((aplicar::aplicar(opc, c, &dv, &cambios, progreso)?, cambios.len()))
 }
 
-/// Borra descargas de otras versiones (las de esta se conservan para reanudar).
-fn limpiar_otras_versiones(dir: &Path, actual: &Path) {
+/// Pasa a la carpeta de esta versión lo que se había bajado para otra y todavía hace falta (cada objeto se llama por su
+/// hash, así que es el mismo archivo), y borra lo demás.
+fn aprovechar_otras_versiones(dir: &Path, actual: &Path, cambios: &[Cambio]) {
     let Ok(rd) = fs::read_dir(dir.join(DIR_PARCHE)) else {
         return;
     };
-    for e in rd.flatten() {
-        let p = e.path();
-        if p != actual {
-            if p.is_dir() {
-                let _ = fs::remove_dir_all(&p);
-            } else {
-                let _ = fs::remove_file(&p);
+    let otras: Vec<PathBuf> = rd.flatten().map(|e| e.path()).filter(|p| p != actual).collect();
+    for p in otras {
+        if !p.is_dir() {
+            let _ = fs::remove_file(&p);
+            continue;
+        }
+        if !cambios.is_empty() {
+            let _ = fs::create_dir_all(actual);
+        }
+        for c in cambios {
+            for n in [c.archivo.sha256.clone(), format!("{}.parcial", c.archivo.sha256)] {
+                let (de, a) = (p.join(&n), actual.join(&n));
+                if de.is_file() && !a.exists() {
+                    let _ = fs::rename(de, a);
+                }
             }
         }
+        let _ = fs::remove_dir_all(&p);
     }
 }
 

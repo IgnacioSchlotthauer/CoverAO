@@ -240,13 +240,15 @@ impl World {
         if !self.puede_lanzar(ui, uh)? {
             return Ok(());
         }
+        let antes = self.invisibilidad_antes_de_lanzar(ui); // D-426: el maná se cobra recién acá
         // Las palabras mágicas ya se dijeron al empezar.
         self.terminando_invocacion = true;
         self.palabras_dichas = true;
         let r = self.handle_hechizo_terreno(ui, uh);
         self.palabras_dichas = false;
         self.terminando_invocacion = false;
-        r
+        r?;
+        self.invisibilidad_despues_de_lanzar(ui, uh, antes)
     }
 
     /// Gancho de `HechizoInvocacion`: anota la criatura recién invocada.

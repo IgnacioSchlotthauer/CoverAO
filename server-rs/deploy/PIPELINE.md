@@ -87,3 +87,40 @@ tail /var/log/coverao/deploys.log
   `mv /opt/coverao/bin/ao-server.prev /opt/coverao/bin/ao-server && systemctl restart coverao`.
 - El binario se compila en Ubuntu 24.04. Si el VPS tuviera una glibc más vieja no arrancaría;
   el script lo detecta y vuelve al anterior.
+
+## Recuperar un respaldo
+
+Cada noche se guarda todo en `/var/backups/coverao`, 14 días: `coverao-AAAAMMDD-HHMM.tar.gz` es el juego y
+`coverao-battle-AAAAMMDD-HHMM.tar.gz`, el Battle. En los comandos, poné el nombre del archivo que elijas en lugar de `ARCHIVO`.
+
+### El juego
+
+```bash
+systemctl stop coverao
+mv /var/lib/coverao /var/lib/coverao-antes
+install -d -m 0750 -o coverao -g coverao /var/lib/coverao
+tar -xzf /var/backups/coverao/ARCHIVO -C /var/lib/coverao
+chown -R coverao:coverao /var/lib/coverao
+[ ! -f /etc/systemd/system/coverao-correo.service ] || install -d -m 0700 -o coverao -g coverao /var/lib/coverao/Correos
+[ ! -f /etc/systemd/system/coverao-web.service ] || install -d -m 2750 -o coverao -g coverao-web /var/lib/coverao/Web
+systemctl start coverao
+for s in correo fotos web; do [ ! -f /etc/systemd/system/coverao-$s.service ] || systemctl restart coverao-$s; done
+```
+
+El último paso hace falta: los mails, las fotos y la página de la cuenta siguen mirando la carpeta vieja hasta que se reinician.
+
+Los créditos se recuperan solos: el servidor ve que falta `creditos.db` y empieza desde la copia que trae el respaldo. Lo comprado
+después de esa copia no está. No borres `/var/lib/coverao-antes` hasta comprobar que todo anda.
+
+### El Battle
+
+No toca el juego.
+
+```bash
+systemctl stop coverao-battle
+mv /var/lib/coverao-battle /var/lib/coverao-battle-antes
+install -d -m 0750 -o coverao -g coverao /var/lib/coverao-battle
+tar -xzf /var/backups/coverao/ARCHIVO -C /var/lib/coverao-battle
+chown -R coverao:coverao /var/lib/coverao-battle
+systemctl start coverao-battle
+```

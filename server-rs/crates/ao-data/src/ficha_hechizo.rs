@@ -155,7 +155,7 @@ pub fn efectos(
         v.push("Revive a un jugador".into());
     }
     if h.resucita_familiar > 0 {
-        v.push("Revive a la mascota o al familiar de un jugador".into());
+        v.push("Revive al familiar de un jugador, con la mitad de la vida. No sirve para las criaturas domadas".into());
     }
     if h.remueve_invisibilidad_parcial > 0 {
         v.push("Muestra a los invisibles que estén cerca".into());
@@ -172,10 +172,11 @@ pub fn efectos(
         }
     }
     if h.hechizo_de_area > 0 && h.area_efecto > 0 {
-        v.push(format!("Le pega a todos en un área de {0} × {0}", h.area_efecto));
+        let lado = 2 * h.radio_de_area() + 1;
+        v.push(format!("Le pega a todos en un área de {lado} × {lado}"));
         if h.sube_h_p == 1 {
             v.pop();
-            v.push(format!("Alcanza a todos en un área de {0} × {0}", h.area_efecto));
+            v.push(format!("Alcanza a todos en un área de {lado} × {lado}"));
         }
     }
     v
@@ -278,6 +279,17 @@ mod tests {
         assert_eq!(costo(&h, None), "Gasta maná según la clase (Clérigo y Bardo 330, Paladín 160) y 45 de energía. Pide 100 de Magia");
         assert_eq!(costo(&h, Some(9)), "Gasta 160 de maná y 45 de energía. Pide 100 de Magia");
         assert_eq!(costo(&h, Some(2)), "Gasta 450 de maná y 45 de energía. Pide 100 de Magia");
+    }
+
+    /// D-647: el área es la que alcanza de verdad, no el `AreaEfecto` del dato.
+    #[test]
+    fn dice_el_area_que_alcanza() {
+        for (n, lado) in [(1, 3), (2, 3), (3, 3), (4, 5), (5, 5), (8, 9)] {
+            let h = Hechizo { hechizo_de_area: 1, area_efecto: n, sube_h_p: 2, target: 3, ..Default::default() };
+            assert!(txt(&h, 0).contains(&format!("{lado} × {lado}")), "{n}: {}", txt(&h, 0));
+        }
+        let f = Hechizo { resucita_familiar: 1, target: 1, ..Default::default() };
+        assert!(txt(&f, 0).contains("familiar") && !txt(&f, 0).contains("mascota"));
     }
 
     #[test]

@@ -403,6 +403,11 @@ fn nombres_de_hechizos_y_pergaminos_de_v09() {
         assert_eq!(a, b, "pergamino {o}");
         assert_eq!(i32::from(d.objs.get(o).unwrap().hechizo_index), h);
     }
+    // D-647: los dos que muestran a los invisibles no dicen que les quitan la invisibilidad.
+    for h in (1..=d.spells.spells.len() as i32).filter_map(|i| d.spells.get(i).ok()).filter(|h| h.remueve_invisibilidad_parcial == 1) {
+        let t = format!("{} {}", h.desc, h.hechizero_msg).to_lowercase();
+        assert!(!t.contains("quita") && !t.contains("removido"), "{}: {t}", h.nombre);
+    }
     let h82 = d.spells.get(82).unwrap();
     assert_eq!((h82.sube_tipo, h82.min_def, h82.max_def), (1, -20, -20));
     let h83 = d.spells.get(83).unwrap();

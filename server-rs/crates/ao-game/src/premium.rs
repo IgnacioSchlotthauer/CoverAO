@@ -145,6 +145,14 @@ impl World {
             return;
         }
         let p = self.paths.save("creditos.db");
+        match self.premium_desde_copia(&p) {
+            Ok(true) => tracing::warn!("Faltaba {}: se empieza desde Dat/creditos-copia.db.", p.display()),
+            Ok(false) => {}
+            Err(e) => {
+                tracing::error!("No se pudo recuperar el libro de créditos desde la copia: {e}. La tienda queda apagada.");
+                return;
+            }
+        }
         match Libro::abrir(&p) {
             Ok(l) => self.premium.libro = Some(l),
             Err(e) => {
@@ -160,6 +168,22 @@ impl World {
         }
         // Después de los nombres: borra los dibujos de quien ya no está en la cuenta.
         self.fotos_limpiar();
+    }
+
+    /// D-647: el respaldo trae `Dat/creditos-copia.db` y no el libro. Con uno vacío se perdería todo, y al primer segundo también la copia.
+    pub(crate) fn premium_desde_copia(&self, libro: &std::path::Path) -> std::io::Result<bool> {
+        let copia = self.paths.save("Dat/creditos-copia.db");
+        if libro.exists() || !copia.is_file() {
+            return Ok(false);
+        }
+        // Los de un libro que ya no está: SQLite se los aplicaría a éste.
+        for resto in ["creditos.db-wal", "creditos.db-shm"] {
+            let _ = std::fs::remove_file(self.paths.save(resto));
+        }
+        let tmp = libro.with_extension("recuperando");
+        std::fs::copy(&copia, &tmp)?;
+        std::fs::rename(&tmp, libro)?;
+        Ok(true)
     }
 
     /// Usa el libro. Un error queda en el log y devuelve `None`.

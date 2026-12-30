@@ -12,6 +12,7 @@
 //!   se cierran todas las conexiones (guardando los personajes) y se pide al loop de red
 //!   que termine con [`GmBState::apagar_pedido`] (D-052).
 
+use crate::armaduras_faccion::Ejercito;
 use crate::send::{console_msg, font, SendTarget};
 use crate::world::World;
 use ao_data::consts::{obj_type as ot, player_type as pt};
@@ -482,10 +483,10 @@ impl World {
             ClientPacket::CreateItem { obj } => self.gmb_create_item(ui, obj),
             ClientPacket::DestroyItems => self.gmb_destroy_items(ui)?,
             ClientPacket::ChaosLegionKick { user_name } => {
-                self.gmb_faccion_kick(ui, &user_name, true)
+                self.gmb_faccion_kick(ui, &user_name, true)?
             }
             ClientPacket::RoyalArmyKick { user_name } => {
-                self.gmb_faccion_kick(ui, &user_name, false)
+                self.gmb_faccion_kick(ui, &user_name, false)?
             }
             ClientPacket::ForceMIDIAll { midi_id } => {
                 if self.gmb_priv(ui) & NO_SEMI == 0 {
@@ -1026,9 +1027,10 @@ impl World {
     }
 
     /// `HandleChaosLegionKick` / `HandleRoyalArmyKick` (Protocol.bas:10893/10967).
-    fn gmb_faccion_kick(&mut self, ui: i16, user_name: &str, caos: bool) {
+    /// D-647: el conectado también queda vetado (el VB6 sólo lo decía), y los dos vuelven a renegado o ciudadano.
+    fn gmb_faccion_kick(&mut self, ui: i16, user_name: &str, caos: bool) -> VbResult<()> {
         if !admin_o_dios(self.gmb_priv(ui)) {
-            return;
+            return Ok(());
         }
         let user_name = user_name.replace(['\\', '/'], "");
         let t = self.name_index(&user_name);
@@ -1041,12 +1043,18 @@ impl World {
         self.gmb_log_gm(&n, &format!("{log}{user_name}"));
         let ok = format!("{user_name} expulsado de las {fuerzas} y prohibida la reenlistada");
         if t > 0 {
-            self.terminar_carrera(t);
-            let f = &mut self.users[t as usize].faccion;
+            let e = if caos { Ejercito::Caos } else { Ejercito::Armada };
+            if self.ejercito_de(t) != Some(e) {
+                self.gmb_info(ui, &format!("{user_name} no está en las {fuerzas}."));
+                return Ok(());
+            }
+            let nombre = self.users[t as usize].name.clone();
+            self.gmb_wv_char(&nombre, "FACCIONES", "Reenlistadas", Some("200"));
+            self.gmb_wv_char(&nombre, "FACCIONES", "Extra", Some(&format!("Expulsado por {n}")));
             if caos {
-                f.fuerzas_caos = 0;
+                self.expulsar_faccion_caos(t, true)?;
             } else {
-                f.armada_real = 0;
+                self.expulsar_faccion_real(t, true)?;
             }
             self.gmb_info(ui, &ok);
             self.write_console_msg(
@@ -1056,7 +1064,11 @@ impl World {
                 font::FIGHT,
             );
             self.flush_buffer(t);
-        } else if self.gmb_charfile(&user_name).is_some() {
+        } else if let Some(p) = self.gmb_charfile(&user_name) {
+            if val(&get_var(&p, "FACCIONES", clave)) == 1.0 {
+                self.gmb_wv_char(&user_name, "FACCIONES", if caos { "Renegado" } else { "Ciudadano" }, Some("1"));
+                self.gmb_wv_char(&user_name, "FACCIONES", "Rango", Some("0"));
+            }
             self.gmb_wv_char(&user_name, "FACCIONES", clave, Some("0"));
             self.gmb_wv_char(&user_name, "FACCIONES", "Reenlistadas", Some("200"));
             self.gmb_wv_char(
@@ -1069,6 +1081,7 @@ impl World {
         } else {
             self.gmb_info(ui, &format!("{user_name}.chr inexistente."));
         }
+        Ok(())
     }
 
     /// `HandleRemovePunishment` (Protocol.bas:11101).
@@ -1288,6 +1301,9 @@ impl World {
         if gi == 0 {
             self.gmb_info(ui, "No perteneces a ningún clan");
             return Ok(());
+        }
+        if self.opts.clanes_con_roles && gi > 0 && gi <= self.cantidad_de_clanes() {
+            return self.clan_cerrar(ui, gi); // D-647
         }
         let name = self.gmb_name(ui);
         if lider != name {

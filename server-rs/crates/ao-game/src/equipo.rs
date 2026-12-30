@@ -535,7 +535,7 @@ impl World {
     /// D-439: al morir, lo que está en casillas que la conexión no ve (el `.exe` viejo con
     /// objetos en la 26..36 o en las ranuras) se cae igual que lo visible, así no queda a salvo
     /// por entrar con el cliente viejo. Sin paquetes: el cliente no conoce esas casillas.
-    pub(crate) fn tirar_ocultas(&mut self, ui: i16, sin_newbies: bool) -> VbResult<()> {
+    pub(crate) fn tirar_ocultas(&mut self, ui: i16, sin_newbies: bool, carro: i32) -> VbResult<()> {
         let total = self.users[ui as usize].invent.object.len() as u8;
         for h in 1..=total {
             let o = self.users[ui as usize].invent.object[h as usize - 1];
@@ -545,15 +545,23 @@ impl World {
             if !self.item_se_cae(o.obj_index)? || (sin_newbies && self.obj(o.obj_index)?.newbie == 1) {
                 continue;
             }
+            let n = self.cuantos_se_caen(ao_data::maps::ObjSlot { obj_index: o.obj_index, amount: o.amount }, carro)?.min(o.amount);
+            if n <= 0 {
+                continue;
+            }
             let pos = self.users[ui as usize].pos;
             let mut nueva = ao_data::maps::WorldPos::default();
-            let obj = ao_data::maps::ObjSlot { obj_index: o.obj_index, amount: o.amount };
+            let obj = ao_data::maps::ObjSlot { obj_index: o.obj_index, amount: n };
             self.tile_libre(pos, &mut nueva, obj, true, true)?;
             if nueva.x == 0 || nueva.y == 0 {
                 continue;
             }
             self.make_obj(obj, nueva.map, nueva.x, nueva.y)?;
             let u = &mut self.users[ui as usize];
+            if n < o.amount {
+                u.invent.object[h as usize - 1].amount -= n;
+                continue;
+            }
             u.invent.object[h as usize - 1] = Default::default();
             u.invent.nro_items -= 1;
         }

@@ -177,7 +177,15 @@ impl World {
     /// D-410: entrega la ropa si no la tiene y le da el nivel (`MinELV`: 40 la 1.ª, 43 la 2.ª).
     fn entregar_ropa(&mut self, ui: i16, e: Ejercito, segunda: bool) -> Entrega {
         let oi = self.ropa_de_ejercito(ui, e, segunda);
-        if oi <= 0 || self.tiene_ropa_de(ui, e, if segunda { 2 } else { 1 }) {
+        // D-647: una sola vez; si la pierde, la vende el Intendente.
+        let bit = if segunda { 2 } else { 1 };
+        if self.opts.rangos_faccion_v2 && self.users[ui as usize].carrera.entregado & bit != 0 {
+            return Entrega::YaLaTiene;
+        }
+        if oi <= 0 || self.tiene_ropa_de(ui, e, bit) {
+            if oi > 0 {
+                self.users[ui as usize].carrera.entregado |= bit;
+            }
             return Entrega::YaLaTiene;
         }
         let nivel = self.obj(oi).map(|o| o.min_elv).unwrap_or(0);
@@ -190,6 +198,7 @@ impl World {
                 self.info(ui, "No tenés lugar para tu armadura: hacé espacio y volvé a pedir tu /RECOMPENSA.");
                 return Entrega::Dada;
             }
+            self.users[ui as usize].carrera.entregado |= bit;
         } else {
             self.dar_ropa(ui, oi);
         }

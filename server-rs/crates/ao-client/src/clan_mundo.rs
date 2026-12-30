@@ -525,7 +525,7 @@ impl App {
         for (i, l) in [
             "Arrastrá de un lado al otro, o hacé doble clic. Con Shift va la pila entera.",
             &self.cm_cuota(d, false),
-            "Los objetos que valen menos de 1.000 de oro cuentan de a 100.",
+            "Las flechas, las pociones y lo que vale menos de 1.000 de oro cuentan de a 100; lo demás, de a uno.",
         ]
         .into_iter()
         .enumerate()

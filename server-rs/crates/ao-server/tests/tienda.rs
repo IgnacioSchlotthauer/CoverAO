@@ -2193,3 +2193,21 @@ fn lo_que_se_viste_queda_puesto_y_las_listas_se_guardan() {
     let f = ProfileFile::load(&s.save.join("Charfile/ANA.chr"));
     assert_eq!(f.get("COMPRAS", "Lista2").split(',').count(), 20);
 }
+
+/// D-647: el respaldo trae la copia del libro de créditos y no el libro. Al recuperarlo se empezaba con uno vacío, que pisaba la copia.
+#[test]
+fn un_respaldo_trae_los_creditos() {
+    let mut s = Srv::nuevo();
+    s.regalar("CTA1", 700);
+    let copia = s.save.join("Dat/creditos-copia.db");
+    std::fs::create_dir_all(s.save.join("Dat")).unwrap();
+    s.w.premium.libro.as_ref().unwrap().copiar(&copia).unwrap();
+    s.w.premium.libro = None;
+    for f in ["creditos.db", "creditos.db-wal", "creditos.db-shm"] {
+        let _ = std::fs::remove_file(s.save.join(f));
+    }
+    s.reiniciar();
+    s.segundos(2);
+    assert_eq!(s.saldo("CTA1"), 700);
+    assert_eq!(ao_creditos::Libro::abrir(&copia).unwrap().saldo("CTA1").unwrap().total(), 700, "la copia no se pisa con un libro vacío");
+}

@@ -1405,6 +1405,7 @@ impl World {
         if self.mascota_contra_protegido(ni, v) {
             return; // D-535
         }
+        self.anotar_agresor(v, -ni);
         {
             let n = &mut self.npcs[v as usize];
             n.stats.min_hp -= dano;
@@ -1540,6 +1541,7 @@ impl World {
             n.movement = tipo_ai::NPC_ATACA_NPC;
             n.flags.follow = false;
             let c = n.name.clone();
+            self.poner_primero(t, -ni);
             self.msg_familiar(ui, &format!("{nombre} provoca a {c}."));
         }
         if !self.familiar_ocupado(ni) {
@@ -1762,7 +1764,7 @@ impl World {
         true
     }
 
-    /// Hechizo con `ResucitaFamiliar=1` (79 "Resucitar familiar o mascota") sobre un usuario
+    /// Hechizo con `ResucitaFamiliar=1` (79 "Resucitar familiar") sobre un usuario
     /// (o uno mismo): revive a su familiar con la mitad de la vida.
     pub fn familiar_hechizo_resucitar(&mut self, ui: i16, uh: i16) -> VbResult<()> {
         let tu = match self.users[ui as usize].flags.target_user {

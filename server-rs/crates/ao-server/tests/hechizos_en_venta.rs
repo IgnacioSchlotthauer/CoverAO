@@ -590,3 +590,18 @@ fn prevencion_del_mal_da_defensa_y_resistencia_magica() {
     assert_eq!((s.w.users[ui as usize].flags.def_hechizo, s.w.users[ui as usize].flags.rm_hechizo), (0, 0));
     assert_eq!(s.w.reducir_dano_magico(ui, 100).unwrap(), sin);
 }
+
+/// D-647: lo que dicen los hechizos que se venden es lo que hacen.
+#[test]
+fn los_textos_de_los_hechizos_no_mienten() {
+    let s = Srv::nuevo("");
+    for &oi in pergaminos_en_venta(&s.w).keys() {
+        let o = s.w.obj(oi).unwrap();
+        let h = s.w.data.spells.get(o.hechizo_index as i32).unwrap();
+        assert!(!h.desc.to_lowercase().contains("deshabilitado"), "{}", h.nombre);
+        assert!(!h.propio_msg.contains("no fallará") || h.habilidad.aciertos > 0, "{}: {}", h.nombre, h.propio_msg);
+        if h.resucita_familiar > 0 {
+            assert!(!format!("{} {} {}", o.name, h.nombre, h.desc).to_lowercase().contains("mascota"), "{}", h.nombre);
+        }
+    }
+}

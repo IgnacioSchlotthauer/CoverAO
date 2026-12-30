@@ -85,7 +85,7 @@ impl World {
             || sp.remover_paralisis == 1
             || sp.cura_veneno == 1
             || sp.remover_estupidez == 1;
-        let r = (sp.area_efecto / 2).max(1);
+        let r = sp.radio_de_area();
 
         // Objetivos (antes de aplicar nada: un NPC muerto deja la baldosa).
         let mut usuarios = Vec::new();

@@ -863,13 +863,22 @@ fn el_elemental_de_tierra_provoca_desde_el_15() {
     s.w.familiares_segundo();
     assert_eq!(s.w.npcs[z as usize].target, ui as i32, "en el 14 no provoca");
     s.w.users[ui as usize].familiar.nivel = 15;
+    s.w.npc_atacado(z, ui).unwrap(); // el dueño le pegó primero
     ataca_al_duenio(&mut s);
     s.avanzar(1000);
     s.drain(c);
     s.w.familiares_segundo();
-    let n = &s.w.npcs[z as usize];
-    assert_eq!((n.target, n.target_npc, n.movement), (0, ni as i32, tipo_ai::NPC_ATACA_NPC));
+    let va = |s: &Srv| {
+        let n = &s.w.npcs[z as usize];
+        (n.target, n.target_npc, n.movement)
+    };
+    assert_eq!(va(&s), (0, ni as i32, tipo_ai::NPC_ATACA_NPC));
     assert!(dice(&s.drain(c), "provoca a"));
+    // D-647: y no vuelve con el dueño al turno siguiente.
+    for _ in 0..3 {
+        s.w.timer_ai();
+    }
+    assert_eq!(va(&s).1, ni as i32, "{:?}", va(&s));
     // Defensa extra: +2 en el 14, +5 en el 30 (más la de nivel, 1 cada 5).
     assert_eq!(s.w.stats_familiar(ui).def, 14 / 5 + 2);
     s.w.users[ui as usize].familiar.nivel = 30;
@@ -1311,4 +1320,46 @@ fn el_panel_lista_los_familiares_propios() {
     s.w.familiar_comando(ui, "LISTA");
     let m = s.drain(c);
     assert!(dice(&m, "1 Elemental de fuego (Elemental de fuego, nivel 2)") && dice(&m, "2 Elemental de agua (Elemental de agua, nivel 1) [elegido]"), "{m:?}");
+}
+
+/// D-647: terminada la pelea con otro jugador, la mascota y el familiar vuelven con su dueño; se quedaban parados donde estaban.
+#[test]
+fn al_terminar_la_pelea_vuelven_con_el_duenio() {
+    let mut s = Srv::nuevo(COMPAT);
+    let (_, ui, ni, p) = con_familiar(&mut s, 1, "Mago", "ely", 5);
+    let (_, rival) = s.pj(2, "Rival", class::GUERRERO);
+    s.llevar(rival, WorldPos { x: p.x + 2, ..p });
+    let lobo = bicho(&mut s, WorldPos { x: p.x - 1, ..p });
+    s.w.npcs[lobo as usize].maestro_user = ui;
+    let u = &mut s.w.users[ui as usize];
+    (u.mascotas_index[0], u.mascotas_type[0], u.nro_mascotas) = (lobo, 502, 1);
+    s.w.follow_amo(lobo);
+    s.w.all_mascotas_atacan_user(rival, ui);
+    for m in [ni, lobo] {
+        assert_eq!((s.w.npcs[m as usize].movement, s.w.npcs[m as usize].flags.attacked_by), (tipo_ai::NPC_DEFENSA, rival));
+    }
+    s.w.npcs[lobo as usize].target = rival as i32;
+    s.w.users[rival as usize].flags.atacado_por_npc = lobo;
+    s.w.user_die(rival);
+    for _ in 0..3 {
+        s.w.timer_ai();
+    }
+    for m in [ni, lobo] {
+        let n = &s.w.npcs[m as usize];
+        assert_eq!((n.movement, n.target, n.flags.attacked_by), (tipo_ai::SIGUE_AMO, 0, 0), "{}", n.name);
+    }
+}
+
+/// D-647: el que entra en el lugar de uno que se fue no hereda la pelea con la mascota de otro.
+#[test]
+fn la_mascota_no_ataca_al_que_ocupa_el_lugar() {
+    let mut s = Srv::nuevo(COMPAT);
+    let (_, ui, ni, p) = con_familiar(&mut s, 1, "Mago", "ely", 5);
+    let (c, rival) = s.pj(2, "Rival", class::GUERRERO);
+    s.llevar(rival, WorldPos { x: p.x + 2, ..p });
+    s.w.all_mascotas_atacan_user(rival, ui);
+    s.w.npcs[ni as usize].flags.paralizado = 1; // así su turno no la suelta
+    salir(&mut s, c, rival);
+    let n = &s.w.npcs[ni as usize];
+    assert_eq!((n.movement, n.target, n.flags.attacked_by), (tipo_ai::SIGUE_AMO, 0, 0));
 }

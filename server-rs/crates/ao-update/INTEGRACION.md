@@ -75,7 +75,9 @@ mismo y devuelve el `Resultado`.
 - **Ejecutable**: el archivo marcado como `ejecutable` en el manifiesto (en el pipeline,
   `CoverAO.exe`) reemplaza al `.exe` en uso aunque el jugador lo haya renombrado. El viejo queda
   como `<nombre>.exe.old` y se borra solo en el arranque siguiente (`preparar_arranque`, que
-  `actualizar` ya llama).
+  `actualizar` ya llama). Si otro juego abierto todavía corre desde ese `.old`, el nuevo va a `.old2`.
+- **Dos juegos abiertos**: uno solo por vez actualiza la carpeta (`actualizando.lock`). El otro lo
+  espera hasta 10 segundos y, si hubo cambios, se reinicia con la versión nueva.
 - **Clave pública**: se embebe al compilar desde la variable de entorno
   `COVERAO_CLAVE_PUBLICA` (base64). El pipeline la calcula del secreto `CLIENTE_CLAVE_FIRMA`. Un
   build local sin esa variable tiene `clave_publica_embebida() == None`.

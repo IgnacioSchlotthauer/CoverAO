@@ -288,6 +288,7 @@ impl World {
         c.ejercito_previo = e.numero();
         c.meritos = 0;
         c.enlistado = 0;
+        c.entregado = 0; // al irse le sacan el equipo
     }
 
     /// Lo expulsaron por atacar a su propio bando: 15 días sin poder volver; la segunda vez, para
@@ -323,9 +324,12 @@ impl World {
             if u.carrera.enlistado != 0 {
                 u.carrera.meritos = 0;
                 u.carrera.enlistado = 0;
+                u.carrera.entregado = 0;
             }
             return None;
         };
+        self.anotar_equipo_entregado(ui, e);
+        let u = &mut self.users[ui as usize];
         if u.carrera.enlistado != 0 {
             return None;
         }
@@ -339,6 +343,30 @@ impl World {
             "Los ejércitos tienen rangos nuevos, que se ganan con méritos. Conservás tu rango: {}. Con /INFORMACION frente al noble ves qué te falta para el siguiente.",
             e.titulo(rango)
         ))
+    }
+
+    /// D-647: lo que ya tiene de los rangos que alcanzó cuenta como entregado; los soldados de antes no lo tienen anotado. Lo de un
+    /// rango que todavía no alcanzó se lo prestaron: cuando llegue le toca el suyo.
+    fn anotar_equipo_entregado(&mut self, ui: i16, e: Ejercito) {
+        let (r1, r2) = (self.rango_de_jerarquia(e, 1), self.rango_de_jerarquia(e, 2));
+        let u = &self.users[ui as usize];
+        let rango = u.faccion.rango;
+        let mut bits = 0;
+        for o in u.invent.object.iter().chain(u.banco_invent.object.iter()).filter(|o| o.obj_index > 0) {
+            if self.ejercito_de_obj(o.obj_index) != Some(e) {
+                continue;
+            }
+            let Ok(d) = self.obj(o.obj_index) else { continue };
+            bits |= match (d.rango_faccion, d.jerarquia) {
+                (4, _) if rango >= 4 => 4,
+                (7, _) if rango >= 7 => 8,
+                (8, _) if rango >= 8 => 16,
+                (0, 1) if rango >= r1 => 1,
+                (0, 2) if rango >= r2 => 2,
+                _ => 0,
+            };
+        }
+        self.users[ui as usize].carrera.entregado |= bits;
     }
 
     // ------------------------------------------------------------------ recompensas
@@ -470,7 +498,16 @@ impl World {
     /// Entrega el objeto del rango si no tiene ninguno de ese rango (en el inventario o la
     /// bóveda). Con el inventario lleno queda para la próxima `/RECOMPENSA`.
     fn entregar_objeto_de_rango(&mut self, ui: i16, e: Ejercito, rango: u8) {
+        // D-647: una sola vez; si lo pierde, lo vende el Intendente.
+        let bit = match rango {
+            4 => 4,
+            7 => 8,
+            _ => 16,
+        };
         let u = &self.users[ui as usize];
+        if u.carrera.entregado & bit != 0 {
+            return;
+        }
         let tiene = u
             .invent
             .object
@@ -481,6 +518,7 @@ impl World {
                 self.obj(o.obj_index).is_ok_and(|d| d.rango_faccion == rango) && self.ejercito_de_obj(o.obj_index) == Some(e)
             });
         if tiene {
+            self.users[ui as usize].carrera.entregado |= bit;
             return;
         }
         let oi = self.objeto_de_rango(ui, e, rango);
@@ -489,6 +527,7 @@ impl World {
         }
         let nombre = self.obj(oi).map(|o| o.name.clone()).unwrap_or_default();
         if self.meter_item_en_inventario(ui, Obj { obj_index: oi, amount: 1 }) {
+            self.users[ui as usize].carrera.entregado |= bit;
             self.info(ui, &format!("Recibiste: {nombre}."));
         } else {
             self.info(ui, &format!("No tenés lugar para tu recompensa ({nombre}): hacé espacio y volvé a pedir tu /RECOMPENSA."));

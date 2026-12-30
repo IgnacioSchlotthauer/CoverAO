@@ -768,6 +768,12 @@ impl World {
         let prestado = self.premium.libro.is_none();
         if prestado {
             let p = self.paths.save("creditos.db");
+            // Con la tienda apagada, `premium_abrir` no llegó a mirar la copia que trae un respaldo (D-647).
+            match self.premium_desde_copia(&p) {
+                Ok(true) => tracing::warn!("Faltaba {}: se empieza desde Dat/creditos-copia.db.", p.display()),
+                Ok(false) => {}
+                Err(e) => return tracing::error!("Mercado: no se pudo recuperar el libro desde la copia: {e}"),
+            }
             if !p.is_file() {
                 return;
             }
