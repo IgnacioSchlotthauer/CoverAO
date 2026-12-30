@@ -351,6 +351,11 @@ fn casamiento_con_sacerdote_y_divorcio() {
     s.w.users[b as usize].pos.x = pa.x + 1;
     // Aceptar sin propuesta: no.
     assert!(s.cmd(cb, "ACEPTO Romeo").dice("no te propuso"));
+    // D-645: la amistad recién aceptada no frena la propuesta.
+    s.cmd(ca, "ADDAMIGO Julieta");
+    s.cmd(cb, "ADDAMIGO Romeo");
+    s.drain(cb);
+    s._reloj.fetch_add(10_000, Ordering::SeqCst);
     let m = s.cmd(ca, "CASAR Julieta");
     assert!(m.dice("Le propusiste casamiento a Julieta"), "{m:?}");
     let m = s.drain(cb);
@@ -410,6 +415,13 @@ fn borrar_personaje_desde_la_cuenta() {
     // Un personaje de otra cuenta, tampoco.
     assert!(s.cmd(300, "BORRARPJ Amigo|clave").dice("no es de tu cuenta"));
     // Otro comando antes de entrar al juego corta la conexión, como un paquete desconocido.
+    // D-645: cada comprobación de la contraseña frena el juego un momento: hasta tres cada diez segundos.
+    s.w.vinculos.fallos_borrar.clear();
+    for _ in 0..2 {
+        assert!(s.cmd(300, "BORRARPJ Borrable|").msgs.len() == 1);
+    }
+    assert!(s.cmd(300, "BORRARPJ Borrable|clave").dice("Esperá unos segundos"));
+    s._reloj.fetch_add(10_000, Ordering::SeqCst);
     let m = s.cmd(300, "BORRARPJ Borrable|clave");
     assert!(m.dice("El personaje Borrable fue borrado."), "{m:?}");
     assert!(m.cuenta && m.pjs.is_empty(), "{m:?}");

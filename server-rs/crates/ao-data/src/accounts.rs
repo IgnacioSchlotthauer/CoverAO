@@ -108,6 +108,10 @@ pub fn create_account(
 /// `AddUserInAccount` (Cuentas.bas:6). `account` tal cual lo pasa el llamador.
 /// `CByte(GetVar(...)) + 1` en un `Byte`: con 255 da error 6.
 pub fn add_user_in_account(paths: &DataPaths, name: &str, account: &str) -> VbResult<()> {
+    // D-645: el `.cnt` se lee sin los espacios de las puntas: "X " daría acceso a "X".
+    if name.is_empty() || name.trim() != name {
+        return Err(VbError::InvalidProcedureCall);
+    }
     let path = paths.account(account);
     let mut f = ProfileFile::load(&path);
     let n = cbyte_str(&f.get("PJS", "NumPjs"))?

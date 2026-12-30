@@ -5,7 +5,8 @@
 
 En el VB6 el efecto dependía del dibujo del arma (`PonerAura`): el Báculo de Larzüll, de nivel 24, brillaba, y la Espada
 Astral no. Acá sale de lo que rinde: el golpe promedio o, en los báculos, el daño mágico. Se compara cada arma con las de su
-tipo, así que una mejor nunca tiene menos efecto que una peor. Las cazadoras (`MataFamilia`) llevan al menos el nivel 1.
+tipo, así que una mejor nunca tiene menos efecto que una peor. Las cazadoras (`MataFamilia`) llevan al menos el nivel 1; las
+reliquias, uno alto.
 Los anillos, colgantes, amuletos y orbes (P-272, D-604) tienen el suyo, que se ve junto con el del arma: va por el nivel que
 piden y es del color de lo que hacen.
 La figura es un `Grh` de los del juego (`Graficos/10093.bmp` a `10097.bmp`) y el nivel dice cuánto brilla y si se mueve
@@ -52,7 +53,16 @@ FIGURA = {
     1610: (ESPIRAL, ARCANO), 1611: (POLVO, 'BFF4FF'), 1679: (RESPLANDOR, 'FFB040'), 1680: (RESPLANDOR, '9060C0'),
     2055: (RESPLANDOR, 'E0D070'), 2056: (LLAMA, FUEGO), 2057: (REMOLINO, ASTRAL),
     744: (RESPLANDOR, '4C7CFF'), 747: (RESPLANDOR, '4C7CFF'),
+    # Las reliquias (D-644), cada una con lo suyo.
+    2091: (REMOLINO, 'BFF4FF'), 2092: (ESQUIRLAS, 'C81E1E'), 2093: (CHISPAS, 'FFD27A'), 2094: (CHISPAS, 'FFF050'), 2095: (POLVO, BOSQUE),
+    2096: (LLAMA, CAOS), 2097: (POLVO, '7CFF3C'), 2098: (ESQUIRLAS, 'FFA01E'), 2099: (ESPIRAL, '6A4CFF'), 2100: (ROMBO, 'FF3C6E'),
+    2101: (REMOLINO, 'FFE6B0'), 2102: (ROMBO, BOSQUE), 2103: (CHISPAS, '6FB4FF'), 2104: (ESTRELLA, 'D89050'), 2105: (POLVO, '4FC3FF'),
+    2106: (REMOLINO, 'E8F4FF'), 2107: (ESPIRAL, '1EE0C8'), 2108: (LLAMA, 'FFA01E'), 2109: (CHISPAS, 'FF8C14'), 2110: (LLAMA, 'FF6A1E'),
+    2111: (REMOLINO, 'C8D2E6'), 2112: (ESQUIRLAS, 'FF2828'), 2113: (ESTRELLA, 'FF3C3C'), 2114: (ESTRELLA, 'FFF0A0'), 2115: (ROMBO, '6FA0FF'),
+    2116: (ESTRELLA, 'D2E6FF'), 2117: (ESPIRAL, BOSQUE), 2118: (LLAMA, 'FF3C1E'),
 }
+# Una reliquia rinde más de lo que dice su golpe: al menos este nivel, según el que pide.
+RELIQUIA = {30: 2, 40: 4, 50: 5}
 
 
 def num(o, k):
@@ -86,6 +96,8 @@ def nivel(o):
     if t is None:
         return 0
     n = sum(rinde(o) >= x for x in ESCALA[t])
+    if o.get('POTENCIADOR'):
+        return max(n, RELIQUIA[num(o, 'MINELV')])
     return max(n, 1) if o.get('MATAFAMILIA') else n
 
 

@@ -1301,7 +1301,7 @@ impl World {
             return Ok(false);
         }
         let name = self.users[ui as usize].name.clone();
-        if !self.m_es_guild_leader(&name, gi)? {
+        if !self.clan_manda(ui, &name, gi)? {
             *ref_error = "No eres el líder de tu clan".to_string();
             return Ok(false);
         }

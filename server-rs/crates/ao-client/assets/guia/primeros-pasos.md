@@ -23,6 +23,8 @@ Empezás con ropa, un arma de tu clase, 300 pociones rojas (curan vida), comida,
 
 Cazando también vas a encontrar algún [[Cofre de Pociones]]: aparece en tu inventario y se abre con doble clic. Trae entre 100 y 500 pociones de las que usa tu clase.
 
+Mucho más raro es el [[Cofre de Reliquias]]: trae un arma que no se consigue de otra forma. Se abre desde el nivel 30, así que si te toca antes, guardalo. Las clases de trabajo no lo pueden abrir: vendéselo a otro jugador o subastalo.
+
 - La **runa** te lleva a tu ciudad de hogar. Se usa desde una ciudad y sin haber peleado en los últimos 10 segundos. Muerto la podés usar en cualquier lado: te deja con el sacerdote.
 - La **barca** te la ganás en el nivel 4, con la tarea que te enseña a trabajar: comprás un hacha y sacás 5 leñas de un árbol. Navegar pide nivel 16 y Navegación.
 

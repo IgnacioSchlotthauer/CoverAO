@@ -201,6 +201,7 @@ impl World {
         let cant = cant as i16;
         self.quitar_user_inv_item(ui, slot as u8, cant)?;
         self.update_user_inv(false, ui, slot as u8)?;
+        self.guardar_lo_que_dio(ui);
         let vendedor = self.users[ui as usize].name.clone();
         let sub = Subasta {
             vendedor: vendedor.clone(),
@@ -258,6 +259,7 @@ impl World {
         self.users[ui as usize].stats.gld -= monto;
         let gld = self.users[ui as usize].stats.gld;
         self.write(ui, &ServerPacket::UpdateGold { gld });
+        self.guardar_lo_que_dio(ui);
         // El oro de la oferta anterior vuelve por correo.
         if !s.ofertante.is_empty() {
             let n = self.nombre_obj(s.obj);

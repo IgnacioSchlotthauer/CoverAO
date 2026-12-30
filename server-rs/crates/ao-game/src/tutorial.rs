@@ -530,7 +530,8 @@ impl World {
                 if llega {
                     return Some(armar(cruce, &cruces, p, 0));
                 }
-                let abierto = r.is_empty() || r.eq_ignore_ascii_case("NO") || (es_newbie && newbie);
+                // La misma regla que `do_tile_events`: hay mapas abiertos que dicen "0" o "Si".
+                let abierto = if es_newbie { newbie } else { !["ARMADA", "CAOS", "FACCION"].iter().any(|k| r.eq_ignore_ascii_case(k)) };
                 if !abierto || !dentro(salida) || (!vistos.contains_key(&salida.map) && vistos.len() >= MAX_MAPAS) {
                     continue;
                 }

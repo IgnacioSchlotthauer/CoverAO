@@ -24,6 +24,8 @@ use vb6compat::VbResult;
 pub const MAX_CORREOS: usize = 10;
 /// Las cartas del sistema (banco, subastas) entran aunque la bandeja esté llena, hasta esto.
 pub const MAX_CORREOS_SISTEMA: usize = ao_protocol::extra::MAX_CARTAS;
+/// D-645: avisos sin adjuntos que quedan de cada emisor del sistema.
+const MAX_AVISOS: usize = 5;
 /// Oro que cuesta mandar una carta (V09/mod_Correos.bas:69).
 pub const COSTO_ENVIO: i32 = 1750;
 /// Largo máximo del texto de una carta.
@@ -140,6 +142,18 @@ impl World {
         }
     }
 
+    /// D-645: alguien va a llamarse `nombre`. Una carta para otro que se llamaba así y ya no está no es suya: se aparta.
+    pub(crate) fn correo_apartar(&self, nombre: &str) {
+        let de = self.ruta_correo(nombre);
+        if de.is_file() {
+            let seg = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+            let a = self.paths.save(&format!("Borrados/{}-{seg}.correo-viejo.txt", vb6compat::strings::ucase(nombre.trim())));
+            if let Err(e) = a.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::rename(&de, &a)) {
+                tracing::error!("No se pudo apartar {}: {e}", de.display());
+            }
+        }
+    }
+
     /// D-566: cambió de dueño. Se van sus cartas; si alguna trae algo sin retirar, queda sin lo que decía.
     pub(crate) fn correo_olvidar(&self, nombre: &str) -> bool {
         let mut cartas = self.correo_leer(nombre);
@@ -177,8 +191,15 @@ impl World {
     /// motivo si no entra.
     fn correo_depositar(&mut self, destino: &str, carta: CartaGuardada, sistema: bool) -> Result<(), String> {
         let mut cartas = self.correo_leer(destino);
-        let max = if sistema { MAX_CORREOS_SISTEMA } else { MAX_CORREOS };
-        if cartas.len() >= max {
+        // D-645: lo que trae un objeto u oro del sistema entra siempre; con el tope se perdía. De los avisos sin nada adentro quedan los
+        // últimos de cada emisor, para que nadie llene la casilla de otro.
+        if sistema && !carta.tiene_adjuntos() {
+            let mios: Vec<usize> = (0..cartas.len()).filter(|&i| !cartas[i].tiene_adjuntos() && cartas[i].emisor == carta.emisor).collect();
+            if mios.len() >= MAX_AVISOS {
+                cartas.remove(mios[0]);
+            }
+        }
+        if !(sistema && carta.tiene_adjuntos()) && cartas.len() >= if sistema { MAX_CORREOS_SISTEMA } else { MAX_CORREOS } {
             return Err(format!("{destino} no tiene más espacio en su casilla de mensajes."));
         }
         let emisor = carta.emisor.clone();
@@ -197,8 +218,8 @@ impl World {
         Ok(())
     }
 
-    /// Carta del sistema ("Banco", "Subastador", ...) con un objeto y oro opcionales. Si la
-    /// bandeja está repleta el oro va al banco y el objeto se pierde (queda en el log).
+    /// Carta del sistema ("Banco", "Subastador", ...) con un objeto y oro opcionales. `false` si no se pudo guardar en el disco: lo que
+    /// traía queda anotado en `Correo.log`.
     pub fn correo_sistema(&mut self, destino: &str, emisor: &str, texto: &str, obj: Option<Obj>, oro: i32) -> bool {
         let (o, c) = obj.map(|o| (o.obj_index, o.amount)).unwrap_or((0, 0));
         let carta = CartaGuardada {
@@ -418,6 +439,7 @@ impl World {
             oro,
             texto: texto.clone(),
         };
+        self.guardar_lo_que_dio(ui);
         match self.correo_depositar(destino, carta, false) {
             Ok(()) => {
                 self.info(ui, "El mensaje fue enviado correctamente.");
@@ -436,6 +458,7 @@ impl World {
                     }
                     self.update_user_inv(true, ui, 0)?;
                 }
+                self.guardar_lo_que_dio(ui);
                 self.info(ui, &e);
             }
         }
@@ -495,41 +518,46 @@ impl World {
                     return Ok(());
                 }
                 let c = cartas[i].clone();
-                let mut cambio = false;
-                if c.oro > 0 {
-                    let gld = self.users[ui as usize].stats.gld as i64;
-                    if gld + c.oro as i64 > MAXORO as i64 {
-                        self.info(ui, "No podés llevar tanto oro encima.");
-                    } else {
-                        self.users[ui as usize].stats.gld += c.oro;
-                        cartas[i].oro = 0;
-                        cambio = true;
-                        let gld = self.users[ui as usize].stats.gld;
-                        self.write(ui, &ServerPacket::UpdateGold { gld });
-                        self.info(ui, &format!("Retiraste {} monedas de oro.", c.oro));
-                    }
-                }
-                if c.obj > 0 && c.cant > 0 {
-                    let o = Obj { obj_index: c.obj, amount: c.cant };
-                    if self.meter_item_en_inventario(ui, o) {
-                        cartas[i].obj = 0;
-                        cartas[i].cant = 0;
-                        cambio = true;
-                        self.update_user_inv(true, ui, 0)?;
-                        let n = self.obj(c.obj).map(|o| o.name.clone()).unwrap_or_default();
-                        self.info(ui, &format!("Retiraste {} {n}.", c.cant));
-                    } else {
-                        self.info(ui, "No tenés lugar en el inventario.");
-                    }
-                }
                 cartas[i].leida = true;
-                if cambio {
+                let entra_oro = c.oro > 0 && self.users[ui as usize].stats.gld as i64 + c.oro as i64 <= MAXORO as i64;
+                let o = Obj { obj_index: c.obj, amount: c.cant };
+                let entra_obj = c.obj > 0 && c.cant > 0 && self.meter_item_en_inventario(ui, o);
+                if entra_oro {
+                    cartas[i].oro = 0;
+                }
+                if entra_obj {
+                    (cartas[i].obj, cartas[i].cant) = (0, 0);
+                }
+                if !self.correo_guardar(&nombre, &cartas) {
+                    // D-645: si la carta queda llena en el disco, no se lleva nada.
+                    if entra_obj {
+                        self.quitar_objetos(o.obj_index, o.amount, ui)?;
+                    }
+                    self.info(ui, "No se pudo retirar. Probá más tarde.");
+                    return Ok(());
+                }
+                if entra_oro {
+                    self.users[ui as usize].stats.gld += c.oro;
+                    let gld = self.users[ui as usize].stats.gld;
+                    self.write(ui, &ServerPacket::UpdateGold { gld });
+                    self.info(ui, &format!("Retiraste {} monedas de oro.", c.oro));
+                } else if c.oro > 0 {
+                    self.info(ui, "No podés llevar tanto oro encima.");
+                }
+                if entra_obj {
+                    self.update_user_inv(true, ui, 0)?;
+                    let n = self.obj(c.obj).map(|o| o.name.clone()).unwrap_or_default();
+                    self.info(ui, &format!("Retiraste {} {n}.", c.cant));
+                } else if c.obj > 0 && c.cant > 0 {
+                    self.info(ui, "No tenés lugar en el inventario.");
+                }
+                if entra_oro || entra_obj {
+                    self.guardar_lo_que_dio(ui);
                     self.append_log(
                         "Correo.log",
                         &[format!("{} {nombre} retiró de la carta de {}: obj {} x{}, oro {}", self.fecha_hora(), c.emisor, c.obj, c.cant, c.oro)],
                     );
                 }
-                self.correo_guardar(&nombre, &cartas);
                 self.avisar_correo(ui);
             }
             _ => return Ok(()),

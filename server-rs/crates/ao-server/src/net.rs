@@ -196,6 +196,9 @@ async fn accept_loop(
                         tokio::time::timeout(ESPERA_PRIMER_BYTE, stream.peek(&mut b)).await;
                     if matches!(primero, Ok(Ok(1))) && crate::http::parece_http(b[0]) {
                         h.atender(stream, addr.ip()).await;
+                    } else if matches!(primero, Ok(Ok(0))) {
+                        // D-645: cerró sin mandar nada (el "en línea" del cliente). No gasta el límite de conexiones de su IP, que hacía
+                        // rebotar al que entraba en ese segundo.
                     } else {
                         registrar_juego(conn, stream, addr, &ev);
                     }

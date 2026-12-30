@@ -348,6 +348,10 @@ impl World {
                 let (newbie, real, caos, otype) = (o.newbie, o.real, o.caos, o.obj_type);
                 let milicia = o.milicia;
                 let tipo_items = self.npcs[ni as usize].tipo_items as i32;
+                if !self.obj(objeto.obj_index)?.reliquias.is_empty() {
+                    // D-644: no tiene precio, y el General lo pagaría 0 y lo revendería gratis.
+                    return self.comercio_rechazo(ui, "Eso no lo compro. Vendéselo a otro jugador o subastalo.", font::INFO);
+                }
                 if self.opts.armaduras_faccion_venta && (real == 1 || caos == 1 || milicia == 1) {
                     // D-268: ninguna ropa de facción se vende a un NPC (el VB6 deja vender las
                     // de la Milicia y, a un NPC llamado "SR"/"SC", las otras).
@@ -500,7 +504,7 @@ impl World {
                     obj_index: uo.obj_index,
                     amount,
                 },
-                amount > uo.amount,
+                amount > uo.amount || uo.obj_index != c.obj_index,
             ))
         }
     }
@@ -561,6 +565,11 @@ impl World {
             self.write_console_msg(1, otro, "No tienes esa cantidad.", font::TALK);
         }
         if falta1 || falta2 {
+            for (quien, suyo) in [(ui, falta2), (otro, falta1)] {
+                if suyo {
+                    self.write_console_msg(1, quien, "El otro ya no tiene lo que ofreció: el comercio se canceló.", font::TALK);
+                }
+            }
             self.fin_comerciar_usu(ui);
             self.fin_comerciar_usu(otro);
             self.flush_buffer(otro);
@@ -625,6 +634,9 @@ impl World {
         self.update_user_inv(true, otro, 0)?;
         self.fin_comerciar_usu(ui);
         self.fin_comerciar_usu(otro);
+        // D-645: los dos a la vez. Si se guarda uno solo y el servidor se corta, lo que cambió de manos queda en los dos o en ninguno.
+        self.guardar_lo_que_dio(ui);
+        self.guardar_lo_que_dio(otro);
         Ok(())
     }
 
@@ -813,7 +825,9 @@ impl World {
                 return Ok(());
             }
         }
+        let obj_index = if slot == FLAGORO { I_ORO } else { self.user_inv_slot(ui, slot_real(slot))?.obj_index };
         let u = &mut self.users[ui as usize];
+        u.com_usu.obj_index = obj_index;
         u.com_usu.objeto = slot;
         u.com_usu.cant = amount;
         if self.users[t_user as usize].com_usu.acepto {

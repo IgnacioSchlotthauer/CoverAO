@@ -171,7 +171,7 @@ impl World {
     }
 
     /// Termina el reto: `ganador` (índice) cobra; `None` es empate.
-    fn terminar_reto(&mut self, ganador: Option<i16>, perdedor_nombre: &str) {
+    pub(crate) fn terminar_reto(&mut self, ganador: Option<i16>, perdedor_nombre: &str) {
         let Some(r) = self.sociales.reto.take() else { return };
         match ganador {
             Some(g) => {
@@ -197,6 +197,8 @@ impl World {
                 );
                 self.append_log("Retos.log", &[format!("{} ganó {gn} contra {perdedor_nombre}: {pozo}", self.fecha_hora())]);
                 self.sacar_de_sala(g);
+                // D-645: al que perdió lo guarda `user_die`, cuando terminó de morir, o su salida.
+                self.guardar_lo_que_dio(g);
             }
             None => {
                 for n in [&r.a, &r.b] {
@@ -206,12 +208,13 @@ impl World {
                         let gld = self.users[ui as usize].stats.gld;
                         self.write(ui, &ServerPacket::UpdateGold { gld });
                         self.sacar_de_sala(ui);
+                        self.guardar_lo_que_dio(ui);
                     }
                 }
                 self.send_data(
                     SendTarget::ToAll,
                     0,
-                    &console_msg(1, &format!("Retos> El reto entre {} y {} terminó empatado por tiempo.", r.a, r.b), font::GUILD),
+                    &console_msg(1, &format!("Retos> El reto entre {} y {} terminó empatado.", r.a, r.b), font::GUILD),
                 );
                 self.append_log("Retos.log", &[format!("{} empate {} vs {}", self.fecha_hora(), r.a, r.b)]);
             }
@@ -229,7 +232,7 @@ impl World {
         }
     }
 
-    fn rival_en_reto(&self, ui: i16) -> Option<String> {
+    pub(crate) fn rival_en_reto(&self, ui: i16) -> Option<String> {
         let r = self.sociales.reto.as_ref()?;
         let n = &self.users[ui as usize].name;
         if r.a.eq_ignore_ascii_case(n) {

@@ -185,6 +185,11 @@ fn penas_y_contraseña() {
     // VB6 (D-091 apagado): se guarda en mayúsculas (Protocol.bas:6028).
     w.opts.contrasena_respeta_mayusculas = false;
     w.opts.claves_con_hash = false;
+    // D-645: hasta tres comprobaciones cada diez segundos.
+    cmd(&mut w, 1, cambio("nueva", "otra"));
+    assert_eq!(textos(&mut w, 1), ["Esperá unos segundos y probá de nuevo."]);
+    let despues = w.get_tick_count().wrapping_add(10_000);
+    w.ticks = Box::new(move || despues);
     cmd(&mut w, 1, cambio("nueva", "otra"));
     assert_eq!(textos(&mut w, 1), ["La contraseña fue cambiada con éxito"]);
     assert!(std::fs::read_to_string(&cnt)

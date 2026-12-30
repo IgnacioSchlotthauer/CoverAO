@@ -458,7 +458,7 @@ impl World {
         if self.es_gm(ui) {
             return Err("Los permisos del staff van por nombre: un GM no puede cambiárselo.".into());
         }
-        if nuevo.len() > LARGO_NOMBRE || !ascii_validos(nuevo) || !nuevo.is_ascii() || nuevo.contains("  ") {
+        if nuevo.len() > LARGO_NOMBRE || !ascii_validos(nuevo) || crate::tcp::nombre_mal_armado(nuevo) {
             return Err(format!("El nombre lleva sólo letras sin acentos y espacios, hasta {LARGO_NOMBRE}."));
         }
         if k_viejo == k_nuevo {
@@ -469,6 +469,9 @@ impl World {
         }
         if self.battle_anotado_en_torneo(ui) {
             return Err("El nombre se cambia cuando termine el torneo.".into());
+        }
+        if self.battle_en_partida_sin_terminar(&viejo) {
+            return Err("El nombre se cambia cuando termine la partida que dejaste.".into());
         }
         if self.paths.charfile(nuevo).exists() {
             return Err("Ya existe un personaje con ese nombre.".into());
@@ -514,6 +517,7 @@ impl World {
         }
         self.battle_clan_renombrar(&viejo, nuevo);
         self.amigos_renombrar(&viejo, nuevo);
+        self.mutes_renombrar(&viejo, nuevo);
         self.battle_corregir_fotos(|f| f.renombrar(&viejo, nuevo));
         self.battle_pagar(ui, precio, &format!("cambió su nombre (antes {viejo})"));
         Ok(precio)

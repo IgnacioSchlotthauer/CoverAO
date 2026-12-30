@@ -721,6 +721,7 @@ impl App {
         self.panel_tutorial();
         self.panel_arena();
         self.panel_grupo();
+        self.panel_pregunta();
         crate::perfil::sumar(crate::perfil::Fase::Interfaz, t_interfaz);
         if tapado {
             (
@@ -1180,10 +1181,10 @@ impl App {
             }
         }
         let max_scroll = filas.len().saturating_sub(visibles);
+        self.consola_scroll = self.consola_scroll.min(max_scroll);
         if a.contiene(self.ui.mouse) && self.ui.rueda != 0.0 {
             if self.ui.rueda > 0.0 {
-                self.consola_scroll =
-                    (self.consola_scroll + 2).min(max_scroll.max(self.consola_scroll));
+                self.consola_scroll = (self.consola_scroll + 2).min(max_scroll);
             } else {
                 self.consola_scroll = self.consola_scroll.saturating_sub(2);
             }

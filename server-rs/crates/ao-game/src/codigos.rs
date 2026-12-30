@@ -84,6 +84,11 @@ pub struct Vigente {
 
 impl Vigente {
     /// Recién mandado: pedirlo de nuevo no manda otro mail.
+    /// Con los intentos gastados hay que esperar para pedir otro: decirlo, en vez de "te lo mandamos".
+    pub(crate) fn sirve_todavia(&self) -> Result<(), String> {
+        if self.quedan > 0 { Ok(()) } else { Err("Gastaste los intentos de ese código. Esperá un minuto y pedí otro.".into()) }
+    }
+
     pub(crate) fn es_reciente(&self, ahora: i32) -> bool {
         ahora.wrapping_sub(self.desde) < REENVIAR_MS
     }
@@ -340,8 +345,8 @@ impl World {
         let k = Self::clave_entrar(ip, cuenta);
         let ahora = self.tactual();
         self.codigos.entrar.retain(|_, v| (0..VALE_MS).contains(&ahora.wrapping_sub(v.desde)));
-        if self.codigos.entrar.get(&k).is_some_and(|v| ahora.wrapping_sub(v.desde) < REENVIAR_MS) {
-            return Ok(());
+        if let Some(v) = self.codigos.entrar.get(&k).filter(|v| v.es_reciente(ahora)) {
+            return v.sirve_todavia();
         }
         let v = self.mandar_codigo(ip, cuenta, &Para::Entrar, mail)?;
         self.codigos.entrar.insert(k, v);
@@ -532,12 +537,15 @@ impl World {
         let r = if para == Para::Entrar {
             self.mandar_para_entrar(&ip, cuenta, &mail).map(|()| None)
         } else if let Some(v) = anterior.clone().filter(|v| v.es_reciente(ahora)) {
-            Ok(Some(v))
+            v.sirve_todavia().map(|()| Some(v))
         } else {
             self.mandar_codigo(&ip, cuenta, &para, &mail).map(Some)
         };
         let (vigente, aviso) = match r {
-            Ok(v) => (v, String::new()),
+            Ok(v) => {
+                self.users[ui as usize].counters.idle_count = 0; // D-645: el código recién mandado tiene su tiempo.
+                (v, String::new())
+            }
             Err(m) => (anterior, m),
         };
         self.users[ui as usize].codigo = Some(Pedido { cuenta: cuenta.into(), para, vigente });

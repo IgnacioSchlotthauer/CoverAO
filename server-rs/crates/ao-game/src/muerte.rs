@@ -361,11 +361,15 @@ impl World {
 
     /// `UserDie` (Modulo_UsUaRiOs.bas:1101). `On Error GoTo ErrorHandler` ⇒ log.
     pub fn user_die(&mut self, ui: i16) {
+        let en_reto = self.rival_en_reto(ui).is_some();
         if let Err(e) = self.user_die_inner(ui) {
             tracing::error!(
                 "Error en SUB USERDIE. Error: {} Descripción: {e}",
                 e.number()
             );
+        }
+        if en_reto && self.sociales.reto.is_none() {
+            self.guardar_lo_que_dio(ui); // D-645: perdió la apuesta y el que ganó ya se guardó.
         }
     }
 

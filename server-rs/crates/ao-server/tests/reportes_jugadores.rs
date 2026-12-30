@@ -1484,6 +1484,240 @@ fn en_grupo_cada_uno_tiene_su_cofre() {
     assert!((420..=580).contains(&a) && b == 0, "{a} {b}");
 }
 
+/// Llevar personajes de nivel 1 al lado no multiplica los cofres: cada uno sortea con la parte de la experiencia que cobra.
+#[test]
+fn llevar_uno_de_nivel_bajo_no_da_mas_cofres() {
+    let (mut s, _, ni, [ana, beto], _) = lobo_entre_dos("");
+    let u = &mut s.w.users[ana as usize];
+    u.stats.user_atributos[3] = 18;
+    u.stats.user_skills[16] = 100;
+    s.w.crear_party(ana).unwrap();
+    s.w.users[beto as usize].flags.target_user = ana;
+    s.w.solicitar_ingreso_a_party(beto).unwrap();
+    s.w.handle_party_accept_member(ana, "Beto").unwrap();
+    (s.w.users[ana as usize].stats.elv, s.w.users[beto as usize].stats.elv) = (50, 1);
+    let mut npc = s.w.npcs[ni as usize].clone();
+    npc.flags.reaparece_min = 1;
+    npc.give_exp = (s.w.elu_nivel(50) as f64 / ao_game::pelea_bajos::horas_de_nivel(50) / 4.0) as i32; // la mitad de las veces para el de 50
+    for _ in 0..1_000 {
+        s.w.npc_cofre(&npc, ana).unwrap();
+        s.w.flush_buffer(ana);
+        s.w.flush_buffer(beto);
+        s.w.take_outbox();
+    }
+    // Sin la cuenta por nivel, al de 1 le tocaban todas las veces.
+    let [a, b] = [ana, beto].map(|u| cuantos(&s, u, COFRE));
+    assert!((420..=580).contains(&a) && b < 100, "{a} {b}");
+}
+
+// ------------------------------------------------------------------ D-644 las reliquias
+
+const COFRE_RELIQUIAS: i16 = 2090;
+
+/// Las 12 clases que pelean.
+const DE_PELEA: [u8; 12] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 17, 18];
+
+#[test]
+fn el_cofre_de_reliquias_trae_un_arma_para_quien_lo_abre() {
+    let mut s = Srv::nuevo("");
+    let r = reloj(&mut s);
+    let (c, ui) = s.pj(1, "Ana", 3, 30);
+    let lista = s.w.obj(COFRE_RELIQUIAS).unwrap().reliquias.clone();
+    assert_eq!(lista.len(), 28);
+    let abrir = |s: &mut Srv, clase: u8, nivel: u8, cofres: i16| {
+        let u = &mut s.w.users[ui as usize];
+        (u.clase, u.stats.elv) = (clase as i32, nivel);
+        u.invent.object.fill(Default::default());
+        u.invent.object[0] = ao_game::user::UserObj { obj_index: COFRE_RELIQUIAS, amount: cofres, ..Default::default() };
+        r.fetch_add(2_000, Ordering::SeqCst);
+        s.drain(c);
+        let m = s.enviar(c, &ClientPacket::UseItem { slot: 1 });
+        let hay: Vec<i16> = lista.iter().copied().filter(|&o| cuantos(s, ui, o) > 0).collect();
+        (cuantos(s, ui, COFRE_RELIQUIAS), hay, m)
+    };
+    for clase in DE_PELEA {
+        let (queda, hay, m) = abrir(&mut s, clase, 29, 1);
+        assert!(queda == 1 && hay.is_empty() && dice(&m, "Todavía no"), "clase {clase}: {m:?}");
+        for (nivel, pide) in [(30, 30), (39, 30), (40, 40), (50, 50), (60, 50)] {
+            let mut salieron = std::collections::BTreeSet::new();
+            for _ in 0..40 {
+                let (queda, hay, m) = abrir(&mut s, clase, nivel, 2);
+                assert!(queda == 1 && hay.len() == 1, "clase {clase}, nivel {nivel}: {hay:?} {m:?}");
+                salieron.insert(hay[0]);
+            }
+            for &oi in &salieron {
+                let o = s.w.obj(oi).unwrap();
+                assert!(o.min_elv == pide && s.w.clase_puede_usar_item(ui, oi) && o.potenciador.is_some(), "clase {clase}, nivel {nivel}: {}", o.name);
+            }
+            // Las que le pueden tocar salen todas.
+            assert_eq!(salieron.into_iter().collect::<Vec<_>>(), s.w.reliquias_para(ui, &lista).unwrap(), "clase {clase}, nivel {nivel}");
+        }
+    }
+    // Un trabajador no lo gasta, y tampoco el que no tiene lugar.
+    let (queda, hay, m) = abrir(&mut s, 13, 50, 1);
+    assert!(queda == 1 && hay.is_empty() && dice(&m, "para tu clase"), "{m:?}");
+    let max = s.w.users[ui as usize].invent.max_slots as usize;
+    let u = &mut s.w.users[ui as usize];
+    u.clase = 3;
+    for i in 0..max {
+        u.invent.object[i] = ao_game::user::UserObj { obj_index: 100 + i as i16, amount: 1, ..Default::default() };
+    }
+    u.invent.object[0] = ao_game::user::UserObj { obj_index: COFRE_RELIQUIAS, amount: 2, ..Default::default() };
+    r.fetch_add(2_000, Ordering::SeqCst);
+    let m = s.enviar(c, &ClientPacket::UseItem { slot: 1 });
+    assert!(cuantos(&s, ui, COFRE_RELIQUIAS) == 2 && dice(&m, "No tenés lugar"), "{m:?}");
+    // Con una de las que le pueden tocar encima tampoco: si no, insistiría hasta que saliera ésa.
+    let mias = s.w.reliquias_para(ui, &lista).unwrap();
+    s.w.users[ui as usize].invent.object[1] = ao_game::user::UserObj { obj_index: mias[0], amount: 1, ..Default::default() };
+    for _ in 0..12 {
+        r.fetch_add(2_000, Ordering::SeqCst);
+        s.enviar(c, &ClientPacket::UseItem { slot: 1 });
+    }
+    assert_eq!((cuantos(&s, ui, COFRE_RELIQUIAS), cuantos(&s, ui, mias[0])), (2, 1));
+    // Mientras se comercia con otro no se abre: lo que trae caería en la casilla ofrecida.
+    s.w.users[ui as usize].invent.object[2] = Default::default();
+    s.w.users[ui as usize].com_usu.objeto = 1;
+    r.fetch_add(2_000, Ordering::SeqCst);
+    let m = s.enviar(c, &ClientPacket::UseItem { slot: 1 });
+    assert!(cuantos(&s, ui, COFRE_RELIQUIAS) == 2 && dice(&m, "mientras comerciás"), "{m:?}");
+    s.w.users[ui as usize].com_usu.objeto = 0;
+    // El General compra de todo, pero esto lo pagaría 0.
+    let general = (1..=s.w.last_npc).find(|&n| s.w.npcs[n as usize].numero == 80).expect("un General");
+    let u = &mut s.w.users[ui as usize];
+    (u.flags.target_npc, u.flags.comerciando) = (general, true);
+    let m = s.enviar(c, &ClientPacket::CommerceSell { slot: 1, amount: 1 });
+    assert!(cuantos(&s, ui, COFRE_RELIQUIAS) == 2 && dice(&m, "Eso no lo compro"), "{m:?}");
+    // Nadie las vende ni las tira, y no se fabrican.
+    let d = &s.w.data;
+    for oi in lista.iter().copied().chain([COFRE_RELIQUIAS]) {
+        assert!(!s.w.npcs.iter().any(|n| n.invent.object.iter().any(|o| o.obj_index == oi)), "{oi} lo tiene un NPC");
+        assert!(![&d.armas_herrero, &d.armaduras_herrero, &d.obj_carpintero, &d.obj_sastre].iter().any(|l| l.contains(&oi)), "{oi} se fabrica");
+    }
+}
+
+impl Srv {
+    /// Le pone en la mano una reliquia (o nada, con 0) y dice cuál quedó.
+    fn empuniar(&mut self, c: i32, ui: i16, oi: i16) {
+        let puesta = self.w.users[ui as usize].invent.object.iter().position(|o| o.equipped == 1);
+        if let Some(i) = puesta {
+            self.w.desequipar(ui, i as u8 + 1).unwrap();
+        }
+        self.w.users[ui as usize].invent.object.fill(Default::default());
+        if oi > 0 {
+            self.w.users[ui as usize].invent.object[0] = ao_game::user::UserObj { obj_index: oi, amount: 1, ..Default::default() };
+            let m = self.enviar(c, &ClientPacket::EquipItem { item_slot: 1 });
+            let i = &self.w.users[ui as usize].invent;
+            assert!([i.weapon_eqp_obj_index, i.nudi_eqp_index].contains(&oi), "no se equipó {oi}: {m:?}");
+        }
+    }
+}
+
+#[test]
+fn cada_potenciador_hace_lo_suyo() {
+    use ao_data::objs::Potenciador as P;
+    let mut s = Srv::nuevo("caza_por_clase = false");
+    let _r = reloj(&mut s);
+    let [(cg, gue), (cm, mago), (cc, caz)] = [(1, "Gue", 3), (2, "Mago", 2), (3, "Caza", 10)].map(|(k, n, c)| s.pj(k, n, c, 50));
+    let ritmo = |s: &Srv, ui: i16| [s.w.ms_golpe(ui), s.w.ms_hechizo(ui), s.w.ms_flechas(ui)];
+    // Velocidad: cada arma acelera lo suyo y nada más, y al guardarla se termina.
+    for (c, ui, oi, cual) in [(cg, gue, 2094, 0), (cm, mago, 2106, 1), (cc, caz, 2103, 2)] {
+        s.empuniar(c, ui, 0);
+        let sin = ritmo(&s, ui);
+        s.empuniar(c, ui, oi);
+        let (con, (_, p)) = (ritmo(&s, ui), s.w.obj(oi).unwrap().potenciador.unwrap());
+        for k in 0..3 {
+            let espera = if k == cual { (sin[k] as f64 * 100.0 / (100 + p) as f64).round() as i32 } else { sin[k] };
+            assert!((con[k] - espera).abs() <= 1, "{oi}, {k}: de {} a {}", sin[k], con[k]);
+        }
+        // Es lo que sabe el cliente.
+        assert_ne!(s.w.users[ui as usize].velocidad_enviada, (1.0, 1.0, 1.0));
+        s.empuniar(c, ui, 0);
+        assert_eq!((ritmo(&s, ui), s.w.users[ui as usize].velocidad_enviada), (sin, (1.0, 1.0, 1.0)));
+    }
+    // Ahorra maná.
+    let sp = s.w.data.spells.get(25).unwrap().clone();
+    let sin = s.w.mana_que_gasta(mago, &sp);
+    s.empuniar(cm, mago, 2107);
+    let p = s.w.obj(2107).unwrap().potenciador.unwrap().1;
+    assert_eq!(s.w.mana_que_gasta(mago, &sp) as i32, sin as i32 * (100 - p) / 100);
+    // Cazadora: a las criaturas sí; a los jefes y a las mascotas, no.
+    let ni = (1..=s.w.last_npc).find(|&i| { let n = &s.w.npcs[i as usize]; n.flags.npc_active && n.hostile == 1 && n.attackable == 1 && n.flags.reaparece_min == 0 }).unwrap();
+    s.empuniar(cc, caz, 2102);
+    let p = s.w.obj(2102).unwrap().potenciador.unwrap().1;
+    assert!((s.w.factor_contra_criatura(caz, ni) - (100 + p) as f64 / 100.0).abs() < 1e-9);
+    assert_eq!(s.w.factor_contra_criatura(caz, 0), 1.0);
+    s.w.npcs[ni as usize].maestro_user = gue;
+    assert_eq!(s.w.factor_contra_criatura(caz, ni), 1.0);
+    (s.w.npcs[ni as usize].maestro_user, s.w.npcs[ni as usize].flags.reaparece_min) = (0, 60);
+    assert_eq!(s.w.factor_contra_criatura(caz, ni), 1.0);
+    s.w.npcs[ni as usize].flags.reaparece_min = 0;
+    // Robo de vida: de criaturas y de jugadores, no de los jefes.
+    let golpe = |s: &mut Srv, a: i16, npc: i16, victima: i16, semilla: u32| -> (i32, i32) {
+        s.w.rng = vb6compat::rnd::VbRng::with_seed(semilla);
+        s.w.users[a as usize].stats.min_hp = 10;
+        if npc > 0 {
+            let st = &mut s.w.npcs[npc as usize].stats;
+            (st.max_hp, st.min_hp, st.def) = (30_000, 30_000, 100);
+            s.w.user_dano_npc(a, npc).unwrap();
+            (30_000 - s.w.npcs[npc as usize].stats.min_hp, s.w.users[a as usize].stats.min_hp as i32 - 10)
+        } else {
+            let st = &mut s.w.users[victima as usize].stats;
+            (st.max_hp, st.min_hp) = (5_000, 5_000);
+            s.w.user_dano_user(a, victima).unwrap();
+            (5_000 - s.w.users[victima as usize].stats.min_hp as i32, s.w.users[a as usize].stats.min_hp as i32 - 10)
+        }
+    };
+    s.empuniar(cg, gue, 2092);
+    let p = s.w.obj(2092).unwrap().potenciador.unwrap().1;
+    for (npc, victima) in [(ni, 0), (0, mago)] {
+        let (dano, cura) = golpe(&mut s, gue, npc, victima, 7);
+        assert!(dano > 20 && cura == (dano * p + 99) / 100, "le sacó {dano} y se curó {cura}");
+    }
+    s.w.npcs[ni as usize].flags.reaparece_min = 60;
+    assert_eq!(golpe(&mut s, gue, ni, 0, 7).1, 0, "robó vida a un jefe");
+    s.w.npcs[ni as usize].flags.reaparece_min = 0;
+    // La puñalada cuenta como daño.
+    let (ce, ase) = s.pj(4, "Ase", 4, 50);
+    s.empuniar(ce, ase, 2100);
+    let p = s.w.obj(2100).unwrap().potenciador.unwrap().1;
+    let mut apunalo = 0;
+    for semilla in 1..200 {
+        for (npc, victima) in [(ni, 0), (0, mago)] {
+            s.w.rng = vb6compat::rnd::VbRng::with_seed(semilla);
+            s.w.users[ase as usize].stats.user_skills.fill(100);
+            s.w.users[ase as usize].stats.min_hp = 10;
+            s.w.users[mago as usize].stats.min_hp = 5_000;
+            s.w.npcs[ni as usize].stats.min_hp = 30_000;
+            s.w.do_apunalar(ase, npc, victima, 50).unwrap();
+            let dano = 35_000 - s.w.npcs[ni as usize].stats.min_hp - s.w.users[mago as usize].stats.min_hp as i32;
+            assert_eq!(s.w.users[ase as usize].stats.min_hp as i32 - 10, (dano * p + 99) / 100 * (dano > 0) as i32);
+            apunalo += (dano > 0) as i32;
+        }
+    }
+    assert!(apunalo > 20, "{apunalo}");
+    s.w.npcs[ni as usize].flags.reaparece_min = 0;
+    // Perfora: el mismo golpe, con y sin, contra 100 de defensa y contra alguien con armadura.
+    s.empuniar(cg, gue, 2093);
+    let puesto = s.w.data.objs.objs[2092].potenciador;
+    assert!(matches!(puesto, Some((P::Perfora, _))));
+    let p = puesto.unwrap().1;
+    let armadura = (1..=s.w.data.objs.num()).find(|&i| { let o = s.w.obj(i).unwrap(); o.obj_type == 3 && o.sub_tipo == 0 && o.min_def == o.max_def && o.min_def >= 40 });
+    if let Some(oi) = armadura {
+        s.w.users[mago as usize].invent.armour_eqp_obj_index = oi;
+    }
+    let mut mas_a_jugadores = 0;
+    for semilla in 1..60 {
+        let con = [golpe(&mut s, gue, ni, 0, semilla).0, golpe(&mut s, gue, 0, mago, semilla).0];
+        s.w.data.objs.objs[2092].potenciador = None;
+        let sin = [golpe(&mut s, gue, ni, 0, semilla).0, golpe(&mut s, gue, 0, mago, semilla).0];
+        s.w.data.objs.objs[2092].potenciador = puesto;
+        assert_eq!(con[0] - sin[0], if sin[0] > 0 { p } else { con[0] }, "semilla {semilla}: {sin:?} {con:?}");
+        assert!(con[1] >= sin[1]);
+        mas_a_jugadores += con[1] - sin[1];
+    }
+    assert!(armadura.is_none() || mas_a_jugadores > 0);
+}
+
 // ------------------------------------------------------------------ D-623 el sacerdote
 
 #[test]

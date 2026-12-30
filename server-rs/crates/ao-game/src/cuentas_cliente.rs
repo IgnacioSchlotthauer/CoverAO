@@ -86,6 +86,65 @@ impl World {
         f.save(&path)
     }
 
+    /// D-645, al prender el servidor: saca de las cuentas los personajes creados con espacios en las puntas ("Victima "), que daban acceso
+    /// al de verdad, y aparta sus charfiles. Al volver a guardarse la cuenta el espacio se pierde: por eso avisa también de los personajes que
+    /// están en dos cuentas, que hay que mirar a mano. Devuelve qué hizo.
+    pub fn sacar_nombres_mal_armados(&mut self) -> Vec<String> {
+        let mut hizo = Vec::new();
+        let archivos = |dir: &str| -> Vec<std::path::PathBuf> {
+            std::fs::read_dir(self.paths.save(dir)).map(|d| d.flatten().map(|e| e.path()).collect()).unwrap_or_default()
+        };
+        let mut duenios: std::collections::BTreeMap<String, Vec<String>> = Default::default();
+        for p in archivos("Cuentas") {
+            let (Some(cuenta), Ok(crudo)) = (p.file_stem().and_then(|n| n.to_str()), std::fs::read(&p)) else { continue };
+            let texto = vb6compat::encoding::decode_cp1252(&crudo);
+            // `ProfileFile` recorta los valores: hay que mirar el texto.
+            let malos: Vec<usize> = texto
+                .lines()
+                .filter_map(|l| l.split_once('='))
+                .filter_map(|(k, v)| Some((k.trim().to_uppercase().strip_prefix("PJ")?.parse().ok()?, v)))
+                .filter(|(_, v)| !v.trim().is_empty() && v.trim() != *v)
+                .map(|(i, _)| i)
+                .collect();
+            for n in self.personajes_de_cuenta(cuenta) {
+                duenios.entry(n.trim().to_uppercase()).or_default().push(cuenta.to_string());
+            }
+            if malos.is_empty() {
+                continue;
+            }
+            let mut f = ProfileFile::load(&p);
+            let num: usize = f.get("PJS", "NumPjs").trim().parse().unwrap_or(0);
+            let (fuera, quedan): (Vec<usize>, Vec<usize>) = (1..=num).partition(|i| malos.contains(i));
+            let nombre = |f: &ProfileFile, i: usize| f.get("PJS", &format!("PJ{i}"));
+            let sacados: Vec<String> = fuera.iter().map(|&i| nombre(&f, i)).collect();
+            let siguen: Vec<String> = quedan.iter().map(|&i| nombre(&f, i)).collect();
+            for i in 1..=num.max(10) {
+                f.set("PJS", &format!("PJ{i}"), Some(siguen.get(i - 1).map_or("", String::as_str)));
+            }
+            f.set("PJS", "NumPjs", Some(&siguen.len().to_string()));
+            match f.save(&p) {
+                Ok(()) => hizo.push(format!("cuenta {cuenta}: sacados {}", sacados.join(", "))),
+                Err(e) => tracing::error!("No se pudo corregir {}: {e}", p.display()),
+            }
+        }
+        for p in archivos("Charfile") {
+            let Some(n) = p.file_stem().and_then(|n| n.to_str()).filter(|n| n.trim() != *n) else { continue };
+            let destino = self.paths.save(&format!("Borrados/{}-con-espacios.chr", n.trim()));
+            let r = destino.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::rename(&p, &destino));
+            match r {
+                Ok(()) => hizo.push(format!("charfile \"{n}\" apartado en Borrados")),
+                Err(e) => tracing::error!("No se pudo apartar {}: {e}", p.display()),
+            }
+        }
+        duenios.values_mut().for_each(|c| c.sort());
+        hizo.extend(duenios.iter().filter(|(_, c)| c.len() > 1).map(|(n, c)| format!("REVISAR: {n} está en las cuentas {}", c.join(" y "))));
+        for h in &hizo {
+            tracing::warn!(target: "hack", "Nombre con espacios en las puntas: {h}");
+            self.append_log("PersonajesBorrados.log", &[format!("{} {h} (nombre con espacios)", self.fecha_hora())]);
+        }
+        hizo
+    }
+
     // ------------------------------------------------------------------ borrar personaje
 
     /// `BORRARPJ nombre|contraseña` (D-207).
@@ -104,24 +163,6 @@ impl World {
         };
         let nombre = nombre.trim();
         let path_cnt = self.paths.account(&cuenta);
-        if !verificar(&self.clave_de_cuenta(&cuenta), clave) {
-            let conn = self.users[ui as usize].conn_id;
-            let fallos = {
-                let n = self.vinculos.fallos_borrar.entry(conn).or_insert(0);
-                *n += 1;
-                *n
-            };
-            self.append_log(
-                "PersonajesBorrados.log",
-                &[format!("{} FALLO contraseña cuenta {cuenta} ({}) para borrar {nombre}", self.fecha_hora(), self.users[ui as usize].ip)],
-            );
-            self.rechazo_cuenta(ui, "La contraseña de la cuenta no es correcta. El personaje no se borró.");
-            if fallos >= 3 {
-                self.flush_buffer(ui);
-                self.close_socket(ui, true);
-            }
-            return;
-        }
         let pjs = ProfileFile::load(&path_cnt);
         let num: usize = pjs.get("PJS", "NumPjs").trim().parse().unwrap_or(0);
         let lista: Vec<String> = (1..=num).map(|i| pjs.get("PJS", &format!("PJ{i}"))).collect();
@@ -145,6 +186,41 @@ impl World {
         if self.mercado_congelado(&nombre).is_some() || self.mercado_tiene_abiertas(&nombre) {
             self.rechazo_cuenta(ui, "El personaje tiene ventas o compras sin terminar en el mercado: primero hay que cerrarlas desde la web.");
             return;
+        }
+        if self.subasta_participa(&nombre) || self.casa_participa(&nombre) {
+            self.rechazo_cuenta(ui, "El personaje tiene una subasta o una oferta sin terminar: esperá a que cierre o cancelala.");
+            return;
+        }
+        // Va último y espaciado: cada comprobación frena el juego unos milisegundos.
+        if self.hash_muy_seguido(&cuenta) {
+            self.rechazo_cuenta(ui, "Esperá unos segundos y probá de nuevo.");
+            return;
+        }
+        if !verificar(&self.clave_de_cuenta(&cuenta), clave) {
+            let conn = self.users[ui as usize].conn_id;
+            let fallos = {
+                let n = self.vinculos.fallos_borrar.entry(conn).or_insert(0);
+                *n += 1;
+                *n
+            };
+            self.append_log(
+                "PersonajesBorrados.log",
+                &[format!("{} FALLO contraseña cuenta {cuenta} ({}) para borrar {nombre}", self.fecha_hora(), self.users[ui as usize].ip)],
+            );
+            self.rechazo_cuenta(ui, "La contraseña de la cuenta no es correcta. El personaje no se borró.");
+            if fallos >= 3 {
+                self.flush_buffer(ui);
+                self.close_socket(ui, true);
+            }
+            return;
+        }
+        if self.battle_en_partida_sin_terminar(&nombre) {
+            self.rechazo_cuenta(ui, "Todavía no terminó la partida que dejó ese personaje: esperá a que termine.");
+            return;
+        }
+        // Mientras existe el charfile, que dice a qué clan le pidió entrar.
+        if let Err(e) = self.clan_retirar_solicitud(&nombre) {
+            tracing::warn!("Borrar {nombre}: no se retiró su pedido de clan: {e}");
         }
         // Respaldo: se mueve todo a Borrados/ con la fecha.
         let now = (self.clock)();

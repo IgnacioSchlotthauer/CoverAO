@@ -193,7 +193,7 @@ impl World {
         self.write(ui, &ServerPacket::ParalizeOK);
     }
 
-    fn vida_de_habilidad(&mut self, ui: i16, mas: i32) {
+    pub(crate) fn vida_de_habilidad(&mut self, ui: i16, mas: i32) {
         let mas = self.battle_cura_por_clase(ui, mas);
         let st = &mut self.users[ui as usize].stats;
         let antes = st.min_hp;

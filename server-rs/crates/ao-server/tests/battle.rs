@@ -3007,6 +3007,12 @@ fn arena_de_dos() {
     // El que queda se va: la ronda y la partida son de los otros.
     s.comando(c[3], "ABANDONAR");
     s.segundos(1);
+    // D-645: la partida todavía le anota el resultado a ese nombre.
+    if s.w.battle.as_ref().unwrap().partidas.iter().any(|p| p.fase != ao_game::battle::partidas::Fase::Fin) {
+        assert!(s.w.battle_en_partida_sin_terminar("Danito"));
+        s.w.users[u[3] as usize].stats.gld = 5_000;
+        assert!(s.comando(c[3], "CAMBIARNOMBRE Reina Ana").dice("cuando termine la partida"));
+    }
     let p = &s.w.battle.as_ref().unwrap().partidas[0];
     assert_eq!((p.puntos.iter().sum::<i32>(), p.ronda), (1, 2), "Betito sigue solo");
     s.segundos(5);
@@ -3857,7 +3863,9 @@ fn cambiar_el_nombre() {
     assert!(s.comando(ca, "CAMBIARNOMBRE Reina Ana").dice("sin estar en una cola"));
     s.comando(ca, "COLA SALIR");
     let cia = s.w.users[ua as usize].ch.char_index;
+    s.w.sociales.mutes.insert("ANITA".into(), i64::MAX);
     let l = s.comando(ca, "CAMBIARNOMBRE Reina Ana");
+    assert!(s.w.sociales.mutes.remove("REINA ANA").is_some() && s.w.sociales.mutes.is_empty(), "el silencio sigue al nombre");
     assert!(l.dice("ahora te llamás Reina Ana") && l.dice("Anita ahora se llama Reina Ana"), "{l:?}");
     assert_eq!((etiqueta(&l, cia), vitrina(&l).unwrap().1.as_str(), s.oro(ua)), (Some("Reina Ana"), "Reina Ana", 100));
     let b = s.w.battle.as_ref().unwrap();

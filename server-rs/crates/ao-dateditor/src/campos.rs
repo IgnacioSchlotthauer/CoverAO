@@ -378,6 +378,8 @@ pub static OBJ: &[Campo] = &[
     c("CofreMaximo", "Cofre: pociones de máximo", O_USO, Entero, "Cuántas trae el más lleno."),
     c("ConMana", "Cofre: reparto con maná", O_USO, Texto, "Qué trae si lo abre una clase con maná: poción-cuántas de cada 100, separadas por comas (37-67,38-33)."),
     c("SinMana", "Cofre: reparto sin maná", O_USO, Texto, "Lo mismo para una clase sin maná."),
+    c("Reliquias", "Cofre: armas que puede traer", O_USO, Texto, "Números de objeto separados por comas. Le toca una de su clase, del nivel más alto que alcanza el que lo abre (D-644)."),
+    c("Potenciador", "Potenciador del arma", O_USO, Texto, "Armas y nudillos: `Velocidad,8` (pega, tira o lanza un 8 % más seguido), `RoboVida,4`, `Perfora,15` (la armadura del otro), `Cazadora,12` (daño a criaturas) o `AhorraMana,10` (D-644)."),
     op(c("ClaseTipo", "Ignorar clases prohibidas", O_USO, Byte, "Dejalo en 0. Con cualquier otro valor el servidor NO revisa la lista de clases prohibidas (CP1, CP2...) y todas las clases lo pueden usar."), &[("0", "Revisar las clases prohibidas (normal)"), ("1", "No revisar: todas las clases lo usan")]),
     c("CP#", "Clase prohibida", O_USO, Clase, "Clase que NO puede usarlo (CP1, CP2...). Se leen en orden hasta la primera vacía."),
     op(c("RazaTipo", "Razas", O_USO, Byte, "Armaduras (cuerpo) y monturas. Razas altas: humano, elfo, drow y orco. Razas bajas: gnomo y enano. Con 0 decide «Para razas bajas» (RazaEnana)."), &[("0", "Según «Para razas bajas»"), ("1", "Sólo razas altas"), ("2", "Sólo razas bajas")]),

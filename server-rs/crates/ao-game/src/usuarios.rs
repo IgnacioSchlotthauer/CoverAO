@@ -224,6 +224,7 @@ impl World {
         self.aspecto_revisar(ui);
         self.brillo_revisar(ui);
         self.jinete_revisar(ui);
+        self.velocidad_revisar(ui);
         self.cara_revisar(ui);
     }
 

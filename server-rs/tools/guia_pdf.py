@@ -285,6 +285,8 @@ def ciudades_txt(ciudades):
 def donde(i, corto=False):
     """Fuentes de un objeto en una celda."""
     fs = D.fuentes(i)
+    if not fs and i in D.RELIQUIAS:
+        return 'Cofre de Reliquias'
     if not fs and i in D.TIRAN:
         return f'<b>Criaturas</b>: {esc(D.tiran_txt(i))}'
     if not fs:

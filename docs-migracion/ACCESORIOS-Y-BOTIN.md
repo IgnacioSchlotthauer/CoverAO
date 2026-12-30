@@ -99,6 +99,10 @@ La poción violeta sigue suelta en los bichos que envenenan.
 - Va al inventario; si no entra, queda en el piso. Se puede comerciar y subastar. El Colgante del Buscador suma su 5 %.
 - No lo dejan los guardias, las criaturas de los entrenadores, las que no atacan ni las del Battle.
 
+## Cofre de Reliquias (D-644, P-319)
+
+Cae con la misma cuenta, uno cada 25 horas de caza (`[RELIQUIAS] PorHora=0.04`), y trae un arma que no sale de otro lado. Está todo en `RELIQUIAS.md`.
+
 ## Jefes que vuelven solos
 
 Cuatro jefes no volvían hasta reiniciar el servidor y los otros volvían en el momento. Ahora cada

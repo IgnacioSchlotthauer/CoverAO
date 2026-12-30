@@ -58,6 +58,52 @@ pub mod efecto_magico {
     pub const PODER_MAGICO: u8 = 25;
 }
 
+/// D-644: lo que tienen de más las armas del Cofre de Reliquias. `Potenciador=Velocidad,8` en obj.dat.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Potenciador {
+    /// Pega, tira o (los báculos) lanza hechizos más seguido.
+    Velocidad,
+    /// Lo que cura del daño que hace.
+    RoboVida,
+    /// Cuánto de la armadura del otro no cuenta.
+    Perfora,
+    /// Cuánto más daño a las criaturas.
+    Cazadora,
+    /// Cuánto menos maná cuestan los hechizos.
+    AhorraMana,
+}
+
+impl Potenciador {
+    pub const TODOS: [(&'static str, Potenciador); 5] = [
+        ("Velocidad", Potenciador::Velocidad),
+        ("RoboVida", Potenciador::RoboVida),
+        ("Perfora", Potenciador::Perfora),
+        ("Cazadora", Potenciador::Cazadora),
+        ("AhorraMana", Potenciador::AhorraMana),
+    ];
+
+    /// `Velocidad,8`: cuál y cuánto, en %. Nunca más de 50.
+    pub fn leer(t: &str) -> Option<(Potenciador, i32)> {
+        let (cual, cuanto) = t.split_once(',')?;
+        let p = Self::TODOS.iter().find(|p| p.0.eq_ignore_ascii_case(cual.trim()))?.1;
+        let n = val(cuanto) as i32;
+        (1..=50).contains(&n).then_some((p, n))
+    }
+
+    /// Lo que dice el objeto.
+    pub fn texto(self, cuanto: i32, o: &ObjData) -> String {
+        match self {
+            Potenciador::Velocidad if o.efecto_magico == efecto_magico::DANO_MAGICO => format!("los hechizos salen un {cuanto} % más seguido"),
+            Potenciador::Velocidad if o.proyectil == 1 => format!("dispara un {cuanto} % más seguido"),
+            Potenciador::Velocidad => format!("pega un {cuanto} % más seguido"),
+            Potenciador::RoboVida => format!("te cura el {cuanto} % del daño que hacés (no con los jefes)"),
+            Potenciador::Perfora => format!("el {cuanto} % de la armadura del otro no cuenta"),
+            Potenciador::Cazadora => format!("{cuanto} % más de daño a las criaturas (no a los jefes)"),
+            Potenciador::AhorraMana => format!("los hechizos cuestan un {cuanto} % menos de maná"),
+        }
+    }
+}
+
 /// Lo que trae un cofre (D-641): entre `minimo` y `maximo` pociones, repartidas según si la clase usa maná.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Cofre {
@@ -163,6 +209,10 @@ pub struct ObjData {
     pub espera_ms: i32,
     /// D-641: lo que trae un cofre que se abre con doble clic. El VB6 no lo lee.
     pub cofre: Option<Cofre>,
+    /// D-644: el cofre trae una de estas armas (`Reliquias=2091,2092`), según quién lo abre. El VB6 no lo lee.
+    pub reliquias: Vec<i16>,
+    /// D-644: `Potenciador=`. El VB6 no lo lee.
+    pub potenciador: Option<(Potenciador, i32)>,
     /// D-523 `InmovilizaMs`: boleadoras, milisegundos que inmovilizan al acertar. El VB6 no la lee.
     pub inmoviliza_ms: i32,
     /// D-578 `InmovilizaNpcMs`: lo mismo, contra criaturas (0 = `InmovilizaMs`). El VB6 no la lee.
@@ -595,6 +645,8 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
     // Claves de CoverAO V0.9 / D-161 que el VB6 no lee: un valor raro vale 0 (no corta la carga).
     let n = |k: &str| vi(&g(k)).unwrap_or(0);
     o.golpe_en_area = n("GolpeEnArea").clamp(0, 100); // D-635
+    o.potenciador = Potenciador::leer(&g("Potenciador"));
+    o.reliquias = g("Reliquias").split(',').map(|x| val(x) as i16).filter(|&x| x > 0).collect();
     o.herramienta = n("Herramienta").clamp(0, 255) as u8;
     o.sk_pociones = n("SkPociones");
     o.raices = n("Raices");

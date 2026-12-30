@@ -81,6 +81,8 @@ pub struct Claves {
     /// Fallos por clave (ver [`World::espera_para_entrar`]): cuántos y cuándo fue el último.
     fallos: HashMap<String, (u32, i32)>,
     segundos: u32,
+    /// Los hashes que se calcularon en el hilo del juego, por cuenta: cuántos y desde cuándo ([`World::hash_muy_seguido`]).
+    hashes: HashMap<String, (u32, i32)>,
     /// Cuentas que falta convertir; `None` hasta que se arma la lista.
     por_convertir: Option<Vec<String>>,
 }
@@ -278,6 +280,16 @@ impl World {
             ms = ms.max(total);
         }
         (ms > 0).then(|| format!("Demasiados intentos fallidos. Esperá {} y probá de nuevo.", en_palabras(ms)))
+    }
+
+    /// D-645: ¿`cuenta` ya pidió tres comprobaciones en los últimos diez segundos? Si no, anota ésta. Las que se hacen en el hilo del juego
+    /// (borrar un personaje, cambiar la contraseña) paran a todos lo que tardan.
+    pub(crate) fn hash_muy_seguido(&mut self, cuenta: &str) -> bool {
+        let ahora = self.tactual();
+        self.claves.hashes.retain(|_, (_, t)| (0..10_000).contains(&ahora.wrapping_sub(*t)));
+        let e = self.claves.hashes.entry(cuenta.to_uppercase()).or_insert((0, ahora));
+        e.0 += 1;
+        e.0 > 3
     }
 
     /// Probó con una cuenta que no existe: sólo hay a quién frenar.

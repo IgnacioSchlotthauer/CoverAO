@@ -562,6 +562,7 @@ impl World {
         self.write(ui, &ServerPacket::UpdateGold { gld });
         self.quitar_user_inv_item(ui, slot as u8, cant)?;
         self.update_user_inv(false, ui, slot as u8)?;
+        self.guardar_lo_que_dio(ui);
         let id = self.sociales.casa.proximo.max(1);
         self.sociales.casa.proximo = id + 1;
         let vence = self.casa_ahora() + horas * 3600;
@@ -639,6 +640,7 @@ impl World {
         let monto = monto as i32;
         let yo = self.users[ui as usize].name.clone();
         self.casa_cobrar(ui, monto);
+        self.guardar_lo_que_dio(ui);
         self.casa_devolver_oferta(&l);
         let ahora = self.casa_ahora();
         if let Some(x) = self.sociales.casa.lotes.iter_mut().find(|x| x.id == l.id) {
@@ -674,6 +676,7 @@ impl World {
         }
         let yo = self.users[ui as usize].name.clone();
         self.casa_cobrar(ui, l.compra_ya);
+        self.guardar_lo_que_dio(ui);
         self.casa_devolver_oferta(&l);
         self.sociales.casa.lotes.retain(|x| x.id != l.id);
         self.casa_vender(&l, &yo, l.compra_ya);

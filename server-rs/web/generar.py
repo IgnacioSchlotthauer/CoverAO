@@ -71,7 +71,7 @@ CATEGORIAS = [
     ('cascos', 'Cascos y gorros', lambda i: tipo(i) == 3 and D.g(i, 'SUBTIPO') == 1),
     ('escudos', 'Escudos', lambda i: tipo(i) == 3 and D.g(i, 'SUBTIPO') == 2),
     ('anillos', 'Anillos, orbes y amuletos', lambda i: tipo(i) in (18, 47)),
-    ('pociones', 'Pociones', lambda i: tipo(i) in (11, 49, 50, 53)),
+    ('pociones', 'Pociones', lambda i: tipo(i) in (11, 49, 50) or tipo(i) == 53 and not D.OBJ[i].get('RELIQUIAS')),
     ('pergaminos', 'Pergaminos y manuales', lambda i: tipo(i) in (24, 12)),
     ('comida', 'Comida y bebida', lambda i: tipo(i) in (1, 13, 33, 34)),
     ('materiales', 'Materiales', lambda i: tipo(i) in (14, 23, 29, 30, 42) or i in MATERIAL_DE),
@@ -108,7 +108,7 @@ class Wiki:
             for clave, _nom in D.MATERIALES:
                 if D.ival(kv.get(clave)):
                     MATERIAL_DE.setdefault(MAT_OBJ[clave], set()).add(i)
-        self.objetos = {i for i in D.OBJ if (D.fuentes(i) or i in D.TIRAN or i in MATERIAL_DE or i == COFRE[0])
+        self.objetos = {i for i in D.OBJ if (D.fuentes(i) or i in D.TIRAN or i in MATERIAL_DE or i in COFRES or i in D.RELIQUIAS)
                         and tipo(i) not in (36, 20) and str(i) in self.datos['objetos']}
         for i in self.datos['objetos']:   # lo que recibe un personaje nuevo y las gemas
             o = self.datos['objetos'][i]
@@ -278,9 +278,13 @@ class Wiki:
                 self.a_npc(n) + (f' ({p} %)' if self.muestra_chance(n, i) else '') for n, p in tiran.values()) + '</li>')
         if i in GLOBALES:
             out.append('<li><strong>Muy de vez en cuando</strong><br>Lo puede soltar cualquier criatura desde el nivel 10.</li>')
-        if i == COFRE[0]:
-            out.append(f'<li><strong>Cazando</strong><br>Lo puede dejar cualquier criatura, más seguido cuanta más experiencia te da: salen unos {COFRE[1]} por hora de caza. '
+        if i in COFRES:
+            n = COFRES[i]
+            cuanto = f'salen unos {n:g} por hora de caza' if n >= 1 else f'sale uno cada {round(1 / n)} horas de caza, más o menos'
+            out.append(f'<li><strong>Cazando</strong><br>Lo puede dejar cualquier criatura, más seguido cuanta más experiencia te da: {cuanto}. '
                        'Va derecho al inventario, y en grupo cada uno tiene su propia suerte.</li>')
+        if i in D.RELIQUIAS:
+            out.append(f'<li><strong>En un cofre</strong><br>Sólo sale del {self.a_obj(D.RELIQUIAS[i])}, si lo abre alguien que la puede usar.</li>')
         for _q, qn, lv in D.QUEST_DA.get(i, []):
             out.append(f'<li><strong>Misión</strong><br>{esc(qn)}{f" (desde el nivel {lv})" if lv else ""}</li>')
         if '(Newbies)' in D.nombre(i) or self.datos['objetos'].get(str(i), {}).get('newbie'):
@@ -313,7 +317,9 @@ class Wiki:
             ('Razas', 'Enano y Gnomo' if D.es_ropa(i) and D.es_bajos(i) else 'Humano, Elfo, Drow y Orco' if D.es_ropa(i) else ''),
             ('Precio de tienda', f"{miles(o['valor'])} de oro" if D.en_tienda(i) else ''),
         ]
-        efecto = '' if re.match(r'(Golpe|Defensa) \d', o['efecto']) else o['efecto']
+        # El golpe y la defensa van en la ficha; acá, lo que hace además.
+        efecto = re.sub(r'^(Golpe|Defensa) \d+(-\d+)?(, )?', '', o['efecto'])
+        efecto = efecto[:1].upper() + efecto[1:]
         puesto = self.dibujo_puesto(i)
         usan = []
         for c in self.guia['clases']:
@@ -348,7 +354,7 @@ class Wiki:
         tiran = [n for n, _ in D.TIRAN.get(i, []) if n in self.npcs]
         return [k for k, v in (('tienda', any(f['tipo'] == 'tienda' for f in fs)), ('fabricado', i in D.CRAFT), ('ejercito', D.ejercito(i)),
                                ('mision', D.QUEST_DA.get(i)), ('jefes', any(self.npcs[n].get('jefe') for n in tiran)),
-                               ('criaturas', i in GLOBALES or i == COFRE[0] or any(not self.npcs[n].get('jefe') for n in tiran)),
+                               ('cofre', i in D.RELIQUIAS), ('criaturas', i in GLOBALES or i in COFRES or any(not self.npcs[n].get('jefe') for n in tiran)),
                                ('inicio', '(Newbies)' in D.nombre(i) or self.datos['objetos'][str(i)]['newbie'])) if v]
 
     def indice_objetos(self):
@@ -764,14 +770,14 @@ def _grupos():
 
 GRUPOS = _grupos()
 GEMAS = {i for i in D.OBJ if D.nombre(i).lower().startswith('gema ')}
-COFRE = D.ini(D.efectivo('Dat/DropGlobal.dat')).get('COFRE', {})  # D-641
-COFRE = (D.ival(COFRE.get('OBJETO')), D.ival(COFRE.get('PORHORA')))
+# D-641 y D-644: los cofres y cuántos salen por hora de caza.
+COFRES = {D.ival(kv['OBJETO']): float(kv['PORHORA']) for kv in D.ini(D.efectivo('Dat/DropGlobal.dat')).values() if 'PORHORA' in kv}
 GLOBALES = {int(x) for kv in D.ini(D.efectivo('Dat/DropGlobal.dat')).values() for x in re.findall(r'\d+', kv.get('OBJETOS', ''))}
 SERVICIOS = {1: 'sacerdote', 4: 'banquero', 7: 'viajes en barco', 11: 'veterinaria', 12: 'timbero', 13: 'misiones', 16: 'subastas', 17: 'clanes'}
 TIPOS = {'ciudad': ('ciudades', 'Ciudad'), 'dungeon': ('dungeons', 'Dungeon'), 'campo': ('campos', 'Campo'), 'inframundo': ('inframundo', 'Inframundo')}
 OP_CLASES = [(c, D.CLASES[c]) for c in D.ORDEN]
 OP_RAZAS = [('alta', 'Humano, Elfo, Drow u Orco'), ('baja', 'Enano o Gnomo')]
-DE_DONDE = {'tienda': 'Tienda', 'fabricado': 'Fabricado', 'criaturas': 'Criaturas', 'jefes': 'Jefes', 'mision': 'Misión', 'ejercito': 'Ejército', 'inicio': 'De nacimiento'}
+DE_DONDE = {'tienda': 'Tienda', 'fabricado': 'Fabricado', 'criaturas': 'Criaturas', 'jefes': 'Jefes', 'cofre': 'Cofre de Reliquias', 'mision': 'Misión', 'ejercito': 'Ejército', 'inicio': 'De nacimiento'}
 HACE = {'dano': 'Daño', 'cura': 'Curación', 'frena': 'Paraliza o inmoviliza', 'suelta': 'Quita la parálisis', 'veneno': 'Veneno', 'ciega': 'Ciega o atonta',
         'invoca': 'Invoca', 'invisible': 'Invisibilidad', 'revive': 'Revive', 'mejora': 'Suma fuerza, agilidad o defensa', 'debilita': 'Debilita',
         'forma': 'Cambia de forma', 'area': 'Pega en área', 'habilidad': 'Habilidades sin maná', 'otro': 'Otros'}

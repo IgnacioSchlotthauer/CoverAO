@@ -816,3 +816,13 @@ los gráficos, los objetos y los productos. Unas 370 generaciones entre las dos 
 - El arma en la mano sale del ícono, con la medida de las armas del juego (`MANO`, en `aspectos.py`).
 - Los efectos de fondo están en `ao-client/src/efectos.rs`. `demo_brillos` de `bench.rs` los muestra todos.
 - Control: `variantes_armas.py --revisar`.
+
+## Reliquias (D-644, P-319)
+
+`server-rs/tools/graficos_nuevos/reliquias_pl.py` pide las hojas (cuatro, 40 generaciones: ocho armas por hoja y ocho versiones de cada una) y `reliquias.py` arma los íconos, los
+objetos y el cofre.
+
+- La lista está en `reliquias.json` y la versión elegida, en `DIBUJO`. El dibujo en la mano sale del ícono, con `armas_propias.py`; los nudillos no se ven en la mano, como los de siempre.
+- El efecto de fondo de cada una está en `FIGURA`, en `tools/brillo_armas.py`. Una reliquia brilla según el nivel que pide y no sólo por el golpe.
+- Los números de gráfico son del 17444 al 17472. El programa se niega a pisar uno ajeno (D-643).
+- Control: `reliquias.py --revisar`.

@@ -537,6 +537,10 @@ impl World {
             self.info(ui, "El personaje no existe.");
             return Ok(());
         }
+        if self.mercado_congelado(nick).is_some() {
+            self.info(ui, &format!("{nick} está en venta: el oro le llegaría a otra persona."));
+            return Ok(());
+        }
         let yo = self.users[ui as usize].name.clone();
         if nick.eq_ignore_ascii_case(&yo) {
             self.info(ui, "No podés transferirte oro a vos mismo.");
@@ -570,13 +574,22 @@ impl World {
                 self.info(ui, &format!("La cuenta de {destino} no puede recibir tanto oro."));
                 return Ok(());
             }
+            // D-645: primero se guarda al que da; el otro se escribe en el momento.
+            self.users[ui as usize].stats.banco -= cant;
+            self.guardar_lo_que_dio(ui);
             if let Err(e) = write_var(&path, "STATS", "BANCO", Some(&(b + cant as i64).to_string())) {
                 tracing::error!("transferir oro a {}: {e}", path.display());
+                self.users[ui as usize].stats.banco += cant;
+                self.guardar_lo_que_dio(ui);
                 self.info(ui, "No se pudo hacer la transferencia. Probá más tarde.");
                 return Ok(());
             }
         }
-        self.users[ui as usize].stats.banco -= cant;
+        if t > 0 {
+            self.users[ui as usize].stats.banco -= cant;
+            self.guardar_lo_que_dio(ui);
+            self.guardar_lo_que_dio(t);
+        }
         // D-210: la bóveda del cliente nuevo muestra el oro depositado.
         self.enviar_oro_banco(ui);
         if t > 0 {

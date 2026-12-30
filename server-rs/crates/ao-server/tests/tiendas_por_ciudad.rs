@@ -186,15 +186,27 @@ fn se_llega_a_todos_los_comerciantes() {
     // Las ciudades y sus barrios (`tools/ciudades_orden.py`).
     const MAPAS: [i16; 19] = [1, 34, 59, 60, 61, 151, 156, 184, 194, 62, 63, 64, 180, 20, 99, 112, 218, 770, 815];
     let w = &mundo_por_defecto();
-    let mut llegadas: BTreeMap<i16, Vec<(i16, i16)>> = BTreeMap::new();
+    let mut salidas = Vec::new();
     for map in 1..=w.num_maps() {
         for y in 1..=100 {
             for x in 1..=100 {
                 let e = w.tile(map, x, y).unwrap().tile_exit;
-                if e.map != map && MAPAS.contains(&e.map) {
-                    llegadas.entry(e.map).or_default().push((e.x, e.y));
+                if e.map > 0 && e.map != map {
+                    salidas.push((map, e));
                 }
             }
+        }
+    }
+    let mut origenes: BTreeMap<i16, std::collections::BTreeSet<i16>> = BTreeMap::new();
+    for (map, e) in &salidas {
+        origenes.entry(e.map).or_default().insert(*map);
+    }
+    let mut llegadas: BTreeMap<i16, Vec<(i16, i16)>> = BTreeMap::new();
+    for (map, e) in &salidas {
+        // Al piso de arriba de una casa sólo se entra desde la ciudad: volver de ahí no es llegar (D-645, Orac).
+        let de_adentro = origenes.get(map).is_some_and(|o| o.len() == 1 && o.contains(&e.map));
+        if MAPAS.contains(&e.map) && !de_adentro {
+            llegadas.entry(e.map).or_default().push((e.x, e.y));
         }
     }
     let mut mal = Vec::new();

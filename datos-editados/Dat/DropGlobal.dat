@@ -23,3 +23,9 @@ Objetos=1081
 [COFRE]
 Objeto=2089
 PorHora=2
+
+'D-644: el Cofre de Reliquias, con un arma que no se consigue de otra forma. Cae igual que el de pociones, uno cada
+'tantas horas de caza seguida (0.04 = uno cada 25 horas).
+[RELIQUIAS]
+Objeto=2090
+PorHora=0.04

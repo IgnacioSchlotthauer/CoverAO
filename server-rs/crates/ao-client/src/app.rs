@@ -586,6 +586,9 @@ pub struct Ventanas {
     pub pregunta: Option<VPregunta>,
     /// Confirmación (Sí / No) con su texto.
     pub confirmar: Option<(String, AlConfirmar)>,
+    /// C-305: lo que pregunta otro jugador (amistad, casamiento): el texto, el comando si acepta y cuándo llegó. No es una ventana: se
+    /// sigue jugando.
+    pub pregunta_servidor: Option<(String, String, f64)>,
     /// `frmMessageTxt`: los 10 mensajes predefinidos que se están editando.
     pub mensajes_rapidos: Option<Vec<String>>,
     /// `frmtip`: consejo que se está mostrando.
@@ -845,6 +848,13 @@ pub struct App {
     /// cerrarse la conexión: antes la pantalla podía mostrarlo un cuadro antes y al cerrar parecía que
     /// no había contestado.
     pub contesto: Option<String>,
+    /// C-305: el servidor ya mostró la cuenta en esta conexión.
+    pub cuenta_mostrada: bool,
+    /// C-305: en esta conexión el servidor mandó algún mensaje. Si cierra sin decir nada, no fue por la contraseña.
+    pub servidor_hablo: bool,
+    /// Ya se volvió a intentar una vez, y cuándo toca hacerlo (`get_time`).
+    pub cuenta_reintento: bool,
+    pub reconectar_a: Option<f64>,
     pub pantalla: Pantalla,
     pub mundo: Mundo,
     pub mensajes: VecDeque<String>,
@@ -1051,6 +1061,10 @@ impl App {
             red: None,
             al_conectar: AlConectar::Nada,
             contesto: None,
+            cuenta_mostrada: false,
+            servidor_hablo: false,
+            cuenta_reintento: false,
+            reconectar_a: None,
             pantalla: Pantalla::Conectar,
             mundo,
             mensajes: VecDeque::new(),
@@ -1243,8 +1257,10 @@ impl App {
             if self.cfg.consola.agrupar {
                 if let Some(i) = linea_igual(&self.consola, l, canal, ahora) {
                     // Una igual hace un momento: se junta y pasa abajo de todo.
+                    if self.linea_a_la_vista(i) {
+                        self.consola_scroll = self.consola_scroll.saturating_sub(1);
+                    }
                     veces = self.consola.remove(i).veces + 1;
-                    self.consola_scroll = self.consola_scroll.saturating_sub(1);
                 }
             }
             self.consola.push(Linea {
@@ -1258,7 +1274,8 @@ impl App {
                 veces,
                 cuando: ahora,
             });
-            if self.consola_scroll > 0 {
+            // Leyendo hacia atrás, el texto queda quieto; las que no se ven no lo mueven.
+            if self.consola_scroll > 0 && self.linea_a_la_vista(self.consola.len() - 1) {
                 self.consola_scroll += 1;
             }
         }
@@ -1267,6 +1284,12 @@ impl App {
             let sobra = self.consola.len() - max;
             self.consola.drain(..sobra);
         }
+    }
+
+    /// ¿Se muestra con el canal y los tipos elegidos?
+    fn linea_a_la_vista(&self, i: usize) -> bool {
+        let (l, c) = (&self.consola[i], &self.cfg.consola);
+        c.muestra(l.tipo) && c.filtro().map_or(true, |f| l.se_ve_en(f))
     }
 
     /// Mensaje rojo en negrita en la consola de combate (como `AddtoRichTextBox(RecCombat, ..., 255,0,0,True)`).
@@ -1309,6 +1332,9 @@ impl App {
         self.red = Some(Red::conectar(&dir));
         self.al_conectar = accion;
         self.contesto = None;
+        self.cuenta_mostrada = false;
+        self.servidor_hablo = false;
+        self.reconectar_a = None;
         self.conectando = true;
     }
 
@@ -1316,6 +1342,7 @@ impl App {
         if let Some(mut r) = self.red.take() {
             r.cerrar();
         }
+        self.reconectar_a = None;
         self.conectando = false;
     }
 

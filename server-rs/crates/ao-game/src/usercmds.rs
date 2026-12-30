@@ -929,6 +929,10 @@ impl World {
             self.write_console_msg(1, ui, "Demasiados intentos fallidos. Esperá unos minutos y probá de nuevo.", font::INFO);
             return;
         }
+        if self.hash_muy_seguido(&name) {
+            self.write_console_msg(1, ui, "Esperá unos segundos y probá de nuevo.", font::INFO);
+            return;
+        }
         let path = self.paths.account(&name);
         let guardada = get_var(&path, &name, "Password");
         // D-547: con hash se compara tal cual; el texto del VB6, sin distinguir mayúsculas.

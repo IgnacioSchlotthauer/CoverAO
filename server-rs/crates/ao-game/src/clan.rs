@@ -445,9 +445,13 @@ impl Clan {
             1
         };
         let ruta = paths.charfile(nombre);
-        wv(&ruta, "GUILD", "ASPIRANTEA", Some("0"));
+        // D-645: si el personaje se borró, escribir acá creaba un archivo vacío con su nombre.
+        let existe = ruta.is_file();
+        if existe {
+            wv(&ruta, "GUILD", "ASPIRANTEA", Some("0"));
+        }
         let mut pedidos = get_var(&ruta, "GUILD", "Pedidos");
-        if !instr_text(&pedidos, &self.guild_name) {
+        if existe && !instr_text(&pedidos, &self.guild_name) {
             if !pedidos.is_empty() {
                 pedidos.push(',');
             }
@@ -476,6 +480,9 @@ impl Clan {
 
     /// `InformarRechazoEnChar`.
     pub fn informar_rechazo_en_char(&self, paths: &DataPaths, nombre: &str, detalles: &str) {
+        if !paths.charfile(nombre).is_file() {
+            return;
+        }
         wv(
             &paths.charfile(nombre),
             "GUILD",

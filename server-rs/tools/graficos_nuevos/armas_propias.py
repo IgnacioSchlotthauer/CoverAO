@@ -41,7 +41,10 @@ ARMAS = {
     25: (1690,),
     29: (1679,),
 }
-BASE_DE = {o: b for b, os_ in ARMAS.items() for o in os_}
+# Las reliquias (D-644), que nacen con dibujo propio. Van aparte para no correr los números de las otras.
+RELIQUIAS = {4: (2091, 2092, 2093, 2094, 2113, 2115), 10: (2095, 2096), 8: (2097, 2098, 2099, 2100, 2117, 2118), 7: (2101, 2102, 2103, 2104, 2116),
+             6: (2105, 2106, 2107, 2108, 2114)}
+BASE_DE = {o: b for t in (ARMAS, RELIQUIAS) for b, os_ in t.items() for o in os_}
 ANIM = {o: ANIM0 + k for k, o in enumerate(BASE_DE)}
 # El ícono, con el mango abajo a la izquierda y la punta arriba a la derecha.
 T = Image.Transpose

@@ -421,7 +421,7 @@ impl World {
         let mut dano = self.calcular_dano(ui, ni)?;
         dano = self.dano_extra_montura_barco(ui, dano)?;
         dano += self.fuego_del_anillo(ui); // D-505
-        dano -= self.npc(ni as i32)?.stats.def as i32;
+        dano -= self.def_perforada(ui, self.npc(ni as i32)?.stats.def as i32); // D-644
         if dano < 0 {
             dano = 0;
         }
@@ -432,6 +432,7 @@ impl World {
         let real = self.criatura_pierde_vida(ui, ni, dano)?;
         self.colgante_al_danar(ui, ni, real); // D-551
         self.robar_vida(ui, real);
+        self.robar_vida_con_el_arma(ui, ni, real);
         let donde = self.npcs[ni as usize].pos;
         if self.npcs[ni as usize].stats.min_hp > 0 && self.puede_apunalar(ui)? {
             self.do_apunalar(ui, ni, 0, long_to_int(dano)?)?;
@@ -1164,8 +1165,9 @@ impl World {
         if self.opts.dano_por_parte {
             dano = dano * porciento_por_parte(lugar) / 100;
         }
+        let perfora = self.potenciador(atacante, ao_data::objs::Potenciador::Perfora); // D-644
         let mut aplicar = |absorbido: &mut i32, base: i32| {
-            *absorbido = base + defbarco as i32 - resist as i32;
+            *absorbido = base * (100 - perfora) / 100 + defbarco as i32 - resist as i32;
             *absorbido = *absorbido + defmontura as i32 - resist as i32;
             dano -= *absorbido;
             if dano < 0 {
@@ -1233,6 +1235,7 @@ impl World {
         }
         self.battle_dano(atacante, victima, dano);
         self.robar_vida(atacante, real);
+        self.robar_vida_con_el_arma(atacante, 0, real);
         self.subir_skill(victima, skill::TACTICAS)?;
         let f = &self.users[atacante as usize].flags;
         if f.hambre == 0 && f.sed == 0 {
@@ -1478,6 +1481,29 @@ impl World {
         if let Some(puede) = self.battle_puede_atacar_criatura(att, ni) {
             return Ok(puede);
         }
+        if maestro > 0 && maestro != att {
+            // D-645: con la mascota de otro valen las reglas de pelear con el dueño.
+            match self.trigger_zona_pelea(att, maestro) {
+                trigger6::PERMITE => return Ok(true),
+                trigger6::PROHIBE => return Ok(false),
+                _ => {}
+            }
+            if self.opts.alineacion {
+                if self.mismo_bando(att, maestro) {
+                    self.write_console_msg(1, att, "No podés atacar la mascota de alguien de tu bando.", font::INFO);
+                    return Ok(false);
+                }
+                let apos = self.users[att as usize].pos;
+                let segura = |p: ao_data::maps::WorldPos| self.tile(p.map, p.x, p.y).is_ok_and(|t| t.trigger == trigger::ZONASEGURA as i32);
+                if !self.map_info(npos.map)?.pk || self.protegido_en_ciudad(maestro) || segura(npos) || segura(apos) {
+                    self.write_console_msg(1, att, "No podés atacar mascotas en zonas seguras", font::FIGHT);
+                    return Ok(false);
+                }
+                if self.protegido_por_nivel(att, maestro) {
+                    return Ok(false);
+                }
+            }
+        }
         // D-281: el guardia de una ciudad de facción enemiga se ataca sin seguro ni volverse
         // criminal: es guerra entre facciones (los guardias ya lo atacan a él).
         if self.opts.guardias_matables && maestro == 0 {
@@ -1548,7 +1574,7 @@ impl World {
             const SEG: &str =
                 "Para atacar mascotas de Ciudadanos debes quitar el seguro utilizando /seg";
             if !self.criminal(maestro) {
-                if self.es_armada(att) {
+                if self.es_armada(att) && !self.opts.alineacion {
                     self.write_console_msg(
                         1,
                         att,
@@ -1561,6 +1587,9 @@ impl World {
                     if self.users[att as usize].flags.seguro {
                         self.write_console_msg(1, att, SEG, font::INFO);
                         return Ok(false);
+                    }
+                    if self.opts.alineacion {
+                        return Ok(true); // Es de otro bando: no es ningún crimen.
                     }
                     self.write_console_msg(
                         1,
@@ -1730,6 +1759,7 @@ impl World {
                 }
                 self.battle_dano(ui, vuser, d as i32);
                 self.robar_vida(ui, real as i32);
+                self.robar_vida_con_el_arma(ui, 0, real as i32);
                 let ci = self.users[ui as usize].ch.char_index;
                 for quien in [ui, vuser] {
                     self.write_golpe_especial(quien, golpe + d as i32, ci);
@@ -1754,6 +1784,7 @@ impl World {
                 let real = (d2 as i32).min(self.npc(vnpc as i32)?.stats.min_hp);
                 self.colgante_al_danar(ui, vnpc, real); // D-551
                 self.robar_vida(ui, real);
+                self.robar_vida_con_el_arma(ui, vnpc, real);
                 {
                     let n = self.npc_mut_checked(vnpc as i32)?;
                     n.stats.min_hp -= d2 as i32;

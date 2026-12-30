@@ -137,11 +137,11 @@ impl Bienes {
         self.oro == 0 && self.boveda.iter().all(|c| c.0 == 0)
     }
 
-    /// El que manda si se va `quien`: el de más rol y, entre iguales, el más antiguo.
-    fn sucesor(&self, quien: &str) -> Option<String> {
+    /// El que manda si se va `quien`: el de más rol y, entre iguales, el más antiguo, de los que `sirve`.
+    fn sucesor(&self, quien: &str, sirve: impl Fn(&Ficha) -> bool) -> Option<String> {
         self.fichas
             .iter()
-            .filter(|(n, _)| **n != ucase(quien))
+            .filter(|(n, f)| **n != ucase(quien) && sirve(f))
             .max_by_key(|(_, f)| (f.rol, std::cmp::Reverse(f.entro)))
             .map(|(n, _)| n.clone())
     }
@@ -973,7 +973,8 @@ impl World {
             return self.clan_mandar_boveda(ui);
         }
         let cant = cant.min(hay);
-        let (nombre, valor) = self.obj(obj).map(|o| (o.name.clone(), o.valor))?;
+        // Los cofres de reliquias no tienen precio y cuentan de a uno.
+        let (nombre, valor) = self.obj(obj).map(|o| (o.name.clone(), if o.reliquias.is_empty() { o.valor } else { i32::MAX }))?;
         let cuenta = cuenta_como(valor, cant);
         match self.clan_cuota(ui, gi, false)? {
             Err(e) => {
@@ -1110,7 +1111,7 @@ impl World {
 
     /// `nombre`, que es el líder, deja el clan: manda el que sigue. Devuelve si había otro.
     pub fn clan_pasar_mando(&mut self, gi: i16, nombre: &str) -> VbResult<bool> {
-        let Some(s) = self.bienes(gi)?.sucesor(nombre) else { return Ok(false) };
+        let Some(s) = self.bienes(gi)?.sucesor(nombre, |_| true) else { return Ok(false) };
         self.clan_nombrar_lider(gi, &s)?;
         Ok(true)
     }
@@ -1141,7 +1142,17 @@ impl World {
             let lider = ucase(self.clan(gi)?.get_leader().trim());
             let nuevo = !self.bienes_ruta(gi).exists();
             let falta = self.bienes(gi)?.fichas.get(&lider).is_some_and(|f| ahora - f.visto > tope);
-            if falta && self.name_index(&lider) <= 0 && self.clan_pasar_mando(gi, &lider)? {
+            // D-645: a alguien que juegue. Si faltaba también el que sigue, el mando iba y venía entre los dos.
+            // De los conectados, `visto` es cuándo entraron.
+            let otro = if falta && self.name_index(&lider) <= 0 {
+                let nombres: Vec<String> = self.bienes(gi)?.fichas.keys().cloned().collect();
+                let jugando: Vec<String> = nombres.into_iter().filter(|n| self.name_index(n) > 0).collect();
+                self.bienes(gi)?.sucesor(&lider, |f| ahora - f.visto <= tope || jugando.contains(&ucase(&f.nombre)))
+            } else {
+                None
+            };
+            if let Some(otro) = otro {
+                self.clan_nombrar_lider(gi, &otro)?;
                 self.log_clanes(&format!("{}: {lider} pierde el mando por ausencia", self.guild_name(gi)));
                 self.clan_cambio(gi)?;
             } else if nuevo {
@@ -1293,9 +1304,9 @@ mod tests {
         f("NUEVO", rol::OFICIAL, 9);
         f("VIEJO", rol::OFICIAL, 2);
         f("PRIMERO", rol::MIEMBRO, 0);
-        assert_eq!(b.sucesor("Jefe").as_deref(), Some("VIEJO"));
+        assert_eq!(b.sucesor("Jefe", |_| true).as_deref(), Some("VIEJO"));
         b.fichas.retain(|n, _| n == "JEFE");
-        assert_eq!(b.sucesor("JEFE"), None);
+        assert_eq!(b.sucesor("JEFE", |_| true), None);
     }
 
     #[test]

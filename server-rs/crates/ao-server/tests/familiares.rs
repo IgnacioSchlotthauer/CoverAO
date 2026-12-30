@@ -633,6 +633,43 @@ fn bicho(s: &mut Srv, p: WorldPos) -> i16 {
     z
 }
 
+/// D-645: con la mascota de otro valen las reglas de pelear con el dueño: ni en su ciudad, ni a la de alguien del bando, ni a la de uno
+/// de nivel bajo; en la sala de duelos, siempre.
+#[test]
+fn la_mascota_tiene_las_protecciones_del_duenio() {
+    let mut s = Srv::nuevo(&format!("{COMPAT}\nalineacion = true"));
+    let (_, mago, ni, p) = con_familiar(&mut s, 1, "Mago", "ely", 5);
+    let (c, otro) = s.pj(2, "Otro", class::GUERRERO);
+    s.llevar(otro, WorldPos { x: p.x + 2, ..p });
+    let bando = |s: &mut Srv, ui: i16, imperial: bool, renegado: bool| {
+        let f = &mut s.w.users[ui as usize].faccion;
+        (f.ciudadano, f.republicano, f.renegado) = (imperial as u8, 0, renegado as u8);
+    };
+    for u in [mago, otro] {
+        s.w.users[u as usize].stats.elv = 50;
+        s.w.users[u as usize].flags.modo_combate = true;
+        s.w.users[u as usize].flags.seguro = false;
+    }
+    bando(&mut s, mago, true, false);
+    bando(&mut s, otro, true, false);
+    s.drain(c);
+    assert!(!s.w.puede_atacar_npc(otro, ni).unwrap());
+    assert!(dice(&s.drain(c), "alguien de tu bando"));
+    // Un renegado, en el campo, sí; a la de uno de nivel 8, no.
+    bando(&mut s, otro, false, true);
+    assert!(s.w.puede_atacar_npc(otro, ni).unwrap(), "{:?}", s.drain(c));
+    s.w.users[mago as usize].stats.elv = 8;
+    assert!(!s.w.puede_atacar_npc(otro, ni).unwrap());
+    s.w.users[mago as usize].stats.elv = 50;
+    // En una sala de duelo, aunque sean del mismo bando.
+    bando(&mut s, otro, true, false);
+    let donde = [s.w.users[mago as usize].pos, s.w.users[otro as usize].pos];
+    for q in donde {
+        s.w.tile_mut(q.map, q.x, q.y).unwrap().trigger = 6;
+    }
+    assert!(s.w.puede_atacar_npc(otro, ni).unwrap());
+}
+
 /// D-424: se elige cuál de sus criaturas llamar, las veces que quiera (antes D-351: una sola
 /// vez); cada una conserva su progreso.
 #[test]

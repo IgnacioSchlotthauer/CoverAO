@@ -34,7 +34,14 @@ impl World {
     /// Por cuánto se multiplica el daño de `ui` contra el NPC `ni` (1 contra usuarios, contra
     /// las criaturas de otro jugador o con `[compat] caza_por_clase` apagado).
     pub fn factor_contra_criatura(&self, ui: i16, ni: i16) -> f64 {
-        if !self.opts.caza_por_clase || ni <= 0 || ui <= 0 {
+        if ni <= 0 || ui <= 0 {
+            return 1.0;
+        }
+        self.factor_de_clase(ui, ni) * self.factor_cazadora(ui, ni) // D-644
+    }
+
+    fn factor_de_clase(&self, ui: i16, ni: i16) -> f64 {
+        if !self.opts.caza_por_clase {
             return 1.0;
         }
         if self.npcs.get(ni as usize).map_or(true, |n| n.maestro_user > 0) {

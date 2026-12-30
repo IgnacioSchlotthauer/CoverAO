@@ -52,6 +52,11 @@ pub fn ascii_validos(cad: &str) -> bool {
         .all(|&c| (97..=122).contains(&c) || c == 255 || c == 32)
 }
 
+/// Espacios de más (en las puntas o dobles) o letras que no son ASCII.
+pub(crate) fn nombre_mal_armado(name: &str) -> bool {
+    name.trim() != name || name.contains("  ") || !name.is_ascii()
+}
+
 /// D-546: al entrar o recuperar una cuenta de `Servidor/Cuentas/`.
 pub(crate) const MSG_CUENTA_DE_EJEMPLO: &str =
     "Esta cuenta es de los datos de ejemplo del juego y su contraseña es pública. Creá una cuenta nueva.";
@@ -614,7 +619,8 @@ impl World {
         constitucion: u8,
         cabeza: i16,
     ) -> VbResult<()> {
-        if !ascii_validos(name) || name.is_empty() {
+        // D-645: con un espacio en la punta era otro archivo, pero en la cuenta se leía sin él.
+        if !ascii_validos(name) || name.is_empty() || nombre_mal_armado(name) {
             self.write_error_msg(ui, "Nombre invalido.");
             return Ok(());
         }
@@ -878,6 +884,7 @@ impl World {
             }
         }
         let upper = name.to_uppercase();
+        self.correo_apartar(&upper);
         self.save_user(ui, &upper, account, name);
         self.familiar_al_crear(ui);
         self.connect_user(ui, name, account)
@@ -1504,6 +1511,7 @@ impl World {
         c.cant = 0;
         c.dest_usu = 0;
         c.objeto = 0;
+        c.obj_index = 0;
         c.dest_nick.clear();
         self.users[ui as usize].flags.comerciando = false;
     }
@@ -1989,7 +1997,7 @@ impl World {
         u.desc = None;
         u.desc_rm.clear();
         u.pos = WorldPos::default();
-        u.ip.clear();
+        // La IP es de la conexión, que después de `/SALIR` sigue abierta (el VB6 la borra): la pisa `accept`.
         u.clase = 0;
         u.email = None;
         u.genero = 0;
@@ -2198,7 +2206,10 @@ impl World {
         let num_pjs = cbyte_str(&leer.get_value("PJS", "NumPjs"))?;
         self.write(ui, &ServerPacket::ShowAccount);
         self.write_beneficios(ui, &name);
-        self.users[ui as usize].cuenta_autenticada = Some(name);
+        let u = &mut self.users[ui as usize];
+        u.cuenta_autenticada = Some(name);
+        // D-645: el tiempo esperando el código del mail no cuenta para lo que sigue.
+        u.counters.idle_count = 0;
         for i in 1..=num_pjs {
             let pj = leer.get_value("PJS", &format!("PJ{i}"));
             self.write_add_pj(ui, &pj, i);

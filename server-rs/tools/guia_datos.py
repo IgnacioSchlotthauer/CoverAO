@@ -320,6 +320,8 @@ for _n, _kv in NPC.items():
         _v = (_kv.get(f'OBJ{_k}') or '').split('-')
         if ival(_v[0]) in OBJ:
             TIRAN.setdefault(ival(_v[0]), []).append((_n, ival(_v[2]) if len(_v) > 2 else 9))
+# Las armas que sólo salen del Cofre de Reliquias (D-644): objeto -> el cofre.
+RELIQUIAS = {int(_x): _i for _i, _kv in OBJ.items() for _x in re.findall(r'\d+', _kv.get('RELIQUIAS', ''))}
 for _l in TIRAN.values():
     _l.sort(key=lambda t: (ival(NPC[t[0]].get('MAXHP')), t[0]))
 
@@ -462,6 +464,8 @@ def tramo(i):
         return 'Fabricado'
     if fs:
         return 'Misión'
+    if i in RELIQUIAS:
+        return 'Reliquia'
     if i in TIRAN:
         return 'Criaturas'
     return 'Sin fuente'
@@ -1022,7 +1026,7 @@ def problemas():
             for L in (10, 20, 30, 40, 50):
                 t = mejor(c, L, slot, solo_obtenible=False)
                 r = mejor(c, L, slot)
-                if t and not obtenible(t) and t not in TIRAN and g(t, 'VALOR') > 0 and (
+                if t and not obtenible(t) and t not in TIRAN and t not in RELIQUIAS and g(t, 'VALOR') > 0 and (
                         r is None or puntaje(t, slot, c)[:3] > puntaje(r, slot, c)[:3]):
                     if (c, t) not in [(x[0], x[1]) for x in P['sin_fuente_mejor']]:
                         P['sin_fuente_mejor'].append((c, t, L, r))
@@ -1034,7 +1038,7 @@ def problemas():
         if s == 'Accesorio' and not obtenible(i) and i not in TIRAN and nivel_min(i) > 0:
             P['accesorios_sin_fuente'].append(i)
         if s in ('Cuerpo', 'Cabeza', 'Escudo', 'Arma', 'Nudillos', 'Flechas') and not excluido(i) \
-                and not obtenible(i) and i not in TIRAN and nivel_min(i) > 0 and g(i, 'VALOR') > 0:
+                and not obtenible(i) and i not in TIRAN and i not in RELIQUIAS and nivel_min(i) > 0 and g(i, 'VALOR') > 0:
             P['creados_sin_fuente'].append(i)
         if ejercito(i) and es_ropa(i) and not VENDE.get(i):
             P['faccion_sin_venta'].append(i)
@@ -1203,6 +1207,12 @@ def _hitos_clase(c, prog, hz_c):
     for i in accesorios(c) + trofeos(c):
         if i in TIRAN and nivel_min(i) > 0:
             add(nivel_min(i), f'{nombre(i)}: lo tiran {tiran_txt(i)}')
+    rel = {}
+    for i in RELIQUIAS:
+        if clase_puede(i, c) and c not in TRABAJADORAS:
+            rel.setdefault(nivel_min(i), []).append(nombre(i))
+    for L, ns in sorted(rel.items()):
+        add(L, ('Arma' if len(ns) == 1 else 'Armas') + f' del Cofre de Reliquias: {", ".join(ns)}')
     for i in manuales(c):
         ciudades = sorted({x for n in VENDE.get(i, ()) for x in ciudades_de_npc(n)})
         precio = f"{g(i, 'VALOR'):,}".replace(',', '.')

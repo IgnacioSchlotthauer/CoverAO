@@ -53,7 +53,10 @@ impl World {
             return (0.0, 0.0, 0.0);
         }
         let m = self.data.balance.mod_clase(clase as u8);
-        (m.vel_golpe, m.vel_hechizo, m.vel_flechas)
+        let arma = self.velocidad_del_arma(ui); // D-644
+        // Sin dato (0) la clase va a la velocidad común.
+        let por = |clase: f64, arma: f64| if arma == 1.0 { clase } else { if clase > 0.0 { clase * arma } else { arma } };
+        (por(m.vel_golpe, arma.0), por(m.vel_hechizo, arma.1), por(m.vel_flechas, arma.2))
     }
 
     /// Golpe, hechizo y flechas sin contar la clase: los de `Server.ini` o, en el battle, los de
@@ -84,6 +87,7 @@ impl World {
     /// D-457: le dice al cliente nuevo cada cuánto puede pegar, lanzar, tirar flechas y tomar
     /// pociones (al entrar y si cambia de clase).
     pub fn enviar_intervalos(&mut self, ui: i16) {
+        self.users[ui as usize].velocidad_enviada = self.velocidad_del_arma(ui);
         let iv = &self.data.server_ini.intervalos;
         let combo = if self.opts.combo_estricto {
             intervalo_combo(iv.intervalo_golpe_magia).max(intervalo_combo(iv.intervalo_magia_golpe))

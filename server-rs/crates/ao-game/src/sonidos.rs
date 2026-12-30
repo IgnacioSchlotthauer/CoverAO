@@ -211,6 +211,8 @@ pub const RESPALDO: &[(u16, u8)] = &[
     (585, 46),  // Remiendo apurado (D-627)
     (586, 46),  // Cae un Cofre de Pociones (D-641)
     (587, 46),  // Se abre un Cofre de Pociones (D-641)
+    (588, 46),  // Cae un Cofre de Reliquias (D-644)
+    (589, 46),  // Se abre un Cofre de Reliquias (D-644)
 ];
 
 /// D-603: los golpes propios (`Snd1` de las criaturas que pegan cuerpo a cuerpo, `tools/sonidos/golpes.py`). Suenan cuando el golpe da y en lugar de

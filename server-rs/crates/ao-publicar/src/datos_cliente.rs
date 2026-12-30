@@ -382,6 +382,7 @@ pub fn efecto(
             partes.push(format!("Quita {} de sed", o.min_sed))
         }
         OT_BOTELLA_VACIA => partes.push("Se llena con agua".into()),
+        OT_COFRES if !o.reliquias.is_empty() => partes.push("Se abre con doble clic desde el nivel 30 y trae un arma para tu clase, mejor al 40 y al 50. Las clases de trabajo no lo pueden abrir".into()),
         OT_COFRES => partes.extend(o.cofre.as_ref().map(|c| {
             format!("Se abre con doble clic y trae entre {} y {} pociones, según tu clase: rojas y azules si usás maná, o rojas, amarillas y verdes si no", c.minimo, c.maximo)
         })),
@@ -512,6 +513,9 @@ pub fn efecto(
     }
     if let Some(t) = efecto_magico(o) {
         partes.push(t);
+    }
+    if let Some((p, cuanto)) = o.potenciador {
+        partes.push(p.texto(cuanto, o)); // D-644
     }
     if o.defensa_magica_max > 0 {
         partes.push(format!(

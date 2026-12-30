@@ -2,6 +2,22 @@
 
 Lo último que cambió en el juego.
 
+## 30 de diciembre de 2026
+
+- Cazando puede aparecer un [[Cofre de Reliquias]], muy de vez en cuando: más o menos uno cada 25 horas de caza, a cualquier nivel. Trae un arma para tu clase que no se vende, no se fabrica y no tira nadie. Se abre desde el nivel 30, y al 40 y al 50 trae mejores. Las clases de trabajo no lo pueden abrir, pero cualquiera lo puede vender a otro jugador o subastar cerrado.
+- Son 28 armas nuevas, con dibujo y efecto de fondo propios. Cada una tiene un potenciador: pega más rápido, te cura con el daño, atraviesa parte de la armadura, le saca más a las criaturas o gasta menos maná. Por ejemplo, la [[Hoja del Relámpago]], el [[Beso de Sangre]], el [[Arco del Asedio]] o el [[Báculo del Abismo Marino (DM +12)|Báculo del Abismo Marino]].
+- Si salís del juego montado, en la lista de personajes y en la web se te ve a pie, con tu ropa.
+- Las mascotas de los demás tienen la misma protección que su dueño: no se pueden atacar las de alguien de tu bando, ni en zona segura, ni las de un personaje de nivel bajo.
+- Orac: cuatro casas estaban con llave y no se podía entrar. Adentro están los intendentes del Caos, con el equipo de facción, y los mercaderes de subastas, general, magia, carpintería y minería.
+- Comercio entre jugadores: si el otro cambia o saca lo que ofreció, el comercio se cancela y los dos se enteran.
+- Los pedidos de amistad y de casamiento salen en un cartel chico y podés seguir jugando. Antes abrían una ventana que no te dejaba caminar ni usar pociones. Tampoco se pueden repetir a cada rato.
+- Correo: lo que te manda el juego con un objeto u oro llega siempre, aunque tengas la casilla llena.
+- Clanes: si el líder no entra en 30 días, el mando pasa al que sigue y que sí esté jugando. El Segundo al mando también puede ofrecer la paz y la alianza.
+- Battle: el chat de voz del clan es el de tu clan de Battle.
+- Si no podés entrar, el juego te dice por qué y vuelve a la pantalla de entrada. Antes quedaba reconectando.
+- La consola ya no salta sola cuando subís a leer mensajes viejos.
+- Varios arreglos en la seguridad de las cuentas.
+
 ## 29 de diciembre de 2026
 
 - Las monturas nuevas y las skins de montura son más grandes, del tamaño de las de siempre. Ahora va arriba tu personaje, con la ropa, el casco y el escudo que lleva puestos, o con sus skins. Antes tenían un jinete de capa gris que no era el tuyo.

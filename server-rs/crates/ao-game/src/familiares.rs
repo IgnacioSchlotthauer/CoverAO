@@ -1801,9 +1801,9 @@ impl World {
             self.play_wave(SendTarget::ToPCArea, tu, sp.wav as i32, p.x, p.y);
         }
         {
-            let u = &mut self.users[ui as usize];
-            let st = &mut u.stats;
-            st.min_man = (st.min_man - sp.mana_de(u.clase)).max(0);
+            let mana = self.mana_que_gasta(ui, &sp);
+            let st = &mut self.users[ui as usize].stats;
+            st.min_man = (st.min_man - mana).max(0);
             st.min_sta = (st.min_sta - sp.sta_requerido).max(0);
         }
         self.subir_skill(ui, ao_data::consts::skill::MAGIA)?;

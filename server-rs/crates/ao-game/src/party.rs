@@ -211,7 +211,7 @@ impl World {
         Ok(())
     }
 
-    fn exponente_nivel_party(&self) -> f32 {
+    pub(crate) fn exponente_nivel_party(&self) -> f32 {
         self.data.balance.exponente_nivel_party
     }
 

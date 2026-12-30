@@ -186,6 +186,11 @@ impl Battle {
         self.clanes.de(nombre)
     }
 
+    /// 0 si no tiene.
+    pub(crate) fn id_de_clan(&self, nombre: &str) -> u32 {
+        self.clan_de(nombre).map_or(0, |c| c.id)
+    }
+
     pub(super) fn nombre_de_clan(&self, id: u32) -> String {
         self.clanes.con(id).map_or(String::new(), |c| c.nombre.clone())
     }

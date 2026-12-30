@@ -432,6 +432,7 @@ def caminar(m, desde, llaves=False):
 
 
 _LLEGADAS = None
+_ORIGENES = collections.defaultdict(set)
 
 
 def llegadas(n):
@@ -441,9 +442,13 @@ def llegadas(n):
         _LLEGADAS = collections.defaultdict(set)
         for l in (RAIZ / 'docs-migracion/MUNDO-SALIDAS.csv').read_text(encoding='utf-8').splitlines()[1:]:
             _LLEGADAS[int(l.split(',')[1])].add(int(l.split(',')[0]))
+        _ORIGENES.update({k: set(v) for k, v in _LLEGADAS.items()})
     if isinstance(next(iter(_LLEGADAS[n]), None), int):
         pos = set()
         for o in _LLEGADAS[n]:
+            # El piso de arriba de una casa: si sólo se entra desde acá, volver no es llegar (en Orac tapaba cuatro locales con llave).
+            if _ORIGENES[o] == {n}:
+                continue
             p = ruta(o) or ruta(o, 'Servidor')
             pos |= {(s[3], s[4]) for s in csmio.leer(p).salidas if s[2] == n and o != n}
         _LLEGADAS[n] = pos

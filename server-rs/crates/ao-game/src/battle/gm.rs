@@ -353,6 +353,9 @@ impl World {
     pub(super) fn battle_guardar_de(&mut self, nombre: &str) {
         let (path, ahora) = (self.paths.charfile(nombre), self.battle_ahora());
         let Some(b) = &mut self.battle else { return };
+        if !path.is_file() {
+            return;
+        }
         let mut f = ProfileFile::load(&path);
         b.jugador(nombre).escribir(&mut f, ahora);
         if let Err(e) = f.save(&path) {

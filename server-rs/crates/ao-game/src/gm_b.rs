@@ -125,6 +125,8 @@ impl World {
     /// `Unload frmMain` ⇒ `Form_Unload` (frmMain.frm:487): cierra todas las conexiones
     /// (`CloseSocket` guarda a los logueados), loguea en `Main.log` y pide el apagado.
     pub fn gmb_unload_frm_main(&mut self) {
+        // D-645: el reto en curso queda empatado; si no, el primero en salir perdía la apuesta.
+        self.terminar_reto(None, "");
         for i in 1..=self.max_users {
             if self.users[i as usize].conn_id != -1 {
                 self.close_socket(i, true);

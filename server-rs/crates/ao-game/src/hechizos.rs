@@ -484,7 +484,7 @@ impl World {
         } else {
             1.0
         };
-        if !mana_suficiente(u.stats.min_man, sp.mana_de(u.clase), bonus) {
+        if !mana_suficiente(u.stats.min_man, self.mana_que_gasta(ui, &sp), bonus) {
             self.write_console_msg(1, ui, "No tenes suficiente mana.", font::INFO);
             return Ok(false);
         }
@@ -617,9 +617,9 @@ impl World {
 
     /// Descuenta maná y stamina tras un lanzamiento exitoso.
     fn cobrar_hechizo(&mut self, ui: i16, sp: &Hechizo, factor: Option<f64>) -> VbResult<()> {
-        let u = &mut self.users[ui as usize];
-        let st = &mut u.stats;
-        st.min_man = mana_tras_lanzar(st.min_man, sp.mana_de(u.clase), factor)?;
+        let mana = self.mana_que_gasta(ui, sp);
+        let st = &mut self.users[ui as usize].stats;
+        st.min_man = mana_tras_lanzar(st.min_man, mana, factor)?;
         st.min_sta = long_to_int(st.min_sta as i32 - sp.sta_requerido as i32)?;
         if st.min_sta < 0 {
             st.min_sta = 0;
@@ -1534,8 +1534,10 @@ impl World {
 
     /// `HechizoPropNPC` más los estados que trae el mismo hechizo (D-291).
     pub fn hechizo_prop_npc(&mut self, h: i16, ni: i16, ui: i16, b: &mut bool) -> VbResult<()> {
+        let nacio = self.npc(ni as i32)?.nacio;
         self.hechizo_prop_npc_base(h, ni, ui, b)?;
-        if *b {
+        // D-535: si la mató, en su lugar de la lista puede haber nacido otra.
+        if *b && self.npcs[ni as usize].nacio == nacio {
             let sp = self.hechizo_de(h)?;
             self.estados_de_hechizo_de_dano_npc(&sp, ni);
         }

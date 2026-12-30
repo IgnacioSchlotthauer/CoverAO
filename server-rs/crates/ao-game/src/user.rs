@@ -457,6 +457,8 @@ pub struct ComercioUsuario {
     pub dest_usu: i16,
     pub dest_nick: String,
     pub objeto: i16,
+    /// D-645: qué objeto era al ofrecerlo; si en la casilla hay otro, no hay trato.
+    pub obj_index: i16,
     pub cant: i32,
     pub acepto: bool,
 }
@@ -562,6 +564,8 @@ pub struct User {
     pub brillo_enviado: [ao_protocol::brillo::Brillo; 2],
     /// D-642: la ropa y su skin que se avisaron de cuando va montado.
     pub jinete_enviado: (i16, i16),
+    /// D-644: la velocidad del arma con la que se le avisó cada cuánto pega, lanza y tira.
+    pub velocidad_enviada: (f64, f64, f64),
     /// D-554: la foto con la que la está haciendo.
     pub foto: crate::fotos::EstadoFoto,
     /// D-430: invocación en curso, esperas y criaturas invocadas (no se guarda).
@@ -637,6 +641,7 @@ impl Default for User {
             boveda_pestania: None,
             brillo_enviado: Default::default(),
             jinete_enviado: (0, 0),
+            velocidad_enviada: (1.0, 1.0, 1.0),
             foto: Default::default(),
             invocacion: Default::default(),
             habilidades: Default::default(),

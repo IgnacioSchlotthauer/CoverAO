@@ -1237,6 +1237,15 @@ fn cambiar_de_nombre_en_todos_lados() {
 
 #[test]
 fn un_cambio_de_nombre_cortado_se_termina_al_arrancar() {
+    // D-645: las cartas de un personaje borrado no son del que toma su nombre.
+    let mut s = Srv::nuevo();
+    let u = s.pj(3, "Ulia", true);
+    s.regalar("CTA3", 500);
+    s.w.correo_guardar("Ulises", &[CartaGuardada { emisor: "Subastador".into(), texto: "x".into(), oro: 900, ..Default::default() }]);
+    assert!(s.comprar(u, 8, 500, "Ulises").dice("ahora te llamás Ulises"));
+    s.segundos(1);
+    assert!(s.save.join("Charfile/ULISES.chr").exists() && s.w.correo_leer("Ulises").is_empty());
+
     let mut s = Srv::nuevo();
     let a = s.pj(1, "Ana", true);
     s.regalar("CTA1", 1500);

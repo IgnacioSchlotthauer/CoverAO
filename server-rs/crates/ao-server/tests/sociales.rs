@@ -396,6 +396,105 @@ fn transferir_oro_conectado_y_desconectado() {
     let (_, b) = s.reentrar(2, "Dos");
     assert_eq!(s.w.users[b as usize].stats.banco, antes + 1500);
     assert_eq!(s.w.correo_leer("Dos").iter().filter(|c| c.emisor == "Banco").count(), 2);
+    // D-645: muchas transferencias no le llenan la casilla.
+    for _ in 0..45 {
+        s.cmd(ca, "TRANSFERIR dos 1");
+    }
+    assert_eq!(s.w.correo_leer("Dos").len(), 5);
+}
+
+/// D-645: con la casilla llena, lo que el sistema manda con un objeto u oro entra igual (antes se perdía).
+#[test]
+fn el_correo_del_sistema_no_pierde_lo_que_trae() {
+    let mut s = Srv::nuevo(compat_todo());
+    let (_, a) = s.pj(1, "Uno", true);
+    let oi = obj_comun(&s.w);
+    let lleva = |s: &Srv| s.w.users[a as usize].invent.object.iter().filter(|o| o.obj_index == oi).map(|o| o.amount).sum::<i16>();
+    let antes = lleva(&s);
+    for i in 0..60 {
+        assert!(s.w.correo_sistema("Uno", "Subastador", "Ganaste.", Some(ao_game::inv::Obj { obj_index: oi, amount: 1 }), i));
+    }
+    let hay = s.w.correo_leer("Uno");
+    assert_eq!((hay.len(), hay.iter().map(|c| c.cant).sum::<i16>()), (60, 60));
+    // Al retirar queda guardado en el momento: si el servidor se corta, no se pierde ni se duplica.
+    s.npc_al_lado(a, 4);
+    let c = s.w.users[a as usize].conn_id;
+    s.cmd(c, "CORREO");
+    let gld = s.w.users[a as usize].stats.gld;
+    s.extra(c, &PaqueteExtraCliente::CorreoAccion { accion: accion_correo::RETIRAR, indice: 60 });
+    assert_eq!((lleva(&s), s.w.users[a as usize].stats.gld), (antes + 1, gld + 59));
+    assert!(!s.w.correo_leer("Uno")[59].tiene_adjuntos());
+    assert_eq!(vb6compat::ini::get_var(&s.w.paths.charfile("Uno"), "STATS", "GLD"), (gld + 59).to_string());
+}
+
+/// D-645: lo ofrecido no se puede cambiar por otra cosa antes de aceptar.
+#[test]
+fn en_el_comercio_se_entrega_lo_que_se_ofrecio() {
+    let mut s = Srv::nuevo(compat_todo());
+    let (ca, a) = s.pj(1, "Uno", true);
+    let (cb, b) = s.pj(2, "Dos", true);
+    for (x, y) in [(a, b), (b, a)] {
+        let nick = s.w.users[y as usize].name.clone();
+        let u = &mut s.w.users[x as usize];
+        (u.com_usu.dest_usu, u.com_usu.dest_nick, u.flags.comerciando) = (y, nick, true);
+        u.invent.object.fill(Default::default());
+    }
+    let oi = obj_comun(&s.w);
+    s.w.users[a as usize].invent.object[4] = ao_game::user::UserObj { obj_index: oi, amount: 1, ..Default::default() };
+    s.w.users[b as usize].stats.gld = 5_000;
+    let oro = s.w.users[b as usize].invent.flag_oro();
+    s.enviar(ca, &ClientPacket::UserCommerceOffer { slot: 5, amount: 1 });
+    s.enviar(cb, &ClientPacket::UserCommerceOffer { slot: oro, amount: 5_000 });
+    s.enviar(cb, &ClientPacket::UserCommerceOk);
+    // En la casilla queda otra cosa.
+    s.w.users[a as usize].invent.object[4].obj_index = 38;
+    let gld = s.w.users[a as usize].stats.gld;
+    let m = s.enviar(ca, &ClientPacket::UserCommerceOk);
+    assert_eq!((s.w.users[b as usize].stats.gld, s.w.users[a as usize].stats.gld), (5_000, gld), "{m:?}");
+    assert_eq!(s.w.users[a as usize].invent.object[4].obj_index, 38);
+    assert!(s.drain(cb).dice("ya no tiene lo que ofreció"));
+    assert_eq!(s.w.users[b as usize].com_usu, Default::default());
+
+    // Con lo ofrecido en su lugar se hace, y los dos quedan guardados en el momento.
+    for (x, y) in [(a, b), (b, a)] {
+        let nick = s.w.users[y as usize].name.clone();
+        let u = &mut s.w.users[x as usize];
+        (u.com_usu.dest_usu, u.com_usu.dest_nick, u.flags.comerciando) = (y, nick, true);
+    }
+    s.w.users[a as usize].invent.object[4].obj_index = oi;
+    s.enviar(ca, &ClientPacket::UserCommerceOffer { slot: 5, amount: 1 });
+    s.enviar(cb, &ClientPacket::UserCommerceOffer { slot: oro, amount: 5_000 });
+    s.enviar(cb, &ClientPacket::UserCommerceOk);
+    s.enviar(ca, &ClientPacket::UserCommerceOk);
+    assert_eq!((s.w.users[a as usize].stats.gld, s.w.users[b as usize].stats.gld), (gld + 5_000, 0));
+    for (n, oro) in [("Uno", gld + 5_000), ("Dos", 0)] {
+        assert_eq!(vb6compat::ini::get_var(&s.w.paths.charfile(n), "STATS", "GLD"), oro.to_string(), "{n}");
+    }
+}
+
+/// D-645: la pregunta de amistad abre una ventana; repetirla trababa el teclado del otro.
+#[test]
+fn no_se_insiste_con_los_pedidos_de_amistad() {
+    let mut s = Srv::nuevo("amigos = true");
+    let (ca, _) = s.pj(1, "Uno", true);
+    let (cb, _) = s.pj(2, "Dos", true);
+    let (cc, _) = s.pj(3, "Tres", true);
+    let pregunta = |o: &Salida| o.extras.iter().any(|e| matches!(e, PaqueteExtra::PreguntaServidor { .. }));
+    s.cmd(ca, "ADDAMIGO Dos");
+    assert!(pregunta(&s.drain(cb)));
+    s.cmd(cb, "DELAMIGO Uno");
+    s.drain(cb);
+    for _ in 0..5 {
+        assert!(s.cmd(ca, "ADDAMIGO Dos").dice("Ya le preguntaste a Dos"));
+        assert!(!pregunta(&s.drain(cb)));
+    }
+    assert!(s.cmd(ca, "ADDAMIGO Tres").dice("Esperá unos segundos"));
+    s.pasar_ms(11_000);
+    s.cmd(ca, "ADDAMIGO Tres");
+    assert!(pregunta(&s.drain(cc)));
+    s.pasar_ms(120_000);
+    s.cmd(ca, "ADDAMIGO Dos");
+    assert!(pregunta(&s.drain(cb)));
 }
 
 #[test]
@@ -520,6 +619,18 @@ fn reto_con_apuesta() {
     let m = s.enviar(cc, &ClientPacket::Duelo);
     assert!(m.dice("La sala de duelos está llena."), "{m:?}");
     assert_eq!(s.w.users[c as usize].pos.map, 34);
+    // D-645: si algo lo guarda en medio del reto, queda con la apuesta y donde estaba: por si el servidor se corta.
+    let guardado = |s: &Srv, n: &str| {
+        let chr = s.w.paths.charfile(n);
+        (vb6compat::ini::get_var(&chr, "STATS", "GLD"), vb6compat::ini::get_var(&chr, "INIT", "Position"))
+    };
+    let antes = format!("{}-{}-{}", origen_a.map, origen_a.x, origen_a.y);
+    s.w.correo_sistema("Uno", "Subastador", "Tomá.", None, 7);
+    s.npc_al_lado(a, 4);
+    s.cmd(ca, "CORREO");
+    s.extra(ca, &PaqueteExtraCliente::CorreoAccion { accion: accion_correo::RETIRAR, indice: 1 });
+    assert_eq!((guardado(&s, "Uno"), s.w.users[a as usize].stats.gld), (("5007".into(), antes), 4007));
+    s.w.users[a as usize].stats.gld = 4000;
     // Muere Dos: gana Uno, cobra el pozo y los dos vuelven.
     s.w.user_die(b);
     let m = s.drain(ca);
@@ -530,6 +641,8 @@ fn reto_con_apuesta() {
     assert_eq!((u.pos.map, u.flags.en_duelo, u.flags.muerto), (34, 0, 1));
     assert!(s.w.sociales.reto.is_none());
     assert_eq!(s.w.map_info(840).unwrap().num_users, 0);
+    // Los dos quedaron guardados con el resultado.
+    assert_eq!((guardado(&s, "Uno").0, guardado(&s, "Dos").0), ("6000".into(), s.w.users[b as usize].stats.gld.to_string()));
 
     // Abandonar (desconectarse) es perder; empate por tiempo devuelve la apuesta.
     s.w.revivir_usuario(b);
@@ -549,7 +662,7 @@ fn reto_con_apuesta() {
         s.w.pasar_segundo();
     }
     let m = s.drain(ca);
-    assert!(m.dice("terminó empatado por tiempo"), "{m:?}");
+    assert!(m.dice("terminó empatado"), "{m:?}");
     assert_eq!(s.w.users[a as usize].pos, origen_a);
     assert_eq!(s.w.users[b as usize].flags.en_duelo, 0);
 }

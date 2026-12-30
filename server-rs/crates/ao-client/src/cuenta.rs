@@ -120,6 +120,7 @@ impl App {
     /// escrita (el cliente nunca la guarda; "Recordar" guarda sólo el nombre de la cuenta).
     pub fn volver_al_login(&mut self) {
         self.pantalla = Pantalla::Conectar;
+        self.cuenta_reintento = false;
         self.clave.clear();
         self.ver_clave = false;
         self.borrar_pj = None;
@@ -365,6 +366,7 @@ impl App {
 
     /// `ErrorMsg` o `ShowMessageBox`.
     pub(crate) fn mensaje_del_servidor(&mut self, m: String) {
+        self.servidor_hablo = true;
         if matches!(self.al_conectar, AlConectar::CrearCuenta { .. } | AlConectar::Recuperar(_)) {
             self.contesto = Some(m);
         } else {

@@ -750,8 +750,9 @@ fn cofres_de_pociones_por_hora_de_caza() {
     for n in w.npcs.iter().skip(1).filter(|n| n.flags.npc_active && n.hostile == 1) {
         assert!(!n.invent.object.iter().any(|o| (36..=39).contains(&o.obj_index)), "{} tira pociones sueltas", n.name);
     }
-    let (cofre, por_hora) = w.data.drop_global.as_ref().unwrap().cofre.unwrap();
-    assert_eq!((cofre, por_hora), (2089, 2.0));
+    let cofres = w.data.drop_global.as_ref().unwrap().cofres.clone();
+    assert_eq!(cofres, [(2089, 2.0), (2090, 0.04)]);
+    let (cofre, por_hora) = cofres[0];
     w.users[1].flags.user_logged = true;
     w.users[1].name = "Cazador".into();
     w.users[1].invent.max_slots = 25;
@@ -763,18 +764,18 @@ fn cofres_de_pociones_por_hora_de_caza() {
         npc.flags.reaparece_min = 1;
         let hora = w.elu_nivel(n) as f64 / ao_game::pelea_bajos::horas_de_nivel(n);
         npc.give_exp = (hora / 100.0).round() as i32;
-        let c = w.chance_de_cofre(&npc, 1).unwrap();
+        let c = w.chance_de_cofre(&npc, 1, por_hora).unwrap();
         assert!((c - 0.02).abs() < 0.0005, "nivel {nivel}: {c}");
         npc.give_exp = (hora * 3.0).min(2.0e9) as i32;
-        assert!(w.chance_de_cofre(&npc, 1).unwrap() <= 1.0);
+        assert!(w.chance_de_cofre(&npc, 1, por_hora).unwrap() <= 1.0);
     }
     // Con ayuda contra una muy por encima se cobra menos experiencia, y la chance baja igual (D-532).
     w.users[1].stats.elv = 10;
     npc.give_exp = 10_000;
-    let bien = w.chance_de_cofre(&npc, 1).unwrap();
+    let bien = w.chance_de_cofre(&npc, 1, por_hora).unwrap();
     npc.flags.reaparece_min = 0;
     (npc.stats.max_hp, npc.stats.max_hit) = (84_000, 100);
-    assert!(w.chance_de_cofre(&npc, 1).unwrap() < bien * 0.6);
+    assert!(w.chance_de_cofre(&npc, 1, por_hora).unwrap() < bien * 0.6);
     w.users[1].stats.elv = 50;
     // El sorteo da lo que dice la chance.
     npc.flags.reaparece_min = 1;

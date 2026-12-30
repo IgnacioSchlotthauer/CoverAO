@@ -2956,6 +2956,87 @@ fn caza_seguida() {
     }
 }
 
+impl Srv {
+    /// Le pone esa arma a `l` en lugar de la que eligió.
+    fn con_arma(&mut self, l: &mut Luchador, oi: i16) {
+        let _ = self.w.desequipar(l.ui, SLOT_ARMA);
+        l.eq.arma = self.equipar_mejor(l.conn, l.ui, SLOT_ARMA, &[oi]);
+        assert_eq!(l.eq.arma, oi, "no se puede equipar {}", nombre_obj(&self.w, oi));
+    }
+}
+
+/// D-644: cuánto rinden las reliquias contra lo mejor que se compra o se fabrica a su nivel. Cada una pelea `MATRIZ_REPS` (60) duelos con
+/// pociones contra otro igual que lleva esa otra arma, y caza las mismas criaturas. `RELIQUIAS=2091,2092` mide sólo ésas.
+#[test]
+#[ignore]
+fn reliquias_contra_lo_mejor() {
+    let (reps, hilos) = (env_u32("MATRIZ_REPS", 60), env_u32("MATRIZ_HILOS", 3) as usize);
+    let solo: Vec<i16> = std::env::var("RELIQUIAS").unwrap_or_default().split(',').filter_map(|x| x.parse().ok()).collect();
+    let s = Srv::nuevo(1070);
+    let lista: Vec<i16> = (1..=s.w.data.objs.num()).filter(|&i| s.w.obj(i).is_ok_and(|o| o.potenciador.is_some())).collect();
+    let mut trabajos: Vec<(u8, i16, u8)> = Vec::new();
+    for &oi in lista.iter().filter(|o| solo.is_empty() || solo.contains(o)) {
+        let o = s.w.obj(oi).unwrap();
+        trabajos.extend(CLASES_COMBATE.iter().filter(|c| !o.clase_prohibida_v09.contains(c)).map(|&c| (c, oi, o.min_elv)));
+    }
+    drop(s);
+    let copia = trabajos.clone();
+    let r = en_paralelo(trabajos, hilos, 1071, move |s, &(clase, oi, nivel)| {
+        let raza = if es_magico(clase) { race::ELFO } else { race::HUMANO };
+        let (mut gano, mut hubo) = (0, 0);
+        for k in 0..reps {
+            let (mut a, mut b) = (s.luchador(clase, raza, nivel), s.luchador(clase, raza, nivel));
+            // Una vez la tiene el primero y otra el segundo.
+            s.con_arma(if k % 2 == 0 { &mut a } else { &mut b }, oi);
+            let r = s.duelo(&mut a, &mut b, 7000 + k, true, 300_000);
+            s.cerrar(a.c1, a.conn);
+            s.cerrar(b.c1, b.conn);
+            if std::env::var("MATRIZ_DEPURAR").is_ok() {
+                let m = [&r.m[k as usize % 2], &r.m[1 - k as usize % 2]].map(|m| (m.dano_hechizos + m.dano_golpes, m.hechizos_ok, m.golpes_ok, m.golpes_fallados, m.pociones_rojas, m.pociones_azules));
+                println!("{} {k}: gana {:?} en {} ms; con reliquia {:?}; sin {:?}", nombre_clase(clase), r.ganador.map(|g| g == k as usize % 2), r.ms, m[0], m[1]);
+            }
+            hubo += r.ganador.is_some() as u32;
+            gano += (r.ganador == Some(k as usize % 2)) as u32;
+        }
+        // Cinco criaturas comunes que mata cómodo.
+        let mut bichos: Vec<(i32, i16)> = cazables(&s.w).into_iter().map(|c| (c.0, c.1)).filter(|c| c.0 <= nivel as i32 * 7 / 10).collect();
+        bichos.sort_by_key(|c| -c.0);
+        bichos.truncate(5);
+        let mut mide = |con: Option<i16>| {
+            let (mut ms, mut azules, mut mejor) = (0u64, 0u32, 0i16);
+            for (k, &(_, c)) in bichos.iter().enumerate() {
+                for j in 0..4 {
+                    let mut l = s.luchador(clase, raza, nivel);
+                    let ap = s.aprender_apoyo(&l);
+                    s.con_hechizo_de_caza(&mut l);
+                    mejor = l.eq.arma;
+                    if let Some(oi) = con {
+                        s.con_arma(&mut l, oi);
+                    }
+                    let x = s.cazar(&mut l, &ap, c, 9000 + (k * 10 + j) as u32);
+                    ms += x.ms as u64;
+                    azules += x.azules;
+                    s.cerrar(l.c1, l.conn);
+                }
+            }
+            (ms, azules, mejor)
+        };
+        let (sin, con) = (mide(None), mide(Some(oi)));
+        (gano, hubo, sin, con, nombre_obj(&s.w, oi).to_string(), nombre_obj(&s.w, sin.2).to_string())
+    });
+    println!("nivel | clase | reliquia | contra | gana % | matar criaturas, tiempo % | azules sin | con");
+    for ((clase, _, nivel), (gano, hubo, sin, con, a, b)) in copia.iter().zip(&r) {
+        println!(
+            "{nivel} | {} | {a} | {b} | {:.0} | {:.0} | {} | {}",
+            nombre_clase(*clase),
+            *gano as f64 * 100.0 / (*hubo).max(1) as f64,
+            con.0 as f64 * 100.0 / sin.0.max(1) as f64,
+            sin.1,
+            con.1
+        );
+    }
+}
+
 /// Una onda expansiva de prueba (P-281): cada golpe que le entra a la criatura elegida les saca `por_ciento` a las que
 /// tiene pegadas, como mucho una vez cada `cada` ms. No existe en el juego: es para medir cuánto aceleraría el nivel.
 #[derive(Clone, Copy, Debug)]

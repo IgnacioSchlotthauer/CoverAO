@@ -638,6 +638,34 @@ fn ausencia_disolver_y_faccion() {
         .dice("ya no existe"));
 }
 
+/// D-645: si faltan el líder y el que le sigue, manda el primero que juega, y no va y viene entre ellos. El Segundo también ofrece la paz.
+#[test]
+fn el_mando_pasa_a_uno_que_juegue() {
+    let mut s = Srv::nuevo(COMPAT);
+    let (ana, beto, caro) = (s.pj(1, "Ana", true), s.pj(2, "Beto", true), s.pj(3, "Caro", true));
+    let gi = s.fundar(ana, "Los Halcones");
+    s.entra(ana.0, beto, "Los Halcones");
+    s.entra(ana.0, caro, "Los Halcones");
+    s.cmd(ana.0, "CLAN ROL 4 Beto");
+    s.salir(ana.0);
+    s.salir(beto.0);
+    s.salir(caro.0);
+    s.dias(20);
+    let caro = s.reentrar(3, "Caro");
+    s.salir(caro.0);
+    s.dias(12);
+    for _ in 0..3 {
+        s.w.clanes_por_ausencia().unwrap();
+        assert_eq!(s.w.guild_leader(gi), "Caro");
+    }
+    // Sin nadie que juegue no cambia nada.
+    s.dias(40);
+    for _ in 0..3 {
+        s.w.clanes_por_ausencia().unwrap();
+        assert_eq!(s.w.guild_leader(gi), "Caro");
+    }
+}
+
 /// D-612 (P-286): "los clanes sólo son de faccionarios: armadas, milicianos y caos. Varias facciones en un mismo clan no".
 #[test]
 fn solo_los_ejercitos_y_de_a_uno() {

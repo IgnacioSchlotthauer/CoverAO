@@ -78,6 +78,9 @@ impl App {
 
     /// Atiende todos los eventos de red pendientes (como mucho unos cientos por cuadro).
     pub fn procesar_red(&mut self) {
+        if self.reconectar_a.is_some_and(|t| get_time() >= t) {
+            self.conectar(AlConectar::EntrarCuenta);
+        }
         for _ in 0..2000 {
             let Some(red) = self.red.as_mut() else { return };
             let Some(ev) = red.recibir() else { return };
@@ -147,7 +150,10 @@ impl App {
                 flag_oro,
             } => self.disposicion_inventario(casillas, equipo, flag_oro),
             ao_protocol::PaqueteExtra::PreguntaServidor { texto, comando } => {
-                self.v.confirmar = Some((texto, AlConfirmar::Extra(comando)));
+                // Con otra sin contestar no la pisa: ya salió escrita en la consola.
+                if self.v.pregunta_servidor.is_none() {
+                    self.v.pregunta_servidor = Some((texto, comando, get_time()));
+                }
             }
             // D-350: panel del familiar.
             ao_protocol::PaqueteExtra::Familiar { abrir, info } => {
@@ -417,17 +423,28 @@ impl App {
                         self.mensaje(e);
                     }
                     self.volver_al_login();
-                } else {
+                } else if self.cuenta_mostrada {
                     // El servidor cierra tras un error de creación/entrada: volver a abrir la
                     // cuenta para que se pueda seguir.
                     self.conectar(AlConectar::EntrarCuenta);
+                } else if !self.servidor_hablo && !self.cuenta_reintento {
+                    // Cerró sin decir nada: dos conexiones en el mismo segundo. Una vez más, después de ese segundo.
+                    self.cuenta_reintento = true;
+                    self.conectando = true;
+                    self.reconectar_a = Some(get_time() + 1.2);
+                } else {
+                    // C-305: no dejó entrar. Insistir gastaba los intentos de contraseña.
+                    if self.mensajes.is_empty() && !self.servidor_hablo {
+                        self.mensaje("El servidor cerró la conexión. Volvé a entrar.");
+                    }
+                    self.volver_al_login();
                 }
             }
             _ => {
-                if let Some(e) = error {
-                    if self.mensajes.is_empty() {
-                        self.mensaje(e);
-                    }
+                // El motivo que mandó puede estar ya en la pantalla: el cierre llega aparte.
+                let callado = || (!self.servidor_hablo).then(|| "El servidor cerró la conexión sin contestar. Probá de nuevo.".to_string());
+                if let Some(m) = error.or_else(callado).filter(|_| self.mensajes.is_empty()) {
+                    self.mensaje(m);
                 }
                 self.pantalla = Pantalla::Conectar;
             }
@@ -1348,6 +1365,8 @@ impl App {
                 }
             }
             S::ShowAccount => {
+                self.cuenta_mostrada = true;
+                self.cuenta_reintento = false;
                 self.pjs.clear();
                 (self.pj_sel, self.pj_pagina) = (None, 0);
                 // D-207: después de borrar un personaje llega la lista de nuevo.

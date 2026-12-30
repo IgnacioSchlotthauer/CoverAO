@@ -307,8 +307,8 @@ impl World {
         let ahora = self.tactual();
         let r = if para == Para::Entrar {
             self.mandar_para_entrar(ip, cuenta, &mail)
-        } else if vigente.as_ref().is_some_and(|v| v.es_reciente(ahora)) {
-            Ok(())
+        } else if let Some(v) = vigente.as_ref().filter(|v| v.es_reciente(ahora)) {
+            v.sirve_todavia()
         } else {
             self.mandar_codigo(ip, cuenta, &para, &mail).map(|v| self.web_esperar(k, Some((para.clone(), Some(v)))))
         };

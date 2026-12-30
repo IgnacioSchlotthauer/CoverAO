@@ -33,6 +33,8 @@ use ao_protocol::PaqueteExtra;
 pub const MAX_AMIGOS: usize = 5;
 /// Un pedido de amistad o una propuesta de casamiento vencen a los 2 minutos.
 pub const VENCE_PEDIDO_MS: i32 = 120_000;
+/// D-645: entre una pregunta y otra a personas distintas.
+const ENTRE_PREGUNTAS_MS: i32 = 10_000;
 /// Distancia al sacerdote para proponer casamiento (V0.9: 5).
 pub const DISTANCIA_SACERDOTE: i32 = 5;
 /// Distancia entre los novios (V0.9 pedía 1; 2 deja casarse en diagonal).
@@ -54,6 +56,9 @@ pub struct EstadoVinculos {
     pub parejas_cargadas: bool,
     /// Propuestas de casamiento: quién propuso (mayúsculas) → (a quién, en mayúsculas; cuándo).
     pub propuestas: HashMap<String, (String, i32)>,
+    /// D-645: cuándo le preguntó cada uno a cada otro ("QUIEN>A QUIEN") y a cualquiera ("QUIEN>"). La pregunta abre un cartel: se borra
+    /// sólo si el otro acepta, para que nadie pueda insistir.
+    pub preguntas: HashMap<String, i32>,
     /// Intentos fallidos de recuperar cuenta (D-208): IP o cuenta → (cantidad, desde cuándo).
     pub intentos_recuperar: HashMap<String, (u32, i32)>,
     /// Contraseñas mal escritas al borrar un personaje (D-207), por conexión.
@@ -371,6 +376,25 @@ impl World {
         self.enviar_lista_amigos(ui);
     }
 
+    /// D-645: `yo` quiere preguntarle algo a `otro`. Si se lo preguntó hace poco, o a cualquiera hace un momento, qué contestarle; si no,
+    /// lo anota.
+    fn pregunta_repetida(&mut self, yo: &str, otro: &str) -> Option<String> {
+        let ahora = self.tactual();
+        let hace = |v: &HashMap<String, i32>, k: &str| v.get(k).map(|t| ahora.wrapping_sub(*t)).filter(|t| *t >= 0);
+        let (a_el, a_todos) = (format!("{}>{}", up(yo), up(otro)), format!("{}>", up(yo)));
+        let p = &mut self.vinculos.preguntas;
+        if hace(p, &a_el).is_some_and(|t| t < VENCE_PEDIDO_MS) {
+            return Some(format!("Ya le preguntaste a {otro}. Esperá su respuesta."));
+        }
+        if hace(p, &a_todos).is_some_and(|t| t < ENTRE_PREGUNTAS_MS) {
+            return Some("Esperá unos segundos antes de preguntarle a otro.".into());
+        }
+        p.retain(|_, t| (0..VENCE_PEDIDO_MS).contains(&ahora.wrapping_sub(*t)));
+        p.insert(a_el, ahora);
+        p.insert(a_todos, ahora);
+        None
+    }
+
     /// `/ADDAMIGO nick`: pide la amistad o acepta la que el otro pidió (V0.9 `/FADD`, `/FACCEPT`).
     pub fn agregar_amigo(&mut self, ui: i16, nick: &str) {
         if !self.opts.amigos {
@@ -427,10 +451,15 @@ impl World {
                 self.info(ui, "No se pudo guardar la lista de amigos. Probá más tarde.");
                 return;
             }
+            self.vinculos.preguntas.remove(&format!("{}>{k_yo}", up(&otro)));
             self.info(ui, &format!("{otro} ahora es tu amigo."));
             self.info(t, &format!("{yo} aceptó tu pedido: ahora es tu amigo."));
             self.enviar_lista_amigos(ui);
             self.enviar_lista_amigos(t);
+            return;
+        }
+        if let Some(m) = self.pregunta_repetida(&yo, &otro) {
+            self.info(ui, &m);
             return;
         }
         let k_otro = up(&otro);
@@ -616,6 +645,10 @@ impl World {
         }
         let yo = self.users[ui as usize].name.clone();
         let otro = self.users[t as usize].name.clone();
+        if let Some(m) = self.pregunta_repetida(&yo, &otro) {
+            self.info(ui, &m);
+            return;
+        }
         let ahora = self.tactual();
         self.vinculos.propuestas.insert(up(&yo), (up(&otro), ahora));
         self.info(ui, &format!("Le propusiste casamiento a {otro}. Esperá su respuesta."));
@@ -657,6 +690,7 @@ impl World {
             self.info(ui, "No se pudo registrar el casamiento. Probá más tarde.");
             return;
         }
+        self.vinculos.preguntas.remove(&format!("{}>{}", up(&otro), up(&yo)));
         let pos = self.users[ui as usize].pos;
         let mapa = self.map_info(pos.map).map(|m| m.name.trim().to_string()).unwrap_or_default();
         let m = if mapa.is_empty() {

@@ -53,12 +53,16 @@ que querés.
 | **Flechas** (32) | Munición de los arcos. | `MinHIT`, `MaxHIT` |
 | **Nudillos** (46) | Arma de artes marciales. | `MinHIT`, `MaxHIT`, `Anim` |
 | **Barco** (31) | Navegar. | `NumRopaje` (barco que se ve), `MinSkill` (navegación) |
+| **Cofre** (53) | Se abre con doble clic: da pociones según la clase o, con `Reliquias`, un arma de la lista. | `CofreMinimo`, `CofreMaximo`, `ConMana`, `SinMana`; o `Reliquias` |
 | **Pasaje** (36) | Viaje en barco a otro puerto. | mapa y posición de destino |
 | **Instrumento** (26) | Suena al usarlo. | `SND1` |
 | **Material** (29), **Piel** (30), **Mineral** (23) | Para vender o fabricar. | — |
 | **Llave** (9), **Libro** (12) | Abre puertas / se lee. | `Clave` / `Texto` |
 | **Anillo** (18) — parcial | Defensa mágica. Los anillos especiales (laúd, súper anillo) los reconoce el juego por su número: uno nuevo no los copia. | `DefensaMagica` |
 | **Montura** (44) — parcial | Montar. El servidor no lee la skill mínima en las monturas. | `NumRopaje`, `MINDEF`/`MAXDEF` |
+
+Un **arma** o unos **nudillos** también pueden llevar `Potenciador` (velocidad, robo de vida, perforar armadura, daño a criaturas o ahorro de maná): los valores que ya están
+medidos son los de `docs-migracion/RELIQUIAS.md`.
 
 Los tipos 16 y 17 (escudo y casco "viejos") **no se equipan**: usá el 3 con Subtipo 2 o 1. Los
 tipos 21, 47, 48, 49 y 37 no hacen nada en el juego. El editor avisa si elegís uno de esos.

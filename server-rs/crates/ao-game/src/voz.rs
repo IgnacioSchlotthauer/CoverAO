@@ -39,7 +39,7 @@ pub struct Persona {
     /// Claves de los que no quiere oír.
     pub callados: Vec<u64>,
     /// D-534: para los canales. 0 = no tiene.
-    pub clan: i16,
+    pub clan: u32,
     pub grupo: i16,
     pub nombre: String,
 }
@@ -127,7 +127,10 @@ impl World {
                             .map(|o| o.voz_token)
                             .collect()
                     },
-                    clan: u.guild_index,
+                    clan: match &self.battle {
+                        Some(b) => b.id_de_clan(&clave),
+                        None => u.guild_index.max(0) as u32,
+                    },
                     grupo: u.party_index,
                     nombre: u.name.clone(),
                 }

@@ -815,9 +815,7 @@ impl App {
                 self.aviso_muerto();
                 return;
             }
-            let nombre = raw.split(' ').next().unwrap_or("")[1..]
-                .replace('+', " ")
-                .to_uppercase();
+            let nombre = nick.replace('+', " ");
             if nombre.is_empty() || nick.is_empty() {
                 return;
             }

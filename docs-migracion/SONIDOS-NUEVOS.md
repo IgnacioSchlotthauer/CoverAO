@@ -345,3 +345,12 @@ hechizos.
 | 587 | Se abre un cofre | 46 | 0,42 | Fantasy RPG game sound: small wooden chest lid creaks open quickly, then several small glass bottles clink gently |
 
 Salen de `server-rs/tools/sonidos/plan_p317.json`, con los mismos pasos que los de P-292.
+
+### El Cofre de Reliquias (D-644, P-319)
+
+| Número | Para qué | Respaldo | Segundos | Pedido |
+|---|---|---|---|---|
+| 588 | Aparece un cofre (sólo lo oye quien lo encontró) | 46 | 1 | Fantasy RPG game sound: a wooden treasure chest with iron bands lands on stone with a crisp clack, then two bright magical bell chimes |
+| 589 | Se abre un cofre | 46 | 1,58 | Fantasy RPG game sound: an old golden lock clicks and turns, a heavy chest lid opens, then a short warm magical glow swells and a blade rings softly |
+
+Salen de `server-rs/tools/sonidos/plan_p319.json`.

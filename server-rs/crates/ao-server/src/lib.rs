@@ -226,6 +226,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
     if let Some((opciones, datos)) = modo_battle {
         w.battle_iniciar(opciones, datos);
     }
+    w.sacar_nombres_mal_armados();
     w.premium_abrir();
     w.mercado_abrir();
     // `/RELOADSINI` vuelve a aplicar los intervalos de server.toml (D-055).

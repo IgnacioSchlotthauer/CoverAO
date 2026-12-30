@@ -341,7 +341,7 @@ impl App {
         let x = vista.x + 8.0;
         if let Some(m) = v.tecla.or(v.estado.hablo) {
             let nadie = match m {
-                modo::CLAN if !self.mundo.personajes.get(&self.mundo.user_char).is_some_and(|p| p.nombre.contains('<')) => {
+                modo::CLAN if !self.mundo.personajes.get(&self.mundo.user_char).is_some_and(|p| if self.battle.activo { !p.clan.is_empty() } else { p.nombre.contains('<') }) => {
                     Some("No tenés clan: nadie te oye")
                 }
                 modo::GRUPO if self.mundo.party.is_empty() => Some("No estás en ningún grupo: nadie te oye"),

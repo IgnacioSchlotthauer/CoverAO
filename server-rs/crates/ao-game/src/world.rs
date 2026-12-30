@@ -23,6 +23,8 @@ pub const TICK_BASE_MS: u64 = 3_600_000;
 
 /// `MAXCHARS` (Declares.bas:286).
 pub const MAXCHARS: i16 = 10000;
+/// D-645: conexiones por IP que todavía no están jugando.
+pub const CONEXIONES_SIN_JUGAR: usize = 10;
 
 /// Orden para la capa de red.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1233,6 +1235,13 @@ impl World {
     pub fn accept(&mut self, conn: i32, ip: &str) -> bool {
         // wskapiAO.bas:402: antes de buscar slot.
         if self.opts.limite_conexiones_ip && !self.ip_security_aceptar_nueva_conexion(ip) {
+            self.outbox.push(NetCmd::Close(conn));
+            return false;
+        }
+        // D-645: las que no están jugando, hasta diez por IP (`LIMITECONEXIONESxIP`, SecurityIp.bas), para que una sola no llene el servidor.
+        if self.opts.limite_conexiones_ip
+            && self.users.iter().skip(1).filter(|u| u.conn_id != -1 && !u.flags.user_logged && u.ip == ip).count() >= CONEXIONES_SIN_JUGAR
+        {
             self.outbox.push(NetCmd::Close(conn));
             return false;
         }

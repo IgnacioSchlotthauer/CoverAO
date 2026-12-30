@@ -1077,6 +1077,24 @@ impl World {
         Ok(())
     }
 
+    /// D-645: después de dar o recibir algo que del otro lado se escribe en el disco en el momento (una carta, un lote, el
+    /// banco de un desconectado). Si el servidor se corta, no queda duplicado ni perdido. En la sala de un reto o de un
+    /// torneo se guarda donde estaba, como al salir, y con lo que puso: la apuesta sólo existe en memoria.
+    pub(crate) fn guardar_lo_que_dio(&mut self, ui: i16) {
+        let es = |n: &String| n.eq_ignore_ascii_case(&self.users[ui as usize].name);
+        let apuesta = self.sociales.reto.as_ref().filter(|r| es(&r.a) || es(&r.b)).map_or(0, |r| r.oro);
+        let inscripcion = self.torneos.actual.as_ref().filter(|t| !t.en_curso && t.inscriptos.iter().any(es)).map_or(0, |t| t.inscripcion);
+        let u = &mut self.users[ui as usize];
+        let (pos, gld) = (u.pos, u.stats.gld);
+        if u.flags.en_duelo == 1 || u.flags.en_death == 1 {
+            u.pos = u.aux_pos;
+        }
+        u.stats.gld = gld.saturating_add(apuesta).saturating_add(inscripcion);
+        self.guardar_ahora(ui);
+        let u = &mut self.users[ui as usize];
+        (u.pos, u.stats.gld) = (pos, gld);
+    }
+
     pub(crate) fn guardar_ahora(&mut self, ui: i16) {
         let n = self.users[ui as usize].name.to_uppercase();
         self.save_user(ui, &n, "", "");
@@ -1091,7 +1109,7 @@ impl World {
         if self.es_gm(ui) {
             return Err("Los permisos del staff van por nombre: un GM no puede cambiárselo.".into());
         }
-        if nuevo.is_empty() || nuevo.len() > LARGO_NOMBRE || !ascii_validos(nuevo) || !nuevo.is_ascii() || nuevo.contains("  ") {
+        if nuevo.is_empty() || nuevo.len() > LARGO_NOMBRE || !ascii_validos(nuevo) || crate::tcp::nombre_mal_armado(nuevo) {
             return Err(format!("El nombre lleva sólo letras sin acentos y espacios, hasta {LARGO_NOMBRE}."));
         }
         if nuevo.eq_ignore_ascii_case(&viejo) {
@@ -1159,7 +1177,10 @@ impl World {
         }
         let (de, a) = (self.paths.charfile(viejo), self.paths.charfile(nuevo));
         let hecho = match (de.is_file(), a.is_file()) {
-            (true, false) => std::fs::rename(&de, &a),
+            (true, false) => {
+                self.correo_apartar(nuevo);
+                std::fs::rename(&de, &a)
+            }
             (false, true) => Ok(()),
             _ => Err(std::io::Error::other("no está el personaje o el nombre ya está usado")),
         };

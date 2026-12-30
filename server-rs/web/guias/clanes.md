@@ -31,7 +31,7 @@ Los clanes que no eran de un ejército conservan todo: la gente, el oro, la bóv
 | Miembro | Ve la bóveda y saca un poco por día |
 | Recluta | Habla y deposita |
 
-El que recién entra no puede sacar nada por 3 días. Si el líder no aparece en 30 días, el mando pasa solo.
+El que recién entra no puede sacar nada por 3 días. Si el líder no aparece en 30 días, el mando pasa al que sigue y que sí esté jugando.
 
 ## La bóveda y la sede
 

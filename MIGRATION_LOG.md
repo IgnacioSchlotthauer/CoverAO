@@ -8762,3 +8762,61 @@ Pedido P-318: "todas las monturas quedaron extremadamente chicas y desproporcion
 El ícono del Cofre de Pociones (D-641) salió con el gráfico 32714, que era la caminata hacia el oeste de la Armadura de Placas Completa +2 (Bajos): con esa ropa, un gnomo o
 un enano se veía como un cofre al ir para ese lado. El programa que escribe el ícono borraba el renglón que ya tenía ese número. La caminata volvió y el cofre usa el 17499.
 Ahora el programa se niega a pisar un número ajeno, y una prueba (`los_graficos_de_d415_entran_en_el_cliente`) mira que cada ropa nueva camine.
+
+## D-644 — El Cofre de Reliquias y sus 28 armas
+
+Pedido P-319: "Faltarían cofres también que droppeen armas que solo se consiguen mediante cofres, esas sí suelen ser buenas, tienen mejoras de velocidad de ataque o
+potenciadores buenos". No existe en el VB6.
+
+- **El cofre** (objeto 2090, `Reliquias=` con la lista) cae con la cuenta del de pociones (D-641), uno cada 25 horas de caza: `[RELIQUIAS] PorHora=0.04`. Va al inventario, en grupo
+  cada uno tiene su sorteo y lo puede vender. Al abrirlo da un arma de la clase de quien lo abre, del escalón más alto que alcanza (30, 40 o 50), y se enteran todos.
+- Se decide **al abrirlo y no al caer**: el mismo cofre vale algo para cualquiera, y uno de nivel bajo lo puede guardar. Las clases de trabajo no lo abren.
+- **Potenciadores** (`Potenciador=nombre,cuánto`, `ao-game/src/potenciadores.rs`): velocidad, robo de vida, perforar, daño a criaturas y ahorro de maná. Uno por arma. La
+  velocidad pasa por los mismos intervalos que la clase, así que el control de velocidad y el cliente la conocen. El robo de vida y el daño a criaturas no sirven contra jefes.
+- **Medido** contra la mejor arma de tienda o fabricada del mismo nivel: casi todas ganan entre 45 y 65 de cada 100 duelos iguales. Con más, la que decidiría es el arma.
+- El golpe en área de las dos hachas es el de siempre (35 %).
+- Están en la Guía de mi clase, en la wiki y en el editor de datos. En el Battle no aparecen: su tienda es aparte.
+- La tabla, el método y cómo sumar una están en `docs-migracion/RELIQUIAS.md`.
+
+## D-645 — Revisión general: 25 errores corregidos en el servidor
+
+Una revisión del código por partes (cuentas, comercio y correo, pelea, mundo y Battle), con cada hallazgo comprobado por separado. Lo que cambió:
+
+**Cuentas**
+- Un personaje nuevo no puede tener espacios en las puntas ni dobles en el nombre, ni letras fuera del alfabeto inglés: el nombre se leía distinto en la cuenta que en su archivo.
+  Al prender, el servidor saca de las cuentas los que hubiera, aparta sus archivos en `Borrados/` y avisa si un personaje figura en dos cuentas (`PersonajesBorrados.log`, "REVISAR").
+- Una IP puede tener diez conexiones abiertas sin jugar, y sin entrar a la cuenta la conexión se corta a los minutos aunque mande mensajes.
+- Las contraseñas que se comprueban en el hilo del juego (borrar un personaje, cambiarla) van hasta tres cada diez segundos por cuenta.
+- Con los intentos de un código gastados, pedir otro avisa que hay que esperar un minuto. Antes contestaba "te lo mandamos" sin mandarlo.
+- Un personaje nuevo, o uno que se cambia el nombre, no hereda el correo de uno viejo que se llamaba así. Borrar uno saca también su solicitud a un clan, y no se puede si tiene algo en subasta.
+
+**Oro y objetos**
+- En el comercio entre jugadores se anota qué objeto se ofreció: si en esa casilla hay otro al aceptar, se cancela.
+- Una carta del sistema con un objeto u oro entra siempre, aunque la casilla esté llena; antes se perdía. Los avisos sin nada adentro son hasta cinco por remitente.
+- Lo que sale del personaje hacia el correo, la casa de subastas o una transferencia se guarda en el momento: un corte no lo duplica ni lo pierde.
+- En el comercio, una transferencia o un duelo se guardan los dos personajes a la vez. En medio de un duelo o anotado en un torneo se guarda con lo que apostó.
+- No se transfiere oro a un personaje que está a la venta. Al apagar el servidor en medio de un duelo, cada uno recupera su apuesta.
+
+**Pelea**
+- Las mascotas tienen las protecciones de su dueño: no se atacan las de alguien del mismo bando, ni en zona segura, ni las de uno de nivel bajo. En una sala de duelo, sí.
+  Atacar la de un enemigo no convierte a nadie en criminal. En el VB6 no había bandos y esa regla era la de ciudadanos y criminales.
+- Un hechizo que mata a una criatura no le deja el veneno o la parálisis a la que nace en su lugar.
+
+**Clanes, Battle y lo demás**
+- Si el líder falta 30 días, el mando pasa al primero que sí juega; antes podía ir y venir entre dos ausentes. El Segundo también ofrece la paz y la alianza, como dice la guía.
+- En el Battle, el nombre no se cambia ni se borra el personaje con una partida sin terminar, y un silencio sigue al nombre nuevo. El chat de voz del clan ahora es el del clan de Battle.
+- El tutorial se abre también para quien nace fuera de un mapa de novatos.
+- Un pedido de amistad o casamiento a la misma persona espera dos minutos, y diez segundos entre uno y otro: abren una ventana en la pantalla del otro.
+- En Orac se entra a ocho mercaderes que estaban detrás de cuatro puertas con llave (`mapa180.csm`): subastas, general, los dos intendentes del Caos, los dos de magia, el
+  carpintero y el minero. Las llaves no las vendía nadie. `tools/ciudades_orden.py` y la prueba
+  daban por buenos los pisos de arriba, a los que sólo se llegaba por esas puertas.
+
+## C-305 — El cliente nuevo no queda reconectando si lo rechazan
+
+- Si el servidor no deja entrar a la cuenta (contraseña cambiada, código, límite), vuelve a la pantalla de entrada con el motivo. Antes reintentaba para siempre.
+- Lo que pregunta otro jugador (amistad, casamiento) sale en un cartel chico arriba de la vista, como la invitación a un grupo, y se sigue jugando. Era una ventana: en medio
+  de una pelea no dejaba caminar ni tomar pociones hasta contestarla.
+- Si el servidor cierra sin decir nada (dos conexiones en el mismo segundo), prueba una vez más después de un segundo.
+- La consola se queda en el renglón que se está leyendo cuando llegan mensajes nuevos.
+- Un susurro con un espacio especial en el nombre no cierra el juego.
+- Ver si el servidor está prendido ya no cuenta como una conexión.

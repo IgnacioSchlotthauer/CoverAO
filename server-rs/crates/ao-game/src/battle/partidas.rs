@@ -204,6 +204,12 @@ impl Jugador {
 }
 
 impl World {
+    /// D-645: ¿`nombre` está en una partida que sigue, aunque la haya abandonado? Hasta que termine, el resultado se le anota a ese nombre.
+    pub fn battle_en_partida_sin_terminar(&self, nombre: &str) -> bool {
+        let k = nombre.to_uppercase();
+        self.battle.as_ref().is_some_and(|b| b.partidas.iter().any(|p| p.fase != Fase::Fin && p.miembro(&k).is_some()))
+    }
+
     /// La partida que está jugando.
     pub(crate) fn battle_partida_de(&self, ui: i16) -> Option<u32> {
         let clave = self.users[ui as usize].name.to_uppercase();

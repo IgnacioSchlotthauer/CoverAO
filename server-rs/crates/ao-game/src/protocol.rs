@@ -205,7 +205,10 @@ impl World {
         let n = r.consumed();
         let u = &mut self.users[ui as usize];
         u.incoming_data.remove(n);
-        u.counters.idle_count = 0;
+        // D-645: sin haber entrado a una cuenta no alarga la espera, o una conexión ocuparía un lugar para siempre.
+        if logueado || u.cuenta_autenticada.is_some() {
+            u.counters.idle_count = 0;
+        }
         // D-549: lo que lleva una contraseña viene en un sobre cifrado.
         if let ao_protocol::PaqueteExtraCliente::Sellado { sobre } = &p {
             return self.abrir_sobre(ui, sobre).then_some(true);
@@ -1083,6 +1086,10 @@ impl World {
                     msg += &format!("{l}.\r\n");
                 }
                 msg += &format!("Se lanza sobre {}.\r\n{}.", ficha::objetivo(h), ficha::costo(h, Some(self.users[ui as usize].clase)));
+                let gasta = self.mana_que_gasta(ui, h);
+                if !h.es_habilidad() && gasta < h.mana_de(self.users[ui as usize].clase) {
+                    msg += &format!(" Con tu báculo, {gasta} de maná.");
+                }
                 self.write_console_msg(1, ui, &msg, crate::send::font::INFO);
             }
         }

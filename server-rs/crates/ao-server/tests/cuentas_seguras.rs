@@ -253,6 +253,71 @@ fn sin_la_contrasena_no_se_entra_con_el_personaje_de_otro() {
     assert!(jugando(&s, 15));
 }
 
+/// D-645: "Tesoro " era otro archivo, pero en la cuenta se leía sin el espacio y daba acceso a Tesoro.
+#[test]
+fn un_espacio_en_el_nombre_no_roba_un_personaje() {
+    let mut s = Srv::nuevo("");
+    victima(&mut s);
+    crear(&mut s, 11, "ladron", "ladrona", "l@example.com");
+    let cnt = s.save.join("Cuentas/LADRON.cnt");
+    for (i, n) in ["Tesoro ", " Tesoro", "Te  soro", "Tesoro\u{ff}"].iter().enumerate() {
+        let c = 12 + i as i32;
+        entrar(&mut s, c, "ladron", "ladrona");
+        assert!(s.enviar(c, &nuevo_pj(n, "ladron")).dice("Nombre invalido."), "{n:?}");
+        s.w.closed(c);
+        s.drain(c);
+        entrar(&mut s, c, "ladron", "ladrona");
+        s.enviar(c, &existente("Tesoro", "ladron"));
+        assert!(!jugando(&s, c), "{n:?}");
+        s.w.closed(c);
+        s.drain(c);
+    }
+    assert_eq!(std::fs::read_dir(s.save.join("Charfile")).unwrap().count(), 1);
+    // Uno creado antes del arreglo se saca al prender el servidor; los demás de la cuenta siguen.
+    entrar(&mut s, 20, "ladron", "ladrona");
+    s.enviar(20, &nuevo_pj("Honesto", "ladron"));
+    s.salir(20);
+    let t = std::fs::read_to_string(&cnt).unwrap();
+    let t = t.replace("NumPjs=1", "NumPjs=2").replace("PJ1=Honesto", "PJ1=Tesoro \r\nPJ2=Honesto");
+    std::fs::write(&cnt, t).unwrap();
+    std::fs::write(s.save.join("Charfile/TESORO .chr"), "[INIT]\r\n").unwrap();
+    let hizo = s.w.sacar_nombres_mal_armados();
+    assert!(hizo.len() == 3 && hizo.iter().any(|h| h.contains("TESORO está en las cuentas LADRON y VICTIMA")), "{hizo:?}");
+    assert_eq!(entrar(&mut s, 22, "ladron", "ladrona").pjs, ["Honesto"]);
+    assert!(s.save.join("Charfile/TESORO.chr").is_file() && !s.save.join("Charfile/TESORO .chr").exists());
+    assert!(s.w.sacar_nombres_mal_armados().is_empty());
+}
+
+/// D-645: una sola IP no llena el servidor, y sin entrar a una cuenta no se queda para siempre.
+#[test]
+fn una_ip_no_ocupa_todos_los_lugares() {
+    let mut s = Srv::nuevo("");
+    victima(&mut s);
+    s.w.opts.limite_conexiones_ip = true;
+    let mut entraron = 0;
+    for i in 0..15 {
+        esperar(&s, 2);
+        entraron += s.w.accept(100 + i, "203.0.113.7") as i32;
+    }
+    assert_eq!(entraron, ao_game::world::CONEXIONES_SIN_JUGAR as i32);
+    // Otra IP entra, y el que juega no cuenta.
+    esperar(&s, 2);
+    assert!(s.w.accept(200, "203.0.113.8"));
+    let ui = s.w.sock_slots[&100];
+    s.w.users[ui as usize].flags.user_logged = true;
+    esperar(&s, 2);
+    assert!(s.w.accept(201, "203.0.113.7"));
+    s.w.users[ui as usize].flags.user_logged = false;
+    // El que salió con `/SALIR` y sigue en su cuenta cuenta igual: la IP es de la conexión.
+    let mut s = Srv::nuevo("");
+    victima(&mut s);
+    entrar(&mut s, 5, "victima", "secreta");
+    s.enviar(5, &existente("Tesoro", "victima"));
+    let ui = s.w.sock_slots[&5];
+    s.w.close_user(ui);
+    assert_eq!((jugando(&s, 5), s.w.users[ui as usize].ip.as_str()), (false, "10.8.0.5"));
+}
+
 #[test]
 fn los_nombres_raros_no_abren_la_cuenta() {
     let mut s = Srv::nuevo("");
@@ -734,6 +799,24 @@ fn desde_otra_computadora_hace_falta_el_codigo() {
     assert!(o.dice("Contraseña incorrecta.") && paso(&o).is_none());
 }
 
+/// D-645: el que tardó más de dos minutos en encontrar el mail entraba y se le cortaba la conexión enseguida.
+#[test]
+fn buscar_el_mail_tranquilo_no_corta_la_conexion() {
+    let mut s = con_correo();
+    ana(&mut s);
+    probar(&mut s, 3, "10.1.1.9", "ana", "secreta");
+    comando(&mut s, 3, "CODIGO ENVIAR");
+    let c = mails(&s)[0].1.clone();
+    for _ in 0..3_500 {
+        s.w.game_timer();
+    }
+    assert!(comando(&mut s, 3, &format!("CODIGO {c}")).cuenta);
+    for _ in 0..100 {
+        s.w.game_timer();
+    }
+    assert!(s.w.sock_slots.contains_key(&3));
+}
+
 #[test]
 fn el_codigo_se_gasta_y_se_vence() {
     let mut s = con_correo();
@@ -748,7 +831,7 @@ fn el_codigo_se_gasta_y_se_vence() {
     // Cortar y volver a entrar no da intentos nuevos.
     s.w.closed(3);
     probar(&mut s, 4, "10.1.1.9", "ana", "secreta");
-    comando(&mut s, 4, "CODIGO ENVIAR");
+    assert!(paso(&comando(&mut s, 4, "CODIGO ENVIAR")).unwrap().5.contains("Esperá un minuto"));
     assert!(mails(&s).is_empty());
     assert!(!comando(&mut s, 4, &format!("CODIGO {c}")).cuenta);
     esperar(&s, 60);

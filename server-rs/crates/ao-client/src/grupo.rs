@@ -260,9 +260,40 @@ impl App {
             self.ui.click_usado = true;
         }
     }
+
+    /// C-305: el pedido de amistad o de casamiento de otro, debajo de la invitación de grupo. Como ventana cortaba la pelea: no se podía
+    /// caminar ni tomar pociones hasta contestarla.
+    pub(crate) fn panel_pregunta(&mut self) {
+        /// Lo que dura el pedido en el servidor.
+        const DURA_S: f64 = 120.0;
+        let Some((texto, comando, desde)) = self.v.pregunta_servidor.clone() else { return };
+        if get_time() - desde > DURA_S {
+            self.v.pregunta_servidor = None;
+            return;
+        }
+        let vista = self.vista();
+        let abajo = if self.v.party || self.grupo.avisos.is_empty() { 0.0 } else { 80.0 };
+        let l = self.ui.envolver(&texto, 270.0, 12.0);
+        let alto = 40.0 + l.len() as f32 * 15.0;
+        let a = r((vista.x + (vista.w - 290.0) / 2.0).round(), vista.y + 54.0 + self.battle.alto_panel() + abajo, 290.0, alto);
+        self.ui.panel_oscuro(a);
+        for (i, t) in l.iter().enumerate() {
+            self.gr_texto(t, r(a.x + 10.0, a.y + 7.0 + i as f32 * 15.0, a.w - 20.0, 15.0), 12.0, O_TITULO, Alin::Centro);
+        }
+        let si = self.gr_boton(r(a.x + 45.0, a.y + alto - 30.0, 95.0, 23.0), "Aceptar", true);
+        if si || self.gr_boton(r(a.x + 150.0, a.y + alto - 30.0, 95.0, 23.0), "No", true) {
+            self.v.pregunta_servidor = None;
+        }
+        if si {
+            self.comando_extra(comando);
+        }
+        if a.contiene(self.ui.mouse) && (self.ui.click || self.ui.click_der) {
+            self.ui.click_usado = true;
+        }
+    }
 }
 
-/// `grupo [lider|invitan|piden|solo]` de la demostración, con datos de mentira.
+/// `grupo [lider|invitan|piden|pregunta|solo]` de la demostración, con datos de mentira.
 pub fn demo(app: &mut App, arg: &str) {
     let m = |nombre: &str, clase, nivel, vida, mana, cobra, muerto, mapa| MiembroGrupo {
         nombre: nombre.into(), clase, nivel, vida, mana, lider: false, muerto, cobra, mapa, x: 50, y: 50,
@@ -277,6 +308,10 @@ pub fn demo(app: &mut App, arg: &str) {
     ];
     let aviso = |pide| AvisoGrupo { nombre: "Galadwen".into(), pide, clase: 2, nivel: 41, cuantos: if pide { 0 } else { 3 }, quedan: 60 };
     match arg {
+        "pregunta" => {
+            app.v.pregunta_servidor = Some(("Galadwen quiere agregarte a su lista de amigos. ¿Aceptás?".into(), "NADA".into(), get_time()));
+            (app.grupo.miembros, app.grupo.avisos) = (vec![], vec![aviso(false)]);
+        }
         "solo" => (app.grupo.miembros, app.grupo.avisos) = (vec![], vec![]),
         "invitan" => (app.grupo.miembros, app.grupo.avisos) = (vec![], vec![aviso(false)]),
         "piden" => {
@@ -289,7 +324,7 @@ pub fn demo(app: &mut App, arg: &str) {
             (app.grupo.miembros, app.grupo.avisos) = (l, vec![]);
         }
     }
-    app.v.party = arg != "invitan";
+    app.v.party = !matches!(arg, "invitan" | "pregunta");
 }
 
 #[cfg(test)]

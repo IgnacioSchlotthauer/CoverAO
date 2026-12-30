@@ -116,7 +116,13 @@ impl World {
                     let ok = if ayuda {
                         n.maestro_user == ui
                     } else {
-                        n.attackable != 0 && n.maestro_user != ui
+                        // Las mascotas de los de su bando no: si no, las mataba sin querer o avisaba por cada una.
+                        n.attackable != 0
+                            && n.maestro_user != ui
+                            && !(n.maestro_user > 0
+                                && self.opts.alineacion
+                                && self.mismo_bando(ui, n.maestro_user)
+                                && self.trigger_zona_pelea(ui, n.maestro_user) != trigger6::PERMITE)
                     };
                     if ok {
                         npcs.push(n2);
@@ -201,9 +207,9 @@ impl World {
                 self.empezar_espera_de_area(ui, &sp); // D-637
             }
             self.subir_skill(ui, skill::MAGIA)?;
-            let u = &mut self.users[ui as usize];
-            let st = &mut u.stats;
-            st.min_man = crate::hechizos::mana_tras_lanzar(st.min_man, sp.mana_de(u.clase), None)?;
+            let mana = self.mana_que_gasta(ui, &sp);
+            let st = &mut self.users[ui as usize].stats;
+            st.min_man = crate::hechizos::mana_tras_lanzar(st.min_man, mana, None)?;
             st.min_sta = (st.min_sta - sp.sta_requerido).max(0);
             self.write_update_user_stats(ui)?;
             for u2 in tocados {
@@ -321,9 +327,9 @@ impl World {
         self.info_hechizo(ui)?;
         self.users[ui as usize].flags.target_user = 0;
         self.subir_skill(ui, skill::MAGIA)?;
-        let u = &mut self.users[ui as usize];
-        let st = &mut u.stats;
-        st.min_man = crate::hechizos::mana_tras_lanzar(st.min_man, sp.mana_de(u.clase), None)?;
+        let mana = self.mana_que_gasta(ui, &sp);
+        let st = &mut self.users[ui as usize].stats;
+        st.min_man = crate::hechizos::mana_tras_lanzar(st.min_man, mana, None)?;
         st.min_sta = (st.min_sta - sp.sta_requerido).max(0);
         self.write_update_user_stats(ui)
     }
