@@ -153,6 +153,9 @@ pub const VERSION_ESPERA_HECHIZOS: u8 = 44;
 /// ID de [`PaqueteExtra::ColoresTienda`] y versión del saludo desde la que se entiende (D-639).
 pub const ID_COLORES_TIENDA: u8 = 187;
 pub const VERSION_COLORES_TIENDA: u8 = 45;
+/// ID de [`PaqueteExtra::Jinete`] y versión del saludo desde la que se entiende (D-642).
+pub const ID_JINETE: u8 = 186;
+pub const VERSION_JINETE: u8 = 46;
 /// Cuántos hechizos lleva como mucho.
 const MAX_ESPERA_HECHIZOS: usize = 60;
 /// D-611: desde esta versión se sabe que la compra ya elegida sigue abierta.
@@ -814,6 +817,9 @@ pub enum PaqueteExtra {
     Brillo { char_index: i16, brillo: crate::brillo::Brillo },
     /// D-604: lo mismo para el colgante, el anillo o el amuleto, que se ve junto con el del arma. Mismo formato.
     BrilloColgante { char_index: i16, brillo: crate::brillo::Brillo },
+    /// D-642: lo que lleva puesto un jugador que va montado, para dibujarlo sentado en las monturas que vienen sin jinete:
+    /// el cuerpo de su ropa y el de la skin que tiene encima (0: ninguna). Formato: CharIndex, ropa y aspecto (integers).
+    Jinete { char_index: i16, ropa: i16, aspecto: i16 },
     /// D-609: de qué color lleva el personaje cada aspecto suyo, antes de cada `Tienda`. Los que no están van como se
     /// dibujaron. Formato: cantidad (byte) y por cada uno producto (integer) y color (byte).
     Colores(Vec<(i16, u8)>),
@@ -1094,6 +1100,7 @@ impl PaqueteExtra {
             PaqueteExtra::Compras { .. } => ID_COMPRAS,
             PaqueteExtra::Brillo { .. } => ID_BRILLO,
             PaqueteExtra::BrilloColgante { .. } => ID_BRILLO_COLGANTE,
+            PaqueteExtra::Jinete { .. } => ID_JINETE,
             PaqueteExtra::Colores(_) => ID_COLORES,
             PaqueteExtra::Conjuro { .. } => ID_CONJURO,
         }
@@ -1148,6 +1155,7 @@ impl PaqueteExtra {
             PaqueteExtra::Compras { .. } => VERSION_COMPRAS,
             PaqueteExtra::Brillo { .. } => VERSION_BRILLO,
             PaqueteExtra::BrilloColgante { .. } => VERSION_BRILLO_COLGANTE,
+            PaqueteExtra::Jinete { .. } => VERSION_JINETE,
             PaqueteExtra::Colores(_) => VERSION_COLORES,
             PaqueteExtra::Conjuro { .. } => VERSION_CONJURO,
         }
@@ -1216,6 +1224,7 @@ impl PaqueteExtra {
                 | ID_COMPRAS
                 | ID_BRILLO
                 | ID_BRILLO_COLGANTE
+                | ID_JINETE
                 | ID_COLORES
                 | ID_CONJURO
         )
@@ -1546,6 +1555,11 @@ impl PaqueteExtra {
             PaqueteExtra::Brillo { char_index, brillo } | PaqueteExtra::BrilloColgante { char_index, brillo } => {
                 q.write_integer(*char_index)?;
                 brillo.escribir(q)?;
+            }
+            PaqueteExtra::Jinete { char_index, ropa, aspecto } => {
+                q.write_integer(*char_index)?;
+                q.write_integer(*ropa)?;
+                q.write_integer(*aspecto)?;
             }
             PaqueteExtra::ColoresTienda { parcial, colores } => {
                 q.write_boolean(*parcial)?;
@@ -2249,6 +2263,7 @@ impl PaqueteExtra {
                 PaqueteExtra::Colores((0..n).map(|_| Ok((r.integer()?, r.byte()?))).collect::<QResult<_>>()?)
             }
             ID_BRILLO_COLGANTE => PaqueteExtra::BrilloColgante { char_index: r.integer()?, brillo: crate::brillo::Brillo::leer(r)? },
+            ID_JINETE => PaqueteExtra::Jinete { char_index: r.integer()?, ropa: r.integer()?, aspecto: r.integer()? },
             ID_COMPRAS => {
                 let (abrir, max_objetos, banco) = (r.boolean()?, r.byte()?, r.long()?);
                 let mut productos = Vec::new();
@@ -3199,7 +3214,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 61);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 62);
     }
 
     #[test]
@@ -3235,6 +3250,7 @@ mod tests {
             PaqueteExtra::Aspecto { char_index: 512, aspecto: Aspecto { cuerpo: 1, arma: 2, escudo: 3, casco: 4 } },
             PaqueteExtra::Brillo { char_index: 513, brillo: crate::brillo::Brillo::desde_texto("4,20133,FF3300") },
             PaqueteExtra::BrilloColgante { char_index: 514, brillo: crate::brillo::Brillo::desde_texto("3,20152,FF4646") },
+            PaqueteExtra::Jinete { char_index: 515, ropa: 169, aspecto: 1005 + 4000 * 3 },
             PaqueteExtra::Colores(vec![(12, 3), (218, 7)]),
             PaqueteExtra::Colores(Vec::new()),
             PaqueteExtra::Conjuro { hechizo: 101, desde: 7, hacia: 10_001, fx: 0, vueltas: 1, particula: 91 },
@@ -3260,7 +3276,8 @@ mod tests {
             let premium = matches!(p, PaqueteExtra::Premium { .. } | PaqueteExtra::Habilidad { .. });
             let espera = matches!(p, PaqueteExtra::EsperaHechizos { .. });
             let a_la_venta = matches!(p, PaqueteExtra::ColoresTienda { .. });
-            assert_eq!(p.version_minima(), if a_la_venta { VERSION_COLORES_TIENDA } else if espera { VERSION_ESPERA_HECHIZOS } else if premium { VERSION_PREMIUM } else if colores { VERSION_COLORES } else if colgante { VERSION_BRILLO_COLGANTE } else if conjuro { VERSION_CONJURO } else if brillo { VERSION_BRILLO } else if beneficios { VERSION_BENEFICIOS } else if foto { VERSION_FOTO } else if cara { VERSION_CARA } else { VERSION_TIENDA });
+            let jinete = matches!(p, PaqueteExtra::Jinete { .. });
+            assert_eq!(p.version_minima(), if jinete { VERSION_JINETE } else if a_la_venta { VERSION_COLORES_TIENDA } else if espera { VERSION_ESPERA_HECHIZOS } else if premium { VERSION_PREMIUM } else if colores { VERSION_COLORES } else if colgante { VERSION_BRILLO_COLGANTE } else if conjuro { VERSION_CONJURO } else if brillo { VERSION_BRILLO } else if beneficios { VERSION_BENEFICIOS } else if foto { VERSION_FOTO } else if cara { VERSION_CARA } else { VERSION_TIENDA });
             let mut r = Reader::new(&b);
             assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p));
             assert_eq!(r.consumed(), b.len());

@@ -560,6 +560,8 @@ pub struct User {
     pub boveda_pestania: Option<u8>,
     /// D-591 y D-604: los últimos efectos de fondo que se avisaron, el del arma y el del colgante.
     pub brillo_enviado: [ao_protocol::brillo::Brillo; 2],
+    /// D-642: la ropa y su skin que se avisaron de cuando va montado.
+    pub jinete_enviado: (i16, i16),
     /// D-554: la foto con la que la está haciendo.
     pub foto: crate::fotos::EstadoFoto,
     /// D-430: invocación en curso, esperas y criaturas invocadas (no se guarda).
@@ -634,6 +636,7 @@ impl Default for User {
             cara: Default::default(),
             boveda_pestania: None,
             brillo_enviado: Default::default(),
+            jinete_enviado: (0, 0),
             foto: Default::default(),
             invocacion: Default::default(),
             habilidades: Default::default(),

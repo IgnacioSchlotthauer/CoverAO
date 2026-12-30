@@ -542,6 +542,8 @@ impl World {
                         self.dar_cuerpo_desnudo(ui);
                         if self.users[ui as usize].flags.montando != 1 {
                             self.refresh_user_char(ui);
+                        } else {
+                            self.ropa_montado(ui);
                         }
                     }
                     1 => {
@@ -575,6 +577,18 @@ impl World {
     pub fn desequipar_i16(&mut self, ui: i16, slot: i16) -> VbResult<()> {
         let s = long_to_byte(slot as i32)?;
         self.desequipar(ui, s)
+    }
+
+    /// D-642: el que se cambia la ropa montado sigue montado (el VB6 le dejaba el cuerpo de la ropa, y al próximo aviso se lo
+    /// veía a pie), y los demás ven la ropa nueva arriba de la montura.
+    fn ropa_montado(&mut self, ui: i16) {
+        let u = &self.users[ui as usize];
+        if u.flags.muerto == 0 && u.invent.montura_obj_index > 0 {
+            if let Ok(cuerpo) = self.obj(u.invent.montura_obj_index).map(|o| o.ropaje) {
+                self.users[ui as usize].ch.body = cuerpo;
+            }
+        }
+        self.jinete_revisar(ui);
     }
 
     /// `DarCuerpoDesnudo` (General.bas:34).
@@ -689,6 +703,8 @@ impl World {
                             self.dar_cuerpo_desnudo(ui);
                             if self.users[ui as usize].flags.montando != 1 {
                                 self.refresh_user_char(ui);
+                            } else {
+                                self.ropa_montado(ui);
                             }
                             return Ok(());
                         }
@@ -705,6 +721,8 @@ impl World {
                         }
                         if self.users[ui as usize].flags.montando != 1 {
                             self.refresh_user_char(ui);
+                        } else {
+                            self.ropa_montado(ui);
                         }
                         self.users[ui as usize].flags.desnudo = 0;
                     } else {

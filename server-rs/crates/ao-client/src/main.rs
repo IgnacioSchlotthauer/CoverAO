@@ -52,6 +52,7 @@ mod mapa_dungeons;
 mod mapa_mundo;
 mod mensajes;
 mod mercader;
+mod montado;
 mod mundo;
 mod musica;
 mod nombres;

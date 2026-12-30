@@ -23,6 +23,8 @@ pub struct Recursos {
     pub escudos: Vec<[i32; 4]>,
     /// El brillo de los aspectos de armas, por animación.
     pub brillos_arma: HashMap<i16, ao_recursos::aspectos::Brillo>,
+    /// D-642: a qué altura queda la silla de cada montura sin jinete, mirando al norte, este, sur y oeste.
+    pub sillas: HashMap<i16, [i16; 4]>,
     pub fxs: Vec<Fx>,
     pub streams: Vec<Stream>,
     /// C-206: dónde quedó cada `Graficos/<n>.bmp` (índice `n`; `None` = todavía no se cargó,
@@ -209,12 +211,13 @@ impl Recursos {
             cascos: de_16_bits(indices::leer_cabezas(&leer(dir, "Init/cascos.ind").unwrap_or_default())),
         };
         // Sin estos archivos se juega igual: no se ven los aspectos, y la ropa es la de `personajes.ind`.
-        let mut brillos_arma = HashMap::new();
+        let (mut brillos_arma, mut sillas) = (HashMap::new(), HashMap::new());
         for (lista, en_el_cliente) in ao_recursos::aspectos::LISTAS {
             match ao_recursos::aspectos::leer(lista, &texto(en_el_cliente)) {
                 Ok(a) => {
                     a.sumar(&mut graficos, &mut cuerpos, &mut puesto);
                     brillos_arma.extend(a.brillos);
+                    sillas.extend(a.sillas);
                 }
                 Err(e) => crate::registro::error(&e),
             }
@@ -251,6 +254,7 @@ impl Recursos {
             cascos,
             armas,
             brillos_arma,
+            sillas,
             efectos: None,
             escudos,
             fxs,
@@ -595,6 +599,15 @@ impl Recursos {
                 ..Default::default()
             },
         );
+    }
+
+    /// Las `filas` (desde cuál y cuántas) de un gráfico, cada una donde iría con el gráfico entero en (x, y), agrandado `e` veces.
+    pub fn dibujar_filas(&mut self, grh: i32, cuadro: usize, (desde, n): (u16, u16), (x, y): (f32, f32), e: f32, color: Color) {
+        let Some(g) = self.graficos.cuadro(grh, cuadro) else { return };
+        let (archivo, sx, sy, w, n) = (g.archivo, g.sx, g.sy, g.ancho as f32, n.min(g.alto.saturating_sub(desde)) as f32);
+        let Some(l) = self.lugar_de(grh, archivo) else { return };
+        let source = Some(Rect::new(l.x + sx as f32, l.y + (sy + desde) as f32, w, n));
+        draw_texture_ex(&l.tex, x, y + desde as f32 * e, color, DrawTextureParams { source, dest_size: Some(vec2(w * e, n * e)), ..Default::default() });
     }
 
     /// C-251: la cabeza de una cara propia mirando a `lado` (0 a 3), donde iría un `Grh` de cabeza.

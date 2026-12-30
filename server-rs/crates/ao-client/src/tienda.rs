@@ -343,9 +343,12 @@ fn pregunta(p: &Producto, o: &Opcion, saldo: i64) -> String {
     format!("{que} por {} créditos.\nTenés {} y te quedan {}.\n{despues}", miles(o.precio as i64), miles(saldo), miles(queda))
 }
 
-/// El personaje de la vista previa: el suyo, sin lo que tapa el equipo (la barca, la montura, muerto).
+/// El personaje de la vista previa: el suyo, sin lo que tapa el equipo (la barca, muerto) y bajado de la montura.
 fn maniqui(v: Vista, muerto: bool, raza: u8, genero: u8) -> Vista {
     let cabeza = if v.cabeza == 0 || v.cabeza == CABEZA_FANTASMA { *cabezas(raza as i32, genero as i32).start() } else { v.cabeza };
+    if !muerto && v.jinete > 0 && mundo::es_cuerpo_montura(v.cuerpo) {
+        return Vista { cuerpo: v.jinete, jinete: 0, cabeza, ..v };
+    }
     if muerto || v.cuerpo <= 0 || mundo::es_cuerpo_barco(v.cuerpo) || mundo::es_cuerpo_montura(v.cuerpo) {
         let cuerpo = crate::pantallas::cuerpo_inicial((raza as usize).saturating_sub(1), (genero as usize).saturating_sub(1));
         return Vista { cuerpo, cabeza, arma: 2, escudo: 2, casco: 2, cara: v.cara, ..Default::default() };
@@ -737,17 +740,21 @@ impl App {
         if let Some(b) = &fondo {
             crate::efectos::dibujar(&mut self.r, b, en, self.ui.escala * s, get_time(), false);
         }
-        for (i, (g, n, dx, dy)) in mundo::partes(&self.r, v, rumbo, cuadro, cuadro).into_iter().enumerate() {
+        for &mundo::Parte { grh: g, cuadro: n, dx, dy, filas, es_arma } in mundo::partes(&self.r, v, rumbo, cuadro, cuadro).iter() {
             if g < 0 {
                 let (px, py) = (self.ui.x(tx + (dx + 8.0) * s), self.ui.y(ty + (dy + 16.0) * s));
                 self.r.dibujar_cabeza_propia(-g, n, px, py, self.ui.escala * s, WHITE);
                 continue;
             }
-            let Some(anim) = self.r.graficos.get(g).filter(|_| g != 0) else { continue };
+            let Some(anim) = self.r.graficos.get(g) else { continue };
             let (cx, cy) = crate::recursos::centrado(anim);
             let Some((w, h)) = self.r.graficos.cuadro(g, n).map(|f| (f.ancho as f32, f.alto as f32)) else { continue };
             let (px, py, e) = (self.ui.x(tx + (dx + cx) * s), self.ui.y(ty + (dy + cy) * s), self.ui.escala * s);
-            let brillo = brillo.filter(|_| i == mundo::PARTE_ARMA);
+            if let Some(filas) = filas {
+                self.r.dibujar_filas(g, n, filas, (px, py), e, WHITE);
+                continue;
+            }
+            let brillo = brillo.filter(|_| es_arma);
             if let Some(b) = &brillo {
                 crate::brillos::detras_del_arma(&mut self.r, b, (g, n), (px, py), e, get_time());
             }
@@ -767,7 +774,9 @@ impl App {
         self.ui.borde(a, O_DORADO_OSC);
         // Las monturas y las barcas son más altas: al doble no entran.
         let alto = ao_protocol::cuerpos::es_montura(vista.cuerpo) || ao_protocol::cuerpos::es_barca(vista.cuerpo);
-        let s = if a.h >= 170.0 && !alto { 2.0 } else { 1.5 };
+        // Una montura con alas es más alta que las otras: entra igual.
+        let mide = self.r.cuerpos.get(vista.cuerpo.max(0) as usize).and_then(|c| self.r.graficos.cuadro(c.caminar[2], 0)).map_or(0.0, |c| c.alto as f32);
+        let s = if a.h >= 170.0 && !alto { 2.0 } else { 1.5f32.min((a.h * 5.0 / 6.0 - 3.0) / mide.max(1.0)) };
         // La sombra en el piso.
         let (cx, cy) = (self.ui.x(a.x + a.w / 2.0), self.ui.y(a.y + a.h * 5.0 / 6.0 - 3.0));
         draw_ellipse(cx, cy, 15.0 * s * self.ui.escala, 5.0 * s * self.ui.escala, 0.0, Color::new(0.0, 0.0, 0.0, 0.45));
@@ -1438,7 +1447,7 @@ mod tests {
         assert_eq!(v.ids(), [2]);
         let base = Vista { cuerpo: 1, cabeza: 5, casco: 9, ..Default::default() };
         assert_eq!(v.con_lo_mio(base, &HashMap::new()), base);
-        assert_eq!(probar(base, v.d.producto(2).unwrap(), 3), Vista { cuerpo: 1101, tintes: [3, 0, 0, 0], ..base });
+        assert_eq!(probar(base, v.d.producto(2).unwrap(), 3), Vista { cuerpo: 1101, tintes: [3, 0, 0, 0], jinete: 1, ..base });
         assert_eq!(probar(base, v.d.producto(1).unwrap(), 0), Vista { cuerpo: 1151, cabeza: 0, ..base });
         assert_eq!(sobre_que(&v.d, v.d.producto(1).unwrap(), &v.puesto), "Se ve mientras navegás, sobre cualquier barca.");
     }
@@ -1487,6 +1496,10 @@ mod tests {
         let m = maniqui(Vista { cuerpo: 8, cabeza: CABEZA_FANTASMA, ..v }, true, 2, 2);
         assert_eq!((m.cuerpo, m.cabeza, m.arma, m.casco), (2, 170, 2, 2));
         assert_eq!(maniqui(Vista { cuerpo: 84, cabeza: 0, ..v }, false, 1, 1).cabeza, 1);
+        // Montado, con la ropa que lleva; si todavía no se sabe cuál es, la de su raza.
+        let montado = Vista { cuerpo: 624, arma: 2, ..v };
+        assert_eq!(maniqui(Vista { jinete: 169, ..montado }, false, 1, 1), Vista { arma: 2, ..v });
+        assert_eq!(maniqui(montado, false, 1, 1).casco, 2);
         // Un aspecto sólo tapa lo que cambia.
         assert_eq!(v.con(&Aspecto { cuerpo: 600, arma: 0, escudo: 0, casco: 70 }), Vista { cuerpo: 600, casco: 70, ..v });
         let mut d = SUR;

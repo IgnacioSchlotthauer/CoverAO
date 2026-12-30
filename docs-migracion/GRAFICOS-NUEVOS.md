@@ -788,14 +788,18 @@ miraron una por una con el comando de demostración `conjuros`.
 
 ## Monturas y barcas (D-633)
 
-`server-rs/tools/graficos_nuevos/monturas_pl.py` pide los dibujos y `monturas.py` arma los gráficos, los objetos y los productos. Unas 200 generaciones.
+`server-rs/tools/graficos_nuevos/monturas_pl.py` pidió los primeros dibujos (y las barcas y los íconos), `monturas2_pl.py` los animales que se usan (D-642) y `monturas.py` arma
+los gráficos, los objetos y los productos. Unas 370 generaciones entre las dos veces.
 
-- **Las monturas** se piden con el jinete puesto: calvo, con capa gris, que es como están las del juego. La cabeza se borra cuadro por cuadro y queda siempre en el mismo
-  lugar: el cliente dibuja ahí la del personaje.
-- `create-character-v3` con un esqueleto de animal (`horse`, `bear`, `lion`, `dog`) da la caminata. De frente y de espaldas inventa: esas vistas salen de una hoja aparte.
+- **Las monturas van sin jinete**: el cliente sienta arriba al propio personaje. La primera vez se pidieron con un jinete de capa gris, como las del juego, y se veía un cuerpo
+  que no era el de nadie. `monturas2_pl.py sinjinete` se lo saca a cada una con `/create-character-state`, que conserva el animal.
+- `grande` las agranda con `/resize`, que vuelve a dibujar los puntos en vez de estirarlos.
+- `caminar` pide la caminata con `/animate-with-text-v3`: ocho cuadros que empiezan y terminan en la misma postura, así el ciclo cierra. El oeste es el espejo del este.
+  Cuando hay fuego o lava en el dibujo, PixelLab agrega humo y chispas: `monturas.py` deja la cabeza del primer cuadro (`CABEZA`) y borra lo que flota.
+- En todos los cuadros la silla y el piso quedan en el mismo lugar: si no, el que va arriba se hundiría y saldría del asiento.
 - **Las barcas** son un dibujo por rumbo y se mecen por código: de frente se inclinan y de costado cabecean, como las del juego.
 - Cambian de color las astas, el hielo, las alas, el fuego o las velas. El Draco cambia entero: las escamas son lo suyo.
-- `monturas.py ver F.png` (o `bajos`, `barcas`) las muestra con su jinete y al lado de una del juego.
+- `monturas.py ver F.png` (o `bajos`, `barcas`) las muestra con un personaje arriba, como el cliente, y al lado de una del juego.
 - Las premium (D-640) son las últimas cuatro de cada lista: sus cuerpos empiezan en 1121 y 1171, y por ese número van más rápido (`ao-protocol/src/cuerpos.rs`).
 - Cuatro programas escriben `Tienda.dat`, y cada uno corta el archivo donde empieza lo suyo. Van siempre en este orden: `aspectos_armas.py`, `aspectos_ropa.py`,
   `monturas.py`, `variantes_armas.py`. Al final, `tintes.py`.

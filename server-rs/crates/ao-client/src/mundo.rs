@@ -130,6 +130,8 @@ pub struct Personaje {
     pub brillo: Option<ao_protocol::brillo::Brillo>,
     /// D-604: el del colgante, que se ve a la vez que el del arma.
     pub brillo_colgante: ao_protocol::brillo::Brillo,
+    /// D-642: su ropa y la skin que lleva encima, para cuando va montado (0, 0: no se sabe).
+    pub jinete: (i16, i16),
     /// D-627: la habilidad que tiene activa.
     pub habilidad: Option<crate::habilidades::Activa>,
 }
@@ -695,6 +697,7 @@ impl Mundo {
         p.aspecto = Aspecto::default();
         p.cara = 0;
         p.brillo = None;
+        p.jinete = (0, 0);
         p.habilidad = None;
         if let Some(c) = color_faccion(p.privilegios) {
             p.color_nombre = Some(c);
@@ -1118,7 +1121,7 @@ impl Mundo {
         // semitransparente. Ni el cliente viejo ni el V0.9 lo hacen (los árboles se dibujan
         // opacos y el techo sólo se vuelve transparente estando debajo), pero así uno no se
         // pierde detrás de un árbol o de una casa. Donde no lo tapa nada, dibujarlo otra vez
-        // encima de sí mismo no cambia nada.
+        // encima de sí mismo no cambia nada (de lo que va detrás de una montura se ocupa `translucido`).
         if let Some((sx, sy, cuadro, paso)) = self.silueta {
             let caja = (sx + 4.0, sy - 28.0, 24.0, 60.0);
             let techos: &[Tapa] = if self.alfa_techo > 64.0 { &self.techos_dib } else { &[] };
@@ -1133,7 +1136,7 @@ impl Mundo {
                 if let Some(p) = self.personajes.get(&self.user_char) {
                     if !p.invisible && !p.muerto {
                         let c = Color::new(luz.r, luz.g, luz.b, ALFA_SILUETA);
-                        dibujar_partes(r, &partes(r, &p.vista(true), p.rumbo, cuadro, paso), sx, sy, c, None);
+                        dibujar_partes(r, &partes(r, &Vista { translucido: true, ..p.vista(true) }, p.rumbo, cuadro, paso), sx, sy, c, None);
                     }
                 }
             }
@@ -1395,7 +1398,7 @@ impl Mundo {
 
         let paso = if movio { cuadro } else { 0 };
         let brillo = r.brillo_del_arma(&vista).filter(|_| !p.invisible && !p.muerto).map(|b| (b, ci as f64 * 0.7));
-        dibujar_partes(r, &partes(r, &vista, p.rumbo, cuadro, paso), x, y, color, brillo);
+        dibujar_partes(r, &partes(r, &Vista { translucido: color.a < 1.0, ..vista }, p.rumbo, cuadro, paso), x, y, color, brillo);
         if !p.invisible && !p.muerto {
             crate::brillos::dibujar_colgante(r, &p.brillo_colgante, x, y, get_time(), ci as f64 * 0.37, true);
             if let Some((b, fase)) = brillo.filter(|b| crate::efectos::tiene(&b.0)) {
@@ -1412,11 +1415,7 @@ impl Mundo {
                 self.cuerpos_dib.push(Tapa { rect, grh: g_cuerpo, cuadro: cuadro % n, x, y });
             }
         }
-        let hy = r
-            .cuerpos
-            .get(vista.cuerpo.max(0) as usize)
-            .map(|c| c.cabeza_y as f32)
-            .unwrap_or(0.0);
+        let hy = donde_la_cabeza(r, &vista, p.rumbo).1;
 
         // Nombre.
         if nombres && !p.invisible && !p.nombre.is_empty() {
@@ -1647,12 +1646,20 @@ pub struct Vista {
     pub cara: i32,
     /// D-609: de qué color van el cuerpo, el arma, el escudo y el casco (0: como se dibujaron).
     pub tintes: [u8; 4],
+    /// D-642: la ropa del que va montado, con su color ([`ao_protocol::tienda::tinte::con`]).
+    pub jinete: i16,
+    /// Se dibuja con transparencia: lo que tapa la montura no se pone, porque se vería a través.
+    pub translucido: bool,
 }
 
 impl Vista {
     /// C-248: con un aspecto de la tienda encima (0: queda lo que había).
     pub fn con(mut self, a: &Aspecto) -> Self {
         let (a, tintes) = a.partir();
+        // Al probarse una montura, arriba va lo que tenía puesto.
+        if es_cuerpo_montura(a.cuerpo) && !es_cuerpo_montura(self.cuerpo) {
+            self.jinete = ao_protocol::tienda::tinte::con(self.cuerpo, self.tintes[0]);
+        }
         let de = [&mut self.cuerpo, &mut self.arma, &mut self.escudo, &mut self.casco];
         for (i, (de, x)) in de.into_iter().zip([a.cuerpo, a.arma, a.escudo, a.casco]).enumerate() {
             if x != 0 {
@@ -1668,56 +1675,113 @@ impl Personaje {
     /// Cómo se dibuja: con el equipo de verdad o, si `aspectos`, con lo que tiene puesto de la tienda
     /// (D-550).
     pub fn vista(&self, aspectos: bool) -> Vista {
-        let v = Vista { cuerpo: self.cuerpo, cabeza: self.cabeza, arma: self.arma, escudo: self.escudo, casco: self.casco, ..Default::default() };
+        let (ropa, skin) = self.jinete;
+        let jinete = if aspectos && skin != 0 { skin } else { ropa };
+        let v = Vista { cuerpo: self.cuerpo, cabeza: self.cabeza, arma: self.arma, escudo: self.escudo, casco: self.casco, jinete, ..Default::default() };
         if aspectos { Vista { cara: self.cara, ..v.con(&self.aspecto) } } else { v }
     }
 }
 
-/// Un gráfico de un personaje: el `Grh` (0: no va), su cuadro y dónde va respecto de la baldosa. En
-/// negativo es una cara propia y el cuadro es para dónde mira.
-pub type Parte = (i32, usize, f32, f32);
+/// Un gráfico de un personaje: el `Grh` (0: no va), su cuadro y dónde va respecto de la baldosa. En negativo es una cara
+/// propia y el cuadro es para dónde mira.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Parte {
+    pub grh: i32,
+    pub cuadro: usize,
+    pub dx: f32,
+    pub dy: f32,
+    /// Sólo estas filas del dibujo: desde cuál y cuántas (`None`: entero).
+    pub filas: Option<(u16, u16)>,
+    /// La que lleva el brillo de la skin.
+    pub es_arma: bool,
+}
+
+/// Los gráficos de un personaje, en el orden en que se dibujan.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Partes {
+    lista: [Parte; 20],
+    n: usize,
+}
+
+impl Partes {
+    pub fn poner(&mut self, p: Parte) {
+        if p.grh != 0 && self.n < self.lista.len() {
+            self.lista[self.n] = p;
+            self.n += 1;
+        }
+    }
+
+    pub fn iter(&self) -> std::slice::Iter<'_, Parte> {
+        self.lista[..self.n].iter()
+    }
+}
+
+/// La cabeza, o la cara propia, con el cuello en `en`.
+pub fn parte_cabeza(r: &Recursos, v: &Vista, d: usize, (dx, dy): (f32, f32)) -> Parte {
+    let con_cara = v.cara > 0 && v.cabeza > 0 && v.cabeza != CABEZA_FANTASMA && r.caras.dibujo(v.cara, ao_protocol::cara::CABEZA).is_some();
+    let (grh, cuadro) = if con_cara { (-v.cara, d) } else { (r.cabezas.get(v.cabeza.max(0) as usize).map_or(0, |g| g[d] as i32), 0) };
+    Parte { grh, cuadro, dx, dy, ..Default::default() }
+}
+
+pub fn parte_casco(r: &Recursos, v: &Vista, d: usize, (dx, dy): (f32, f32)) -> Parte {
+    Parte { grh: tinte::con(r.cascos.get(v.casco.max(0) as usize).map_or(0, |g| g[d]), v.tintes[3]), dx, dy, ..Default::default() }
+}
+
+/// Dónde va la cabeza respecto de la baldosa.
+pub fn donde_la_cabeza(r: &Recursos, v: &Vista, rumbo: u8) -> (f32, f32) {
+    crate::montado::cabeza(r, v, (rumbo.clamp(1, 4) - 1) as usize)
+        .unwrap_or_else(|| r.cuerpos.get(v.cuerpo.max(0) as usize).map_or((0.0, 0.0), |c| (c.cabeza_x as f32, c.cabeza_y as f32)))
+}
 
 /// Los gráficos de un personaje mirando a `rumbo`, en el orden en que se dibujan (la parte de
 /// `Char_Render`): el escudo si mira al este, cuerpo, cabeza, arma, escudo si no mira al este y casco.
 /// `cuadro` es el del cuerpo; `paso`, el del arma y el escudo.
-pub fn partes(r: &Recursos, v: &Vista, rumbo: u8, cuadro: usize, paso: usize) -> [Parte; 6] {
-    const NADA: Parte = (0, 0, 0.0, 0.0);
+pub fn partes(r: &Recursos, v: &Vista, rumbo: u8, cuadro: usize, paso: usize) -> Partes {
     let d = (rumbo.clamp(1, 4) - 1) as usize;
+    if let Some(p) = crate::montado::partes(r, v, d, cuadro) {
+        return p;
+    }
     let de = |lista: &[[i32; 4]], i: i16| lista.get(i.max(0) as usize).map_or(0, |g| g[d]);
-    let [t_cuerpo, t_arma, t_escudo, t_casco] = v.tintes;
+    let [t_cuerpo, t_arma, t_escudo, _] = v.tintes;
     let arma = tinte::con(de(&r.armas, v.arma), t_arma);
     let cuerpo = r.cuerpos.get(v.cuerpo.max(0) as usize).cloned().unwrap_or_default();
     let g_cuerpo = tinte::con(cuerpo.caminar[d], t_cuerpo);
     let escudo = tinte::con(de(&r.escudos, v.escudo), t_escudo);
     let (n_esc, n_arma) = (r.cuadros(escudo).max(1), r.cuadros(arma).max(1));
-    let (hx, hy) = (cuerpo.cabeza_x as f32, cuerpo.cabeza_y as f32);
+    let en = (cuerpo.cabeza_x as f32, cuerpo.cabeza_y as f32);
     let con_equipo = !es_cuerpo_barco(v.cuerpo);
     let sube = escudo_sube(r, v.cuerpo) as f32;
     let al_este = rumbo == ESTE;
-    let con_cara = v.cara > 0 && v.cabeza > 0 && v.cabeza != CABEZA_FANTASMA && r.caras.dibujo(v.cara, ao_protocol::cara::CABEZA).is_some();
-    let cabeza = if con_cara { (-v.cara, d, hx, hy) } else { (r.cabezas.get(v.cabeza.max(0) as usize).map_or(0, |g| g[d] as i32), 0, hx, hy) };
-    let si = |va: bool, p: Parte| if va { p } else { NADA };
-    [
-        si(con_equipo && al_este, (escudo, paso % n_esc, 0.0, -sube)),
-        (g_cuerpo, cuadro % r.cuadros(g_cuerpo).max(1), 0.0, 0.0),
-        cabeza,
-        si(con_equipo && !es_cuerpo_montura(v.cuerpo), (arma, paso % n_arma, hx, hy + 36.0)),
-        si(con_equipo && !al_este, (escudo, paso % n_esc, 0.0, 3.0 - sube)),
-        si(con_equipo, (tinte::con(de(&r.cascos, v.casco), t_casco), 0, hx, hy)),
-    ]
+    let parte = |grh, cuadro, dx, dy| Parte { grh, cuadro, dx, dy, ..Default::default() };
+    let mut p = Partes::default();
+    if con_equipo && al_este {
+        p.poner(parte(escudo, paso % n_esc, 0.0, -sube));
+    }
+    p.poner(parte(g_cuerpo, cuadro % r.cuadros(g_cuerpo).max(1), 0.0, 0.0));
+    p.poner(parte_cabeza(r, v, d, en));
+    if con_equipo {
+        if !es_cuerpo_montura(v.cuerpo) {
+            p.poner(Parte { es_arma: true, ..parte(arma, paso % n_arma, en.0, en.1 + 36.0) });
+        }
+        if !al_este {
+            p.poner(parte(escudo, paso % n_esc, 0.0, 3.0 - sube));
+        }
+        p.poner(parte_casco(r, v, d, en));
+    }
+    p
 }
-
-/// Dónde está el arma en [`partes`].
-pub const PARTE_ARMA: usize = 3;
 
 /// Dibuja [`partes`] con la baldosa en (x, y), y el arma con su `brillo` (el del aspecto que lleva, con lo que se
 /// corre el latido).
-fn dibujar_partes(r: &mut Recursos, partes: &[Parte; 6], x: f32, y: f32, color: Color, brillo: Option<(Brillo, f64)>) {
-    for (i, &(g, cuadro, dx, dy)) in partes.iter().enumerate() {
+fn dibujar_partes(r: &mut Recursos, partes: &Partes, x: f32, y: f32, color: Color, brillo: Option<(Brillo, f64)>) {
+    for &Parte { grh: g, cuadro, dx, dy, filas, es_arma } in partes.iter() {
         if g < 0 {
             r.dibujar_cabeza_propia(-g, cuadro, (x + dx).round() + 8.0, (y + dy).round() + 16.0, 1.0, color);
-        } else if g > 0 {
-            let brillo = brillo.filter(|_| i == PARTE_ARMA).zip(r.graficos.get(g).map(crate::recursos::centrado));
+        } else if let Some(filas) = filas {
+            let (cx, cy) = r.graficos.get(g).map_or((0.0, 0.0), crate::recursos::centrado);
+            r.dibujar_filas(g, cuadro, filas, ((x + dx + cx).round(), (y + dy + cy).round()), 1.0, color);
+        } else {
+            let brillo = brillo.filter(|_| es_arma).zip(r.graficos.get(g).map(crate::recursos::centrado));
             let brillo = brillo.map(|((b, fase), (cx, cy))| (b, ((x + dx + cx).round(), (y + dy + cy).round()), get_time() + fase));
             if let Some((b, en, t)) = &brillo {
                 crate::brillos::detras_del_arma(r, b, (g, cuadro), *en, 1.0, *t);
@@ -1847,8 +1911,6 @@ fn escudo_sube(r: &Recursos, cuerpo: i16) -> i32 {
         416 => 32,
         282 | 292 | 317 => 20,
         381 | 383 => 24,
-        // En las monturas nuevas, lo que sube el jinete.
-        600.. if es_cuerpo_montura(cuerpo) => -38 - cabeza_y as i32,
         _ => 0,
     };
     let bajo = (-32..=-24).contains(&cabeza_y);

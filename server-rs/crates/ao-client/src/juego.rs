@@ -219,6 +219,11 @@ impl App {
                     p.brillo_colgante = brillo;
                 }
             }
+            ao_protocol::PaqueteExtra::Jinete { char_index, ropa, aspecto } => {
+                if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
+                    p.jinete = (ropa, aspecto);
+                }
+            }
             ao_protocol::PaqueteExtra::CodigoCuenta { paso, para, correo, confirmado, activo, disponible, aviso } => {
                 self.recibir_codigo(paso, para, crate::codigo::Estado { correo, confirmado, activo, disponible }, aviso);
             }
@@ -805,6 +810,10 @@ impl App {
                 fx_loops,
             } => {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
+                    // Hasta que el servidor avise qué lleva puesto, lo que se le veía a pie.
+                    if p.cuerpo > 0 && crate::mundo::es_cuerpo_montura(body) && !crate::mundo::es_cuerpo_montura(p.cuerpo) {
+                        p.jinete = (p.cuerpo, p.aspecto.cuerpo);
+                    }
                     p.cuerpo = body;
                     p.cabeza = head;
                     let estaba_muerto = p.muerto;

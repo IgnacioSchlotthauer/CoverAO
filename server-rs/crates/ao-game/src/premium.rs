@@ -21,7 +21,7 @@ use ao_creditos::{Bolsillo, Compra, Comprado, Libro, Pedido, COLOR, TODOS};
 use ao_data::accounts::normalize_name;
 use ao_data::consts::{player_type, race, MAX_BANCOINVENTORY_SLOTS};
 use ao_data::tienda::{Efecto, Producto, Tipo};
-use ao_protocol::extra::{VERSION_BENEFICIOS, VERSION_COLORES, VERSION_COLORES_TIENDA, VERSION_FOTO_ELEGIDA, VERSION_PREMIUM, VERSION_TIENDA};
+use ao_protocol::extra::{VERSION_BENEFICIOS, VERSION_COLORES, VERSION_COLORES_TIENDA, VERSION_FOTO_ELEGIDA, VERSION_JINETE, VERSION_PREMIUM, VERSION_TIENDA};
 use ao_protocol::tienda::{self as pt, tinte};
 use ao_protocol::PaqueteExtra;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -474,6 +474,51 @@ impl World {
         a
     }
 
+    /// D-642: qué ropa se le ve a `ui` arriba de la montura, y la skin que lleva encima. (0, 0) si no va montado.
+    pub(crate) fn jinete_de(&self, ui: i16) -> (i16, i16) {
+        let u = &self.users[ui as usize];
+        // El GM que se hace invisible montado cambia de cuerpo un rato: al volver hay que avisar de nuevo.
+        if u.flags.montando != 1 || u.flags.muerto != 0 || !ao_protocol::cuerpos::es_montura(u.ch.body) {
+            return (0, 0);
+        }
+        let oi = u.invent.armour_eqp_obj_index;
+        let Some(o) = self.obj(oi).ok().filter(|_| oi > 0) else { return (crate::inv::cuerpo_desnudo(u.genero, u.raza), 0) };
+        let mut skin = 0;
+        for p in u.premium.puestos.iter().filter_map(|&p| self.data.tienda.producto(p)).filter(|p| p.tipo == Tipo::Armadura && p.tapa(oi, o)) {
+            // La de esa pieza le gana a la de todas las de su clase, como en `aspecto_de`.
+            if skin == 0 || !p.objetos.is_empty() {
+                skin = pt::tinte::con(p.cuerpo[self.es_raza_baja(ui) as usize], u.premium.colores.get(&p.id).copied().unwrap_or(0));
+            }
+        }
+        (o.ropaje, skin)
+    }
+
+    fn paquete_jinete(&self, ui: i16, (ropa, aspecto): (i16, i16)) -> Vec<u8> {
+        PaqueteExtra::Jinete { char_index: self.users[ui as usize].ch.char_index, ropa, aspecto }.bytes()
+    }
+
+    /// Avisa al área si `ui` montó o se cambió la ropa montado.
+    pub(crate) fn jinete_revisar(&mut self, ui: i16) {
+        if self.users[ui as usize].ch.char_index == 0 {
+            return;
+        }
+        let ahora = self.jinete_de(ui);
+        if std::mem::replace(&mut self.users[ui as usize].jinete_enviado, ahora) != ahora && ahora != (0, 0) {
+            let b = self.paquete_jinete(ui, ahora);
+            self.send_datos(SendTarget::ToPCArea, ui, Datos::PorVersion { version: VERSION_JINETE, nuevo: &b, viejo: &[] });
+        }
+    }
+
+    /// A `para`, que acaba de recibir el `CharacterCreate` de `ui`.
+    pub(crate) fn write_jinete(&mut self, para: i16, ui: i16) {
+        let v = &self.users[para as usize];
+        let j = self.jinete_de(ui);
+        if v.cliente_nuevo && v.cliente_nuevo_version >= VERSION_JINETE && j != (0, 0) {
+            let b = self.paquete_jinete(ui, j);
+            self.write_raw(para, &b);
+        }
+    }
+
     // ------------------------------------------------------------------ colgantes (D-551)
 
     /// El % del colgante de `efecto` que lleva puesto `ui` (0: no lleva, o no actúa acá).
@@ -599,6 +644,7 @@ impl World {
             if self.users[ui as usize].flags.user_logged {
                 self.aspecto_revisar(ui);
                 self.brillo_revisar(ui);
+                self.jinete_revisar(ui);
                 self.cara_segundo(ui);
             }
         }

@@ -150,7 +150,8 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// 43: `Premium`, qué caras se pueden elegir (D-626), y `Habilidad`, la que tiene activa cada uno (D-627).
 /// 44: `EsperaHechizos`, la de los hechizos de área (D-637).
 /// 45: `ColoresTienda`, los colores de cada skin que se compran aparte, y `Tienda` sólo con lo que cambió (D-639).
-pub const VERSION_CLIENTE_NUEVO: u8 = 45;
+/// 46: `Jinete`, la propia ropa arriba de la montura (D-642).
+pub const VERSION_CLIENTE_NUEVO: u8 = 46;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

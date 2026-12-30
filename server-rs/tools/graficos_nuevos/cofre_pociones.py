@@ -12,7 +12,7 @@ DESC = {
     1: 'small old wooden treasure chest with iron bands, lid open, full of red and blue glass potion bottles with corks',
     2: 'small brown wooden crate chest with rusty iron corners, open lid, one red potion flask and one blue potion flask sticking out',
 }
-GRH, ARCHIVO = 32714, 20011
+GRH, ARCHIVO = 17499, 20011  # un hueco de graficos.ind
 
 
 def pedir(seeds):
@@ -54,9 +54,10 @@ def armar(nombre):
     rgb[~op] = 0
     Image.fromarray(rgb, 'RGB').save(os.path.join(raiz, 'Graficos', f'{ARCHIVO}.bmp'))
     p = os.path.join(raiz, 'graficos-nuevos.txt')
-    ls = [l for l in open(p, encoding='cp1252', newline='').read().split('\r\n') if l and not l.startswith(f'{GRH}=')]
+    ls = [l for l in open(p, encoding='cp1252').read().split('\n') if l and not (l.startswith(f'{GRH}=') and 'D-641' in l)]
+    assert not [l for l in ls if l.startswith(f'{GRH}=')], 'ese número ya es de otro gráfico'
     ls.append(f'{GRH}={ARCHIVO},0,0,32,32,{color_mm(rgb, op)} ; Cofre de Pociones (D-641)')
-    open(p, 'w', encoding='cp1252', newline='').write('\r\n'.join(ls) + '\r\n')
+    open(p, 'w', encoding='cp1252', newline='').write('\n'.join(ls) + '\n')
 
 
 if __name__ == '__main__':

@@ -1080,6 +1080,11 @@ fn la_web_muestra_los_personajes_y_cierra_todo() {
     assert!(cuerpo != 900 && texto.contains("Body=900\r\n"));
     std::fs::write(&chr, texto).unwrap();
     assert_eq!(n.pide(&mut s, "resumen", json!({}))["personajes"][0]["dibujo"]["cuerpo"], cuerpo);
+    // D-642: y el que quedó montado, a pie con su ropa.
+    let texto = std::fs::read_to_string(&chr).unwrap().replace("Body=900", "Body=624").replace("Montando=0", "Montando=1");
+    assert!(texto.contains("Body=624") && texto.contains("Montando=1"));
+    std::fs::write(&chr, texto).unwrap();
+    assert_eq!(n.pide(&mut s, "resumen", json!({}))["personajes"][0]["dibujo"]["cuerpo"], cuerpo);
     assert_eq!(Navegador { equipo: MARCA.into(), ..Navegador::nuevo("10.1.1.9") }.entra(&mut s, "ana", "secreta")["codigo"]["para"], 0);
 }
 

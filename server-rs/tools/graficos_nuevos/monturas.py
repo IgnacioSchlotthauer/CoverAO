@@ -1,10 +1,10 @@
 """P-314 (P-274, D-633) y P-316 (D-640): las monturas y las barcas nuevas, las que se consiguen jugando y las que son skins.
 
     python3 monturas.py                  escribe cliente-editado/monturas.txt y sus imágenes, los cuerpos del .exe viejo, los íconos, los objetos y los productos
-    python3 monturas.py ver F [bajos|barcas]   las muestra con su jinete, caminando
+    python3 monturas.py ver F [altos|bajos|barcas] [aumento] [cuáles]   las muestra caminando, con un personaje arriba
     python3 tintes.py                    después: qué parte de cada skin cambia de color
 
-No llama a PixelLab: usa lo que pidió `monturas_pl.py`. Volver a correrlo reemplaza lo suyo.
+No llama a PixelLab: usa lo que pidieron `monturas_pl.py` (los íconos y las barcas) y `monturas2_pl.py` (los animales). Volver a correrlo reemplaza lo suyo.
 """
 import json
 import os
@@ -13,6 +13,7 @@ import sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
+ARGS = sys.argv[1:]     # `emparejar.py` se queda con los argumentos al importarlo
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
@@ -20,51 +21,65 @@ import aspectos_armas as W
 import cuadros as Q
 import emparejar as EM
 import faccion as F
+import monturas2_pl as M2
 import monturas_pl as P
 
 DIRS = ('north', 'east', 'south', 'west')
-LADO, PIE = 128, 106                 # el lienzo de PixelLab y la fila del piso
-BAJOS = .84                          # cuánto miden las de enanos y gnomos, como las que ya tenía el juego
+BAJOS = .88                          # cuánto miden las de enanos y gnomos: los de esas razas también son más chicos
 
 
 # ------------------------------------------------------------------ las monturas
-def piel(x, oscura=False):
-    r, g, b = (x[..., k].astype(int) for k in range(3))
-    return (x[..., 3] > 0) & (r > (170 if oscura else 225)) & (g > (115 if oscura else 150)) & (b > (85 if oscura else 110)) & (r - b > 50) & (r - g > 20) & (r - g < 75)
+# P-318: el animal solo, con la silla vacía. Arriba, el cliente nuevo sienta al propio personaje (`ao-client/src/montado.rs`).
+LADO, PIE = M2.LIENZO, M2.LIENZO - 6     # el lienzo de `monturas2_pl.py` y la fila del piso
+SILLA = (LADO // 2 - 10, LADO // 2 + 7)  # entre qué columnas está el asiento, visto de costado
+# De costado, dónde mirar para que la silla no se mueva entre un cuadro y otro; de frente y de espaldas, el pecho y el anca.
+FIJO = {'east': (LADO // 2 - 16, LADO // 2 + 14, 0, 26), 'south': (LADO // 2 - 14, LADO // 2 + 15, 8, 34), 'north': (LADO // 2 - 14, LADO // 2 + 15, 0, 26)}
 
 
-def cabeza_de(x, oscura=False):
-    """Dónde está la cabeza calva del jinete: (x0, x1, y0, y1)."""
-    p = piel(x, oscura).astype(int); c = np.pad(p.cumsum(0).cumsum(1), ((1, 0), (1, 0))); w, h = 11, 12
-    s = c[h:, w:] - c[:-h, w:] - c[h:, :-w] + c[:-h, :-w]; y, a = np.unravel_index(s.argmax(), s.shape); assert s.max() > 60
-    y, a = max(0, y - 1), max(0, a - 1); ys, xs = np.nonzero(p[y:y + h + 2, a:a + w + 2]); return a + xs.min(), a + xs.max(), y + ys.min(), y + ys.max()
+def suelto(x):
+    """Saca lo que quedó flotando lejos del animal: chispas y puntos."""
+    v = x[..., 3] > 0; g = np.zeros(v.shape, int); n = 0; tam = {}
+    for a in zip(*np.nonzero(v)):
+        if g[a]:
+            continue
+        n += 1; g[a] = n; pila = [a]; tam[n] = 0
+        while pila:
+            y, c = pila.pop(); tam[n] += 1
+            for yy in range(max(0, y - 2), min(v.shape[0], y + 3)):
+                for cc in range(max(0, c - 2), min(v.shape[1], c + 3)):
+                    if v[yy, cc] and not g[yy, cc]:
+                        g[yy, cc] = n; pila.append((yy, cc))
+    x = x.copy(); x[(g > 0) & (g != max(tam, key=tam.get))] = 0; return x
 
 
-# Los rumbos donde PixelLab dibujó mal algún cuadro: se usa el espejo del otro lado.
-ESPEJO = {('ciervo', 'west'): 'east'}
-# De espaldas, el tigre se va para un costado en la mitad de los cuadros: los tres buenos, y los mismos en espejo.
-CUADROS = {('tigre', 'north'): (0, 4, 5)}
-# Donde la cabeza del jinete vino en sombra.
-SOMBRA = {('tigre', 'north'), ('pegaso', 'north')}
-ALAS = {'pegaso'}
+def leer(k, d):
+    r = []
+    for j in range(M2.PASOS):
+        x = np.array(Image.open(f'{M2.SAL}/{k}/{d}_{j}.png').convert('RGBA')); x[x[..., 3] < 128] = 0; x[x[..., 3] > 0, 3] = 255
+        if (k, d) == ('pesadilla', 'north'):
+            x[x[..., :3].min(-1) > 170] = 0        # unos puntos blancos que no son del fuego
+        r.append(suelto(x))
+    return r
 
 
-def leer(k, d, j):
-    if (k, d) in ESPEJO:
-        return leer(k, ESPEJO[k, d], j)[:, ::-1].copy()
-    if (k, d) in CUADROS:
-        c = CUADROS[k, d]; vuelta, j = j >= len(c), c[j % len(c)]
-    else:
-        vuelta = False
-    im = Image.open(f'{P.SAL}/{k}/{d}_{j}.png').convert('RGBA'); q = Image.new('RGBA', (LADO, LADO)); q.alpha_composite(im, ((LADO - im.width) // 2, 5 if im.height < LADO else 0))
-    x = np.array(q); x[x[..., 3] < 128] = 0; x[x[..., 3] > 0, 3] = 255; return x[:, ::-1].copy() if vuelta else x
+def asiento(x):
+    """La fila más honda del asiento, visto de costado."""
+    v = x[..., 3] > 0; return int(max(v[:, c].argmax() for c in range(*SILLA)))
 
 
-def sin_cabeza(x, c, oscura=False):
-    """La saca, con su contorno: el cliente dibuja encima la del personaje."""
-    x0, x1, y0, y1 = c; osc = x[..., :3].max(-1) < 70; z = np.zeros(x.shape[:2], bool); z[y0 - 1:y1 + 1, x0 - 1:x1 + 2] = True
-    p = piel(x, oscura); borde = z & osc; borde[y0 + 9:] = False
-    x[z & (p | borde | (x[..., 0].astype(int) > x[..., 2] + 40))] = 0
+def mover(x, dx, dy):
+    o = np.zeros_like(x); h, w = x.shape[:2]; o[max(0, dy):h + min(0, dy), max(0, dx):w + min(0, dx)] = x[max(0, -dy):h - max(0, dy), max(0, -dx):w - max(0, dx)]; return o
+
+
+def cuanto(a, b, caja):
+    """Cuánto hay que correr `b` para que lo de la `caja` caiga donde está en `a`."""
+    x0, x1, y0, y1 = caja; A = a[y0:y1, x0:x1].astype(int); mejor = None
+    for dy in range(-7, 8):
+        for dx in range(-6, 7):
+            B = b[y0 - dy:y1 - dy, x0 - dx:x1 - dx].astype(int); e = np.abs(A - B).sum() + 400 * (abs(dx) + abs(dy))
+            if mejor is None or e < mejor[0]:
+                mejor = e, dx, dy
+    return mejor[1:]
 
 
 def correr(x, dy, filas):
@@ -78,27 +93,41 @@ def correr(x, dy, filas):
     o = np.concatenate([x, np.zeros((1, LADO, 4), np.uint8)])[orden]; assert len(o) == LADO; return o
 
 
+def piso(x):
+    return int(np.nonzero((x[..., 3] > 0).any(1))[0][-1]) + 1
+
+
+# Donde PixelLab agregó humo, llamas o una cola que salta: de esta fila para arriba (contando desde el asiento) queda el primer
+# cuadro, y para abajo no vale nada que salga de su contorno, salvo en las últimas filas: las patas.
+CABEZA = {('pesadilla', 'north'): (2, 16), ('grifo', 'south'): (2, 60), ('behemot', 'south'): (8, 16), ('draco', 'south'): (4, 16), ('leon', 'south'): (4, 9)}
+
+
+def como_el_primero(a, x, fila, patas):
+    x = x.copy(); v = a[..., 3] > 0; cerca = v | np.roll(v, 1, 1) | np.roll(v, -1, 1); x[:fila] = a[:fila]; x[fila:PIE - patas][~cerca[fila:PIE - patas]] = 0
+    cols = np.nonzero(v[fila:].any(0))[0]; x[fila:, :cols[0] - 1] = 0; x[fila:, cols[-1] + 2:] = 0; return Image.fromarray(suelto(x), 'RGBA')
+
+
+def con_cola(s, n, y):
+    """De frente, la punta de la cola asoma por detrás para el mismo lado que se la ve ir de espaldas."""
+    x = np.array(ImageOps.mirror(n)); m = LADO // 2; x[:y + 22] = 0; x[:, m - 17:m + 18] = 0; o = Image.fromarray(mover(x, 0, -12), 'RGBA'); o.alpha_composite(s); return o
+
+
 def altos(k):
-    """({rumbo: cuadros}, la fila de la frente): la cabeza queda en el mismo lugar en todos, al medio."""
-    x = {d: [leer(k, d, j) for j in range(6)] for d in DIRS}; c = {d: [cabeza_de(q, (k, d) in SOMBRA) for q in x[d]] for d in DIRS}
-    alto = {d: int(np.median([q[2] for q in c[d]])) for d in DIRS}; Y = int(round(float(np.median(list(alto.values()))))); r = {}
-    for d in DIRS:
-        r[d] = []
-        for q, (x0, x1, y0, y1) in zip(x[d], c[d]):
-            sin_cabeza(q, (x0, x1, y0, y1), (k, d) in SOMBRA); fijo = Y - alto[d]; suelto = alto[d] - y0
-            q = correr(q, suelto, (92, 101)); q = correr(q, fijo, (alto[d] + 13, 100) if abs(fijo) > 3 else (90, 101))
-            q = np.roll(q, LADO // 2 - (x0 + x1 + 1) // 2, 1); r[d].append(Image.fromarray(q, 'RGBA'))
-    if k in ALAS:
-        r['north'] = [con_alas(n, s, Y) for n, s in zip(r['north'], r['south'])]
-    return r, Y
-
-
-def con_alas(n, s, Y):
-    """De espaldas vino sin alas: las del cuadro de frente, por detrás del jinete."""
-    x = np.array(s); m = LADO // 2; x[:, m - 9:m + 10] = 0; x[Y + 36:] = 0; r, g, b = (x[..., i].astype(int) for i in range(3)); c = x[..., 3] > 0
-    ala = c & ((np.minimum(r, g) > 105) | (r > b + 60) & (g > 90)); q = np.pad(ala, 1); cerca = q[1:-1, 1:-1] | q[2:, 1:-1] | q[:-2, 1:-1] | q[1:-1, 2:] | q[1:-1, :-2]
-    x[~(c & cerca)] = 0; x[:, 4:m] = x[:, :m - 4].copy(); x[:, m:LADO - 4] = x[:, m + 4:].copy()      # más cerca, que el jinete de espaldas es más angosto
-    o = Image.fromarray(x, 'RGBA'); n = np.array(n); n[:Y + 11, m - 14:m + 15] = 0; o.alpha_composite(Image.fromarray(n, 'RGBA')); return o
+    """({rumbo: cuadros}, la fila del asiento): en todos, la silla y el piso quedan en el mismo lugar."""
+    r = {}; y = None
+    for d in ('east', 'north', 'south'):
+        x = leer(k, d); x = [mover(q, 0, PIE - piso(q)) for q in x]; ref = x[0]
+        if y is None:
+            y = asiento(ref)
+        x0, x1, a, b = FIJO[d]; caja = x0, x1, y - 8 + a, y - 8 + b; r[d] = []
+        for q in x:
+            dx, dy = cuanto(ref, q, caja); r[d].append(Image.fromarray(correr(mover(q, dx, 0), dy, (PIE - 24, PIE - 5)), 'RGBA'))
+    for d in ('north', 'south'):
+        if (k, d) in CABEZA:
+            r[d] = [como_el_primero(np.array(r[d][0]), np.array(i), y + CABEZA[k, d][0], CABEZA[k, d][1]) for i in r[d]]
+    if k == 'draco':
+        r['south'] = [con_cola(s, n, y) for s, n in zip(r['south'], r['north'])]
+    r['west'] = [ImageOps.mirror(i) for i in r['east']]; return r, y
 
 
 def achicar(im, f):
@@ -111,19 +140,20 @@ def achicar(im, f):
     return Image.fromarray(o, 'RGBA')
 
 
-def alto_cabeza():
-    """Cuántas filas hay entre el mentón de una cabeza del juego y el pie de su dibujo."""
-    h = Q.cabeza(20, 2); return h.height - h.getbbox()[3]
+# Cuánto más arriba (o más abajo) que visto de costado queda la cadera del que va sentado, de espaldas y de frente.
+AJUSTE = {}
+# Cuánto se hunde el que va sentado en el asiento.
+HUNDE = 2
 
 
 def montura(k, bajo=False):
-    """(cuadros del norte, este, sur y oeste en celdas iguales, dónde va la cabeza)."""
-    r, Y = altos(k); pie, menton = PIE, Y + 12
+    """(cuadros del norte, este, sur y oeste en celdas iguales, a qué altura del piso va la cadera del jinete en cada rumbo)."""
+    r, y = altos(k); pie, f = PIE, BAJOS if bajo else 1
     if bajo:
-        r = {d: [achicar(i, BAJOS) for i in q] for d, q in r.items()}; pie, menton = round(PIE * BAJOS), round(menton * BAJOS)
+        r = {d: [achicar(i, f) for i in q] for d, q in r.items()}; pie = round(PIE * f)
     v = np.stack([np.array(i)[..., 3] for q in r.values() for i in q]).any(0); m = v.shape[1] // 2; xs, ys = np.nonzero(v.any(0))[0], np.nonzero(v.any(1))[0]
-    w = max(m - xs[0], xs[-1] + 1 - m); pie = max(pie, ys[-1] + 1)
-    return [[i.crop((m - w, ys[0], m + w, pie)) for i in r[d]] for d in DIRS], menton - pie + alto_cabeza()
+    w = max(m - xs[0], xs[-1] + 1 - m); n, s = AJUSTE.get(k, (0, 0)); silla = PIE - y - HUNDE
+    return [[i.crop((m - w, ys[0], m + w, pie)) for i in r[d]] for d in DIRS], [round(a * f) for a in (silla + n, silla, silla + s, silla)]
 
 
 # ------------------------------------------------------------------ las barcas
@@ -234,7 +264,7 @@ def main():
         if re.fullmatch(r'4[6-9]\d{3}\.bmp', f):
             os.remove(f'{W.ED}/Graficos/{f}')
 
-    def poner(cuerpo, fr, cabeza, nombre):
+    def poner(cuerpo, fr, silla, nombre):
         """Una imagen por cuerpo: una fila por rumbo. Los cuadros que se repiten van una vez."""
         ar_, dirs, vistos, col = next(ar), [], {}, max(len({f.tobytes() for f in d}) for d in fr); w = max(d[0].width for d in fr); h = max(d[0].height for d in fr); img = Image.new('RGBA', (w * col, h * 4))
         for r, d in enumerate(fr):
@@ -245,7 +275,9 @@ def main():
                     vistos[b] = next(g); img.paste(f, (c * w, r * h)); lineas.append(f'{vistos[b]}={ar_},{c * w},{r * h},{fw},{fh},0 ; {nombre} {"NESO"[r]}{c + 1}'); c += 1
                 ids.append(vistos[b])
             n = next(g); dirs.append(n); lineas.append(f'{n}=anim,1,' + ','.join(map(str, ids)) + f' ; {nombre} caminar {"NESO"[r]}')
-        W.guardar(img, ar_); puestos.append(f'cuerpo {cuerpo}={",".join(map(str, dirs))},0,{cabeza} ; {nombre}')
+        W.guardar(img, ar_); puestos.append(f'cuerpo {cuerpo}={",".join(map(str, dirs))},0,{-silla[2] - 21 if silla else 0} ; {nombre}')
+        if silla:
+            puestos.append(f'silla {cuerpo}={",".join(map(str, silla))}')
 
     dibujadas = SKINS + PREMIUM; skin_ico = Image.new('RGBA', (32 * len(dibujadas), 32)); n_ico = next(ar); ico, suyo = {}, {}
     for n, (k, nombre, _, _) in enumerate(dibujadas):
@@ -262,7 +294,7 @@ def main():
                 objetos.append((obj, [f'Name={nom}', f'GrhIndex={ICO0 + n}', f'NumRopaje={cuerpo}', 'ObjType=44', f'Valor={precio}', f'MinSkill={skill}', f'MinELV={nivel}', f'MinHIT={golpe}', f'MaxHIT={golpe}',
                                       f'MINDEF={defensa[0]}', f'MAXDEF={defensa[1]}', 'NoSeCae=1', 'Crucial=1', f'RazaTipo={2 if bajo else 1}'])); cuerpo += 1; obj += 1
         else:
-            _, viejo, nav, carp, madera, x = FABRICA[k]; poner(cuerpo, barca(k), 0, nombre); viejos.append(f'{cuerpo}={cajas[viejo]} ; {nombre} {MARCA}')
+            _, viejo, nav, carp, madera, x = FABRICA[k]; poner(cuerpo, barca(k), None, nombre); viejos.append(f'{cuerpo}={cajas[viejo]} ; {nombre} {MARCA}')
             objetos.append((obj, [f'Name={nombre}', f'GrhIndex={ICO0 + n}', f'NumRopaje={cuerpo}', 'ObjType=31', f'SkCarpinteria={carp}', f'Madera={madera}', 'Valor=0', f'MinSkill={nav}', f'MinHIT={x}',
                                   f'MaxHIT={x}', f'MINDEF={x}', f'MAXDEF={x}', 'Subastable=1', 'Crucial=1', 'NoSeCae=1'])); cuerpo += 1; obj += 1
     tira.save(f'{W.ED}/Graficos/{ARCH_ICO}.bmp'); reescribir('graficos-nuevos.txt', ico_l); reescribir('cuerpos-nuevos.txt', viejos)
@@ -278,7 +310,7 @@ def main():
                 poner(mc + bajo, *montura(k, bajo), nombre + (' (Bajos)' if bajo else ''))
             out += [f'Cuerpo={mc}', f'CuerpoBajo={mc + 1}']; mc += 2
         else:
-            poner(bc, barca(k), 0, nombre); out.append(f'Cuerpo={bc}'); bc += 1
+            poner(bc, barca(k), None, nombre); out.append(f'Cuerpo={bc}'); bc += 1
         out += [f'Descripcion={texto}', '']
     p = os.path.join(W.DATOS, 'Tienda.dat'); s = open(p, encoding='cp1252', newline='').read().split(INICIO)[0].rstrip('\n') + '\n'
     assert max(int(x) for x in re.findall(r'(?m)^\[PRODUCTO(\d+)\]', s)) < PROD0
@@ -292,9 +324,9 @@ def main():
 def datos(objetos):
     """Los objetos en obj.dat, las monturas en el establo (NPC147) y las barcas en la carpintería."""
     p = os.path.join(W.DATOS, 'obj.dat'); b = open(p, 'rb').read(); assert b[:2] == b'\xff\xfe'; t = b[2:].decode('utf-16-le')
-    for n, _ in objetos:
-        t = re.sub(r'(?ms)^\[OBJ%d\]\r\n.*?(?=^\[OBJ|\Z)' % n, '', t)
-    ultimo = max(int(x) for x in re.findall(r'(?m)^\[OBJ(\d+)\]', t)); t = t.rstrip('\r\n') + '\r\n\r\n' + '\r\n\r\n'.join('\r\n'.join([f'[OBJ{n}]', *ls]) for n, ls in objetos) + '\r\n'
+    for n, ls in objetos:       # cada uno en su lugar, sin tocar lo que haya entre medio
+        b = '\r\n'.join([f'[OBJ{n}]', *ls]) + '\r\n'; t, k = re.subn(r'(?m)^\[OBJ%d\]\r\n(?:[^\r\n]+\r\n)*' % n, lambda _: b, t); t = t if k else t.rstrip('\r\n') + '\r\n\r\n' + b
+    ultimo = max(int(x) for x in re.findall(r'(?m)^\[OBJ(\d+)\]', t))
     t, k = re.subn(r'(?im)^(NumOBJs)=\d+', r'\g<1>=%d' % max(ultimo, objetos[-1][0]), t); assert k == 1; open(p, 'wb').write(b'\xff\xfe' + t.encode('utf-16-le'))
     nombre = {n: ls[0].removeprefix('Name=') for n, ls in objetos}; monturas = [n for n, ls in objetos if 'ObjType=44' in ls]; barcas = [n for n, ls in objetos if 'ObjType=31' in ls]
     p = os.path.join(W.DATOS, 'NPCs.dat'); q = open(p, 'rb').read().decode('cp1252'); m = re.search(r'(?m)^\[NPC147\]\n(?:(?!\[).*\n)*', q); s = m.group(0)
@@ -308,24 +340,50 @@ def datos(objetos):
     q, c = re.subn(r'(?mi)^(NumObjs)=\d+', r'\g<1>=%d' % (k + len(barcas)), q); assert c == 1; open(p, 'wb').write(q.encode('cp1252'))
 
 
-def ver(sal, que='altos', z=2):
-    ks = list(P.BARCAS) if que == 'barcas' else list(P.MONTURAS); poses = [(2, 0), (2, 1), (2, 3), (1, 0), (1, 1), (1, 3), (0, 0), (0, 2), (3, 0), (3, 3)]; z = int(z); w, h = 112, 112
-    o = Image.new('RGBA', (w * len(poses), h * (len(ks) + (que != 'barcas'))), (74, 84, 74, 255)); t = ImageDraw.Draw(o)
+def doblada(q, cadera):
+    """Lo mismo que `ao-client/src/montado.rs`: cuánto se corre hacia adelante cada fila de la pierna."""
+    muslo = cadera * 2 // 5 + 1; return q + 1 if q < muslo else muslo - (q - muslo) // 4
+
+
+def montado(animal, d, silla, ropa, cabeza=20):
+    """El animal con un personaje arriba, como lo dibuja el cliente: (dibujo, columna del medio)."""
+    b = np.array(Q.cuerpo(ropa, d, 0)); h, w = b.shape[:2]; hy = Q.a.CUERPOS[ropa][5]; cad = 11 if hy > -34 else 17; W2, H2 = 200, 170; o = Image.new('RGBA', (W2, H2)); sube = silla[d] - cad; x0, y0 = (W2 - w) // 2, H2 - h - sube; hip = h - cad
+    pon = lambda im: o.alpha_composite(im, ((W2 - im.width) // 2, H2 - im.height)); fila = lambda a, n, dx=0: o.alpha_composite(Image.fromarray(b[a:n].copy(), 'RGBA'), (x0 + dx, y0 + a)) if n > a else None
+    if d != 2:
+        pon(animal)
+    if d in (0, 2):
+        fila(0, min(h, hip + (6 if d == 2 else 3)))
+    else:
+        fila(0, hip)
+        for q in range(cad):
+            fila(hip + q, hip + q + 1, doblada(q, cad) * (1 if d == 1 else -1))
+    c = Q.cabeza(cabeza, d); o.alpha_composite(c, ((W2 - c.width) // 2, H2 + hy - sube - c.height))
+    if d == 2:
+        pon(animal)
+    return o
+
+
+def ver(sal, que='altos', z=2, cuales=''):
+    ks = cuales.split(',') if cuales else list(P.BARCAS) if que == 'barcas' else list(P.MONTURAS); poses = [(2, 0), (2, 2), (2, 5), (1, 0), (1, 2), (1, 5), (0, 0), (0, 2), (0, 5), (3, 3)]; z = int(z); w, h = 126, 124
+    o = Image.new('RGBA', (w * len(poses), h * (len(ks) + (que != 'barcas'))), (74, 84, 74, 255)); t = ImageDraw.Draw(o); ropas = [b for b in map(Q.ropaje, (519, 1643, 497, 195, 357, 466, 240, 1646)) if b < len(Q.a.CUERPOS) and (Q.a.CUERPOS[b][5] > -34) == (que == 'bajos')]
     for n, k in enumerate(ks + ([] if que == 'barcas' else ['416'])):
         if k == '416':
-            b = 415 if que == 'bajos' else 416; fr, hy = [[Q.cuerpo(b, d, j) for j in range(6)] for d in range(4)], Q.a.CUERPOS[b][5]
+            b = 415 if que == 'bajos' else 416; fr, silla = [[Q.cuerpo(b, d, j) for j in range(6)] for d in range(4)], None
         else:
-            fr, hy = (barca(k), None) if que == 'barcas' else montura(k, que == 'bajos')
+            fr, silla = (barca(k), None) if que == 'barcas' else montura(k, que == 'bajos')
         for m, (d, j) in enumerate(poses):
-            f = fr[d][j % len(fr[d])]; o.alpha_composite(f, (m * w + (w - f.width) // 2, (n + 1) * h - f.height - 2))
-            if hy is not None:
-                c = Q.cabeza(20, d); o.alpha_composite(c, (m * w + (w - c.width) // 2, (n + 1) * h - 2 + hy - c.height))
-        t.text((2, n * h + 2), f'{k} {hy}', fill='yellow')
+            f = fr[d][j % len(fr[d])]; x, y = m * w, (n + 1) * h - 2
+            if silla:
+                f = montado(f, d, silla, ropas[n % len(ropas)])
+            o.alpha_composite(f.crop(((f.width - w) // 2, max(0, f.height - h + 2), (f.width + w) // 2, f.height)), (x, y - min(f.height, h - 2)))
+            if k == '416':
+                c = Q.cabeza(20, d); o.alpha_composite(c, (x + (w - c.width) // 2, y + Q.a.CUERPOS[b][5] - c.height))
+        t.text((2, n * h + 2), f'{k} {silla or ""}', fill='yellow')
     o.resize((o.width * z, o.height * z), 0).save(sal); print(o.size)
 
 
 if __name__ == '__main__':
-    if sys.argv[1:2] == ['ver']:
-        ver(*sys.argv[2:])
+    if ARGS[:1] == ['ver']:
+        ver(*ARGS[1:])
     else:
         main()

@@ -253,8 +253,9 @@ def poner(m, k, regla):
     cs = regl.get(k, {}).get('centros') or centros(np.concatenate([d[visibles(d)][:, :3] for d in dibujos(m, k)])); regl[k] = {'centros': cs, **regla}
     if k.startswith('cuerpo') and (1000 < int(k[6:]) < 1150 or int(k[6:]) in (624, 626, 628)):  # la de los bajos es el mismo dibujo con menos filas (`aspectos_ropa.py`)...
         q = regl[f'cuerpo{int(k[6:]) + 1}'] = dict(regl[k])
-        if int(k[6:]) > 1100 or int(k[6:]) < 1000:  # ...y en las monturas, más chico (`monturas.py`)
-            f = lambda b: [round(v * .84) if isinstance(v, int) else v for v in b]; q.update({c: [f(b) for b in regla[c]] for c in ('caja', 'mas', 'menos') if c in regla})
+        if int(k[6:]) > 1100 or int(k[6:]) < 1000:  # ...y en las monturas, más chico
+            from monturas import BAJOS
+            f = lambda b: [round(v * BAJOS) if isinstance(v, int) else v for v in b]; q.update({c: [f(b) for b in regla[c]] for c in ('caja', 'mas', 'menos') if c in regla})
     orden = sorted(regl, key=lambda k: (not k.isdigit(), int(k) if k.isdigit() else 0, k))
     open(REGLAS, 'w').write('{\n' + ',\n'.join(f'"{k}": {json.dumps(regl[k])}' for k in orden) + '\n}\n')
 

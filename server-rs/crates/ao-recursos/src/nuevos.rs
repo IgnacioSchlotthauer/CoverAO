@@ -693,6 +693,9 @@ mod tests {
             for r in &regs {
                 for &g in &todos[r.num as usize][..graficos] {
                     assert!(gr.get(g as i32).is_some(), "{lista} {}: gráfico {g}", r.num);
+                    // D-643: un ícono nuevo no puede quedarse con el número de la caminata de una ropa.
+                    let icono = lista == LISTA_CUERPOS && gs.iter().any(|x| x.grh == g as i32 && !x.es_animacion());
+                    assert!(!icono, "{lista} {}: el gráfico {g} no es una caminata", r.num);
                 }
             }
         }

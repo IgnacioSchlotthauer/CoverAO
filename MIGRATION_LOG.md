@@ -8734,3 +8734,31 @@ Pedido P-317: "Cuando mato bichos dropean pocas potas, porque no hacemos probabi
 - Antes de abrirlo se mira que entre lo que traería el más lleno: si no hay lugar, avisa y no lo gasta.
 - Como el drop global, el sorteo no usa `Rnd`. Lo que trae, sí.
 - Las cuentas y la tabla están en `docs-migracion/ACCESORIOS-Y-BOTIN.md`.
+
+## D-642 — Montado se ve la ropa propia, y cambiarse arriba de la montura no baja a nadie
+
+Pedido P-318: "todas las monturas quedaron extremadamente chicas y desproporcionales, también le agrega un cuerpo al personaje que no es real".
+
+- **Paquete nuevo** (id 186, `Jinete`, sólo para el cliente 46 en adelante): qué ropa lleva el que va montado y qué skin tiene encima, con su color. Sale al montar, al
+  cambiarse de ropa o de skin montado y cuando alguien lo ve por primera vez. El `.exe` viejo no lo recibe y sigue viendo la montura de siempre que más se le parece.
+- **Error del VB6 corregido**: al ponerse o sacarse la ropa montado, `UserChar.Body` quedaba con el cuerpo de la ropa, y al próximo aviso los demás lo veían a pie.
+- El que sale montado aparece **a pie, con su ropa**, en la lista de personajes, en la web y en la vidriera del mercado, que dibujan el cuerpo y la cabeza sueltos. Lo guardado no
+  cambia: al entrar sigue arriba de la montura.
+- No cambia la velocidad, la defensa ni el golpe.
+
+## C-304 — El personaje va sentado en la montura
+
+- Las doce monturas nuestras (tres que se consiguen, cinco skins y cuatro premium) se dibujaron de nuevo **sin jinete** y entre un 25 y un 40 % más grandes: de 82 a 119 puntos
+  de largo, contra 82 a 95 de las del juego. Las de razas bajas miden el 88 % (antes, el 84 %).
+- El cliente arma al que va arriba (`ao-client/src/montado.rs`): el torso, la cabeza, el casco y el escudo suben a la silla. De frente el animal le tapa las piernas, de
+  espaldas se corta en la cadera y de costado cada fila de la pierna se corre hacia adelante, así dobla la rodilla. Sirve con cualquier ropa, también con las skins.
+- A qué altura está la silla lo dice `silla N=norte,este,sur,oeste` en `cliente-editado/monturas.txt`. Una montura sin ese renglón trae su jinete dibujado: son las clásicas,
+  que no cambian.
+- El probador de la tienda sienta al propio personaje, también si la abre montado, y achica las que tienen alas para que entren.
+- Invisible, o detrás de un árbol, el personaje se dibuja con transparencia: ahí no se pone lo que el animal tapa, porque se vería a través.
+
+## D-643 — El Cofre de Pociones usaba el gráfico de una armadura
+
+El ícono del Cofre de Pociones (D-641) salió con el gráfico 32714, que era la caminata hacia el oeste de la Armadura de Placas Completa +2 (Bajos): con esa ropa, un gnomo o
+un enano se veía como un cofre al ir para ese lado. El programa que escribe el ícono borraba el renglón que ya tenía ese número. La caminata volvió y el cofre usa el 17499.
+Ahora el programa se niega a pisar un número ajeno, y una prueba (`los_graficos_de_d415_entran_en_el_cliente`) mira que cada ropa nueva camine.

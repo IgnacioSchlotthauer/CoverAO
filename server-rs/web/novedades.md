@@ -4,6 +4,10 @@ Lo último que cambió en el juego.
 
 ## 29 de diciembre de 2026
 
+- Las monturas nuevas y las skins de montura son más grandes, del tamaño de las de siempre. Ahora va arriba tu personaje, con la ropa, el casco y el escudo que lleva puestos, o con sus skins. Antes tenían un jinete de capa gris que no era el tuyo.
+- Las doce caminan de nuevo: el paso es más suave, con las patas parejas, y la cola va para los dos lados.
+- Si te cambiás la ropa montado, los demás te siguen viendo montado.
+- Arreglado: con la Armadura de Placas Completa +2 (Bajos), al caminar hacia el oeste se veía un cofre en vez del personaje.
 - Las criaturas dejan [[Cofre de Pociones|cofres de pociones]] en vez de una o dos pociones sueltas. Cada cofre trae entre 100 y 500: azules y rojas si tu clase usa maná, o rojas con algunas amarillas y verdes si no. Salen unos dos por hora de caza en cualquier nivel, más seguido con las criaturas que más experiencia dan. Va derecho a tu inventario y se abre con doble clic; en grupo, cada uno tiene su propia suerte.
 - Tienda Legión: 376 skins nuevas de armas, varias para cada una. Cada skin es otro dibujo y tiene su propio efecto de fondo: llamas, escarcha, rayos, plumas, hojas, almas y varios más. El [[Báculo de Garveloth (DM +20)|Báculo de Garveloth]], por ejemplo, puede ser un huevo de dragón, un colmillo, un árbol que rebrota o un eclipse.
 - Tienda Legión: los colores de una skin ahora se compran aparte y salen menos. Un color cuesta la cuarta parte de la skin, y los siete juntos, tres cuartas partes. Se pueden comprar con la skin o después. Las skins que ya compraste conservan sus ocho colores.

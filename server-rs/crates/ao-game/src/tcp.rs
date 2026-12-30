@@ -2221,7 +2221,10 @@ impl World {
             IniReader::load(&self.paths.charfile(name_user)).map_err(|_| VbError::FileNotFound)?;
         let g = |s: &str, k: &str| val(&leer.get_value(s, k));
         let head = cint(g("INIT", "Head"))?;
-        let body = cint(g("INIT", "Body"))?;
+        let mut body = cint(g("INIT", "Body"))?;
+        if ao_protocol::cuerpos::es_montura(body) {
+            body = CharFile::load_from(&leer).map_or(body, |c| self.cuerpo_a_pie(&c));
+        }
         let casco = cbyte(g("INIT", "Casco"))?;
         let weapon = cbyte(g("INIT", "Arma"))?;
         let shield = cbyte(g("INIT", "Escudo"))?;

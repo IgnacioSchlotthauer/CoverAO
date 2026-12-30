@@ -128,6 +128,8 @@ struct Salida {
     extras: Vec<PaqueteExtra>,
     /// Personajes de `AddPJ`.
     pjs: Vec<String>,
+    /// El cuerpo de cada uno.
+    cuerpos: Vec<i16>,
     /// Los productos que viajaron en cada `Tienda` (en `extras` está completa, como la arma el cliente).
     viajaron: Vec<Vec<i16>>,
     /// (personaje, arma en la mano) de cada `CharacterCreate` y `CharacterChange`.
@@ -154,6 +156,11 @@ impl Salida {
                 _ => None,
             })
             .collect()
+    }
+
+    /// La ropa y su skin que se avisaron de cuando ese personaje va montado.
+    fn jinetes(&self, de: i16) -> Vec<(i16, i16)> {
+        self.extras.iter().filter_map(|p| if let PaqueteExtra::Jinete { char_index, ropa, aspecto } = p { (*char_index == de).then_some((*ropa, *aspecto)) } else { None }).collect()
     }
 
     /// Las caras que se avisaron de ese personaje.
@@ -379,7 +386,10 @@ impl Srv {
                             out.msgs.push(chat);
                         }
                         ServerPacket::ErrorMsg { message } | ServerPacket::ShowMessageBox { message } => out.msgs.push(message),
-                        ServerPacket::AddPJ { name_user, .. } => out.pjs.push(name_user),
+                        ServerPacket::AddPJ { name_user, body, .. } => {
+                            out.pjs.push(name_user);
+                            out.cuerpos.push(body);
+                        }
                         ServerPacket::CharacterCreate { char_index, weapon, .. } | ServerPacket::CharacterChange { char_index, weapon, .. } => out.armas.push((char_index, weapon)),
                         _ => {}
                     }
@@ -666,6 +676,61 @@ fn los_aspectos_de_montura_y_de_barca() {
     s.w.refresh_user_char(ui);
     s.segundos(1);
     assert_eq!(s.drain(b).aspectos(ci).last().map(|v| v.cuerpo), Some(0));
+}
+
+/// D-642: arriba de la montura los demás ven la ropa y la skin de cada uno, también si se cambia sin bajarse.
+#[test]
+fn montado_se_ve_la_ropa_propia() {
+    let mut s = Srv::nuevo();
+    let (a, b) = (s.pj(1, "Ana", true), s.pj(2, "Bruno", true));
+    s.vestir(a);
+    s.regalar("CTA1", 5000);
+    let (ui, ci) = (s.ui(a), s.u(a).ch.char_index);
+    s.comprar(a, 1, 500, "");
+    s.cmd(a, "TIENDA USAR 1");
+    s.segundos(1);
+    assert_eq!(s.drain(b).jinetes(ci), []);
+    let puesta = s.u(a).invent.armour_eqp_obj_index;
+    let ropa = s.w.obj(puesta).unwrap().ropaje;
+    let monta = s.w.obj(2084).unwrap().ropaje;
+    let u = &mut s.w.users[ui as usize];
+    (u.flags.montando, u.ch.body, u.invent.montura_obj_index) = (1, monta, 2084);
+    s.w.refresh_user_char(ui);
+    assert_eq!(s.drain(b).jinetes(ci), [(ropa, 560)]);
+    // Se saca la armadura: sigue montado, y ahora se lo ve sin ropa. Se la pone de nuevo, igual.
+    s.enviar(a, &ClientPacket::EquipItem { item_slot: 1 });
+    assert_eq!(s.u(a).invent.armour_eqp_obj_index, 0);
+    assert_eq!(s.u(a).ch.body, monta);
+    let v = s.drain(b).jinetes(ci);
+    assert!(v.len() == 1 && v[0].0 != ropa && v[0].0 > 0 && v[0].1 == 0, "{v:?}");
+    s.enviar(a, &ClientPacket::EquipItem { item_slot: 1 });
+    assert_eq!((s.u(a).ch.body, s.drain(b).jinetes(ci)), (monta, vec![(ropa, 560)]));
+    // El que llega después también lo ve, y a pie no se avisa nada.
+    let c = s.pj(3, "Carla", true);
+    s.drain(c);
+    let (uc, p) = (s.ui(c), s.u(a).pos);
+    s.w.make_user_char(false, uc, ui, p.map, p.x, p.y).unwrap();
+    assert_eq!(s.drain(c).jinetes(ci), [(ropa, 560)]);
+    // Un GM invisible deja de ser una montura y vuelve sin bajarse: se avisa otra vez.
+    s.drain(b);
+    s.w.do_admin_invisible(ui);
+    assert_eq!(s.drain(b).jinetes(ci), []);
+    s.w.do_admin_invisible(ui);
+    assert_eq!((s.u(a).ch.body, s.drain(b).jinetes(ci)), (monta, vec![(ropa, 560)]));
+    // Sale montado: en la lista de personajes está a pie, con su ropa, y al entrar sigue arriba.
+    s.salir(a);
+    let l = s.cuenta(20, 1, true);
+    assert_eq!((l.pjs, l.cuerpos), (vec!["Ana".to_string()], vec![ropa]));
+    s.entrar(20, 1, "Ana");
+    let (a, ui) = (20, s.ui(20));
+    let ci = s.u(a).ch.char_index;
+    assert_eq!((s.u(a).ch.body, s.u(a).flags.montando), (monta, 1));
+    s.drain(b);
+    let u = &mut s.w.users[ui as usize];
+    (u.flags.montando, u.ch.body, u.invent.montura_obj_index) = (0, ropa, 0);
+    s.w.refresh_user_char(ui);
+    s.segundos(1);
+    assert_eq!(s.drain(b).jinetes(ci), []);
 }
 
 /// D-640: con una montura o una barca premium se anda apenas más rápido, y el control de velocidad lo sabe.

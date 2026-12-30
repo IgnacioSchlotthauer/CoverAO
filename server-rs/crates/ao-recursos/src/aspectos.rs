@@ -13,6 +13,7 @@
 //! brillo 1001=2,7FB4FF ; cuánto brilla (1 a 3) y de qué color
 //! brillo 1201=2,FF8030,llamas ; además, su propio efecto de fondo (uno de [`ESTILOS`])
 //! cuerpo 557=40009,40010,40011,40012,0,-28 ; una ropa: norte, este, sur, oeste y dónde va la cabeza
+//! silla 1101=52,50,52,50 ; una montura sin jinete: a qué altura del piso queda la silla, por rumbo
 //! ```
 //!
 //! Los números de gráfico y de `Graficos/<n>.bmp` van de [`DESDE`] a [`HASTA`]; los de arma, escudo y
@@ -63,6 +64,8 @@ pub struct Aspectos {
     pub cascos: HashMap<i16, [i32; 4]>,
     pub brillos: HashMap<i16, Brillo>,
     pub cuerpos: HashMap<i16, Cuerpo>,
+    /// D-642: las monturas donde el cliente sienta al personaje con su ropa.
+    pub sillas: HashMap<i16, [i16; 4]>,
 }
 
 /// Lo que se lleva encima de la ropa, por número: norte, este, sur, oeste.
@@ -115,6 +118,10 @@ pub fn leer(de: &str, texto: &str) -> Result<Aspectos, String> {
             if a.cuerpos.insert(n, Cuerpo { caminar: [norte, este, sur, oeste], cabeza_x, cabeza_y }).is_some() {
                 return Err(format!("{de} línea {}: el cuerpo {n} está repetido", i + 1));
             }
+        } else if let Some(r) = datos.strip_prefix("silla ") {
+            let (n, v) = partir(r).ok_or_else(mal)?;
+            let v: Vec<i16> = v.iter().map(|x| x.parse()).collect::<Result<_, _>>().map_err(|_| mal())?;
+            a.sillas.insert(n, v.try_into().map_err(|_| mal())?);
         } else {
             graficos.push_str(l);
         }
@@ -132,6 +139,9 @@ pub fn leer(de: &str, texto: &str) -> Result<Aspectos, String> {
         if let Some((n, d)) = lista.iter().find(|(_, d)| d.iter().any(|g| !hay.contains_key(g))) {
             return Err(format!("{de}: {que} {n} usa un gráfico que no existe ({d:?})"));
         }
+    }
+    if let Some(n) = a.sillas.keys().find(|n| !a.cuerpos.contains_key(n)) {
+        return Err(format!("{de}: la silla {n} no tiene su cuerpo"));
     }
     // Un cuerpo corregido en una sola dirección sigue usando las animaciones del cliente en las otras.
     if let Some((n, c)) = a.cuerpos.iter().find(|(_, c)| c.caminar.iter().any(|g| *g <= 0 || *g >= DESDE && !hay.contains_key(g))) {
@@ -252,6 +262,8 @@ mod tests {
             ("cuerpo 5=1,2,3,4,0\n", "no se entiende"),
             ("cuerpo 5=1,2,3,40001,0,-38\n", "cuerpo 5"),
             ("cuerpo 5=1,2,3,4,0,-38\ncuerpo 5=1,2,3,4,0,-38\n", "repetido"),
+            ("cuerpo 5=1,2,3,4,0,-38\nsilla 5=1,2,3\n", "no se entiende"),
+            ("silla 5=1,2,3,4\n", "silla 5"),
         ] {
             let e = leer("x", mal).unwrap_err();
             assert!(e.contains(dice), "{mal}: {e}");
@@ -273,6 +285,9 @@ mod tests {
         assert!(puesta.cuerpos.keys().chain(puesta.cascos.keys()).chain(puesta.escudos.keys()).all(|n| *n >= PRIMERO));
         use ao_protocol::cuerpos::{es_barca, es_montura};
         assert!(monturas.cuerpos.len() == 6 + 3 + 10 + 5 + 8 + 4 && monturas.cuerpos.keys().all(|&n| es_montura(n) || es_barca(n)));
+        // D-642: todas las monturas nuevas van sin jinete, con la silla donde la altura es de un animal.
+        assert!(monturas.cuerpos.keys().filter(|&&n| es_montura(n)).all(|n| monturas.sillas.get(n).is_some_and(|s| s.iter().all(|a| (40..=70).contains(a)))));
+        assert_eq!(monturas.sillas.len(), 24);
         let mut vistos = std::collections::HashSet::new();
         let mut medidas = HashMap::new();
         for g in a.graficos.iter().chain(&puesta.graficos).chain(&mas.graficos).chain(&monturas.graficos).chain(&ropa.graficos).chain(&armas.graficos) {

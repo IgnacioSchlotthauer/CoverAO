@@ -610,6 +610,7 @@ impl World {
             let (ropa, arma) = (anim(c.armour_eqp_slot, |o| o.ropaje), anim(c.weapon_eqp_slot, |o| o.weapon_anim));
             (c.body, c.arma) = (ropa.unwrap_or(c.body), arma.unwrap_or(c.arma));
         }
+        c.body = self.cuerpo_a_pie(&c);
         let a = self.web_aspecto(cuenta, &c, &f);
         let o = |real: i16, visto: i16| if visto != 0 { visto } else { real };
         let equipo: Vec<Value> = [
@@ -650,6 +651,16 @@ impl World {
                 "cara": a_hex(&self.cara_guardada(&f)),
             },
         }))
+    }
+
+    /// D-642: el cuerpo guardado de `c` o, si quedó montado, su ropa: el dibujo de la montura ya no trae al jinete, y ni la
+    /// lista de personajes ni la web saben sentarlo.
+    pub(crate) fn cuerpo_a_pie(&self, c: &CharFile) -> i16 {
+        if !ao_protocol::cuerpos::es_montura(c.body) {
+            return c.body;
+        }
+        let ropa = puesto(c, c.armour_eqp_slot).and_then(|oi| self.obj(oi).ok()).map_or(0, |o| o.ropaje);
+        if ropa > 0 { ropa } else { crate::inv::cuerpo_desnudo(c.genero, c.raza) }
     }
 
     /// Como [`World::aspecto_de`], para uno que no está jugando.
