@@ -812,17 +812,15 @@ impl World {
                 pos.x = self.rng.random_number(b.min_x as i32, b.max_x as i32) as i16;
                 pos.y = self.rng.random_number(b.min_y as i32, b.max_y as i32) as i16;
                 self.closest_legal_pos(pos, &mut newpos, puede_agua, puede_tierra)?;
-                if newpos.x != 0 && newpos.y != 0 {
+                // D-646: el VB6 buscaba de nuevo aceptando tierra, y las de agua (el Leviatán) quedaban clavadas en la costa.
+                // Y a donde no llega nadie, no.
+                let llegan = newpos.x != 0 && newpos.y != 0 && self.se_puede_llegar(newpos);
+                if llegan {
                     altpos.x = newpos.x;
                     altpos.y = newpos.y;
-                } else {
-                    self.closest_legal_pos(pos, &mut newpos, puede_agua, true)?;
-                    if newpos.x != 0 && newpos.y != 0 {
-                        altpos.x = newpos.x;
-                        altpos.y = newpos.y;
-                    }
                 }
-                if self.legal_pos_npc(newpos.map, newpos.x, newpos.y, puede_agua)?
+                if llegan
+                    && self.legal_pos_npc(newpos.map, newpos.x, newpos.y, puede_agua)?
                     && !self.hay_pc_area(newpos)?
                     && self.test_spawn_trigger(newpos, puede_agua)?
                 {

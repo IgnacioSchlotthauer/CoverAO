@@ -749,7 +749,7 @@ fn que_se_puede_publicar() {
     }
     f.ana.mal(&mut f.s, "mercado_publicar", publicar(obj, 1, "t10"), "Ya tenés 10 publicaciones");
     // Un personaje con ventas abiertas no se borra: es a donde vuelven.
-    assert!(f.s.w.premium.libro.as_ref().unwrap().venta_abierta_con("ANITA").unwrap());
+    assert!(f.s.w.premium.libro.as_ref().unwrap().venta_abierta_con("ANA", "ANITA").unwrap());
 }
 
 fn otro_que(o: i16) -> i16 {
@@ -1700,4 +1700,34 @@ fn se_le_recuerda_al_staff() {
     assert!(avisos(&f.s).is_empty());
     f.s.pasan(DIA);
     assert_eq!(avisos(&f.s).len(), 1);
+}
+
+/// D-646: el que iba a recibir un objeto volvió a otra cuenta por un reclamo: el objeto espera a que elijan otro.
+#[test]
+fn no_se_entrega_en_otra_cuenta() {
+    let mut f = feria_de_personajes("");
+    let id = f.cobrado("Anita", "e1");
+    assert_eq!(f.aprueba(id)["ok"], true);
+    // Beto compra algo para que lo reciba Anita, que ahora es suya.
+    f.s.cuenta(60, "carla", &["Carlita"]);
+    f.s.acredita("CARLA", 200);
+    f.s.llenar("Carlita", &[(f.obj, 5)]);
+    let mut carla = Navegador::listo(&mut f.s, "10.1.1.4", "carla");
+    let mut algo = publicar(f.obj, 5, "e2");
+    algo["personaje"] = json!("Carlita");
+    carla.bien(&mut f.s, "mercado_publicar", algo);
+    let cosa = carla.todo(&mut f.s)["mias"][0]["id"].as_i64().unwrap();
+    let antes = f.s.guardados("Anita", f.obj);
+    f.beto.bien(&mut f.s, "mercado_reservar", json!({"venta": cosa, "personaje": "Anita", "acepto": true}));
+    f.beto.bien(&mut f.s, "mercado_pagar", pago(cosa, "OPe200000"));
+    carla.bien(&mut f.s, "mercado_cobre", json!({"venta": cosa, "si": true}));
+    f.ana.bien(&mut f.s, "mercado_reclamar", json!({"venta": id, "texto": "Desconoció el pago"}));
+    let r = f.reclamo_de('a')["id"].as_i64().unwrap();
+    f.dora.bien(&mut f.s, "mercado_reclamo_resolver", json!({"reclamo": r, "que": "razon", "devolver": true, "nota": "Se ve"}));
+    f.aprueba(cosa);
+    assert_eq!((f.s.estado(cosa), f.s.guardados("Anita", f.obj)), (Estado::Aprobada, antes));
+    // A la dueña de Anita no la traba.
+    assert!(!f.s.w.premium.libro.as_ref().unwrap().venta_abierta_con("ANA", "Anita").unwrap());
+    f.beto.bien(&mut f.s, "mercado_recibir", json!({"venta": cosa, "personaje": "Betito"}));
+    assert_eq!((f.s.estado(cosa), f.s.guardados("Betito", f.obj)), (Estado::Vendida, 5));
 }

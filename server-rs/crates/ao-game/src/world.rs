@@ -981,6 +981,8 @@ pub struct World {
     pub vinculos: crate::vinculos::EstadoVinculos,
     /// D-281/D-282: guardias por reaparecer e invasión en curso.
     pub invasiones: crate::invasiones::EstadoInvasiones,
+    /// D-646: a qué casillas se puede llegar.
+    pub(crate) alcance: crate::alcance::Alcance,
     /// D-536: zonas marcadas por los jefes, el último número usado y el reloj del veneno.
     pub zonas: Vec<crate::zonas::Zona>,
     pub(crate) zona_id: i16,
@@ -1072,6 +1074,7 @@ impl World {
             torneos: Default::default(),
             vinculos: Default::default(),
             invasiones: Default::default(),
+            alcance: Default::default(),
             zonas: Vec::new(),
             zona_id: 0,
             veneno_fuerte_tic: 0,

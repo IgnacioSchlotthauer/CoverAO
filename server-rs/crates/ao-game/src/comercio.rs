@@ -635,8 +635,8 @@ impl World {
         self.fin_comerciar_usu(ui);
         self.fin_comerciar_usu(otro);
         // D-645: los dos a la vez. Si se guarda uno solo y el servidor se corta, lo que cambió de manos queda en los dos o en ninguno.
-        self.guardar_lo_que_dio(ui);
-        self.guardar_lo_que_dio(otro);
+        self.guardar_ahora(ui);
+        self.guardar_ahora(otro);
         Ok(())
     }
 

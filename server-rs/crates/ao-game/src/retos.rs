@@ -198,7 +198,7 @@ impl World {
                 self.append_log("Retos.log", &[format!("{} ganó {gn} contra {perdedor_nombre}: {pozo}", self.fecha_hora())]);
                 self.sacar_de_sala(g);
                 // D-645: al que perdió lo guarda `user_die`, cuando terminó de morir, o su salida.
-                self.guardar_lo_que_dio(g);
+                self.guardar_ahora(g);
             }
             None => {
                 for n in [&r.a, &r.b] {
@@ -208,7 +208,7 @@ impl World {
                         let gld = self.users[ui as usize].stats.gld;
                         self.write(ui, &ServerPacket::UpdateGold { gld });
                         self.sacar_de_sala(ui);
-                        self.guardar_lo_que_dio(ui);
+                        self.guardar_ahora(ui);
                     }
                 }
                 self.send_data(

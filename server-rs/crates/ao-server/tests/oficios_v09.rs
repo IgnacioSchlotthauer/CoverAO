@@ -316,7 +316,11 @@ fn listas_de_herreria_y_carpinteria_validas() {
     for i in [881, 138, 480, 1085, 478, 474, 475, 476, 469] {
         assert!(d.obj_carpintero.contains(&i), "falta el {i} en ObjCarpintero");
     }
-    assert_eq!(d.obj_druida.len(), 9);
+    assert_eq!(d.obj_druida.len(), 7);
+    // D-646: lo que prepara el alquimista sirve para algo (la 649 y la 895 no hacían nada al usarlas).
+    for &i in &d.obj_druida {
+        assert!(![649, 895].contains(&i), "la {i} no hace nada");
+    }
     assert_eq!(d.obj_sastre.len(), 58); // D-500: + 3 del set Astral; D-301: + 518 Túnica Dorada (Bajos); D-433: + 9 del Sacro intermedio; D-434: + 2 del set Glacial; D-437: + túnica (y bajos) y gorro glaciales; D-442: + 18 de los sets Silvestre, Volcánico, Celestial y Abisal; + 1907 de la auditoría de objetos
 }
 

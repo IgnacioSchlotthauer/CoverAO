@@ -44,7 +44,8 @@ plan del mundo ("zona: ver PLAN-MUNDO").
 - **B✓**: existe la versión "(Bajos)" para Enano y Gnomo con la misma defensa; si no, se nombra lo
   que usan los bajos.
 - **Precio**: el `Valor` de `obj.dat`, lo máximo que cobra el comerciante (la skill de Comercio
-  baja el precio). Todo personaje nuevo empieza con 39.700 monedas.
+  baja el precio). Los primeros 10 personajes de cada cuenta empiezan con
+  39.700 monedas; los demás, con 1.000 (D-646).
 - **Dónde**: "armaduras" = herrero de armaduras, "armas" = herrero de armas, "sastre",
   "carpintero"; entre paréntesis las ciudades (de las 11 principales) donde se vende; "todas" =
   las 11. Fuerte Arandae tiene casi todos los vendedores además.

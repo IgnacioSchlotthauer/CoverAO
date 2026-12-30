@@ -576,19 +576,19 @@ impl World {
             }
             // D-645: primero se guarda al que da; el otro se escribe en el momento.
             self.users[ui as usize].stats.banco -= cant;
-            self.guardar_lo_que_dio(ui);
+            self.guardar_ahora(ui);
             if let Err(e) = write_var(&path, "STATS", "BANCO", Some(&(b + cant as i64).to_string())) {
                 tracing::error!("transferir oro a {}: {e}", path.display());
                 self.users[ui as usize].stats.banco += cant;
-                self.guardar_lo_que_dio(ui);
+                self.guardar_ahora(ui);
                 self.info(ui, "No se pudo hacer la transferencia. Probá más tarde.");
                 return Ok(());
             }
         }
         if t > 0 {
             self.users[ui as usize].stats.banco -= cant;
-            self.guardar_lo_que_dio(ui);
-            self.guardar_lo_que_dio(t);
+            self.guardar_ahora(ui);
+            self.guardar_ahora(t);
         }
         // D-210: la bóveda del cliente nuevo muestra el oro depositado.
         self.enviar_oro_banco(ui);

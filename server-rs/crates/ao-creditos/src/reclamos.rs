@@ -366,7 +366,7 @@ mod tests {
         assert_eq!((l.historial_mercado("beto", 0, 0).unwrap().reclamos, l.historial_mercado("ana", 0, 0).unwrap().reclamos), (1, 0));
         // Hasta que el personaje no vuelve sigue abierta; ahí vuelve también la comisión.
         let v = |l: &Libro| l.venta(1).unwrap().unwrap().estado;
-        assert!(v(&l) == Estado::Deshaciendo && l.venta_abierta_con("Anita").unwrap() && l.saldo("ana").unwrap().total() == 350);
+        assert!(v(&l) == Estado::Deshaciendo && l.venta_abierta_con("ana", "Anita").unwrap() && l.saldo("ana").unwrap().total() == 350);
         assert!(l.venta_entregada(1, 40).unwrap() && !l.venta_entregada(1, 41).unwrap());
         assert_eq!((v(&l), l.saldo("ana").unwrap().total(), l.personaje_vendido("Anita").unwrap()), (Estado::Deshecha, 500, None));
         assert_eq!(l.ventas_olvidar(9999).unwrap(), [1]);

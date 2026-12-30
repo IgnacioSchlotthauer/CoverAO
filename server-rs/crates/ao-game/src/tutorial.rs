@@ -726,8 +726,12 @@ impl World {
             self.write(ui, &ao_protocol::ServerPacket::UpdateGold { gld });
         }
         for &(o, c) in objs {
-            if self.obj(o).is_ok() {
-                self.meter_item_en_inventario(ui, Obj { obj_index: o, amount: c });
+            let ob = Obj { obj_index: o, amount: c };
+            // D-646: el tutorial no vuelve a pagar un paso; lo que no entra queda a los pies.
+            if self.obj(o).is_ok() && !self.meter_item_en_inventario(ui, ob) {
+                let pos = self.users[ui as usize].pos;
+                self.tirar_item_al_piso(pos, ob, true);
+                self.info(ui, "La recompensa no te entraba en el inventario: quedó en el piso.");
             }
         }
         if exp > 0 {

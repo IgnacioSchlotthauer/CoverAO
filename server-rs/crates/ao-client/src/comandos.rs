@@ -30,7 +30,7 @@ fn ipv4(s: &str) -> Option<[u8; 4]> {
 
 const MUERTO: &str = "¡¡Estás muerto!!";
 /// Pregunta antes de `/RETIRAR` sin cantidad (`LeaveFaction`).
-pub const TEXTO_RETIRAR: &str = "¿Seguro que querés retirarte? Si estás en un ejército lo abandonás, y si no pertenecés a ninguno dejás tu ciudadanía y pasás a ser renegado. No se puede deshacer.";
+pub const TEXTO_RETIRAR: &str = "¿Seguro que querés retirarte? Si estás en un ejército lo abandonás, y si no pertenecés a ninguno dejás tu ciudadanía y pasás a ser renegado. Para volver a ser ciudadano vas a tener que pagar 100.000 de oro.";
 // Ya no queda ningún comando de V0.9 / Imperium sin servidor (REFERENCIA-IMPERIUM §6 #36, #37
 // y #47: D-205..D-208). `/BORRARPJ` y `/RECUPERAR` se hacen desde las pantallas de cuenta y de
 // entrada: escritos en el chat sólo se explica dónde.

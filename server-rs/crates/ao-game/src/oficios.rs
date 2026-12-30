@@ -128,7 +128,7 @@ impl World {
         }
     }
 
-    fn skill_de(&self, ui: i16, sk: u8) -> u8 {
+    pub(crate) fn skill_de(&self, ui: i16, sk: u8) -> u8 {
         self.skill_efectiva(ui, sk)
     }
 
@@ -396,7 +396,8 @@ impl World {
         self.invisibilidad_al_trabajar(ui);
         // `PuedeConstruir And PuedeConstruirHerreria`: VB evalúa ambos lados del And.
         let tiene = self.herrero_tiene_materiales(ui, item)?;
-        let skill_ok = self.skill_de(ui, skill::HERRERIA) as i16 >= self.obj(item)?.sk_herreria;
+        // D-646: el mismo tope por clase con que la ventana arma la lista (`WriteBlacksmithWeapons`).
+        let skill_ok = f64::from(self.obj(item)?.sk_herreria) <= self.tope_herreria(ui);
         let lista = self.puede_construir_herreria(item);
         if !(tiene && skill_ok && lista) {
             if tiene && !skill_ok {
@@ -462,8 +463,7 @@ impl World {
         } else {
             true
         };
-        let skill_ok =
-            self.skill_de(ui, skill::CARPINTERIA) as i16 >= self.obj(item)?.sk_carpinteria;
+        let skill_ok = self.obj(item)?.sk_carpinteria <= self.tope_carpinteria(ui); // D-646
         let lista = self.data.obj_carpintero.contains(&item);
         let serrucho = self.herramienta_equipada(ui) == ao_data::objs::herramienta::SERRUCHO;
         if !(tiene && skill_ok && lista && serrucho) {
@@ -497,13 +497,16 @@ impl World {
         Ok(())
     }
 
+    /// La herrería más difícil que hace su clase con lo que sabe: un Herrero, toda; los demás, una parte.
+    fn tope_herreria(&self, ui: i16) -> f64 {
+        round((self.skill_de(ui, skill::HERRERIA) as f32 / mod_herreria(self.users[ui as usize].clase)) as f64, 0)
+    }
+
     /// `WriteBlacksmithWeapons`/`WriteBlacksmithArmors` (Protocol.bas:14714, 14767):
     /// `SkHerreria <= Round(Skill / ModHerreria(Clase), 0)`.
     /// Devuelve cuántos objetos se listaron.
     pub fn write_blacksmith(&mut self, ui: i16, armas: bool) -> usize {
-        let u = &self.users[ui as usize];
-        let sk = u.stats.user_skills[skill::HERRERIA as usize - 1];
-        let tope = round((sk as f32 / mod_herreria(u.clase)) as f64, 0);
+        let tope = self.tope_herreria(ui);
         let lista = if armas {
             &self.data.armas_herrero
         } else {

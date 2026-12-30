@@ -286,6 +286,21 @@ def problemas(n, m):
     return out
 
 
+# D-646: `ReSpawn=1` quiere decir que NO vuelve (hasta reiniciar el servidor). Sirve sólo para la que trae una llave (526): en una
+# criatura común, la zona se va vaciando, y un jefe con `ReapareceMin` no volvería al traerlo un GM con /RACC.
+for n, kv in sorted(NPC.items()):
+    if ival(kv.get('RESPAWN')) == 1 and ival(kv.get('REAPARECEMIN')) > 0:
+        error(f'NPCs.dat [NPC{n}] {kv.get("NAME")}: con ReapareceMin no lleva ReSpawn=1')
+no_vuelven = {n for n, kv in NPC.items() if ival(kv.get('RESPAWN')) == 1 and ival(kv.get('REAPARECEMIN')) <= 0
+              and ival(kv.get('HOSTILE')) == 1 and ival(kv.get('ATTACKABLE')) == 1} - {526}
+puestas = {}
+for n in range(1, NUMMAPS + 1):
+    for _x, _y, i in (mapa(n) or {'npcs': []})['npcs']:
+        if i in no_vuelven:
+            puestas.setdefault(i, n)
+for i, n in sorted(puestas.items()):
+    error(f'NPCs.dat [NPC{i}] {NPC[i].get("NAME")} (mapa {n}): con ReSpawn=1 y sin ReapareceMin no vuelve nunca')
+
 carpeta_mapas = os.path.join(ED, 'Maps')
 for f in sorted(os.listdir(carpeta_mapas)) if os.path.isdir(carpeta_mapas) else []:
     mm = re.fullmatch(r'mapa(\d+)\.(csm|dat)', f, re.I)

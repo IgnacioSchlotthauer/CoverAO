@@ -1,6 +1,6 @@
 # Tu cuenta y su seguridad
 
-Una cuenta tiene hasta 10 personajes. Entrás con el nombre de la cuenta y la contraseña, y después elegís con quién jugar.
+Una cuenta tiene hasta 10 personajes. Entrás con el nombre de la cuenta y la contraseña, y después elegís con quién jugar. Los primeros 10 que creás empiezan con todo el oro; si borrás uno y hacés otro, el nuevo empieza con 1.000.
 
 ## El código por mail
 

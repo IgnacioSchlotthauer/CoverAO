@@ -22,7 +22,7 @@ Llevá comida y bebida: el personaje las usa cuando las necesita. La energía ll
 | Hierro | [[Minas Thyr]] y [[Minas Dorck]] |
 | Plata | [[Minas Dorck]], tercer piso |
 | Hierro y plata | [[Minas Thôrdore]], [[Mina Kirle]] y [[Fuerte Central]] |
-| Oro | [[Dungeon Veriil]], [[Dungeon Fârzhé (1er Piso)|Dungeon Fârzhé]] y [[Cavernas del Coloso]] |
+| Oro | [[Dungeon Veriil]], [[Dungeon Fârzhé (Subsuelo)]] y [[Cavernas del Coloso]] |
 
 Los minerales se funden en la fragua, con un solo clic para todo lo que llevás:
 
@@ -48,7 +48,7 @@ No se venden: se cazan. Las sueltan lobos, osos pardos, lobos invernales y huarg
 
 ## Fabricar
 
-- El herrero usa el [[Martillo de Herrero]] en un yunque; el carpintero, el [[Serrucho]]; el sastre, las [[Tijeras]].
+- El herrero usa el [[Martillo de Herrero]] en un yunque; el carpintero, el [[Serrucho]]; el sastre, el [[Costurero]]. Las [[Tijeras]] son para juntar raíces.
 - La ventana muestra qué lleva cada cosa. En blanco, lo tenés; en rojo, te falta; en amarillo, sale de tu bóveda.
 - Los materiales de la bóveda cuentan en cualquier ciudad que no sea enemiga.
 

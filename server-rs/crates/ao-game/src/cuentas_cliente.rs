@@ -27,6 +27,9 @@ pub const PREGUNTAS: [&str; 4] =
     ["¿Lugar de nacimiento?", "¿Nombre de mascota?", "¿Película favorita?", "¿Nombre del padre o la madre?"];
 /// Intentos fallidos de recuperar antes de bloquear.
 pub const MAX_INTENTOS_RECUPERAR: u32 = 5;
+/// D-646: los que empiezan con todo el oro, por conexión y por día.
+pub const NACIDOS_POR_DIA: u32 = 10;
+const DIA_MS: i32 = 24 * 60 * 60 * 1000;
 /// Minutos de bloqueo (en milisegundos).
 pub const BLOQUEO_RECUPERAR_MS: i32 = 15 * 60 * 1000;
 
@@ -145,6 +148,32 @@ impl World {
         hizo
     }
 
+    /// D-646: ¿el personaje que se está creando empieza con todo el oro y las pociones? Creando uno, pasándole el oro a otro y borrándolo
+    /// salía oro sin fin: los primeros de cada cuenta (tantos como personajes puede tener) y de cada conexión por día, sí.
+    pub(crate) fn comienzo_completo(&mut self, ui: i16, cuenta: &str) -> bool {
+        let tope = self.tope_personajes(cuenta);
+        if tope == 0 {
+            return true;
+        }
+        let (ahora, ip) = (self.tactual(), self.ip_de(ui));
+        self.vinculos.nacidos.retain(|_, (_, t)| (0..DIA_MS).contains(&ahora.wrapping_sub(*t)));
+        let hoy = self.vinculos.nacidos.entry(ip).or_insert((0, ahora));
+        hoy.0 += 1;
+        if self.opts.limite_conexiones_ip && hoy.0 > NACIDOS_POR_DIA {
+            return false;
+        }
+        let p = self.paths.account(&normalize_name(cuenta));
+        let antes = || ao_data::accounts::num_pjs(&self.paths, cuenta);
+        let n = get_var(&p, "PJS", "Nacidos").trim().parse().unwrap_or_else(|_| antes());
+        if n >= tope {
+            return false;
+        }
+        if let Err(e) = vb6compat::ini::write_var(&p, "PJS", "Nacidos", Some(&(n + 1).to_string())) {
+            tracing::error!("No se pudo anotar el personaje nuevo en {}: {e}", p.display());
+        }
+        true
+    }
+
     // ------------------------------------------------------------------ borrar personaje
 
     /// `BORRARPJ nombre|contraseña` (D-207).
@@ -183,7 +212,7 @@ impl World {
                 return;
             }
         }
-        if self.mercado_congelado(&nombre).is_some() || self.mercado_tiene_abiertas(&nombre) {
+        if self.mercado_congelado(&nombre).is_some() || self.mercado_tiene_abiertas(&cuenta, &nombre) {
             self.rechazo_cuenta(ui, "El personaje tiene ventas o compras sin terminar en el mercado: primero hay que cerrarlas desde la web.");
             return;
         }

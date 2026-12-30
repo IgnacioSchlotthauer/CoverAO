@@ -1026,6 +1026,45 @@ fn un_aspecto_sin_usar_se_devuelve_por_un_dia() {
     assert_eq!(s.saldo("CTA1"), 1300);
 }
 
+/// D-646: lo que abarató otra compra se devuelve después de esa otra.
+#[test]
+fn primero_se_devuelve_lo_que_salio_mas_barato() {
+    let mut s = Srv::nuevo();
+    let a = s.pj(1, "Ana", true);
+    s.regalar("CTA1", 5000);
+    let p1 = s.comprar(a, 1, 500, "").tienda().compras[0].id;
+    let p2 = s.comprar(a, 2, 200, "").tienda().compras[0].id;
+    let cj = s.comprar(a, 5, 400, "").tienda().compras[0].id;
+    for id in [p1, p2] {
+        assert!(s.cmd(a, &format!("TIENDA DEVOLVER {id}")).dice("primero devolvé esa compra"));
+    }
+    assert_eq!(s.saldo("CTA1"), 3900);
+    for id in [cj, p2, p1] {
+        s.cmd(a, &format!("TIENDA DEVOLVER {id}"));
+    }
+    assert_eq!(s.saldo("CTA1"), 5000);
+    // Los colores sueltos y después todos.
+    let skin = s.comprar(a, 2, 200, "").tienda().compras[0].id;
+    let ids: Vec<_> = (1..=6).map(|c| s.comprar(a, 2, 50, &c.to_string()).tienda().compras[0].id).collect();
+    let todos = s.comprar(a, 2, 50, "TODOS").tienda().compras[0].id;
+    for id in &ids {
+        assert!(s.cmd(a, &format!("TIENDA DEVOLVER {id}")).dice("primero devolvé esa compra"));
+    }
+    assert!(s.cmd(a, &format!("TIENDA DEVOLVER {skin}")).dice("Primero devolvé los colores"));
+    assert_eq!(s.saldo("CTA1"), 4450);
+    for id in [todos].iter().chain(&ids).chain([&skin]) {
+        s.cmd(a, &format!("TIENDA DEVOLVER {id}"));
+    }
+    assert_eq!(s.saldo("CTA1"), 5000);
+    // Un color que no abarató nada se devuelve aunque después se compren todos y se usen.
+    s.comprar(a, 2, 200, "");
+    let rojo = s.comprar(a, 2, 50, "1").tienda().compras[0].id;
+    s.comprar(a, 2, 150, "TODOS");
+    s.cmd(a, "TIENDA USAR 2 3");
+    s.cmd(a, &format!("TIENDA DEVOLVER {rojo}"));
+    assert_eq!(s.saldo("CTA1"), 4650);
+}
+
 #[test]
 fn cambiar_de_cabeza_y_de_genero() {
     let mut s = Srv::nuevo();

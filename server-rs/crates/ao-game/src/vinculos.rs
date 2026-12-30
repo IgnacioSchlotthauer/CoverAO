@@ -59,6 +59,8 @@ pub struct EstadoVinculos {
     /// D-645: cuándo le preguntó cada uno a cada otro ("QUIEN>A QUIEN") y a cualquiera ("QUIEN>"). La pregunta abre un cartel: se borra
     /// sólo si el otro acepta, para que nadie pueda insistir.
     pub preguntas: HashMap<String, i32>,
+    /// D-646: los personajes creados hoy desde cada IP: cuántos y desde cuándo.
+    pub nacidos: HashMap<String, (u32, i32)>,
     /// Intentos fallidos de recuperar cuenta (D-208): IP o cuenta → (cantidad, desde cuándo).
     pub intentos_recuperar: HashMap<String, (u32, i32)>,
     /// Contraseñas mal escritas al borrar un personaje (D-207), por conexión.

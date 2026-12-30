@@ -631,6 +631,8 @@ fn reto_con_apuesta() {
     s.extra(ca, &PaqueteExtraCliente::CorreoAccion { accion: accion_correo::RETIRAR, indice: 1 });
     assert_eq!((guardado(&s, "Uno"), s.w.users[a as usize].stats.gld), (("5007".into(), antes), 4007));
     s.w.users[a as usize].stats.gld = 4000;
+    s.w.gmb_guardar_usuarios(); // D-646
+    assert_eq!((guardado(&s, "Dos").0.as_str(), s.w.users[b as usize].stats.gld), ("3000", 2000));
     // Muere Dos: gana Uno, cobra el pozo y los dos vuelven.
     s.w.user_die(b);
     let m = s.drain(ca);

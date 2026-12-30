@@ -101,7 +101,7 @@ def textos():
             mal.append(f'primeros-pasos.md: {nombre} no está en {ciudad} en {x}, {y}')
 
     # El oro con que nace un personaje.
-    oro = re.search(r'u\.stats\.gld = (\d+);', fuente('ao-game', 'src', 'tcp.rs'))
+    oro = re.search(r'u\.stats\.gld = if completo \{ (\d+) \}', fuente('ao-game', 'src', 'tcp.rs'))
     dice = re.search(r'([\d.]+\d) de oro', md)
     if not oro or not dice or num(dice.group(1)) != int(oro.group(1)):
         mal.append(f'primeros-pasos.md: un personaje nuevo empieza con {oro and oro.group(1)} de oro y la guía dice {dice and dice.group(1)}')

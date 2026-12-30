@@ -498,3 +498,32 @@ fn oro_de_la_boveda_y_sin_las_opciones() {
     s.w.data(301, &ao_protocol::hola_cliente_nuevo());
     assert!(s.cmd(301, "RECUPERAR cta1|r|x").dice("escribile a un administrador"));
 }
+
+/// D-646: creando personajes, pasando su oro y borrándolos salía oro sin fin.
+#[test]
+fn el_oro_del_comienzo_no_se_fabrica() {
+    let mut s = Srv::nuevo(compat_todo());
+    s.w.opts.max_personajes_cuenta = 3;
+    let (c, ui) = s.pj(1, "Primero", true);
+    let todo = s.w.users[ui as usize].stats.gld;
+    assert!(todo > 30_000);
+    s.salir(c);
+    let mut oros = Vec::new();
+    for k in 0..4 {
+        s.w.opts.limite_conexiones_ip = false;
+        let nombre = ["Segundo", "Tercero", "Cuarto", "Quinto"][k];
+        let conn = 500 + k as i32;
+        abrir_cuenta(&mut s, 1, conn, "clave");
+        let ui = s.w.sock_slots[&conn];
+        s.w.connect_new_user(ui, nombre, "cta1", 1, 1, 3, &[0; 27], "a@example.com", 1, 18, 18, 18, 6, 10, 1).unwrap();
+        s.drain(conn);
+        assert!(s.w.users[ui as usize].flags.user_logged, "{nombre}");
+        oros.push(s.w.users[ui as usize].stats.gld);
+        s.salir(conn);
+        s._reloj.fetch_add(60_000, Ordering::SeqCst);
+        abrir_cuenta(&mut s, 1, conn + 100, "clave");
+        assert!(s.cmd(conn + 100, &format!("BORRARPJ {nombre}|clave")).dice("fue borrado"));
+        s.w.closed(conn + 100);
+    }
+    assert_eq!(oros, [todo, todo, 1000, 1000]);
+}

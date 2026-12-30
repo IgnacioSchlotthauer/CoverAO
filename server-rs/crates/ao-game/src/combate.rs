@@ -680,8 +680,10 @@ impl World {
             self.npc_dano(ni, ui)?;
             let hp = self.users[ui as usize].stats.min_hp;
             self.write(ui, &ServerPacket::UpdateHP { min_hp: hp });
-            if self.npcs[ni as usize].veneno == 1 {
-                self.npc_envenenar_user(ui);
+            // D-646: el VB6 sólo miraba `Veneno = 1`, y con el golpe que mata quedaba envenenado el muerto.
+            let veneno = self.npcs[ni as usize].veneno;
+            if veneno > 0 && self.users[ui as usize].flags.muerto == 0 {
+                self.npc_envenenar_user(ui, veneno);
             }
         } else {
             self.write(ui, &ServerPacket::NPCSwing);

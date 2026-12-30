@@ -17,6 +17,20 @@ Lo último que cambió en el juego.
 - Si no podés entrar, el juego te dice por qué y vuelve a la pantalla de entrada. Antes quedaba reconectando.
 - La consola ya no salta sola cuando subís a leer mensajes viejos.
 - Varios arreglos en la seguridad de las cuentas.
+- Las criaturas del inframundo vuelven a aparecer cuando las matan. Antes se terminaban hasta que se reiniciaba el servidor. Pasaba con [[Dark XoGo]], [[Dark MaRcHaO]], [[Dark Greco]] y algunas más.
+- Las criaturas ya no reaparecen en lugares cerrados a los que no se puede entrar.
+- El [[Gran Dragón Azul]] ahora también tira hechizos: desde un barco no lo matás gratis.
+- Las arañas gigantes, las medusas, la [[Tejedora]] y otras criaturas venenosas ahora sí envenenan, y su veneno es más fuerte que el de una serpiente. Llevá pociones violetas.
+- Al revivir ya no seguís envenenado.
+- Los primeros 10 personajes de cada cuenta empiezan con todo el oro y las pociones, como siempre. Los que crees después, aunque hayas borrado otros, empiezan con 1.000 de oro y 50 pociones. Lo mismo desde el undécimo del día en la misma conexión.
+- Wiki: ahora están también los mapas de mar con criaturas, como el del Gran Dragón Azul y el de la [[Sirena]].
+- La misión del dungeon newbie pide serpientes en vez de gallinas salvajes. Antes, si llegabas a nivel 13 con la misión a medias, ya no la podías terminar.
+- Tutorial: si el premio no te entra en el inventario, queda en el piso.
+- Alquimia: salieron de la lista dos recetas que gastaban raíces y no servían para nada, la de Metamorfosis y el Portal.
+- Herrería y carpintería: cada clase fabrica lo que le muestra su ventana.
+- Tienda Legión: si una compra te salió más barata por tener otra, se devuelve primero la más nueva.
+- Los botones de seguro y de combate muestran la tecla que elegiste.
+- Guías corregidas: horas para subir de nivel, trabajo, clanes, facciones y `/AYUDA`.
 
 ## 29 de diciembre de 2026
 

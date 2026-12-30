@@ -19,6 +19,8 @@ use vb6compat::num::{cbyte, cint, clng};
 use vb6compat::strings::{cbyte_str, read_field, str_int, val};
 use vb6compat::{VbError, VbResult};
 
+/// D-646: el oro del que nace después de muchos otros (los demás, 39.700). Ver [`World::comienzo_completo`].
+const ORO_INICIAL_MINIMO: i32 = 1_000;
 /// `NingunArma`/`NingunEscudo`/`NingunCasco` (Declares.bas:158-160).
 pub const NINGUN_ARMA: i16 = 2;
 pub const NINGUN_ESCUDO: i16 = 2;
@@ -754,6 +756,7 @@ impl World {
             mi = 2;
         }
         let elu = self.elu_nivel(1);
+        let completo = self.comienzo_completo(ui, account);
         let u = &mut self.users[ui as usize];
         u.stats.max_sta = cint((20 * mi) as f64)?;
         u.stats.min_sta = cint((20 * mi) as f64)?;
@@ -801,7 +804,7 @@ impl World {
         }
         u.stats.max_hit = 2;
         u.stats.min_hit = 1;
-        u.stats.gld = 39700;
+        u.stats.gld = if completo { 39700 } else { ORO_INICIAL_MINIMO };
         u.stats.exp = 0.0;
         u.stats.elu = elu;
         u.stats.elv = 1;
@@ -837,8 +840,9 @@ impl World {
         inv.weapon_eqp_slot = 3;
         if con_mas {
             // D-618: rojas para todos; azules sólo al que tiene maná y, al que no, amarillas (agilidad).
-            inv.object[5].amount = 300;
-            let (oi, n) = if u.stats.max_man > 0 { (37, 300) } else { (36, 50) };
+            let pociones = if completo { 300 } else { 50 };
+            inv.object[5].amount = pociones;
+            let (oi, n) = if u.stats.max_man > 0 { (37, pociones) } else { (36, 50) };
             (inv.object[4].obj_index, inv.object[4].amount) = (oi, n);
             // La barca es el premio de la tarea que enseña a trabajar. El `.exe` viejo no ve las tareas: le viene.
             if u.tutorial.is_some() {
@@ -887,7 +891,11 @@ impl World {
         self.correo_apartar(&upper);
         self.save_user(ui, &upper, account, name);
         self.familiar_al_crear(ui);
-        self.connect_user(ui, name, account)
+        self.connect_user(ui, name, account)?;
+        if !completo && self.users[ui as usize].flags.user_logged {
+            self.info(ui, &format!("Desde tu cuenta o tu conexión ya se crearon muchos personajes: éste empieza con {ORO_INICIAL_MINIMO} monedas de oro y menos pociones."));
+        }
+        Ok(())
     }
 
     pub(crate) fn fail_login(&mut self, ui: i16, msg: &str) {

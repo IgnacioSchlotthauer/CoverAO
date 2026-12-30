@@ -21,6 +21,8 @@ Empezás con ropa, un arma de tu clase, 300 pociones rojas (curan vida), comida,
 - Si tu clase usa magia: 300 pociones azules (dan maná) y dos hechizos, [[Proyectil mágico]] y [[Curar veneno]].
 - Si no usa magia: 50 pociones amarillas, que te suben la agilidad por un rato.
 
+> Esto es para los primeros 10 personajes de cada cuenta, contando los que borraste, y los primeros 10 del día desde la misma conexión. Los que siguen empiezan con 1.000 de oro y 50 pociones.
+
 Cazando también vas a encontrar algún [[Cofre de Pociones]]: aparece en tu inventario y se abre con doble clic. Trae entre 100 y 500 pociones de las que usa tu clase.
 
 Mucho más raro es el [[Cofre de Reliquias]]: trae un arma que no se consigue de otra forma. Se abre desde el nivel 30, así que si te toca antes, guardalo. Las clases de trabajo no lo pueden abrir: vendéselo a otro jugador o subastalo.
@@ -61,7 +63,7 @@ Tu posición se ve igual, abajo a la derecha, arriba del minimapa.
 - **Nivel 4 a 8:** lobos, y el segundo piso, donde está el [[Señor de las Sombras]].
 - **Nivel 8 a 12:** los campos alrededor de tu ciudad, las [[Minas Dorck]] y las [[Minas Thyr]].
 
-Cazando seguido, al nivel 5 se llega en una hora y al 12 en unas ocho. En grupo es más fácil y más seguro.
+Cazando seguido, al nivel 5 se llega en una hora y media y al 12 en unas catorce. En grupo es más fácil y más seguro.
 
 ## Misiones para empezar
 
@@ -87,5 +89,5 @@ Se piden con doble clic y se ven con `/QUEST`. Las del principio pagan oro, expe
 ## Del nivel 12 en adelante
 
 - Desde el 13 ya no entrás al Newbie Dungeon. Seguí por las [[Catacumbas]], la [[Cueva orca]] o las [[Instalaciones Secretas]].
-- Fuera de las ciudades de tu facción otro jugador te puede atacar. Desde el 13 también se te cae el oro.
+- Fuera de las ciudades de tu facción otro jugador te puede atacar. Desde el 13 también se te cae el oro; si naciste en Rinkel, desde el nivel 1. Guardalo en el banco.
 - Buscá clan y grupo (se invita desde **Menú → Grupo**): los jefes y los dungeons grandes no se hacen solo.

@@ -227,6 +227,8 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         w.battle_iniciar(opciones, datos);
     }
     w.sacar_nombres_mal_armados();
+    // D-646: acá y no la primera vez que muere una criatura, que frenaría el juego un momento.
+    w.se_puede_llegar(Default::default());
     w.premium_abrir();
     w.mercado_abrir();
     // `/RELOADSINI` vuelve a aplicar los intervalos de server.toml (D-055).

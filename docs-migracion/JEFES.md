@@ -18,7 +18,7 @@ reglas del servidor: personajes de nivel 50 con el mejor equipo de tienda y poci
 | Gran Hechicero Garveloth (614) | mapa 833 | 150.000 | 280–340 | 3: guerrero, clérigo y mago | 6 min | 600.000 | 120.000 |
 | Draco (547) | mapa 828 | 120.000 | 320–390 | 3: guerrero, clérigo y mago | 6 min | 600.000 | 120.000 |
 | Señor de la Oscuridad (626) | mapa 746 | 160.000 | 300–380 | 3: guerrero, clérigo y mago | 6 min y medio | 650.000 | 140.000 |
-| Gran Dragón Azul (582) | mapa 201 | 200.000 | 320–400 | 5: guerrero, clérigo y tres de daño | 5 min | 950.000 | 200.000 |
+| Gran Dragón Azul (582) | mapa 201 | 200.000 | 320–400 | 5: guerrero, clérigo y tres de daño | 6 min | 950.000 | 200.000 |
 | Rey Dragón (597) | mapa 826 | 350.000 | 340–420 | 5: guerrero, clérigo y tres de daño | 9 min | 1.500.000 | 310.000 |
 | Gran Dragón Negro (542) | mapa 211 | 380.000 | 330–420 | 8: guerrero, 2 clérigos y cinco de daño | 11 min | 2.400.000 | 500.000 |
 | Dragón Legendario (511) | mapa 760 | 440.000 | 340–420 | 8: guerrero, 2 clérigos y cinco de daño, y mueren uno o dos | 10 min | 2.200.000 | 470.000 |
@@ -42,7 +42,7 @@ antes; las gemas y el Pendiente del Sacrificio siguen igual.
 - No los afectan la Orbe Acuática (paraliza), la Orbe de la Ponzoña (envenena) ni la Orbe de Inhibición.
 - Atacan al primero que les pegó hasta que muere o sale de su vista (D-621); después, al que más daño les hizo. Lo hecho pegado al jefe pesa el triple y cada golpe suma aunque falle: el guerrero lo
   retiene mientras los demás tiran de lejos.
-- Alternan golpes y hechizos: pegado, 25 de cada 100 turnos tira un hechizo.
+- Alternan golpes y hechizos: pegado, 25 de cada 100 turnos tira un hechizo. El Gran Dragón Azul también, desde D-646: se lo podía atacar desde el agua sin que llegara.
 - El oro se reparte en partes iguales entre los que lo pelearon (5 % de la amenaza o más) y sus compañeros de party cerca,
   aunque hayan muerto. Antes iba entero al del último golpe.
 - Los golpes de los dragones bajaron: iban de 500 hasta 6.100 y un guerrero de nivel 50 tiene unos 490 de vida. Ahora

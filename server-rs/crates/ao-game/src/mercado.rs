@@ -542,6 +542,10 @@ impl World {
         };
         let marca = format!("E{id}");
         if !self.mercado_hecho(&v.recibe, &marca) {
+            // D-646: puede haber cambiado de cuenta mientras tanto (una venta deshecha).
+            if !self.personajes_de_cuenta(cuenta).iter().any(|p| p.eq_ignore_ascii_case(&v.recibe)) {
+                return Err(format!("{} ya no está en esa cuenta. Elegí otro personaje para recibirlo.", v.recibe));
+            }
             self.mercado_corta(Corte::Anotado)?;
             let (Ok(objeto), Ok(cantidad)) = (i16::try_from(v.objeto), i16::try_from(v.cantidad)) else { return Err(NO_ANDA.into()) };
             self.mercado_mover(cuenta, &v.recibe, &marca, Mover::Poner { objeto, cantidad }).map_err(|m| {
@@ -841,8 +845,8 @@ impl World {
 
     /// No se puede borrar un personaje con ventas abiertas: es a donde vuelve el objeto. Ni uno comprado por el que
     /// hay un reclamo, porque quizás haya que devolverlo.
-    pub(crate) fn mercado_tiene_abiertas(&mut self, personaje: &str) -> bool {
-        self.con_libro(|l| Ok(l.venta_abierta_con(personaje)? || l.personaje_en_reclamo(personaje)?)).unwrap_or(false)
+    pub(crate) fn mercado_tiene_abiertas(&mut self, cuenta: &str, personaje: &str) -> bool {
+        self.con_libro(|l| Ok(l.venta_abierta_con(cuenta, personaje)? || l.personaje_en_reclamo(personaje)?)).unwrap_or(false)
     }
 
     pub(crate) fn mercado_historial(&mut self, cuenta: &str) -> Historial {

@@ -73,7 +73,7 @@ impl World {
     // ------------------------------------------------------------------ vender
 
     /// Por qué no se puede vender ese personaje.
-    pub(crate) fn mercado_no_vende_personaje(&mut self, personaje: &str) -> Option<String> {
+    pub(crate) fn mercado_no_vende_personaje(&mut self, cuenta: &str, personaje: &str) -> Option<String> {
         let path = self.paths.charfile(personaje);
         let Ok(c) = CharFile::load(&path) else { return Some("No se puede leer. Avisale al staff.".into()) };
         let f = ProfileFile::load(&path);
@@ -103,7 +103,7 @@ impl World {
         if self.con_libro(|l| l.personaje_en_reclamo(personaje)).unwrap_or(false) {
             return Some("Hay un reclamo sin resolver por su venta.".into());
         }
-        if self.mercado_tiene_abiertas(personaje) {
+        if self.mercado_tiene_abiertas(cuenta, personaje) {
             return Some("Tiene ventas o compras del mercado sin terminar.".into());
         }
         if self.subasta_participa(personaje) || self.casa_participa(personaje) {
@@ -135,7 +135,7 @@ impl World {
             return Err("Por ahora no se venden personajes.".into());
         }
         let personaje = self.suyo(cuenta, &p.personaje)?;
-        if let Some(m) = self.mercado_no_vende_personaje(&personaje) {
+        if let Some(m) = self.mercado_no_vende_personaje(cuenta, &personaje) {
             return Err(format!("{personaje} no se puede vender. {m}"));
         }
         let c = CharFile::load(&self.paths.charfile(&personaje)).map_err(|_| NO_ESTA)?;
@@ -350,7 +350,7 @@ impl World {
         let mut mios = Vec::new();
         for p in self.personajes_de_cuenta(cuenta) {
             if let Some(mut v) = self.web_en_vidriera(&p) {
-                v["no"] = json!(self.mercado_no_vende_personaje(&p));
+                v["no"] = json!(self.mercado_no_vende_personaje(cuenta, &p));
                 mios.push(v);
             }
         }

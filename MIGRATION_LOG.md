@@ -858,7 +858,7 @@ con 10/40/40/10 %. Tests: `ao-game niveles` (`aumento_hp_correccion_013`), `ciud
 `TipoPocion = 9` (obj 896) no tiene `Case` en `UseInvItem` (InvUsuario.bas:1084-1167). `[compat]
 pocion_anti_estupidez` (por defecto `true`): como la `TipoPocion=9` de AO20 y el hechizo
 `RemoverEstupidez`, saca la estupidez (`DumbNoMore`, "Te has curado de la estupidez.") y se gasta
-siempre. La 8 ("Portal", obj 895) sigue sin hacer nada: en AO20 la 8 es anticeguera, que no
+siempre. La 8 ("Portal", obj 895) sigue sin hacer nada (D-646 la sacó de la alquimia): en AO20 la 8 es anticeguera, que no
 coincide con el nombre, y ningún NPC vende ni la 895 ni la 896 (sólo un GM puede crearlas; no hay
 alquimia), así que no hay que sacarlas de ninguna venta.
 Test: `auditoria_items.rs` (`anti_estupidez_cura_la_estupidez`, `pociones_sin_case_en_el_vb6_no_hacen_nada`).
@@ -8820,3 +8820,42 @@ Una revisión del código por partes (cuentas, comercio y correo, pelea, mundo y
 - La consola se queda en el renglón que se está leyendo cuando llegan mensajes nuevos.
 - Un susurro con un espacio especial en el nombre no cierra el juego.
 - Ver si el servidor está prendido ya no cuenta como una conexión.
+
+## D-646 — Revisión general, segunda vuelta: 24 errores en el servidor y los datos
+
+Lo que la primera (D-645) no había mirado: tienda y mercado, oficios y misiones, jefes y criaturas, y las guías contra lo que hace el juego.
+
+**Tienda, mercado y oro**
+- Una compra no se devuelve si otra posterior salió más barata por ella (un conjunto, o todos los colores): primero va esa otra. Se compara por orden de compra.
+- El mercado no entrega un objeto a un personaje que ya no es de esa cuenta: la venta queda aprobada y se elige otro. Esa venta no traba al personaje en su cuenta nueva.
+- `guardar_ahora` escribe siempre la apuesta de un duelo y la inscripción de un torneo, y dónde estaba el personaje. Antes lo hacía sólo una parte de los guardados.
+- Los primeros personajes de cada cuenta, tantos como puede tener (10), empiezan con todo el oro (39.700) y 300 pociones. Los que se crean después, y desde el undécimo por día y por
+  conexión, con 1.000 y 50. La cuenta anota cuántos lleva en `[PJS] Nacidos`; borrar uno no lo descuenta. `World::comienzo_completo`.
+
+**Oficios y misiones**
+- `HerreroConstruirItem` y `CarpinteroConstruirItem` aplican el mismo tope por clase con que la ventana arma la lista (`ModHerreria`, `ModCarpinteria`). El VB6 sólo lo aplicaba
+  a la lista: con otro cliente, un Guerrero con 100 de herrería fabricaba todo.
+- El alquimista ya no prepara la Poción de Metamorfosis (649) ni el Portal (895): gastaban cientos de raíces y no hacen nada al usarlos. `ObjDruida.dat` queda en 7.
+- La misión 6 pide serpientes en vez de gallinas salvajes, que están sólo en el Newbie Dungeon: el que pasaba a nivel 13 con la misión a medias no podía volver a entrar a terminarla.
+- El premio de un paso del tutorial que no entra en el inventario queda en el piso. Se perdía.
+
+**Jefes y criaturas**
+- `ReSpawn=1` quiere decir que no vuelve. Once criaturas comunes lo tenían (333 en los mapas, casi todas del inframundo) y morían una sola vez hasta reiniciar. `revisar_datos.py` lo mira.
+- Las que vuelven en un lugar al azar vuelven a donde se puede llegar. El VB6 no lo miraba, y en `Arroyo de Nix` y `Montes del Silencio` hay recintos sin puerta. `alcance.rs`
+  calcula al prender, desde las ciudades y los puertos, hasta dónde se llega; una puerta con llave no cuenta como paso. Ocho criaturas que empezaban encerradas se mudaron (`mapa26.csm`, `mapa782.csm`).
+- El Leviatán vuelve siempre en el agua. Cuatro de cada diez veces quedaba clavado en la costa.
+- El Gran Dragón Azul tira los hechizos de los otros dragones (36 y 25). Desde un barco se lo podía atacar sin que contestara.
+- `Veneno` de 1 a 5 es la fuerza, como en los hechizos (D-291). El VB6 sólo envenenaba con 1, y las arañas, las Medusas o la Tejedora tienen de 2 a 4. El Escorpión, que es de
+  nivel 5, baja a 1. El golpe que mata no deja envenenado al muerto, y al revivir se limpia.
+- Los cuatro jefes que tenían `ReSpawn=1` ya no lo tienen: con `ReapareceMin` alcanza. Un jefe que trae un GM sin pedir que vuelva no vuelve. Reaparecía para siempre en cualquier lugar de ese mapa, con aviso a todos.
+
+**Lo que decía mal**
+- Guías: horas hasta los niveles 5 y 12, el oro de los que nacen en Rinkel, con qué herramienta trabaja el sastre, dónde está el oro del Dungeon Fârzhé, a qué nivel se llega
+  a 90 de Liderazgo y qué muertes no dan méritos.
+- `/AYUDA`, el Subastador y `/OFERTAR`: se oferta desde `/SUBASTA`, y el correo es frente a un banquero. Las Boleadoras dicen cuánto frenan a un jugador y cuánto a una criatura.
+
+## C-306 — Textos del cliente que no coincidían
+
+- Los botones de seguro y de combate dicen la tecla que está puesta en Controles; decían siempre X, Fin y C.
+- Al pasar a renegado avisa cuánto cuesta volver, en vez de "no se puede deshacer".
+- La ventana de voz manda a la solapa Controles, que es la que existe.

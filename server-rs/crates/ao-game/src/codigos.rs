@@ -218,7 +218,7 @@ impl World {
         u.cliente_nuevo && u.cliente_nuevo_version >= VERSION_CODIGO_CUENTA
     }
 
-    fn ip_de(&self, ui: i16) -> String {
+    pub(crate) fn ip_de(&self, ui: i16) -> String {
         self.users[ui as usize].ip.clone()
     }
 

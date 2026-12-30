@@ -217,11 +217,12 @@ Sólo con este cliente (el viejo no tiene cómo mandarlos).
   segura), vivos y con el oro de la apuesta encima. Van a la sala de duelos; el que gana se lleva
   todo y los dos vuelven a donde estaban (el que pierde, muerto pero sin perder nada). Salir del
   juego es rendirse; a los 5 minutos es empate y se devuelve la apuesta.
-- **Subastas**: hacé clic en un Subastador, elegí un objeto del inventario y escribí `/SUBASTAR
-  precio` (o `/SUBASTAR precio cantidad`). Cualquiera oferta desde donde esté con `/OFERTAR monto`
-  (cada oferta tiene que superar a la anterior en un 5 %). `/SUBASTA` muestra cómo va. Dura 3
-  minutos; al terminar el objeto le llega por correo al ganador y el oro al vendedor. Si te
-  superan la oferta, tu oro vuelve por correo.
+- **Subastas**: `/SUBASTA`, desde donde estés, o un clic derecho en un Subastador abre la casa de subastas: ahí se busca, se
+  oferta y se compra. Para vender tenés que estar al lado del Subastador y ser nivel 10: elegís el objeto, el precio inicial, si
+  querés un precio para comprarlo ya, y cuánto dura (6, 12, 24 o 48 horas). También podés elegir el objeto en el inventario y
+  escribir `/SUBASTAR precio` (o `/SUBASTAR precio cantidad`), que lo publica por 12 horas. Publicar cuesta del 1 al 5 % del precio
+  inicial según la duración, y de la venta se descuenta un 5 %. Cada oferta tiene que superar a la anterior en un 5 %; si te
+  superan, tu oro vuelve por correo. Al terminar, el objeto le llega por correo al ganador y el oro al vendedor.
 - **GMs**: `/MUTEGLOBAL nombre minutos` silencia a alguien del global y de `/FMSG` (0 minutos lo
   vuelve a habilitar) y `/ACTIVARGLOBAL` prende o apaga el global. `/MUTEVOZ nombre minutos` hace lo mismo con la voz.
 

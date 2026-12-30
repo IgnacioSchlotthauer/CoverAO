@@ -538,7 +538,7 @@ impl App {
         self.ui.marco(f, "Hablar");
         let k = &o.cfg.teclas.voz;
         let t = if k.is_empty() {
-            "Elegí la tecla para hablar en la solapa Teclas.".to_string()
+            "Elegí la tecla para hablar en la solapa Controles.".to_string()
         } else {
             let (c, g) = (&o.cfg.teclas.voz_clan, &o.cfg.teclas.voz_grupo);
             format!("Mantené {k}: hablar. Shift+{k}: gritar. Alt+{k}: susurrar. {c}: al clan. {g}: al grupo.")

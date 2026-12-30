@@ -379,12 +379,15 @@ impl World {
         Ok(())
     }
 
+    /// La carpintería más difícil que hace su clase con lo que sabe.
+    pub(crate) fn tope_carpinteria(&self, ui: i16) -> i16 {
+        self.skill_de(ui, skill::CARPINTERIA) as i16 / mod_carpinteria(self.users[ui as usize].clase)
+    }
+
     /// `WriteCarpenterObjects` (Protocol.bas:14820).
     /// Devuelve cuántos objetos se listaron.
     pub fn write_carpenter_objects(&mut self, ui: i16) -> usize {
-        let u = &self.users[ui as usize];
-        let carp = u.stats.user_skills[(skill::CARPINTERIA - 1) as usize] as i16;
-        let tope = carp / mod_carpinteria(u.clase);
+        let tope = self.tope_carpinteria(ui);
         let mut items = Vec::new();
         let validas = self.opts.recetas_validas;
         for &oi in self.data.obj_carpintero.iter() {

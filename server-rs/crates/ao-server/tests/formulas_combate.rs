@@ -998,10 +998,10 @@ fn veneno() {
 
     w.users[v as usize].flags.envenenado = 0;
     w.rng = semilla(0, 1, 100, 30);
-    w.npc_envenenar_user(v);
+    w.npc_envenenar_user(v, 1);
     assert_eq!(w.users[v as usize].flags.envenenado, 0);
     w.rng = semilla(0, 1, 100, 29);
-    w.npc_envenenar_user(v);
+    w.npc_envenenar_user(v, 1);
     assert_eq!(w.users[v as usize].flags.envenenado, 1);
 
     let iv = w.data.server_ini.intervalos.intervalo_veneno;

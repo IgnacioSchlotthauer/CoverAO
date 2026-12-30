@@ -77,7 +77,7 @@ Body=9            ' gráfico del cuerpo
 Movement=3        ' 1 quieto, 2 camina al azar, 3 hostil que ataca, 4 se defiende, 5 guardia
 Attackable=1
 Hostile=1
-ReSpawn=0         ' 0 = reaparece al morir
+ReSpawn=0         ' 0 = reaparece al morir; 1 = no vuelve nunca. Un jefe lleva 0 y ReapareceMin=minutos
 GiveEXP=20        ' experiencia que da
 GiveGLD=0         ' oro que da
 MinHP=15

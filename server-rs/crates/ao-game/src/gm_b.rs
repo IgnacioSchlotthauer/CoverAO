@@ -341,8 +341,7 @@ impl World {
         let mut i: i16 = 1;
         while i <= self.last_user {
             if self.users[i as usize].flags.user_logged {
-                let n = ucase(&self.users[i as usize].name);
-                self.save_user(i, &n, "", "");
+                self.guardar_ahora(i);
             }
             i += 1;
         }

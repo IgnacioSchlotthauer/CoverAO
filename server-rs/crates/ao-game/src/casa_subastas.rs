@@ -481,7 +481,7 @@ impl World {
     pub fn casa_ofertar_chat(&mut self, ui: i16, args: &str) -> VbResult<()> {
         let p: Vec<i64> = args.split_whitespace().filter_map(|x| x.parse().ok()).collect();
         if p.len() != 2 {
-            self.info(ui, "Utilizá /OFERTAR NÚMERO MONTO (el número de la subasta está en la ventana del Subastador).");
+            self.info(ui, "Para ofertar abrí /SUBASTA, elegí el objeto y tocá Ofertar.");
             return Ok(());
         }
         self.casa_ofertar(ui, p[0], p[1])
@@ -562,7 +562,7 @@ impl World {
         self.write(ui, &ServerPacket::UpdateGold { gld });
         self.quitar_user_inv_item(ui, slot as u8, cant)?;
         self.update_user_inv(false, ui, slot as u8)?;
-        self.guardar_lo_que_dio(ui);
+        self.guardar_ahora(ui);
         let id = self.sociales.casa.proximo.max(1);
         self.sociales.casa.proximo = id + 1;
         let vence = self.casa_ahora() + horas * 3600;
@@ -640,7 +640,7 @@ impl World {
         let monto = monto as i32;
         let yo = self.users[ui as usize].name.clone();
         self.casa_cobrar(ui, monto);
-        self.guardar_lo_que_dio(ui);
+        self.guardar_ahora(ui);
         self.casa_devolver_oferta(&l);
         let ahora = self.casa_ahora();
         if let Some(x) = self.sociales.casa.lotes.iter_mut().find(|x| x.id == l.id) {
@@ -676,7 +676,7 @@ impl World {
         }
         let yo = self.users[ui as usize].name.clone();
         self.casa_cobrar(ui, l.compra_ya);
-        self.guardar_lo_que_dio(ui);
+        self.guardar_ahora(ui);
         self.casa_devolver_oferta(&l);
         self.sociales.casa.lotes.retain(|x| x.id != l.id);
         self.casa_vender(&l, &yo, l.compra_ya);

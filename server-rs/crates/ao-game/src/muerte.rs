@@ -244,9 +244,10 @@ impl World {
     }
 
     /// `NpcEnvenenarUser` (MODULO_NPCs.bas:601).
-    pub fn npc_envenenar_user(&mut self, ui: i16) {
+    pub fn npc_envenenar_user(&mut self, ui: i16, veneno: u8) {
         if self.rng.random_number(1, 100) < 30 {
-            self.users[ui as usize].flags.envenenado = 1;
+            let f = &mut self.users[ui as usize].flags;
+            f.envenenado = f.envenenado.max(crate::hechizos::intensidad_veneno(veneno));
             self.write_console_msg(1, ui, "¡¡La criatura te ha envenenado!!", font::FIGHT);
         }
     }
@@ -369,7 +370,7 @@ impl World {
             );
         }
         if en_reto && self.sociales.reto.is_none() {
-            self.guardar_lo_que_dio(ui); // D-645: perdió la apuesta y el que ganó ya se guardó.
+            self.guardar_ahora(ui); // D-645: perdió la apuesta y el que ganó ya se guardó.
         }
     }
 
@@ -684,6 +685,7 @@ impl World {
             }
             u.flags.esta_empo = 0;
             u.empo_cont = 0;
+            (u.flags.envenenado, u.counters.veneno, u.counters.veneno_fuerte) = (0, 0, 0); // D-646
             if u.stats.min_hp > u.stats.max_hp {
                 u.stats.min_hp = u.stats.max_hp;
             }

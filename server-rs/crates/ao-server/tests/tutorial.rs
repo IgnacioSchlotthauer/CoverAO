@@ -574,6 +574,22 @@ fn la_barca_se_gana_talando() {
         }
         println!("ciudad {ciudad}: {intentos} intentos, árbol en el mapa {}", g.mapa);
         assert_eq!(s.u(c).invent.object.iter().filter(|o| o.obj_index == 879).count(), 1);
+        // D-646: con el inventario lleno, el premio queda en el piso.
+        {
+            let u = s.u(c);
+            for (k, o) in u.invent.object.iter_mut().enumerate() {
+                if o.obj_index == 0 || o.obj_index == 879 {
+                    (o.obj_index, o.amount, o.equipped) = (500 + k as i16, 1, 0);
+                }
+            }
+            let t = u.tutorial.as_mut().unwrap();
+            (t.paso, t.hecho, t.cobrado) = (9, 5, 8);
+        }
+        s.segundo(c);
+        let p = s.u(c).pos;
+        assert_eq!(s.u(c).tutorial.as_ref().unwrap().paso, 10);
+        assert!((-3..=3).any(|dx| (-3..=3).any(|dy| s.w.tile(p.map, p.x + dx, p.y + dy).is_ok_and(|t| t.obj_info.obj_index == 879))));
+        s.u(c).invent.object[0].obj_index = 879;
         // Pedirlo de nuevo teniendo la barca: se saltea.
         s.u(c).tutorial.as_mut().unwrap().paso = 9;
         s.segundo(c);

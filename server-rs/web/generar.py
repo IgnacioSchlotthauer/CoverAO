@@ -102,7 +102,8 @@ class Wiki:
         nm = self.inv['mapas']
         self.mapas = {}
         for k, m in nm.items():
-            if (m['alcanzable'] or m['alcanzable_barca']) and m['tipo'] in ('ciudad', 'dungeon', 'campo', 'inframundo'):
+            # Del mar, sólo donde hay criaturas: el Gran Dragón Azul y la Sirena no están en otra parte.
+            if (m['alcanzable'] or m['alcanzable_barca']) and (m['tipo'] in ('ciudad', 'dungeon', 'campo', 'inframundo') or m['tipo'] == 'mar' and m['criaturas']):
                 self.mapas[int(k)] = m
         for i, kv in D.OBJ.items():
             for clave, _nom in D.MATERIALES:
@@ -434,7 +435,7 @@ class Wiki:
                           'celdas': [(self.a_npc(n, True) + (' <span class="sello">Jefe</span>' if k.get('jefe') else ''), k['nombre']), (str(self.nivel_npc(n)), self.nivel_npc(n)),
                                      (miles(k['vida']), k['vida']), (f"{k['min_hit']}–{k['max_hit']}", k['max_hit']),
                                      (miles(k['exp']), k['exp']), (miles(k['oro']), k['oro'])]})
-        op = [(t, t2) for t, t2 in (('dungeon', 'Cualquier dungeon'), ('campo', 'Al aire libre'), ('inframundo', 'Inframundo'))]
+        op = [(t, t2) for t, t2 in (('dungeon', 'Cualquier dungeon'), ('campo', 'Al aire libre'), ('mar', 'En el mar'), ('inframundo', 'Inframundo'))]
         op += [(TIPOS[tp][1] + 's' if tp == 'dungeon' else 'Partes del inframundo', [('|'.join(f'm{m}' for m in sorted(ms)), nom) for nom, ms in sorted(ls.items())])
                for tp, ls in sorted(lugares.items())]
         cuerpo = ('<h1>Criaturas</h1><p>El nivel es una estimación de con cuánto conviene ir solo. A los jefes casi siempre se va en grupo: '
@@ -615,7 +616,7 @@ class Wiki:
                   f'<div class="mundo" style="--cols:{cols};--filas:{filas}"><img src="@/img/mundo.webp" alt="Mapa del mundo">{celdas}</div>'
                   f'<h2 id="ciudades">Ciudades</h2><div class="facciones">{bl}</div>'
                   '<h2 id="cazar">Dónde ir a cazar</h2><p>El nivel es el de la mayoría de sus criaturas.</p>'
-                  + filtros(('tipo', 'Lugar', [('dungeon', 'Dungeons'), ('campo', 'Campos y caminos'), ('inframundo', 'Inframundo')]), 'nivel',
+                  + filtros(('tipo', 'Lugar', [('dungeon', 'Dungeons'), ('campo', 'Campos y caminos'), ('mar', 'Mar'), ('inframundo', 'Inframundo')]), 'nivel',
                             ('llega', 'Se llega', [('pie', 'A pie'), ('barca', 'En barca')]), ('hay', 'Hay', [('jefe', 'Jefe')] + list(comer.items())), donde='lugar')
                   + tabla(['Lugar', 'Tipo', 'Nivel', 'Criaturas', 'Se llega'], filas_m, 'grande', True))
         self.s.pagina('wiki/mapas/index.html', 'Mapas', cuerpo, 'El mundo de LegionAO: ciudades, dungeons y campos.', 'wiki', (('Wiki', 'wiki/index.html'),))
@@ -774,7 +775,7 @@ GEMAS = {i for i in D.OBJ if D.nombre(i).lower().startswith('gema ')}
 COFRES = {D.ival(kv['OBJETO']): float(kv['PORHORA']) for kv in D.ini(D.efectivo('Dat/DropGlobal.dat')).values() if 'PORHORA' in kv}
 GLOBALES = {int(x) for kv in D.ini(D.efectivo('Dat/DropGlobal.dat')).values() for x in re.findall(r'\d+', kv.get('OBJETOS', ''))}
 SERVICIOS = {1: 'sacerdote', 4: 'banquero', 7: 'viajes en barco', 11: 'veterinaria', 12: 'timbero', 13: 'misiones', 16: 'subastas', 17: 'clanes'}
-TIPOS = {'ciudad': ('ciudades', 'Ciudad'), 'dungeon': ('dungeons', 'Dungeon'), 'campo': ('campos', 'Campo'), 'inframundo': ('inframundo', 'Inframundo')}
+TIPOS = {'ciudad': ('ciudades', 'Ciudad'), 'dungeon': ('dungeons', 'Dungeon'), 'campo': ('campos', 'Campo'), 'mar': ('mar', 'Mar'), 'inframundo': ('inframundo', 'Inframundo')}
 OP_CLASES = [(c, D.CLASES[c]) for c in D.ORDEN]
 OP_RAZAS = [('alta', 'Humano, Elfo, Drow u Orco'), ('baja', 'Enano o Gnomo')]
 DE_DONDE = {'tienda': 'Tienda', 'fabricado': 'Fabricado', 'criaturas': 'Criaturas', 'jefes': 'Jefes', 'cofre': 'Cofre de Reliquias', 'mision': 'Misión', 'ejercito': 'Ejército', 'inicio': 'De nacimiento'}

@@ -162,6 +162,23 @@ fn herreria_construye() {
             .any(|o| o.obj_index == item && o.amount == 1),
         "no entregó el ítem"
     );
+    // D-646: con la misma herrería, otra clase hace sólo lo que le muestra la ventana.
+    let dificil = *w.data.armas_herrero.iter().max_by_key(|&&i| w.data.objs.get(i as i32).unwrap().sk_herreria).unwrap();
+    let o = w.data.objs.get(dificil as i32).unwrap().clone();
+    for (clase, hace) in [(3, 0), (12, 1)] {
+        let u = &mut w.users[ui as usize];
+        u.clase = clase;
+        u.stats.min_sta = 100;
+        u.stats.user_skills[22 - 1] = o.sk_herreria as u8;
+        for (k, (oi, n)) in [(386, o.ling_h), (387, o.ling_p), (388, o.ling_o)].into_iter().enumerate() {
+            (u.invent.object[k + 5].obj_index, u.invent.object[k + 5].amount) = if n > 0 { (oi, n) } else { (0, 0) };
+        }
+        w.handle_craft_blacksmith(ui, dificil).unwrap();
+        let hay = w.users[ui as usize].invent.object.iter().filter(|x| x.obj_index == dificil).count();
+        assert_eq!(hay, hace, "clase {clase}");
+        w.users[ui as usize].stats.min_sta = 98;
+        w.users[ui as usize].invent.object[5..8].iter_mut().for_each(|o| (o.obj_index, o.amount) = (0, 0));
+    }
     // Sin lingotes suficientes no construye.
     w.users[ui as usize].invent.object[0].amount = 0;
     w.users[ui as usize].invent.object[0].obj_index = 0;

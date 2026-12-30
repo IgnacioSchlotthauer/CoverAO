@@ -1381,12 +1381,14 @@ impl App {
             self.ui.borde(a, ui::C_BORDE_OSCURO);
             self.ui
                 .texto_centrado(t, a.x + a.w / 2.0, a.y + 6.0, 12.0, WHITE);
-            let ayuda = match k {
-                0 => "Seguro: impide atacar ciudadanos sin querer (tecla X)",
-                1 => "Seguro de resurrección (tecla Fin)",
-                _ => "Modo combate (tecla C)",
+            let t = &self.cfg.teclas;
+            let (que, tecla) = match k {
+                0 => ("Seguro: impide atacar ciudadanos sin querer", &t.seguro),
+                1 => ("Seguro de resurrección", &t.seguro_resurreccion),
+                _ => ("Modo combate", &t.modo_combate),
             };
-            self.ui.ayuda_si(a, ayuda);
+            let ayuda = format!("{que} (tecla {})", crate::teclas::nombre_visible(tecla));
+            self.ui.ayuda_si(a, &ayuda);
             if self.ui.click && a.contiene(self.ui.mouse) && !self.ui.click_usado {
                 self.ui.click_usado = true;
                 match k {

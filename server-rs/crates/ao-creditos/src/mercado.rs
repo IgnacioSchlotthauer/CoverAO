@@ -638,10 +638,14 @@ impl Libro {
             .collect()
     }
 
-    /// Si algún personaje tiene una venta sin terminar, como vendedor o para recibir.
-    pub fn venta_abierta_con(&self, personaje: &str) -> Res<bool> {
-        let sql = format!("SELECT 1 FROM ventas WHERE (personaje=?1 COLLATE NOCASE OR recibe=?1 COLLATE NOCASE) AND estado IN ({}) LIMIT 1", lista(&Estado::ABIERTAS));
-        Ok(self.db.query_row(&sql, [personaje], |_| Ok(())).optional()?.is_some())
+    /// Si un personaje de esa cuenta tiene una venta sin terminar, como vendedor o para recibir. Las que dejó otro dueño (D-646) no lo traban.
+    pub fn venta_abierta_con(&self, cuenta: &str, personaje: &str) -> Res<bool> {
+        let sql = format!(
+            "SELECT 1 FROM ventas WHERE estado IN ({}) AND ((personaje=?1 COLLATE NOCASE AND (cuenta=?2 OR objeto={PERSONAJE})) \
+             OR (recibe=?1 COLLATE NOCASE AND CASE estado WHEN 'devolviendo' THEN cuenta ELSE comprador END=?2)) LIMIT 1",
+            lista(&Estado::ABIERTAS)
+        );
+        Ok(self.db.query_row(&sql, params![personaje, mayus(cuenta)], |_| Ok(())).optional()?.is_some())
     }
 
     pub fn venta_pasos(&self, id: i64) -> Res<Vec<Paso>> {
@@ -870,11 +874,11 @@ mod tests {
         assert!(l.venta_reclamo(a, "ANA", "dice que no le llegó", 62).unwrap());
         assert!(l.venta_aprobar(a, "DIOS", true, 63).unwrap());
         assert_eq!(l.historial_mercado("ana", 0, 0).unwrap().reclamos, 1);
-        assert!(l.venta_abierta_con("BETITO").unwrap() && l.venta_abierta_con("anita").unwrap() && !l.venta_abierta_con("Otro").unwrap());
+        assert!(l.venta_abierta_con("beto", "BETITO").unwrap() && l.venta_abierta_con("ana", "anita").unwrap() && !l.venta_abierta_con("beto", "Otro").unwrap());
         l.ventas_renombrar("betito", "Beto Nuevo").unwrap();
         assert_eq!(l.venta(a).unwrap().unwrap().recibe, "Beto Nuevo");
         assert!(l.venta_recibe(a, "Otro").unwrap());
         l.venta_entregada(a, 64).unwrap();
-        assert!(!l.venta_abierta_con("Otro").unwrap() && !l.venta_recibe(a, "X").unwrap());
+        assert!(!l.venta_abierta_con("beto", "Otro").unwrap() && !l.venta_recibe(a, "X").unwrap());
     }
 }

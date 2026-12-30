@@ -105,7 +105,8 @@ impl World {
     /// D-509: un jefe con `ReapareceMin=` vuelve recién a esa cantidad de minutos, aunque tenga
     /// `ReSpawn=1` (que en el VB6 lo dejaba sin volver hasta reiniciar el servidor).
     pub(crate) fn jefe_reaparece_luego(&mut self, mi: &crate::npc::Npc) -> bool {
-        if mi.flags.reaparece_min <= 0 {
+        // D-646: el que trajo un GM sin pedir que vuelva no tiene lugar propio (`orig`), y volvía para siempre en cualquier parte.
+        if mi.flags.reaparece_min <= 0 || mi.orig.map == 0 && mi.flags.respawn != 0 {
             return false;
         }
         self.invasiones.guardias.push(GuardiaPendiente {

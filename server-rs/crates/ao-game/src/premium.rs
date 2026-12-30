@@ -1077,10 +1077,10 @@ impl World {
         Ok(())
     }
 
-    /// D-645: después de dar o recibir algo que del otro lado se escribe en el disco en el momento (una carta, un lote, el
-    /// banco de un desconectado). Si el servidor se corta, no queda duplicado ni perdido. En la sala de un reto o de un
+    /// Guarda al personaje que sigue jugando. D-645: después de dar o recibir algo que del otro lado se escribe en el disco en el momento
+    /// (una carta, un lote, el banco de un desconectado), para que un corte no lo duplique ni lo pierda. En la sala de un reto o de un
     /// torneo se guarda donde estaba, como al salir, y con lo que puso: la apuesta sólo existe en memoria.
-    pub(crate) fn guardar_lo_que_dio(&mut self, ui: i16) {
+    pub(crate) fn guardar_ahora(&mut self, ui: i16) {
         let es = |n: &String| n.eq_ignore_ascii_case(&self.users[ui as usize].name);
         let apuesta = self.sociales.reto.as_ref().filter(|r| es(&r.a) || es(&r.b)).map_or(0, |r| r.oro);
         let inscripcion = self.torneos.actual.as_ref().filter(|t| !t.en_curso && t.inscriptos.iter().any(es)).map_or(0, |t| t.inscripcion);
@@ -1090,14 +1090,10 @@ impl World {
             u.pos = u.aux_pos;
         }
         u.stats.gld = gld.saturating_add(apuesta).saturating_add(inscripcion);
-        self.guardar_ahora(ui);
+        let n = u.name.to_uppercase();
+        self.save_user(ui, &n, "", "");
         let u = &mut self.users[ui as usize];
         (u.pos, u.stats.gld) = (pos, gld);
-    }
-
-    pub(crate) fn guardar_ahora(&mut self, ui: i16) {
-        let n = self.users[ui as usize].name.to_uppercase();
-        self.save_user(ui, &n, "", "");
     }
 
     // ------------------------------------------------------------------ nombre
@@ -1270,9 +1266,28 @@ impl World {
         if let Some(m) = self.foto_sin_vuelta(&compras, &c).filter(|_| !c.usada) {
             return Err(m.into());
         }
-        let suya = |x: &&Compra| x.tipo == COLOR && !x.devuelta && c.tipo != COLOR && self.data.tienda.piezas(c.producto as i16).contains(&(x.producto as i16));
-        if compras.iter().any(|x| suya(&x)) {
-            return Err("Primero devolvé los colores que le compraste aparte.".into());
+        // Lo que se compró después sobre esto: sus colores, y (D-646) lo que salió más barato por ya tenerlo, un conjunto o todos los colores.
+        let t = &self.data.tienda;
+        let mias = t.piezas(c.producto as i16);
+        // Lo que salieron los colores de `x` con lo que la cuenta ya tenía, sin contar la compra `sin`.
+        let colores = |x: &Compra, sin: i64| -> i32 {
+            let antes: Vec<Compra> = compras.iter().filter(|y| y.id < x.id && y.id != sin).cloned().collect();
+            let faltan = |id: i16| t.producto(id).map_or(0, |p| self.precio_de_los_que_faltan(p, self.colores_de(&antes, id)));
+            match t.producto(x.producto as i16) {
+                Some(p) if p.tipo == Tipo::Conjunto => t.piezas(p.id).into_iter().map(faltan).sum::<i32>().min(t.precio_colores(p)),
+                _ => faltan(x.producto as i16),
+            }
+        };
+        let depende = |x: &&Compra| {
+            let sobre_esto = !x.devuelta && x.id > c.id && t.piezas(x.producto as i16).iter().any(|p| mias.contains(p));
+            sobre_esto
+                && if c.tipo == COLOR { x.datos == TODOS && colores(x, c.id) > colores(x, 0) } else { x.tipo == COLOR || x.tipo == Tipo::Conjunto.texto() }
+        };
+        if let Some(x) = compras.iter().find(depende) {
+            return Err(match x.tipo == COLOR && c.tipo != COLOR {
+                true => "Primero devolvé los colores que le compraste aparte.".into(),
+                false => format!("{} te salió más barato por ya tener esto: primero devolvé esa compra.", x.nombre),
+            });
         }
         if horas_para_devolver(&c, ahora) == 0 {
             return Err("Sólo se devuelve lo que no usaste (aspectos, colgantes y la cara que todavía no te pusiste), durante las 24 horas siguientes a la compra.".into());

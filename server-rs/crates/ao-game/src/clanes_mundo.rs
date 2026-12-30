@@ -276,11 +276,6 @@ impl World {
         }
     }
 
-    fn guardar_personaje(&mut self, ui: i16) {
-        let nombre = self.users[ui as usize].name.clone();
-        self.save_user(ui, &nombre, "", "");
-    }
-
     /// Anota un movimiento en el registro del clan y en `clanes.log`.
     fn clan_anotar(&mut self, gi: i16, que: u8, quien: &str, detalle: &str, cantidad: i32) -> VbResult<()> {
         let cuando = self.clan_ahora();
@@ -583,9 +578,12 @@ impl World {
         let Some(r) = &self.data.fundar_clan else { return Vec::new() };
         let st = &self.users[ui as usize].stats;
         let skill = st.user_skills[(ao_data::consts::skill::LIDERAZGO - 1) as usize] as i32;
+        // D-646: a nivel 25 el tope de una habilidad es 63.
+        let desde = ao_protocol::skills::nivel_para(r.liderazgo as i32);
+        let cuando = if self.opts.skills_tope_nivel && st.elv < desde { format!("; se llega en el nivel {desde}") } else { String::new() };
         let mut v = vec![
             Requisito { texto: format!("Ser nivel {}", r.nivel), grh: 0, cumple: st.elv >= r.nivel },
-            Requisito { texto: format!("{} skills en Liderazgo (tenés {skill})", r.liderazgo), grh: 0, cumple: skill >= r.liderazgo as i32 },
+            Requisito { texto: format!("{} skills en Liderazgo (tenés {skill}{cuando})", r.liderazgo), grh: 0, cumple: skill >= r.liderazgo as i32 },
             Requisito { texto: format!("{} de oro encima", miles(r.oro)), grh: 0, cumple: st.gld >= r.oro },
         ];
         if self.opts.clanes_de_faccion {
@@ -913,11 +911,11 @@ impl World {
     /// Graba el personaje y el clan; primero el que se queda sin la cosa.
     fn clan_grabar_los_dos(&mut self, ui: i16, gi: i16, da_el_personaje: bool) {
         if da_el_personaje {
-            self.guardar_personaje(ui);
+            self.guardar_ahora(ui);
             self.guardar_bienes(gi);
         } else {
             self.guardar_bienes(gi);
-            self.guardar_personaje(ui);
+            self.guardar_ahora(ui);
         }
     }
 

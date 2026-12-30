@@ -912,3 +912,41 @@ fn dungeons_de_nivel_36_a_50() {
         }
     }
 }
+
+/// D-646: con `ReSpawn=1` y sin `ReapareceMin` no vuelven, y el inframundo se iba vaciando.
+#[test]
+fn las_criaturas_vuelven_y_a_donde_se_llega() {
+    let mut w = mundo();
+    let cuantas = |w: &World, map: i16, n: i16| w.npcs.iter().filter(|x| x.flags.npc_active && x.pos.map == map && x.numero == n).count();
+    let ni = w.npcs.iter().position(|x| x.flags.npc_active && x.pos.map == 746 && x.numero == 559).unwrap() as i16;
+    let antes = cuantas(&w, 746, 559);
+    w.muere_npc(ni, 0);
+    assert_eq!(cuantas(&w, 746, 559), antes);
+    // Las criaturas de los mapas están donde se puede ir a buscarlas (248 es del staff).
+    let encerradas: Vec<_> = w.npcs.iter().filter(|x| x.flags.npc_active && x.hostile != 0 && x.attackable != 0 && x.pos.map != 248).map(|x| (x.numero, x.pos)).collect();
+    let encerradas: Vec<_> = encerradas.into_iter().filter(|&(_, p)| !w.se_puede_llegar(p)).collect();
+    assert!(encerradas.is_empty(), "{encerradas:?}");
+    // Y vuelven afuera de los recintos cerrados: (mapa, criatura, una casilla de adentro).
+    for (map, n, x, y) in [(26, 504, 56, 36), (782, 591, 48, 52), (794, 610, 50, 10), (786, 596, 54, 88), (410, 522, 66, 16)] {
+        assert!(!w.se_puede_llegar(WorldPos { map, x, y }));
+        for _ in 0..300 {
+            let p = aparece(&mut w, n, map);
+            assert!(w.se_puede_llegar(p), "{map}: {p:?}");
+        }
+    }
+    // El Leviatán, en el agua.
+    for _ in 0..200 {
+        let p = aparece(&mut w, 548, 117);
+        assert!(w.hay_agua(p.map, p.x, p.y), "{p:?}");
+    }
+}
+
+/// Dónde vuelve una criatura sin lugar propio. La saca.
+fn aparece(w: &mut World, n: i16, map: i16) -> WorldPos {
+    let antes: Vec<bool> = w.npcs.iter().map(|x| x.flags.npc_active).collect();
+    w.crear_npc(n, map, WorldPos::default()).unwrap();
+    let ni = (1..w.npcs.len()).find(|&i| w.npcs[i].flags.npc_active && !antes.get(i).copied().unwrap_or(false)).unwrap();
+    let p = w.npcs[ni].pos;
+    w.quitar_npc(ni as i16);
+    p
+}

@@ -439,7 +439,7 @@ impl World {
             oro,
             texto: texto.clone(),
         };
-        self.guardar_lo_que_dio(ui);
+        self.guardar_ahora(ui);
         match self.correo_depositar(destino, carta, false) {
             Ok(()) => {
                 self.info(ui, "El mensaje fue enviado correctamente.");
@@ -458,7 +458,7 @@ impl World {
                     }
                     self.update_user_inv(true, ui, 0)?;
                 }
-                self.guardar_lo_que_dio(ui);
+                self.guardar_ahora(ui);
                 self.info(ui, &e);
             }
         }
@@ -552,7 +552,7 @@ impl World {
                     self.info(ui, "No tenés lugar en el inventario.");
                 }
                 if entra_oro || entra_obj {
-                    self.guardar_lo_que_dio(ui);
+                    self.guardar_ahora(ui);
                     self.append_log(
                         "Correo.log",
                         &[format!("{} {nombre} retiró de la carta de {}: obj {} x{}, oro {}", self.fecha_hora(), c.emisor, c.obj, c.cant, c.oro)],

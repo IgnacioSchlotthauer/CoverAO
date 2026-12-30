@@ -887,6 +887,7 @@ fn el_que_sale_a_tiempo_no_pierde_nada() {
         .find(|&(x, y)| !z.baldosas.contains(&(x as u8, y as u8)) && s.w.legal_pos(yo.map, x, y, false, true).unwrap())
         .unwrap();
     s.llevar(e.ui, WorldPos { map: yo.map, x: afuera.0, y: afuera.1 });
+    s.w.users[e.ui as usize].flags.envenenado = 0; // D-646: sus golpes también envenenan
     s.corre(&e.r, 4_000);
     assert_eq!(perdio(&s, e.ui), 0);
     assert_eq!(s.w.users[e.ui as usize].flags.envenenado, 0);
@@ -1267,4 +1268,66 @@ fn apagado_la_inmovilizada_solo_mira_adelante_como_en_el_vb6() {
     s.w.npcs[e.jefe as usize].ch.heading = heading::WEST as i32;
     let (g, h) = e.turnos(&mut s, 60);
     assert!(g + h > 5, "{g} {h}");
+}
+
+/// D-646: el jefe que trae un GM sin pedir que vuelva no vuelve; el del mapa, sí.
+#[test]
+fn el_jefe_que_trajo_un_gm_no_vuelve() {
+    let mut s = Srv::nuevo("");
+    let e = escena(&mut s, class::GUERRERO, 582);
+    s.w.invasiones.guardias.clear();
+    s.w.muere_npc(e.jefe, e.ui);
+    assert!(s.w.invasiones.guardias.is_empty());
+    // Con respawn (`/RACC`), sí.
+    let otro = s.w.spawn_npc(582, e.p, false, true).unwrap();
+    s.w.muere_npc(otro, e.ui);
+    assert_eq!(s.w.invasiones.guardias.len(), 1);
+    s.w.invasiones.guardias.clear();
+    let suyo = s.w.npcs.iter().position(|n| n.flags.npc_active && n.numero == 582 && n.orig.map == 201).unwrap() as i16;
+    s.w.muere_npc(suyo, e.ui);
+    assert_eq!(s.w.invasiones.guardias.len(), 1);
+}
+
+/// D-646: desde un barco, en el agua, le tiraban sin que pudiera contestar.
+#[test]
+fn el_dragon_azul_alcanza_a_los_que_estan_lejos() {
+    let mut s = Srv::nuevo("");
+    let e = escena(&mut s, class::GUERRERO, 582);
+    s.w.opts.jefes_ataques_zona = false;
+    s.w.npcs[e.jefe as usize].flags.inmovilizado = 1; // como el que no puede entrar al agua
+    let lejos = WorldPos { x: e.p.x - 3, ..e.p };
+    s.llevar(e.ui, lejos);
+    assert!(dano_en(&mut s, &e, e.ui, 40) > 0);
+}
+
+/// D-646: `Veneno` de 1 a 5, y el que muere del golpe no queda envenenado.
+#[test]
+fn las_criaturas_venenosas_envenenan_al_vivo() {
+    let (mut s, e) = solo("");
+    for (n, fuerza) in [(504, 1), (628, 2), (510, 3)] {
+        let ni = criatura(&mut s, &e, n, 1, 0);
+        s.w.npcs[ni as usize].poder_ataque = 10_000;
+        let (mut vivo, mut muertes) = (0, 0);
+        for k in 0..400 {
+            let u = &mut s.w.users[e.ui as usize];
+            (u.flags.envenenado, u.flags.muerto) = (0, 0);
+            u.stats.min_hp = if k % 2 == 0 { u.stats.max_hp } else { 1 };
+            e.r.fetch_add(5000, Ordering::SeqCst);
+            s.w.npcs[ni as usize].can_attack = 1;
+            s.w.npc_ataca_user(ni, e.ui).unwrap();
+            let f = &s.w.users[e.ui as usize].flags;
+            if f.muerto != 0 {
+                muertes += 1;
+                assert_eq!(f.envenenado, 0);
+                s.w.users[e.ui as usize].flags.envenenado = 1;
+                s.w.dar_vida(e.ui).unwrap();
+                assert_eq!(s.w.users[e.ui as usize].flags.envenenado, 0);
+                s.llevar(e.ui, e.p);
+            } else {
+                vivo = vivo.max(f.envenenado);
+            }
+        }
+        assert!(vivo == fuerza && muertes > 50, "{n}: {vivo} {muertes}");
+        s.w.quitar_npc(ni);
+    }
 }

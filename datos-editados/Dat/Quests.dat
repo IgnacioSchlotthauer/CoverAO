@@ -106,12 +106,12 @@ Fin=¡Una carta de Aleroy! Gracias por el viaje, tomá esto.
 
 [QUEST6]
 Nombre=Limpieza del dungeon newbie
-Desc=El dungeon newbie (la entrada está en la ciudad) se llenó de escorpiones y gallinas salvajes. Matá 10 escorpiones y 5 gallinas salvajes.
+Desc=El dungeon newbie (la entrada está en la ciudad) se llenó de escorpiones y serpientes. Matá 10 escorpiones y 5 serpientes.
 NPC=150
 Mapa=34
 NivelMax=12
 Matar1=529-10
-Matar2=594-5
+Matar2=504-5
 Oro=3000
 Exp=15000
 Obj1=38-15
