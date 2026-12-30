@@ -80,7 +80,8 @@ habilitado = false
 3. El pipeline (pestaña **Actions** de GitHub, "Servidor CoverAO") hace todo: compila el cliente,
    arma y firma el parche, y lo sube al VPS junto con el servidor.
 4. La próxima vez que cada jugador abra el juego, se actualiza solo. Si cambió el `.exe`, el
-   juego se cierra y se vuelve a abrir solo.
+   juego se cierra y se vuelve a abrir solo. Las tarjetas del lanzador salen de `web/novedades.md`:
+   cada `### Título <!-- dibujo -->` del día es una (dibujos: `tools/graficos_nuevos/lanzador.py`).
 
 Cada publicación lleva un número de versión (la fecha y hora en segundos) y un texto con la
 fecha y el commit. Los jugadores sólo aceptan versiones más nuevas que la que tienen.

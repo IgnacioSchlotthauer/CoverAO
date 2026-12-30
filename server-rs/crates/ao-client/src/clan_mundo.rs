@@ -943,7 +943,7 @@ fn de_mentira(ro: u8, cerca: bool, yo: &str) -> Vec<PaqueteExtra> {
             q("Estar en la Armada, la Milicia o el Caos", 0, false),
             q("Ser nivel 40", 0, true),
             q("90 skills en Liderazgo (tenés 42)", 0, false),
-            q("5.000.000 de oro encima", 0, false),
+            q("30.000.000 de oro encima", 0, false),
             q("1 Gema Lunar", 609, true),
         ],
     };

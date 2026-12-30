@@ -253,14 +253,6 @@ impl App {
         if (e - self.escala_estable.0).abs() > 1e-4 {
             self.escala_estable = (e, get_time());
         }
-        // Con DPI alto (Windows al 125 %, 150 %...) la ventana se crea con el tamaño en píxeles
-        // reales: se agranda una vez para que ocupe lo mismo que antes, pero nítida.
-        if !self.dpi_ajustado {
-            self.dpi_ajustado = true;
-            if self.ui.dpi() > 1.01 && !self.cfg.video.pantalla_completa {
-                request_new_screen_size(self.cfg.video.ancho as f32, self.cfg.video.alto as f32);
-            }
-        }
     }
 
     /// C-212: deja lista de a una, cada tanto, las imágenes de los paneles: decodificar su `.jpg` y

@@ -150,7 +150,7 @@ son un punto de partida para probar jugando.
 | Quién te puede atacar | cualquiera, de cualquier nivel, fuera de una ciudad que te proteja (igual que en el VB6: `SistemaCombate.bas:1110`) |
 | Qué perdés | hasta nivel 12, todo lo que no sea de newbie; desde el 13, todo lo que se cae, más el oro que llevás |
 | Qué gana el que mata | experiencia = nivel de la víctima × 2: matar a un nivel 10 da 20 puntos, y pasar de 10 a 11 pide 1.390.000 |
-| Facción | las muertes de newbies no cuentan, y al ejército se entra recién en nivel 25 (Caos, 40) |
+| Facción | las muertes de newbies no cuentan, y al ejército se entra recién en nivel 40 (D-651) |
 | Torneo automático | cada 4 horas, desde nivel 15 y **sin máximo**: un 15 puede cruzarse con un 50 |
 | Duelos y retos | `/DUELO` desde nivel 20; `/RETAR` no empareja por nivel |
 
@@ -217,7 +217,7 @@ persona jugando. La diferencia entre clases real tiene que ser menor, pero no va
 
 ### 2.1 Arena de reclutas
 
-- **Quién:** niveles 5 a 24. Al llegar a 25 se entra al ejército y a la pelea de siempre.
+- **Quién:** niveles 5 a 24. Al llegar a 25 se entra a la pelea de siempre; al ejército, a los 40 (D-651).
 - **Cómo se entra:** `/ARENA` o el botón, desde una zona segura. Podés seguir cazando mientras esperás; cuando hay rivales
   aparece un aviso con 20 segundos para aceptar.
 - **Dónde:** el mapa 238, un predio de arenas que ya existe en el juego y al que hoy no se puede llegar. Tiene dos ruedos
@@ -262,7 +262,7 @@ Reemplazado por la parte A (26/12): el límite pasa de 10 niveles a 5.
   de la paga.
 - **Misiones que llevan a la arena:** jugar tu primera partida (nivel 5), ganar 3 (nivel 10) y ganar 10 (nivel 15).
 - **Torneo de reclutas:** uno de cada dos torneos automáticos pasa a ser sólo para niveles 5 a 24, igualado.
-- **Camino a la facción:** hasta 5 victorias cuentan dentro de las 15 muertes que pide enlistarse en nivel 25.
+- **Camino a la facción:** hasta 5 victorias cuentan dentro de las 15 muertes que pide enlistarse (nivel 40, D-651).
 
 ### 2.5 Contra las trampas
 

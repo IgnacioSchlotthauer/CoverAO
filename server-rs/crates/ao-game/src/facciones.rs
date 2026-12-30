@@ -474,6 +474,17 @@ impl World {
         Ok(())
     }
 
+    /// El nivel para entrar a la Sagrada Orden y a la Milicia: 25 en el VB6 (ModFacciones.bas:102 y :172); el dueño lo
+    /// quiere igual al del Caos (D-651). Si no llega, el noble se lo dice.
+    fn falta_nivel_de_ejercito(&mut self, ui: i16) -> bool {
+        let nivel = self.opts.nivel_enlistarse;
+        let falta = self.users[ui as usize].stats.elv < nivel;
+        if falta {
+            self.noble_dice(ui, &format!("Para unirte a nuestras fuerzas debes ser al menos de nivel {nivel}"));
+        }
+        falta
+    }
+
     /// `EnlistarMilicia` (ModFacciones.bas:83).
     pub fn enlistar_milicia(&mut self, ui: i16) -> VbResult<()> {
         let f = &self.users[ui as usize].faccion;
@@ -522,11 +533,7 @@ impl World {
             );
             return Ok(());
         }
-        if self.users[ui as usize].stats.elv < 25 {
-            self.noble_dice(
-                ui,
-                "Para unirte a nuestras fuerzas debes ser al menos de nivel 25",
-            );
+        if self.falta_nivel_de_ejercito(ui) {
             return Ok(());
         }
         if self.es_fundador_clan_neutro(ui) {
@@ -613,11 +620,7 @@ impl World {
             );
             return Ok(());
         }
-        if self.users[ui as usize].stats.elv < 25 {
-            self.noble_dice(
-                ui,
-                "Para unirte a nuestras fuerzas debes ser al menos de nivel 25",
-            );
+        if self.falta_nivel_de_ejercito(ui) {
             return Ok(());
         }
         if self.es_fundador_clan_neutro(ui) {
@@ -946,6 +949,14 @@ impl World {
         }
         let fac = n.flags.faccion;
         let f = self.users[ui as usize].faccion;
+        // D-651: entró cuando se pedía menos nivel y, si se va, no puede volver hasta tenerlo.
+        let desde = self.opts.nivel_enlistarse;
+        let suyo = (f.armada_real == 1 && fac == 1) || (f.milicia == 1 && fac == 2) || (f.fuerzas_caos == 1 && fac == 3);
+        if suyo && self.users[ui as usize].stats.elv < desde && !self.confirma_retiro(ui) {
+            let t = format!("Si te vas perdés tu rango y las armaduras del ejército, y no vas a poder volver hasta el nivel {desde}. Escribí /RETIRAR otra vez para confirmar.");
+            self.write_console_msg(1, ui, &t, font::WARNING);
+            return Ok(());
+        }
         if f.armada_real == 1 {
             if fac == 1 {
                 // `Optional Expulsado As Boolean = True` y no se pasa (R-061).

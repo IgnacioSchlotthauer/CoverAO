@@ -707,7 +707,7 @@ fn no_se_ataca_ni_se_roba_al_propio_bando() {
 
 #[test]
 fn enlistarse_con_los_requisitos_de_v09() {
-    let mut s = Srv::nuevo("rangos_faccion_v2 = false");
+    let mut s = Srv::nuevo("rangos_faccion_v2 = false\nnivel_enlistarse = 25");
     let (c, ui) = s.pj(1, "Recluta");
     // --- Caos: Noble 98 en el Infierno (239). 30 muertes, nivel 40 y ser renegado
     // (V09/ModFacciones.bas:155-175).
@@ -781,6 +781,47 @@ fn enlistarse_con_los_requisitos_de_v09() {
     assert!(tiene(&s, ui, 1550) && !tiene(&s, ui, 1562));
 }
 
+/// D-651 (regla del dueño): a los tres ejércitos se entra desde el nivel 40. El que ya estaba adentro sigue y cobra
+/// los rangos que le tocan.
+#[test]
+fn al_ejercito_se_entra_desde_el_nivel_40() {
+    let mut s = Srv::nuevo("");
+    for (k, (noble, mapa, bando)) in [(72, 60, Faccion::Real), (172, 184, Faccion::Milicia), (98, 239, Faccion::Caos)].into_iter().enumerate() {
+        let (c, ui) = s.pj(k as i32 + 1, &format!("Soldado{}", ['a', 'b', 'c'][k]));
+        let n = s.npc(noble, mapa);
+        seleccionar(&mut s, ui, n);
+        s.bando(ui, bando);
+        let u = &mut s.w.users[ui as usize];
+        u.stats.elv = 39;
+        if noble == 98 {
+            (u.faccion.armada_real, u.faccion.ciudadano, u.faccion.republicano, u.faccion.renegado) = (0, 0, 0, 1);
+            u.faccion.ciudadanos_matados = 30;
+        } else {
+            u.faccion.caos_matados = 15;
+        }
+        // Lo dice el noble, arriba de su cabeza.
+        let mut q = ByteQueue::with_capacity(usize::MAX);
+        ClientPacket::Enlist.encode(&mut q).unwrap();
+        s.w.data(c, q.as_slice());
+        s.w.flush_buffer(ui);
+        let mut dijo = String::new();
+        for x in s.w.take_outbox() {
+            let NetCmd::Send(k, b) = x else { continue };
+            let mut r = Reader::new(&b);
+            while let Ok(Some(p)) = ServerPacket::decode(&mut r) {
+                if let (true, ServerPacket::ChatOverHead { chat, .. }) = (k == c, p) {
+                    dijo = chat;
+                }
+            }
+        }
+        assert!(s.w.ejercito_de(ui).is_none(), "{noble}: {dijo}");
+        assert!(dijo.to_lowercase().contains("nivel 40"), "{noble}: {dijo:?}");
+        s.w.users[ui as usize].stats.elv = 40;
+        let m = s.enviar(c, &ClientPacket::Enlist);
+        assert!(s.w.ejercito_de(ui).is_some(), "{noble}: {m:?}");
+    }
+}
+
 /// D-410 (regla del dueño): la armadura de facción se consigue después del nivel 40. Las
 /// muertes y los rangos no cambian (el dueño los va a planificar): se entra a la Armada a
 /// nivel 25 con 15 muertes, pero la 1.ª jerarquía llega con /RECOMPENSA al nivel 40 y la 2.ª
@@ -788,7 +829,7 @@ fn enlistarse_con_los_requisitos_de_v09() {
 /// D-465 (`rangos_faccion_v2 = false`).
 #[test]
 fn armadura_de_faccion_desde_el_nivel_40() {
-    let mut s = Srv::nuevo("rangos_faccion_v2 = false");
+    let mut s = Srv::nuevo("rangos_faccion_v2 = false\nnivel_enlistarse = 25");
     let (c, ui) = s.pj(1, "Legionario");
     let jerek = s.npc(72, 60);
     seleccionar(&mut s, ui, jerek);
@@ -839,7 +880,7 @@ fn armadura_de_faccion_desde_el_nivel_40() {
 
 #[test]
 fn enlistarse_sin_las_opciones_como_el_vb6() {
-    let mut s = Srv::nuevo("alineacion = false\ncorregir_facciones = false\nrangos_faccion_v2 = false");
+    let mut s = Srv::nuevo("alineacion = false\ncorregir_facciones = false\nrangos_faccion_v2 = false\nnivel_enlistarse = 25");
     // El Caos acepta a un ciudadano y lo deja `Ciudadano = 1` (ModFacciones.bas:13-29).
     let (c, ui) = s.pj(1, "Recluta");
     let demonio = s.npc(98, 239);

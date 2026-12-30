@@ -10,7 +10,7 @@ use crate::cuenta::clave_nueva_facil;
 use crate::ui::{self, r, OpcCampo, R};
 
 /// Personajes que entran en la pantalla de la cuenta.
-const POR_PAGINA: usize = 10;
+pub const POR_PAGINA: usize = 10;
 
 /// Modificadores de raza de fábrica (fuerza, agilidad, inteligencia, carisma, constitución), los
 /// de `Servidor/Dat/Balance.dat [MODRAZA]`, en el orden de [`RAZAS`]. Se usan sólo si
@@ -456,6 +456,15 @@ impl App {
 
     pub(crate) fn fondo(&mut self, nombre: &str) {
         clear_background(BLACK);
+        // C-309: a los costados, la misma pintura del lanzador, más oscura, en vez de franjas negras.
+        if self.ui.ox > 1.0 || self.ui.oy > 1.0 {
+            if let Some(t) = self.r.incrustada("lanzador-fondo") {
+                crate::lanzador::castillo(&self.ui, &t, Color::new(0.34, 0.34, 0.36, 1.0));
+            }
+            for (k, a) in [(6.0, 0.16), (4.0, 0.22), (2.0, 0.34)] {
+                self.ui.rect(r(-k, -k, ui::ANCHO + 2.0 * k, ui::ALTO + 2.0 * k), Color::new(0.0, 0.0, 0.0, a));
+            }
+        }
         if !self.imagen_interfaz(nombre, r(0.0, 0.0, ui::ANCHO, ui::ALTO)) {
             self.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), ui::C_FONDO2);
         }
@@ -636,11 +645,7 @@ impl App {
             "btncuentamouse.jpg",
             "btncuentaapretado.jpg",
         ) {
-            self.aviso_login = None;
-            self.nueva_cuenta = Default::default();
-            self.nueva_cuenta[0] = self.cuenta.clone();
-            self.pantalla = Pantalla::CrearCuenta;
-            self.ui.foco = Some(ui::id("nc.0"));
+            self.ir_a_crear_cuenta();
         }
         if self.boton_arte(
             r(297.0, 248.0, 138.0, 45.0),
@@ -672,6 +677,15 @@ impl App {
             }
         }
         self.tomar_avisos();
+    }
+
+    /// El formulario de cuenta nueva (también desde el lanzador, C-309).
+    pub(crate) fn ir_a_crear_cuenta(&mut self) {
+        self.aviso_login = None;
+        self.nueva_cuenta = Default::default();
+        self.nueva_cuenta[0] = self.cuenta.clone();
+        self.pantalla = Pantalla::CrearCuenta;
+        self.ui.foco = Some(ui::id("nc.0"));
     }
 
     /// La caja "Servidor" del fondo (donde el viejo tenía la lista de servidores): estado,
@@ -1334,6 +1348,7 @@ impl App {
                 Some(pj) => {
                     if self.red.as_ref().map(|r| r.conectado).unwrap_or(false) {
                         self.consola.clear();
+                        self.ultimo_pj.clone_from(&pj.nombre);
                         self.enviar(ClientPacket::LoginExistingChar {
                             user_name: pj.nombre,
                             cuenta: self.cuenta.clone(),
@@ -1556,6 +1571,7 @@ impl App {
         if let Some((tipo, nombre)) = c.familiar_a_enviar().filter(|_| !battle) {
             self.enviar_extra(ao_protocol::PaqueteExtraCliente::FamiliarInicial { tipo, nombre });
         }
+        self.ultimo_pj.clone_from(&nombre);
         self.enviar(ClientPacket::LoginNewChar {
             user_name: nombre,
             account: self.cuenta.clone(),

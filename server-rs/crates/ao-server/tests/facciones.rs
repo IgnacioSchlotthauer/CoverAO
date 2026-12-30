@@ -46,7 +46,7 @@ fn armada_real_enlistar_recompensa_retiro() {
         u.flags.target_npc = ni;
         u.clase = 3; // Guerrero
         u.raza = 1; // Humano
-        u.stats.elv = 30;
+        u.stats.elv = 40;
         u.faccion.ciudadano = 1;
         u.faccion.renegados_matados = 10;
     }
@@ -73,6 +73,14 @@ fn armada_real_enlistar_recompensa_retiro() {
     w.users[ui as usize].faccion.republicanos_matados = 10;
     w.handle_reward(ui).unwrap();
     assert_eq!(w.users[ui as usize].faccion.rango, 2);
+
+    // D-651: el que entró cuando se pedía menos nivel no podría volver, así que confirma.
+    let nivel = std::mem::replace(&mut w.users[ui as usize].stats.elv, 30);
+    w.opts.nivel_enlistarse = 40;
+    w.handle_leave_faction(ui).unwrap();
+    assert_eq!(w.users[ui as usize].faccion.armada_real, 1);
+    w.users[ui as usize].stats.elv = nivel;
+    w.users[ui as usize].flags.retirar_pedido = 0;
 
     // Retirarse: vuelve a ciudadano y pierde los ítems faccionarios.
     w.handle_leave_faction(ui).unwrap();
@@ -110,7 +118,7 @@ fn armada_real_reenlistadas_y_ciudadanos_matados() {
             u.flags.target_npc = ni;
             u.clase = 3;
             u.raza = 1;
-            u.stats.elv = 30;
+            u.stats.elv = 40;
             u.faccion.ciudadano = 1;
             u.faccion.renegados_matados = 15;
             u.faccion.ciudadanos_matados = 1;
@@ -137,7 +145,7 @@ fn armada_real_reenlistadas_y_ciudadanos_matados() {
         assert_eq!(w.users[ui as usize].faccion.armada_real, 1);
         // Primera vez: Reenlistadas = 1 y los datos de ingreso que muestra /INFO.
         assert_eq!(get_var(&cf, "FACCIONES", "Reenlistadas"), "1");
-        assert_eq!(get_var(&cf, "FACCIONES", "NivelIngreso"), "30");
+        assert_eq!(get_var(&cf, "FACCIONES", "NivelIngreso"), "40");
         assert_eq!(get_var(&cf, "FACCIONES", "MatadosIngreso"), "0");
         assert!(!get_var(&cf, "FACCIONES", "FechaIngreso").is_empty());
         // Retirarse y volver: 2.

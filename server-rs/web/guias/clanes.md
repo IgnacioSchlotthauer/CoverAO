@@ -6,13 +6,13 @@ Los clanes son de los ejércitos: la Armada Real, la Milicia o el Caos. Todos lo
 
 ## Entrar a uno
 
-Hablá con el **Maestre de Clanes** de tu ciudad, al lado del banquero. Ahí ves los clanes que hay y pedís ingreso.
+Hablá con el **Maestre de Clanes** de tu ciudad, al lado del banquero. Ahí ves los clanes que hay y pedís ingreso. Tenés que estar enlistado en el ejército de ese clan, así que es desde el nivel 40.
 
 ## Fundar uno
 
 - Estar en un ejército. El clan es de ese ejército.
 - Nivel 40 y 90 de Liderazgo.
-- 5.000.000 de oro.
+- 30.000.000 de oro encima. Es para juntar entre varios: cada uno deposita lo suyo y, frente al banquero, usa `/TRANSFERIR nick cantidad`. Le llega al banco del que funda, que lo saca con `/RETIRAR` antes de hablar con el Maestre.
 - Cuatro gemas: [[Gema Lunar]], [[Gema Naranja]], [[Gema Dorada]] y [[Gema Gris]].
 
 Las gemas las sueltan los jefes. También puede soltarlas cualquier criatura, pero es rarísimo.

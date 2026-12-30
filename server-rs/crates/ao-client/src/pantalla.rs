@@ -66,7 +66,7 @@ impl App {
     pub fn poner_modo_pantalla(&mut self, modo: Modo) {
         let antes = self.modo_pantalla.unwrap_or(Modo::Ventana);
         self.modo_pantalla = Some(modo);
-        self.sin_bordes_en = 0;
+        (self.sin_bordes_en, self.tamano_en) = (0, 0);
         match modo {
             Modo::Ventana => {
                 let (w, h) = (
@@ -77,14 +77,18 @@ impl App {
                     // miniquad no sabe que la ventana estaba sin bordes (se hizo a mano): su
                     // `set_fullscreen(false)` la dejaba en la esquina (0, 0). Se le devuelven
                     // el marco y su tamaño, centrada en el monitor donde está (C-146).
-                    if let Err(e) = con_bordes_nativo(w as i32, h as i32) {
+                    if let Err(e) = con_bordes_nativo() {
                         crate::registro::error(&format!("volver a la ventana: {e}"));
                         set_fullscreen(false);
                     }
                 } else if antes != Modo::Ventana {
                     set_fullscreen(false);
+                    // En Windows la salida de miniquad se atiende después y le pone su medida.
+                    self.tamano_en = if cfg!(windows) { 3 } else { 0 };
                 }
-                request_new_screen_size(w as f32, h as f32);
+                if self.tamano_en == 0 {
+                    poner_tamano(w, h);
+                }
             }
             Modo::Completa => set_fullscreen(true),
             Modo::SinBordes => {
@@ -113,6 +117,12 @@ impl App {
                 self.sin_bordes_en = 3;
             }
         }
+        if self.tamano_en > 0 {
+            self.tamano_en -= 1;
+            if self.tamano_en == 0 {
+                poner_tamano(self.cfg.video.ancho, self.cfg.video.alto);
+            }
+        }
         if self.sin_bordes_en > 0 {
             self.sin_bordes_en -= 1;
             if self.sin_bordes_en == 0 {
@@ -137,15 +147,54 @@ fn sin_bordes_nativo() -> Result<(), String> {
     Ok(())
 }
 
-/// Devuelve la ventana sin bordes a una ventana común de `ancho`×`alto` (área de dibujo),
-/// centrada en el área de trabajo del monitor donde está.
+/// Antes del lanzador: la ventana con la medida guardada, o ya sin bordes. La crea miniquad, que no mira la escala de
+/// Windows (125 %, 150 %...) ni si entra en el monitor (C-309).
+pub fn acomodar_al_abrir(cfg: &crate::config::Config) {
+    match cfg.modo_pantalla() {
+        Modo::Ventana if cfg!(windows) || screen_dpi_scale() > 1.01 => poner_tamano(cfg.video.ancho, cfg.video.alto),
+        Modo::SinBordes => {
+            if let Err(e) = sin_bordes_nativo() {
+                crate::registro::error(&format!("pantalla sin bordes: {e}"));
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Le da a la ventana un área de dibujo de `ancho`×`alto` (por la escala de la pantalla). En Windows, si no entra en el
+/// monitor la achica sin cambiarle la forma (se cortaba abajo) y la centra.
+pub fn poner_tamano(ancho: u32, alto: u32) {
+    let (w, h) = (ancho.clamp(640, 7680), alto.clamp(480, 4320));
+    #[cfg(windows)]
+    {
+        let k = screen_dpi_scale().max(1.0);
+        match win::poner_tamano((w as f32 * k) as i32, (h as f32 * k) as i32) {
+            Ok(()) => return,
+            Err(e) => crate::registro::error(&format!("tamaño de la ventana: {e}")),
+        }
+    }
+    request_new_screen_size(w as f32, h as f32);
+}
+
+/// Dónde va (x, y, ancho, alto, marco incluido) una ventana con un área de dibujo de `area` para que entre centrada en el
+/// área de trabajo (izquierda, arriba, derecha, abajo). `marco`: cuánto le suman el título y los bordes.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn rect_que_entra(trabajo: (i32, i32, i32, i32), area: (i32, i32), marco: (i32, i32)) -> (i32, i32, i32, i32) {
+    let (izq, arriba, der, abajo) = trabajo;
+    let (w, h) = (area.0.max(1), area.1.max(1));
+    let (tw, th) = ((der - izq - marco.0).max(1), (abajo - arriba - marco.1).max(1));
+    let k = (tw as f32 / w as f32).min(th as f32 / h as f32).min(1.0);
+    rect_centrado(trabajo, (w as f32 * k) as i32 + marco.0, (h as f32 * k) as i32 + marco.1)
+}
+
+/// Le devuelve el marco a la ventana sin bordes; el tamaño se le da después.
 #[cfg(windows)]
-fn con_bordes_nativo(ancho: i32, alto: i32) -> Result<(), String> {
-    win::con_bordes(ancho, alto)
+fn con_bordes_nativo() -> Result<(), String> {
+    win::con_bordes()
 }
 
 #[cfg(not(windows))]
-fn con_bordes_nativo(_ancho: i32, _alto: i32) -> Result<(), String> {
+fn con_bordes_nativo() -> Result<(), String> {
     Ok(())
 }
 
@@ -426,11 +475,9 @@ mod win {
         Ok(info)
     }
 
-    /// Ventana común (el estilo de miniquad con `window_resizable`) con un área de dibujo de
-    /// `ancho`×`alto`, centrada en el área de trabajo de su monitor.
-    pub fn con_bordes(ancho: i32, alto: i32) -> Result<(), String> {
+    /// Le pone a la ventana el estilo de una común (el de miniquad con `window_resizable`).
+    pub fn con_bordes() -> Result<(), String> {
         let h = ventana().ok_or("no se encontró la ventana del juego")?;
-        let info = monitor(h)?;
         let estilo = WS_VISIBLE
             | WS_CLIPSIBLINGS
             | WS_CLIPCHILDREN
@@ -439,40 +486,29 @@ mod win {
             | WS_MINIMIZEBOX
             | WS_MAXIMIZEBOX
             | WS_SIZEBOX;
+        // SAFETY: `h` es una ventana válida de este proceso.
+        unsafe { SetWindowLongPtrW(h, GWL_STYLE, estilo) };
+        Ok(())
+    }
+
+    /// Ver [`super::poner_tamano`]; `ancho`×`alto` en píxeles reales.
+    pub fn poner_tamano(ancho: i32, alto: i32) -> Result<(), String> {
+        let h = ventana().ok_or("no se encontró la ventana del juego")?;
         // SAFETY: `h` es una ventana válida de este proceso y `r` vive durante la llamada.
         unsafe {
-            SetWindowLongPtrW(h, GWL_STYLE, estilo);
-            let ex = GetWindowLongPtrW(h, GWL_EXSTYLE) as u32;
-            let mut r = Rect {
-                left: 0,
-                top: 0,
-                right: ancho,
-                bottom: alto,
-            };
-            if AdjustWindowRectEx(&mut r, estilo as u32, 0, ex) == 0 {
-                r = Rect {
-                    left: 0,
-                    top: 0,
-                    right: ancho,
-                    bottom: alto,
-                };
+            // Una maximizada no cambia de tamaño bien: primero se restaura.
+            if IsZoomed(h) != 0 {
+                ShowWindow(h, SW_RESTORE);
             }
-            let w = info.rc_work;
-            let (x, y, cx, cy) = super::rect_centrado(
-                (w.left, w.top, w.right, w.bottom),
-                r.right - r.left,
-                r.bottom - r.top,
-            );
-            if SetWindowPos(
-                h,
-                std::ptr::null_mut(),
-                x,
-                y,
-                cx,
-                cy,
-                SWP_FRAMECHANGED | SWP_NOZORDER | SWP_SHOWWINDOW,
-            ) == 0
-            {
+            let t = monitor(h)?.rc_work;
+            let mut r = Rect::default();
+            let (estilo, ex) = (GetWindowLongPtrW(h, GWL_STYLE) as u32, GetWindowLongPtrW(h, GWL_EXSTYLE) as u32);
+            if AdjustWindowRectEx(&mut r, estilo, 0, ex) == 0 {
+                r = Rect::default();
+            }
+            let marco = (r.right - r.left, r.bottom - r.top);
+            let (x, y, w, alto) = super::rect_que_entra((t.left, t.top, t.right, t.bottom), (ancho, alto), marco);
+            if SetWindowPos(h, std::ptr::null_mut(), x, y, w, alto, SWP_FRAMECHANGED | SWP_NOZORDER | SWP_SHOWWINDOW) == 0 {
                 return Err("SetWindowPos falló".into());
             }
         }
@@ -640,6 +676,20 @@ pub fn abrir_url(url: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// C-309: la del reporte, de 1600×1200 en un monitor de 1920×1080, se cortaba abajo.
+    #[test]
+    fn la_ventana_entra_en_el_monitor() {
+        let trabajo = (0, 0, 1920, 1032);
+        let marco = (16, 39);
+        assert_eq!(rect_que_entra(trabajo, (1024, 768), marco), (440, 112, 1040, 807), "la que entra conserva su medida");
+        // La de 1600×1200, y la de 1024×768 con la pantalla al 150 %.
+        for area in [(1600, 1200), (1536, 1152)] {
+            let (x, y, w, h) = rect_que_entra(trabajo, area, marco);
+            assert!(x >= 0 && y >= 0 && x + w <= 1920 && y + h <= 1032, "{x} {y} {w} {h}");
+            assert!(((w - 16) as f32 / (h - 39) as f32 - 4.0 / 3.0).abs() < 0.01, "misma forma");
+        }
+    }
 
     #[test]
     fn modos() {

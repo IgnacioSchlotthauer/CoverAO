@@ -114,7 +114,6 @@ impl App {
             }
             Vid::Info => self.v.info = None,
             Vid::Peticion => self.v.peticion = None,
-            Vid::Cartel => self.v.cartel = None,
             Vid::Foro => self.v.foro_v = None,
             Vid::Correo => self.v.correo = None,
             Vid::Amigos => self.v.amigos = None,
@@ -266,8 +265,6 @@ impl App {
                     self.v_peticion()
                 }
             }
-            // El cartel se dibuja con la vista (hud).
-            Vid::Cartel => {}
             Vid::Foro => self.con_windows(App::v_foro),
             Vid::Correo => self.con_windows(App::v_correo),
             Vid::Amigos => self.con_windows(App::v_amigos),
@@ -1519,7 +1516,7 @@ impl App {
         let (cerrar, y0) = self.ventana_oscura(a, "¿Querés salir?");
         let x = a.x + 26.0;
         let w = a.w - 52.0;
-        let cuenta = self.ui.boton(r(x, y0 + 4.0, w, 28.0), "Volver a la cuenta");
+        let cuenta = self.ui.boton(r(x, y0 + 4.0, w, 28.0), "Cambiar personaje");
         let juego = self.ui.boton(r(x, y0 + 40.0, w, 28.0), "Cerrar el juego");
         let seguir = self.ui.boton(r(x, y0 + 76.0, w, 28.0), "Seguir jugando");
         self.fin_oscuro();

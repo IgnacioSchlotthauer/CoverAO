@@ -318,6 +318,7 @@ impl World {
                 );
             }
             ClientPacket::LoginExistingChar { user_name, cuenta } => {
+                let cuenta = ao_data::accounts::normalize_name(&cuenta);
                 self.handle_login_existing_char(ui, &user_name, &cuenta)?;
             }
             ClientPacket::LoginNewChar {
@@ -351,6 +352,8 @@ impl World {
                     self.flush_buffer(ui);
                     return Ok(Flow::NoConsume);
                 }
+                // Como se escribió al entrar: con minúsculas o espacios es la misma cuenta.
+                let account = ao_data::accounts::normalize_name(&account);
                 if !self.cuenta_permitida(ui, &account) {
                     return Ok(Flow::Next);
                 }

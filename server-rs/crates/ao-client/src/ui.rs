@@ -102,6 +102,8 @@ pub struct Ui {
     /// Clásica mejorada: textos con sombra, barras con degradé, imágenes reescaladas con buena
     /// calidad y el mundo con "sharp bilinear" (ver `[video] clasica_mejorada`).
     pub mejorado: bool,
+    /// La ayuda emergente puede salirse del lienzo de 800×600 (el lanzador ocupa toda la ventana).
+    pub toda_la_ventana: bool,
     /// Controles con el estilo medieval de la clásica mejorada (el de `launcher.jpg`: fondo del
     /// castillo oscurecido, marcos plateados, letras claras, tildes rojas).
     pub medieval: bool,
@@ -307,6 +309,7 @@ impl Ui {
             serif,
             tipografia_clasica: false,
             mejorado: false,
+            toda_la_ventana: false,
             medieval: false,
             fondo_ventana: None,
             oscuro: false,
@@ -516,10 +519,11 @@ impl Ui {
                 .fold(0.0, f32::max)
                 + 12.0;
             let h = lineas.len() as f32 * alto_l + 6.0;
-            let x = (self.mouse.x + 14.0).min(ANCHO - w - 2.0).max(2.0);
+            let (mx, my) = if self.toda_la_ventana { (self.ox / self.escala, self.oy / self.escala) } else { (0.0, 0.0) };
+            let x = (self.mouse.x + 14.0).min(ANCHO + mx - w - 2.0).max(2.0 - mx);
             let mut y = self.mouse.y + 18.0;
-            if y + h > ALTO - 2.0 {
-                y = (self.mouse.y - h - 6.0).max(2.0);
+            if y + h > ALTO + my - 2.0 {
+                y = (self.mouse.y - h - 6.0).max(2.0 - my);
             }
             let caja = r(x, y, w, h);
             let (m, win) = (self.medieval, self.windows);

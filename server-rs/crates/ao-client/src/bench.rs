@@ -360,6 +360,8 @@ pub fn demo_cuadro(app: &mut App) {
             }
             // D-591: cada fila, los cinco niveles de efecto: espadas, báculos, arcos y dagas.
             "brillos" => demo_brillos(app),
+            // C-309: `escena ARCHIVO`: los dibujos de las tarjetas del lanzador (ver `demo_escena`).
+            "escena" => demo_escena(app, arg),
             // C-286: `conjuros 6,101` repite esos hechizos (hasta ocho) cada dos segundos, de a pares de personajes.
             "conjuros" => demo_conjuros(app, arg),
             // D-627: `habilidad [167,156,...]`: la activa, las esperas y dos rivales con la defensa cambiada.
@@ -394,12 +396,6 @@ pub fn demo_cuadro(app: &mut App) {
                 if let Some(o) = app.v.opciones.as_mut() {
                     o.pestana = arg.parse().unwrap_or(0);
                 }
-            }
-            "cartel" => {
-                app.v.cartel = Some((
-                    "Sastrería de Illiandor. Acá se venden vestimentas, confeccionadas por los mejores sastres de la región, para todas las clases y razas.".into(),
-                    501,
-                ))
             }
             // P-100: `musica MAPA NÚMERO`, como al entrar a un mapa; `remo`: un paso en la barca.
             "musica" => {
@@ -487,6 +483,55 @@ fn demo_brillos(app: &mut App) {
                 let brillo = ao_protocol::brillo::Brillo { nivel: c as u8 + 1, figura: 20152, rgb };
                 app.paquete_extra(ao_protocol::PaqueteExtra::BrilloColgante { char_index: ci, brillo });
             }
+        }
+    }
+}
+
+/// `escena`: arma lo que dice el archivo, un renglón por cosa, y lo deja sin nombres ni ventanas:
+/// `mapa N X Y`; `pj X Y RUMBO CUERPO CABEZA CASCO ARMA ESCUDO [BRILLO]` (el primero es el del jugador);
+/// `obj X Y GRH`; `conjuro HECHIZO DESDE HACIA` (personajes, desde 1).
+fn demo_escena(app: &mut App, archivo: &str) {
+    let texto = std::fs::read_to_string(archivo).unwrap_or_default();
+    cerrar_todo(app);
+    app.cfg.juego.nombres = false;
+    let mut n = 0i16;
+    for l in texto.lines() {
+        let p: Vec<&str> = l.split_whitespace().collect();
+        let v = |i: usize| p.get(i).and_then(|x| x.parse::<i16>().ok()).unwrap_or(0);
+        match p.first().copied() {
+            Some("mapa") => app.paquete(S::ChangeMap { map: v(1), version: 0, map_name: String::new() }),
+            Some("pj") => {
+                n += 1;
+                let ci = 800 + n;
+                app.paquete(S::CharacterCreate {
+                    char_index: ci,
+                    body: v(4),
+                    head: v(5),
+                    heading: v(3) as u8,
+                    x: v(1) as u8,
+                    y: v(2) as u8,
+                    weapon: v(7),
+                    shield: v(8),
+                    helmet: v(6),
+                    fx: 0,
+                    fx_loops: 0,
+                    name: String::new(),
+                    criminal: 0,
+                    privileges: 0,
+                });
+                if n == 1 {
+                    app.paquete(S::UserCharIndexInServer { char_index: ci });
+                }
+                if let Some(b) = p.get(9) {
+                    let brillo = ao_protocol::brillo::Brillo::desde_texto(b);
+                    app.paquete_extra(ao_protocol::PaqueteExtra::Brillo { char_index: ci, brillo });
+                }
+            }
+            Some("obj") => app.paquete(S::ObjectCreate { x: v(1) as u8, y: v(2) as u8, grh_index: v(3), name: String::new() }),
+            Some("conjuro") => {
+                app.mundo.conjurar(&app.r, &crate::conjuros::Aviso { hechizo: v(1), desde: 800 + v(2), hacia: 800 + v(3), vueltas: 0 }, 0, 0);
+            }
+            _ => {}
         }
     }
 }

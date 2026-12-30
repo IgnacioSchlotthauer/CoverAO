@@ -31,7 +31,8 @@ def ancla(s):
 def a_html(texto, enlace=None):
     """(título, html). El primer `# ` es el título y no sale en el html."""
     titulo, out = '', []
-    lineas = texto.replace('\r', '').split('\n')
+    # Los comentarios (`<!-- dibujo -->` en los títulos de las novedades) son para el juego.
+    lineas = re.sub(r' *<!--.*?-->', '', texto.replace('\r', ''), flags=re.S).split('\n')
     i = 0
     while i < len(lineas):
         ln = lineas[i]
@@ -50,12 +51,18 @@ def a_html(texto, enlace=None):
             items = []
             while i < len(lineas) and lineas[i].strip():
                 m = re.match(r'(?:-|\d+\.) (.*)', lineas[i])
+                sub = re.match(r'\s+- (.*)', lineas[i])
                 if m:
-                    items.append(m.group(1))
+                    items.append([m.group(1)])
+                elif sub:
+                    items[-1].append(sub.group(1))
                 else:
-                    items[-1] += ' ' + lineas[i].strip()
+                    items[-1][-1] += ' ' + lineas[i].strip()
                 i += 1
-            out.append(f'<{tag}>' + ''.join(f'<li>{en_linea(t, enlace)}</li>' for t in items) + f'</{tag}>')
+            # El primero es el del renglón; los demás, los de abajo con sangría.
+            punto = lambda t: f'<li>{en_linea(t, enlace)}</li>'
+            sublista = lambda v: f'<ul>{"".join(map(punto, v))}</ul>' if v else ''
+            out.append(f'<{tag}>' + ''.join(f'<li>{en_linea(t, enlace)}{sublista(v)}</li>' for t, *v in items) + f'</{tag}>')
         elif ln.startswith('|'):
             filas = []
             while i < len(lineas) and lineas[i].startswith('|'):

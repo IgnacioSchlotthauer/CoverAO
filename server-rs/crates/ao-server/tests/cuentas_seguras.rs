@@ -388,6 +388,116 @@ fn el_servidor_no_deja_pasar_de_diez_personajes() {
 
 /// D-613: los permisos de GM van por nombre. El de la lista que todavía no existe no lo crea cualquiera, y la
 /// lista es la que se despliega aunque el servidor tenga una copia vieja de `Server.ini`.
+/// P-329: el arma, el casco y el escudo viajan en un byte, y los dibujos de las skins pasan de 255: ese
+/// personaje faltaba en la lista.
+#[test]
+fn el_que_lleva_skins_esta_en_la_lista() {
+    let mut s = Srv::nuevo("cuenta_diferida_al_salir = false");
+    crear(&mut s, 1, "Flor", "clave1234", "flor@example.com");
+    entrar(&mut s, 2, "Flor", "clave1234");
+    s.enviar(2, &nuevo_pj("Primero", "Flor"));
+    let ui = s.w.sock_slots[&2] as usize;
+    let ch = &mut s.w.users[ui].ch;
+    (ch.weapon_anim, ch.casco_anim, ch.shield_anim) = (1500, 1010, 1011);
+    let mut o = s.enviar(2, &ClientPacket::Quit);
+    while !o.cuenta {
+        esperar(&s, 1);
+        s.w.pasar_segundo();
+        o = s.drain(2);
+    }
+    assert_eq!(o.pjs, ["Primero"]);
+}
+
+/// D-653: el que se va paralizado vuelve con lo que le faltaba. En el VB6 empezaba de nuevo.
+#[test]
+fn la_paralisis_sigue_donde_estaba_al_volver() {
+    let mut s = Srv::nuevo("");
+    crear(&mut s, 1, "Flor", "clave1234", "flor@example.com");
+    for (conn, inmovilizado, falta) in [(2, 1, 100i16), (3, 0, 40)] {
+        entrar(&mut s, conn, "Flor", "clave1234");
+        let o = s.enviar(conn, &if conn == 2 { nuevo_pj("Primero", "Flor") } else { existente("Primero", "Flor") });
+        assert!(jugando(&s, conn), "{:?}", o.msgs);
+        let ui = s.w.sock_slots[&conn] as usize;
+        let u = &mut s.w.users[ui];
+        (u.flags.paralizado, u.flags.inmovilizado, u.counters.paralisis) = (1, inmovilizado, falta);
+        s.salir(conn);
+        entrar(&mut s, conn + 10, "Flor", "clave1234");
+        s.enviar(conn + 10, &existente("Primero", "Flor"));
+        let u = &s.w.users[s.w.sock_slots[&(conn + 10)] as usize];
+        assert_eq!((u.flags.paralizado, u.flags.inmovilizado, u.counters.paralisis), (1, inmovilizado, falta));
+        s.salir(conn + 10);
+    }
+}
+
+/// P-329: con cualquier clase, raza y sexo.
+#[test]
+fn todos_los_que_nacen_estan_en_la_lista() {
+    let mut s = Srv::nuevo("max_personajes_cuenta = 0");
+    crear(&mut s, 1, "Flor", "clave1234", "flor@example.com");
+    entrar(&mut s, 2, "Flor", "clave1234");
+    let mut n = 0u8;
+    for clase in 1..=18u8 {
+        for raza in 1..=6u8 {
+            let nombre = format!("Pj {}{}", (b'a' + n / 26) as char, (b'a' + n % 26) as char);
+            n += 1;
+            let ClientPacket::LoginNewChar { skills, homeland, fuerza, agilidad, carisma, constitucion, inteligencia, cabeza, .. } = nuevo_pj("", "") else {
+                unreachable!()
+            };
+            let p = ClientPacket::LoginNewChar {
+                user_name: nombre.clone(),
+                account: "Flor".into(),
+                race: raza,
+                gender: 1 + n % 2,
+                class: clase,
+                skills,
+                homeland,
+                fuerza,
+                agilidad,
+                carisma,
+                constitucion,
+                inteligencia,
+                cabeza,
+            };
+            let o = s.enviar(2, &p);
+            assert!(jugando(&s, 2), "{clase} {raza}: {:?}", o.msgs);
+            let mut o = s.enviar(2, &ClientPacket::Quit);
+            while !o.cuenta {
+                esperar(&s, 1);
+                s.w.pasar_segundo();
+                o = s.drain(2);
+            }
+            assert!(o.pjs.contains(&nombre), "falta el de clase {clase} y raza {raza}");
+            assert_eq!(o.pjs.len(), n as usize);
+        }
+    }
+}
+
+/// P-329: al volver a la cuenta con uno recién creado, está en la lista.
+#[test]
+fn el_personaje_recien_creado_esta_en_la_lista() {
+    // El cliente manda el nombre de la cuenta como se escribió al entrar.
+    for (diferida, cuenta) in [(true, "Flor"), (false, "flor"), (true, "Flor ")] {
+        let mut s = Srv::nuevo(&format!("cuenta_diferida_al_salir = {diferida}"));
+        crear(&mut s, 1, "Flor", "clave1234", "flor@example.com");
+        entrar(&mut s, 2, cuenta, "clave1234");
+        for (n, nombre) in ["Primero", "Segundo", "Tercero"].into_iter().enumerate() {
+            let o = s.enviar(2, &nuevo_pj(nombre, cuenta));
+            assert!(jugando(&s, 2), "{nombre}: {:?}", o.msgs);
+            let mut o = s.enviar(2, &ClientPacket::Quit);
+            for _ in 0..15 {
+                if o.cuenta {
+                    break;
+                }
+                esperar(&s, 1);
+                s.w.pasar_segundo();
+                o = s.drain(2);
+            }
+            assert!(o.cuenta, "{nombre}: vuelve al panel");
+            assert_eq!(o.pjs, ["Primero", "Segundo", "Tercero"][..=n], "{diferida} {cuenta:?}");
+        }
+    }
+}
+
 #[test]
 fn los_nombres_del_staff() {
     let mut s = Srv::nuevo("");

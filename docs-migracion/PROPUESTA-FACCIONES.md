@@ -42,8 +42,8 @@ de §4 (cada una trae una opción recomendada: si no decís nada, va esa). Lo de
 
 | ejército | color | quién puede entrar | muertes previas | nivel | rangos |
 |---|---|---|---|---|---|
-| Armada Real / Sagrada Orden (Imperio) | azul | ciudadanos | 15 (renegados + republicanos + Milicia + Caos) | 25 | 10 |
-| Milicia Republicana | naranja | republicanos | 15 (renegados + ciudadanos + Armada + Caos) | 25 | 7 |
+| Armada Real / Sagrada Orden (Imperio) | azul | ciudadanos | 15 (renegados + republicanos + Milicia + Caos) | 40 (era 25, D-651) | 10 |
+| Milicia Republicana | naranja | republicanos | 15 (renegados + ciudadanos + Armada + Caos) | 40 (era 25, D-651) | 7 |
 | Fuerzas del Caos | rojo | sólo renegados | 30 (cualquiera que no sea del Caos) | 40 | 10 |
 
 Además: no haber matado gente del propio bando (Armada y Milicia), máximo 4 reenlistadas, y el fundador de
@@ -116,8 +116,8 @@ acumulados: para el rango 6 hacen falta 100 méritos en total, nivel 43 y 21 dí
 
 | rango | méritos | nivel | días enlistado | recompensa |
 |---|---|---|---|---|
-| 1 | al enlistarse (15 muertes previas; Caos 30) | 25 (Caos 40) | — | título, compra en el Intendente (pociones, ropa de los guardias), chat de facción |
-| 2 | 10 | 28 | 3 | 25.000 de oro |
+| 1 | al enlistarse (15 muertes previas; Caos 30) | 40 (D-651; la Armada y la Milicia eran 25) | — | título, compra en el Intendente (pociones, ropa de los guardias), chat de facción |
+| 2 | 10 | 40 | 3 | 25.000 de oro |
 | 3 | 25 | **40** | 7 | **Armadura de 1.ª jerarquía** |
 | 4 | 45 | 40 | 10 | arma de facción (re-equilibrada, ver §3.3) |
 | 5 | 70 | 42 | 14 | 100.000 de oro |

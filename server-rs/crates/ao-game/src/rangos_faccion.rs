@@ -39,7 +39,8 @@ const fn r(meritos: i32, nivel: u8, dias: i64, oro: i32) -> Rango {
     Rango { meritos, nivel, dias, oro }
 }
 
-/// Los rangos 1 a 10 (`RANGOS[rango - 1]`), PROPUESTA-FACCIONES §2.1.
+/// Los rangos 1 a 10 (`RANGOS[rango - 1]`), PROPUESTA-FACCIONES §2.1. Los niveles de los dos primeros sólo cuentan
+/// para los que entraron antes de que se pidiera nivel 40 (`nivel_enlistarse`, D-651): no se les cambió lo que tenían.
 pub const RANGOS: [Rango; 10] = [
     r(0, 25, 0, 0),
     r(10, 28, 3, 25_000),

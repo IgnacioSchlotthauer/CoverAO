@@ -7,14 +7,16 @@
 //! - los recursos son los de la carpeta del ejecutable (si `carpeta_recursos` apunta a otro
 //!   lado, por ejemplo al desarrollar, no se toca nada).
 //!
-//! Nunca impide jugar: si el servidor no responde o algo falla, se sigue con lo que hay.
+//! Nunca impide jugar: si el servidor no responde o algo falla, el lanzador lo dice y se entra con lo que hay.
+
+use std::path::PathBuf;
 
 use macroquad::prelude::*;
 
 use crate::config::{self, Config};
-use crate::novedades::{self, Dia, Lista};
+use crate::lanzador::{Lanzador, Pedido};
+use crate::novedades;
 use crate::registro;
-use crate::ui::{self, r, Ui};
 
 /// Con este argumento se revisan todos los archivos al abrir (el botón Reparar del inicio, C-283).
 const REPARAR: &str = "--reparar";
@@ -30,153 +32,151 @@ pub fn puede_reparar(cfg: &Config) -> bool {
     ao_update::clave_publica_embebida().is_some() && carpeta_propia(cfg)
 }
 
-/// Cierra el juego y lo vuelve a abrir revisando los archivos. Sólo vuelve si no se pudo.
-pub fn reparar() -> std::io::Result<()> {
-    let exe = std::env::current_exe()?;
+/// Vuelve a abrir el juego (`exe`) y cierra éste. Sólo vuelve si no se pudo.
+fn reabrir(exe: std::io::Result<PathBuf>, con: Option<&str>) -> std::io::Result<()> {
+    // `--reparar` vale una vez.
     let mut args: Vec<_> = std::env::args_os().skip(1).filter(|a| a != REPARAR).collect();
-    args.push(REPARAR.into());
-    std::process::Command::new(exe).args(args).spawn()?;
+    args.extend(con.map(Into::into));
+    std::process::Command::new(exe?).args(args).spawn()?;
     std::process::exit(0)
 }
 
-/// Busca e instala actualizaciones mostrando el progreso. Devuelve un aviso para mostrarle al
-/// jugador cuando hubo algo que contar (versión nueva instalada o un fallo).
-pub async fn al_iniciar(cfg: &Config) -> Option<String> {
-    let reparar = std::env::args_os().any(|a| a == REPARAR);
-    if !cfg.juego.actualizar_al_iniciar && !reparar {
-        return None;
+/// Cierra el juego y lo vuelve a abrir revisando los archivos. Sólo vuelve si no se pudo.
+pub fn reparar() -> std::io::Result<()> {
+    reabrir(std::env::current_exe(), Some(REPARAR))
+}
+
+/// Con qué sigue el juego después del lanzador.
+#[derive(Default)]
+pub struct Salida {
+    /// Algo que contarle al jugador.
+    pub aviso: Option<String>,
+    /// Tocó "Crear cuenta".
+    pub crear_cuenta: bool,
+}
+
+/// Muestra el lanzador ([`crate::lanzador`]) mientras busca e instala actualizaciones, hasta que se toca Jugar.
+pub async fn al_iniciar(cfg: &mut Config) -> Salida {
+    if std::env::var_os("COVERAO_DEMO_LANZADOR").is_some() {
+        return demo(cfg).await;
     }
+    let mut reparar = std::env::args_os().any(|a| a == REPARAR);
+    let mut buscar = cfg.juego.actualizar_al_iniciar || reparar;
     if !carpeta_propia(cfg) {
         registro::info("actualizaciones: los recursos están en otra carpeta; no se buscan");
-        return None;
+        return Salida::default();
     }
-    let mut opc = match ao_update::Opciones::para_este_ejecutable(cfg.direccion_mundo()) {
-        Ok(o) => o,
-        Err(e) => {
-            registro::error(&format!("actualizaciones: {e}"));
-            return None;
-        }
-    };
-    if opc.clave_publica.is_none() {
+    if ao_update::clave_publica_embebida().is_none() {
         registro::info("actualizaciones: ejecutable sin clave de firma; no se buscan");
-        return None;
+        return Salida::default();
     }
-    opc.timeout = std::time::Duration::from_secs(5);
-    opc.reparar = reparar;
-    // Las novedades se bajan primero, para leerlas mientras llega lo demás.
-    opc.primero = Some(novedades::ARCHIVO.to_string());
-    let mut p = Pantalla::nueva(novedades::de_la_carpeta(&opc.dir));
-    let tarea = ao_update::Tarea::iniciar(opc);
-    let resultado = loop {
-        if let Some(r) = tarea.resultado() {
-            break r;
-        }
-        p.dibujar(&tarea.progreso());
-        next_frame().await;
+    let dir = config::carpeta_exe();
+    // Antes de reemplazarlo: en Linux, después, `current_exe` da el viejo.
+    let mut exe = Some(std::env::current_exe());
+    // La versión de este programa. Si cambia sola la instaló otro juego abierto, y éste quedó viejo.
+    let mut instalada = ao_update::version_local(&dir);
+    let Some(mut l) = Lanzador::nuevo(novedades::de_la_carpeta(&dir), &novedades::vistas(&dir), version(&dir), cfg) else {
+        registro::error("lanzador: no se pudieron abrir las letras");
+        return Salida::default();
     };
-    registro::info(&format!("actualizaciones: {}", resultado.mensaje()));
-    use ao_update::Resultado as Res;
-    match resultado {
-        Res::Actualizado { reiniciar: true, .. } | Res::Reparado { reiniciar: true, .. } => {
-            // Se reemplazó el ejecutable: abrir el nuevo y cerrar éste.
-            match std::env::current_exe().and_then(|exe| ao_update::reiniciar(&exe)) {
-                Ok(()) => std::process::exit(0),
-                Err(e) => Some(format!(
-                    "Se instaló una versión nueva pero no se pudo reiniciar el juego ({e}). \
-                     Cerralo y volvé a abrirlo."
-                )),
+    // Cada vuelta es una búsqueda: la del comienzo, y las de Reparar y Reintentar.
+    loop {
+        let mut opc = match ao_update::Opciones::para_este_ejecutable(cfg.direccion_mundo()) {
+            Ok(o) => o,
+            Err(e) => {
+                registro::error(&format!("actualizaciones: {e}"));
+                return Salida::default();
+            }
+        };
+        opc.timeout = std::time::Duration::from_secs(5);
+        opc.reparar = reparar;
+        // Las novedades se bajan primero, para leerlas mientras llega lo demás.
+        opc.primero = Some(novedades::ARCHIVO.to_string());
+        let mut p = ao_update::Progreso::default();
+        let resultado = if buscar {
+            let tarea = ao_update::Tarea::iniciar(opc);
+            loop {
+                let r = tarea.resultado();
+                p = tarea.progreso();
+                if let Some(r) = r {
+                    break r;
+                }
+                l.cuadro(&p, None, cfg, false);
+                l.siguiente(cfg).await;
+            }
+        } else {
+            ao_update::Resultado::SinActualizaciones
+        };
+        registro::info(&format!("actualizaciones: {}", resultado.mensaje()));
+        use ao_update::Resultado as Res;
+        let mut aviso = None;
+        if let Res::Actualizado { reiniciar: true, .. } | Res::Reparado { reiniciar: true, .. } = resultado {
+            // Se reemplazó el ejecutable: se abre el nuevo y se cierra éste.
+            if let Err(e) = reabrir(exe.take().unwrap_or_else(std::env::current_exe), None) {
+                aviso = Some(format!("Se instaló una versión nueva pero no se pudo volver a abrir el juego ({e}). Cerralo y abrilo de nuevo."));
             }
         }
-        r @ (Res::Actualizado { .. } | Res::Reparado { .. } | Res::Fallo(_)) => Some(r.mensaje()),
-        r if reparar => Some(r.mensaje()),
-        // Sin servidor: el aviso de conexión aparece al intentar entrar; no repetirlo.
+        l.poner_version(version(&dir));
+        let directo = cfg.juego.entrar_directo && !reparar && !matches!(resultado, Res::SinServidor(_) | Res::Fallo(_));
+        if matches!(resultado, Res::Actualizado { .. } | Res::Reparado { .. }) {
+            instalada = ao_update::version_local(&dir);
+        }
+        let pedido = if directo || aviso.is_some() { Pedido::Jugar } else { l.esperar(&p, &resultado, cfg).await };
+        match pedido {
+            Pedido::Jugar | Pedido::CrearCuenta => {
+                if aviso.is_none() && ao_update::version_local(&dir) != instalada {
+                    registro::info("actualizaciones: las instaló otro juego abierto; se vuelve a abrir");
+                    if let Err(e) = reabrir(exe.take().unwrap_or_else(std::env::current_exe), None) {
+                        aviso = Some(format!("Otro juego abierto instaló una versión nueva y no se pudo volver a abrir éste ({e}). Cerralo y abrilo de nuevo."));
+                    }
+                }
+                // Este cuadro queda a la vista mientras se abren los recursos.
+                l.cuadro(&p, Some(&resultado), cfg, true);
+                next_frame().await;
+                novedades::marcar_vistas(&dir);
+                return Salida { aviso, crear_cuenta: pedido == Pedido::CrearCuenta };
+            }
+            Pedido::Reparar => (buscar, reparar) = (true, true),
+            Pedido::Reintentar => buscar = true,
+        }
+    }
+}
+
+/// La versión instalada, para el pie del lanzador.
+fn version(dir: &std::path::Path) -> String {
+    format!("{} {}  ·  {}", crate::app::NOMBRE_JUEGO, env!("CARGO_PKG_VERSION"), crate::pantalla::leer_parche(dir).texto)
+}
+
+/// Sólo para desarrollo: `COVERAO_DEMO_LANZADOR=buscando|comparando|bajando|listo|apagado|fallo|sinred` muestra esa etapa con las
+/// novedades de `COVERAO_DEMO_NOVEDADES` (un archivo) y espera a que se toque Jugar.
+async fn demo(cfg: &mut Config) -> Salida {
+    use ao_update::{Fase, Progreso, Resultado};
+    let etapa = std::env::var("COVERAO_DEMO_LANZADOR").unwrap_or_default();
+    let texto = std::env::var_os("COVERAO_DEMO_NOVEDADES").and_then(|r| std::fs::read_to_string(r).ok()).unwrap_or_default();
+    let Some(mut l) = Lanzador::nuevo(novedades::leer(&texto), &[], format!("{} {}  ·  Parche de prueba", crate::app::NOMBRE_JUEGO, env!("CARGO_PKG_VERSION")), cfg) else {
+        return Salida::default();
+    };
+    let desde = get_time();
+    let res = match etapa.as_str() {
+        "listo" => Some(Resultado::AlDia { version: 1 }),
+        "apagado" => Some(Resultado::SinActualizaciones),
+        "fallo" => Some(Resultado::Fallo("error de disco: no hay espacio".into())),
+        "sinred" => Some(Resultado::SinServidor("tiempo agotado".into())),
         _ => None,
-    }
-}
-
-/// La pantalla de actualización: el fondo de carga del juego, lo que trae el parche y la barra.
-struct Pantalla {
-    ui: Option<Ui>,
-    fondo: Option<Texture2D>,
-    /// Las novedades que ya tenía el jugador.
-    viejas: Vec<Dia>,
-    /// Las que trae el parche y no vio.
-    nuevas: Option<Vec<Dia>>,
-    lista: Lista,
-}
-
-impl Pantalla {
-    fn nueva(viejas: Vec<Dia>) -> Self {
-        let letra = |b: &[u8]| load_ttf_font_from_bytes(b).ok();
-        let ui = letra(include_bytes!("../assets/DejaVuSans.ttf"))
-            .zip(letra(include_bytes!("../assets/DejaVuSans-Bold.ttf")))
-            .map(|(f, n)| Ui::new(f, n));
-        Self { ui, fondo: crate::recursos::textura_incrustada("cargando"), viejas, nuevas: None, lista: Lista::default() }
-    }
-
-    fn dibujar(&mut self, p: &ao_update::Progreso) {
-        clear_background(BLACK);
-        let Some(ui) = &mut self.ui else { return };
-        ui.comenzar();
-        if let Some(t) = &self.fondo {
-            ui.imagen(t, r(0.0, 0.0, ui::ANCHO, ui::ALTO), WHITE);
-        }
-        if let (None, Some(a)) = (&self.nuevas, &p.adelanto) {
-            let t = std::fs::read_to_string(a).unwrap_or_default();
-            self.nuevas = Some(novedades::sin_ver(novedades::leer(&t), &self.viejas));
-        }
-        if let Some(dias) = self.nuevas.as_ref().filter(|d| !d.is_empty()) {
-            let a = r(100.0, 168.0, 600.0, 316.0);
-            ui.rect(a, Color::new(0.0, 0.0, 0.0, 0.72));
-            ui.borde(a, Color::new(0.75, 0.65, 0.45, 0.55));
-            ui.texto_centrado("Lo nuevo en esta actualización", 400.0, a.y + 8.0, 15.0, ui::M_TITULO);
-            self.lista.dibujar(ui, dias, r(a.x + 6.0, a.y + 32.0, a.w - 12.0, a.h - 38.0), &|_| None);
-        }
-        let (arriba, abajo) = textos(p);
-        let arriba = ui.acortar(&arriba, 480.0, 13.0);
-        ui.texto_contorno(&arriba, 146.0, 508.0, 13.0, ui::M_TEXTO, true);
-        // El hueco tallado del fondo.
-        let b = r(143.0, 532.0, 514.0, 48.0);
-        ui.rect(b, Color::new(0.0, 0.0, 0.0, 0.45));
-        let f = p.fraccion().clamp(0.0, 1.0);
-        ui.rect_degradado(r(b.x, b.y, b.w * f, b.h), Color::new(0.80, 0.62, 0.22, 0.95), Color::new(0.42, 0.28, 0.07, 0.95));
-        ui.texto_caja(&abajo, b, ui::Alin::Centro, 14.0, WHITE, true, ui::Trazo::Contorno);
-        ui.terminar();
-    }
-}
-
-/// Lo que se dice arriba de la barra y adentro.
-fn textos(p: &ao_update::Progreso) -> (String, String) {
-    let mb = |b: u64| b as f64 / 1_048_576.0;
-    let arriba = if p.archivos_total == 0 || p.archivo.is_empty() {
-        p.fase.texto().to_string()
-    } else {
-        let n = (p.archivos_hechos + 1).min(p.archivos_total);
-        format!("{} Archivo {n} de {}: {}", p.fase.texto(), p.archivos_total, p.archivo)
     };
-    let abajo = if p.bytes_total == 0 {
-        String::new()
-    } else {
-        format!("{:.0} %  ·  {:.1} de {:.1} MB", (p.fraccion() * 100.0).floor(), mb(p.bytes_hechos), mb(p.bytes_total))
-    };
-    (arriba, abajo)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn la_barra_dice_que_archivo_baja() {
-        let mut p = ao_update::Progreso { fase: ao_update::Fase::Descargando, ..Default::default() };
-        assert_eq!(textos(&p), (p.fase.texto().to_string(), String::new()));
-        p.archivo = "Graficos/12.bmp".into();
-        (p.archivos_hechos, p.archivos_total) = (3, 146);
-        (p.bytes_hechos, p.bytes_total) = (1_048_576, 4 * 1_048_576);
-        let (a, b) = textos(&p);
-        assert!(a.ends_with("Archivo 4 de 146: Graficos/12.bmp"), "{a}");
-        assert_eq!(b, "25 %  ·  1.0 de 4.0 MB");
-        p.archivos_hechos = 146;
-        assert!(textos(&p).0.contains("146 de 146"));
+    loop {
+        let t = get_time() - desde;
+        let p = match etapa.as_str() {
+            "comparando" => Progreso { fase: Fase::Comparando, archivos_hechos: 4170, archivos_total: 5393, ..Default::default() },
+            "bajando" => {
+                let total = 88u64 << 20;
+                Progreso { fase: Fase::Descargando, bytes_hechos: ((30.0 + t * 1.8) * 1_048_576.0) as u64 % total, bytes_total: total, archivos_total: 300, ..Default::default() }
+            }
+            _ => Progreso::default(),
+        };
+        if let Some(q @ (Pedido::Jugar | Pedido::CrearCuenta)) = l.cuadro(&p, res.as_ref(), cfg, false) {
+            return Salida { aviso: None, crear_cuenta: q == Pedido::CrearCuenta };
+        }
+        l.siguiente(cfg).await;
     }
 }

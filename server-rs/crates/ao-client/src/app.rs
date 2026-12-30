@@ -555,7 +555,6 @@ pub struct Ventanas {
     pub party: bool,
     pub cantidad: Option<(Cantidad, String)>,
     pub peticion: Option<String>,
-    pub cartel: Option<(String, i16)>,
     pub solicitud_clan: Option<(String, String)>,
     pub confirmar_salir: bool,
     // Datos que llegan antes de abrir la ventana.
@@ -645,7 +644,6 @@ pub enum Vid {
     Mapa,
     Info,
     Peticion,
-    Cartel,
     Foro,
     Correo,
     Amigos,
@@ -712,7 +710,6 @@ impl Ventanas {
             (self.mapa, Vid::Mapa),
             (self.info.is_some(), Vid::Info),
             (self.peticion.is_some(), Vid::Peticion),
-            (self.cartel.is_some(), Vid::Cartel),
             (self.foro_v.is_some(), Vid::Foro),
             (self.correo.is_some(), Vid::Correo),
             (self.amigos.is_some(), Vid::Amigos),
@@ -876,6 +873,8 @@ pub struct App {
     pub pj_sel: Option<usize>,
     /// Página de la lista de personajes: entran diez y la cuenta puede tener más (C-248).
     pub pj_pagina: usize,
+    /// Con el que se jugó recién: al volver a la cuenta queda elegido, en su página (P-329).
+    pub ultimo_pj: String,
     /// Lo que la cuenta compró de más en la tienda (D-550).
     pub beneficios: crate::tienda::Beneficios,
     /// Qué caras puede elegir la cuenta (C-297).
@@ -968,7 +967,6 @@ pub struct App {
     /// C-212: próxima imagen a precargar, desde cuándo y para qué escala (`precargar_imagenes`).
     pub precarga: (usize, f64, f32),
     /// Ya se ajustó el tamaño de la ventana a la escala de la pantalla (DPI alto).
-    pub dpi_ajustado: bool,
     /// `Init/coverao-datos.json` (descripción de los objetos); se lee la primera vez que hace
     /// falta. `Some(None)` = no está.
     pub datos: Option<Option<std::rc::Rc<crate::datos_juego::DatosJuego>>>,
@@ -1033,6 +1031,8 @@ pub struct App {
     pub voz: crate::voz::Voz,
     /// Cuadros que faltan para pasar a pantalla completa sin bordes (0 = nada pendiente).
     pub sin_bordes_en: u8,
+    /// Lo mismo para darle su tamaño a la ventana al salir de la pantalla completa.
+    pub tamano_en: u8,
 }
 
 impl App {
@@ -1079,6 +1079,7 @@ impl App {
             pjs: Vec::new(),
             pj_sel: None,
             pj_pagina: 0,
+            ultimo_pj: String::new(),
             beneficios: Default::default(),
             caras: Default::default(),
             colores: Default::default(),
@@ -1138,7 +1139,6 @@ impl App {
             auto_activo: None,
             escala_estable: (0.0, 0.0),
             precarga: (0, 0.0, 0.0),
-            dpi_ajustado: false,
             datos: None,
             mapa_local_rt: None,
             mapa_mundo: Default::default(),
@@ -1169,6 +1169,7 @@ impl App {
             clan_mundo: Default::default(),
             voz: Default::default(),
             sin_bordes_en: 0,
+            tamano_en: 0,
         }
     }
 

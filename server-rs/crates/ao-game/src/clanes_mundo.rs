@@ -564,7 +564,7 @@ impl World {
             faltan.truncate(8);
             self.info(
                 ui,
-                &format!("Todos tienen que estar en tu ejército ({nombre}). Faltan: {}{mas}. Que se enlisten, o sacalos del clan.", faltan.join(", ")),
+                &format!("Todos tienen que estar en tu ejército ({nombre}). Faltan: {}{mas}. Que se enlisten (hace falta nivel {}), o sacalos del clan.", faltan.join(", "), self.opts.nivel_enlistarse),
             );
             return Ok(());
         }

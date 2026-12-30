@@ -269,7 +269,7 @@ con `xdotool`. Capturas en
   (poción), equipar; tooltips (23, 24). Hechizos: lista y botones (25).
 - **Ventanas**: estadísticas con atributos/skills/matados (19), mapa del mundo (20; ahora armado con los mapas del juego), opciones con pestañas Video/Sonido/Teclas/Juego/Servidor y reasignación de teclas (21, 22),
   banco: depositar ítems y oro (40–43), salir (26).
-- **Salir y volver**: "Volver a la cuenta" con la cuenta regresiva del servidor vuelve al panel por
+- **Salir y volver**: "Cambiar personaje" con la cuenta regresiva del servidor vuelve al panel por
   la misma conexión (27) y se vuelve a entrar (28); "Cerrar el juego" manda `/SALIR` y cierra.
 - **Ventana**: redimensionable con barras negras (63), sobrevive a minimizar (64).
 - **Windows**: `coverao.exe` cruzado con mingw, probado con Wine (usuario `wtest3`): arranca, entra

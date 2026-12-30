@@ -1254,13 +1254,21 @@ fn la_flecha_paralizante_sale_tres_de_cada_diez() {
         flechazo(&mut s, &d);
         let u = &mut s.w.users[d.b as usize];
         if u.flags.paralizado == 1 {
-            assert_eq!((u.flags.inmovilizado, u.counters.paralisis), (1, 100), "4 s");
+            assert_eq!((u.flags.inmovilizado, u.counters.paralisis), (1, 375), "15 s");
             veces += 1;
             (u.flags.paralizado, u.flags.inmovilizado, u.counters.paralisis, u.flags.golpe_paraliza_hasta) = (0, 0, 0, 0);
         }
     }
     assert!((85..=155).contains(&veces), "{veces} de 400");
+    // Al que se la sacan antes de tiempo le quedan 2 segundos sin otra, no los que faltaban.
     let ahora = s.w.get_tick_count();
+    s.w.users[d.b as usize].flags.golpe_paraliza_hasta = ahora + 17_000;
+    s.w.users[d.b as usize].flags.paralizado = 1;
+    s.w.pasar_segundo();
+    assert_eq!(s.w.users[d.b as usize].flags.golpe_paraliza_hasta, ahora + 17_000);
+    s.w.users[d.b as usize].flags.paralizado = 0;
+    s.w.pasar_segundo();
+    assert_eq!(s.w.users[d.b as usize].flags.golpe_paraliza_hasta, ahora + 2_000);
     s.w.users[d.b as usize].flags.pelea.pausa_hasta = ahora + 10_000_000;
     for _ in 0..40 {
         flechazo(&mut s, &d);
@@ -1289,7 +1297,7 @@ fn la_flecha_paralizante_en_criaturas_jefes_e_inmunes() {
         v
     };
     let v = tirar(&mut s, 100);
-    let tics = (4000 / s.w.data.server_ini.intervalos.timer_ai - 1) as i16;
+    let tics = (15_000 / s.w.data.server_ini.intervalos.timer_ai - 1) as i16;
     assert!((10..=45).contains(&v.len()) && v.iter().all(|&x| x == (1, 0, tics)), "{v:?}");
     // A un jefe, 3 segundos y una vez por minuto (el reloj corre 3 s por flecha).
     s.w.npcs[n].flags.reaparece_min = 60;
@@ -1299,6 +1307,50 @@ fn la_flecha_paralizante_en_criaturas_jefes_e_inmunes() {
     s.w.npcs[n].flags.reaparece_min = 0;
     s.w.npcs[n].flags.afecta_paralisis = 1;
     assert_eq!(tirar(&mut s, 60), []);
+}
+
+/// Al jugador la flecha lo clava en el lugar, pero gira, pega y lanza hechizos; a los 15 segundos camina. La criatura
+/// no hace nada.
+#[test]
+fn el_inmovilizado_por_una_flecha_puede_pelear() {
+    let (mut s, d) = arquero("", FLECHA_PARALIZANTE);
+    s.w.users[d.b as usize].stats.min_hp = 5000;
+    let mut m = Vec::new();
+    while s.w.users[d.b as usize].flags.paralizado == 0 {
+        s.drain(d.cb);
+        flechazo(&mut s, &d);
+        m = s.drain(d.cb);
+    }
+    assert!(dice(&m, "Podés girar, pegar y lanzar hechizos."), "{m:?}");
+    let donde = s.w.users[d.b as usize].pos;
+    for h in [heading::NORTH, heading::SOUTH, heading::EAST, heading::WEST] {
+        s.enviar(d.cb, &ClientPacket::ChangeHeading { heading: h });
+        assert_eq!(s.w.users[d.b as usize].ch.heading, h as i32, "gira");
+        d.r.fetch_add(1000, Ordering::SeqCst);
+        s.enviar(d.cb, &ClientPacket::Walk { heading: h });
+        assert_eq!(s.w.users[d.b as usize].pos, donde, "no camina");
+    }
+    // Un hechizo (Curar heridas leves) sobre sí mismo.
+    let u = &mut s.w.users[d.b as usize];
+    (u.stats.user_hechizos[0], u.stats.min_man, u.stats.max_man, u.stats.min_sta, u.stats.min_hp) = (3, 2000, 2000, 500, 10);
+    u.stats.user_skills[(skill::MAGIA - 1) as usize] = 100;
+    u.flags.hechizo = 0;
+    s.enviar(d.cb, &ClientPacket::CastSpell { spell: 1 });
+    d.r.fetch_add(3000, Ordering::SeqCst);
+    let m = s.enviar(d.cb, &ClientPacket::WorkLeftClick { x: donde.x as u8, y: donde.y as u8, skill: skill::MAGIA });
+    assert!(s.w.users[d.b as usize].stats.min_hp > 10, "se cura: {m:?}");
+    assert_eq!(s.w.users[d.b as usize].flags.paralizado, 1);
+    // Y le pega a quien tiene al lado (que ahí ya no está protegido por su ciudad).
+    s.bando(d.a, Faccion::Milicia);
+    s.w.users[d.a as usize].stats.min_hp = 5000;
+    s.enviar(d.cb, &ClientPacket::ChangeHeading { heading: heading::WEST });
+    let mut m = Vec::new();
+    for _ in 0..60 {
+        d.r.fetch_add(3000, Ordering::SeqCst);
+        s.w.users[d.b as usize].stats.min_sta = 500;
+        m = s.enviar(d.cb, &ClientPacket::Attack);
+    }
+    assert!(s.w.users[d.a as usize].stats.min_hp < 5000, "{m:?}");
 }
 
 #[test]

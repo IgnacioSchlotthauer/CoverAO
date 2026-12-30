@@ -997,7 +997,6 @@ impl App {
             "CONSEJO" => self.v.consejo = Some(1),
             "SOLICITUD" => self.v.solicitud_clan = Some(("Legion".into(), "Quiero entrar al clan.".into())),
             "MENSAJE" => self.mensaje("No tenés suficiente maná para lanzar el hechizo."),
-            "CARTEL" => self.v.cartel = Some(("Sastrería de Illiandor. Acá se venden vestimentas, confeccionadas por los mejores sastres de la región, para todas las clases y razas. Entrá con respeto y con el oro en la mano.".into(), 501)),
             "MENUCANAL" => self.v.menu_destino = true,
             "CODIGO" => self.probar_codigo("2"),
             "TUTORIAL" => crate::tutorial::demo(self, ""),

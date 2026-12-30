@@ -339,6 +339,8 @@ pub struct Juego {
     pub lineas_consola: usize,
     /// Buscar e instalar actualizaciones del juego al abrirlo.
     pub actualizar_al_iniciar: bool,
+    /// C-309: con el juego al día, pasar del lanzador al inicio de sesión sin tocar "Jugar".
+    pub entrar_directo: bool,
     /// `"clasica"` (la del cliente viejo, por defecto) o `"nueva"`.
     pub interfaz: String,
     /// Mostrar la barra de atajos (teclas 1 a 0) abajo de la vista del mundo.
@@ -378,6 +380,7 @@ impl Default for Juego {
             confirmar_tirar: false,
             lineas_consola: 300,
             actualizar_al_iniciar: true,
+            entrar_directo: false,
             interfaz: "clasica".into(),
             barra_atajos: true,
             consejos: true,

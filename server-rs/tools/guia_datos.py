@@ -413,7 +413,7 @@ def es_segunda(i):
 # `Ejercito::rango_segunda` (ao-game/src/armaduras_faccion.rs).
 RANGO_SEGUNDA = {'Armada Real': 6, 'Caos': 6, 'Milicia': 4}
 # Nivel y muertes para enlistarse ([compat] alineación, facciones.rs / PROGRESION-CLASES).
-ENLISTAR = {'Armada Real': 'nivel 25', 'Milicia': 'nivel 25', 'Caos': 'nivel 40'}
+ENLISTAR = {'Armada Real': 'nivel 40', 'Milicia': 'nivel 40', 'Caos': 'nivel 40'}
 
 
 # ------------------------------------------------------------------ de dónde sale un objeto

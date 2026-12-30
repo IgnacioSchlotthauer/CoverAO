@@ -134,7 +134,6 @@ impl App {
                     self.pasos(ci, 0);
                 }
             }
-            self.v.cartel = None;
         } else {
             // `MoveTo`: contra una casilla ocupada o bloqueada (o paralizado) sólo se pide
             // girar, y el personaje gira cuando el servidor lo confirma con `CharacterChange`.
@@ -933,46 +932,6 @@ impl App {
         self.mundo.textos = textos;
         crate::perfil::sumar(crate::perfil::Fase::Textos, t_textos);
         self.dibujar_ficha_cara(vista);
-        // Cartel.
-        if let Some((texto, grh)) = self.v.cartel.clone() {
-            // Como `DibujarCartel`: la tabla de madera entera (`VGrande`, 319×239) y el texto
-            // encima (el viejo empieza a +20, +60; acá va centrado en la tabla, P-96).
-            let (w, h) = if grh > 0 { self.r.tamano(grh as i32) } else { (0.0, 0.0) };
-            let tabla = w >= 160.0 && h >= 100.0;
-            let (w, h) = if tabla { (w.min(PX_W), h.min(PX_H)) } else { (320.0, 200.0) };
-            let a = r(
-                (vista.x + (vista.w - w) / 2.0).round(),
-                (vista.y + 40.0).round(),
-                w,
-                h,
-            );
-            if tabla {
-                self.grh_ui(grh as i32, a.x, a.y, w, h, WHITE);
-            } else {
-                self.ui.panel(a);
-            }
-            let (tam, alto) = (14.0, 18.0);
-            let lineas = self.ui.envolver_ex(&texto, a.w - 48.0, tam, true);
-            // La parte de abajo del gráfico es el poste.
-            let util = a.h - if tabla { 14.0 } else { 0.0 };
-            let n = lineas.len().min(((util - 24.0) / alto) as usize);
-            let y0 = a.y + (util - n as f32 * alto) / 2.0;
-            for (i, l) in lineas.iter().take(n).enumerate() {
-                let tw = self.ui.ancho_texto_ex(l, tam, true);
-                self.ui.texto_contorno(
-                    l,
-                    a.x + (a.w - tw) / 2.0,
-                    y0 + i as f32 * alto,
-                    tam,
-                    Color::from_rgba(255, 240, 205, 255),
-                    true,
-                );
-            }
-            if self.ui.click && a.contiene(self.ui.mouse) {
-                self.ui.click_usado = true;
-                self.v.cartel = None;
-            }
-        }
         // Nombre del mapa al entrar: aparece arriba al medio y se desvanece.
         if let Some((nombre, hasta)) = self.cartel_mapa.clone() {
             let falta = hasta - get_time();
@@ -1056,7 +1015,7 @@ impl App {
             );
         }
         // Objeto bajo el mouse.
-        if vista.contiene(self.ui.mouse) && self.v.cartel.is_none() {
+        if vista.contiene(self.ui.mouse) {
             let (tx, ty) = self
                 .mundo
                 .baldosa_en(self.ui.mouse.x - vista.x, self.ui.mouse.y - vista.y);

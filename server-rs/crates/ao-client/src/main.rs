@@ -48,6 +48,7 @@ mod primeros_pasos;
 mod hud;
 mod info_objetos;
 mod juego;
+mod lanzador;
 mod mapa_dungeons;
 mod mapa_mundo;
 mod mensajes;
@@ -175,20 +176,13 @@ async fn main() {
         }
     }
 
-    // Cartel de carga.
-    clear_background(BLACK);
-    draw_text(
-        format!("Cargando {}...", app::NOMBRE_JUEGO),
-        20.0,
-        40.0,
-        28.0,
-        WHITE,
-    );
     next_frame().await;
+    pantalla::acomodar_al_abrir(&cfg);
 
     // Actualizaciones (antes de abrir cualquier recurso: en Windows un archivo abierto no se
     // puede reemplazar).
-    let aviso_actualizacion = actualizar::al_iniciar(&cfg).await;
+    let mut cfg = cfg;
+    let lanzador = actualizar::al_iniciar(&mut cfg).await;
 
     let Some(dir) = recursos::buscar_carpeta(&cfg.juego.carpeta_recursos) else {
         let m = format!(
@@ -234,8 +228,11 @@ async fn main() {
     if let Some(a) = aviso {
         app.mensaje(a);
     }
-    if let Some(a) = aviso_actualizacion {
+    if let Some(a) = lanzador.aviso {
         app.mensaje(a);
+    }
+    if lanzador.crear_cuenta {
+        app.ir_a_crear_cuenta();
     }
     prevent_quit();
     app.ultimo_cuadro = get_time();
@@ -276,14 +273,15 @@ async fn main() {
         next_frame().await;
 
         // Tope de FPS (si no hay VSync o se quiere menos).
-        let tope = app.cfg.video.fps_maximo;
-        if tope > 0 {
-            let objetivo = 1.0 / tope as f64;
-            let pasado = get_time() - inicio;
-            if pasado < objetivo {
-                std::thread::sleep(std::time::Duration::from_secs_f64(objetivo - pasado));
-            }
-        }
+        frenar(inicio, app.cfg.video.fps_maximo);
+    }
+}
+
+/// Espera lo que falte para que el cuadro que empezó en `inicio` no pase de `tope` por segundo (0: sin tope).
+pub(crate) fn frenar(inicio: f64, tope: u32) {
+    let falta = 1.0 / tope.max(1) as f64 - (get_time() - inicio);
+    if tope > 0 && falta > 0.0 {
+        std::thread::sleep(std::time::Duration::from_secs_f64(falta));
     }
 }
 

@@ -1402,7 +1402,7 @@ impl App {
     pub(crate) fn opciones_descartadas(&self, o: &VOpciones) {
         let v = &self.cfg.video;
         if !v.pantalla_completa && (o.cfg.video.ancho, o.cfg.video.alto) != (v.ancho, v.alto) {
-            request_new_screen_size(v.ancho as f32, v.alto as f32);
+            crate::pantalla::poner_tamano(v.ancho, v.alto);
         }
     }
 
@@ -1577,7 +1577,7 @@ impl App {
 
         let f2 = r(c.x + col + 10.0, c.y, col, 182.0);
         self.ui.marco(f2, "General");
-        let casillas_der: [(&str, &mut bool); 7] = [
+        let casillas_der: [(&str, &mut bool); 8] = [
             ("Mostrar FPS", &mut o.cfg.video.mostrar_fps),
             (
                 "Preguntar cantidad al tirar",
@@ -1591,6 +1591,8 @@ impl App {
                 "Buscar actualizaciones al abrir",
                 &mut o.cfg.juego.actualizar_al_iniciar,
             ),
+            // C-309: el lanzador ya no se ve para desmarcarlo ahí.
+            ("Al abrir, entrar sin tocar Jugar", &mut o.cfg.juego.entrar_directo),
             ("Las flechas caminan", &mut o.cfg.teclas.flechas_tambien),
             ("WASD también camina", &mut o.cfg.teclas.wasd),
             // C-286.
@@ -2083,7 +2085,7 @@ impl App {
                 o.cfg.video.ancho = *w;
                 o.cfg.video.alto = *h;
                 if !o.cfg.video.pantalla_completa {
-                    request_new_screen_size(*w as f32, *h as f32);
+                    crate::pantalla::poner_tamano(*w, *h);
                 }
             }
             if o.cfg.video.ancho == *w && o.cfg.video.alto == *h {

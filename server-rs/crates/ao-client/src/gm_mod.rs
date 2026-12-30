@@ -157,7 +157,7 @@ pub const MAX_ORO: i64 = 90_000_000;
 pub const OPCIONES: &[OpcionMod] = &[
     OpcionMod { clave: "ORO", nombre: "Oro encima", ayuda: "Fija el oro que lleva encima (no suma). Más de 5.000.000 sólo si el servidor lo tiene habilitado.", valor: Valor::Numero(0, MAX_ORO), desconectado: false },
     OpcionMod { clave: "EXP", nombre: "Experiencia (suma)", ayuda: "Suma experiencia a la que tiene; si alcanza, sube de nivel. Como mucho 20.000.000 por vez.", valor: Valor::Numero(1, 20_000_000), desconectado: false },
-    OpcionMod { clave: "LEVEL", nombre: "Nivel", ayuda: "Cambia el nivel. El servidor no deja pasar del nivel máximo.", valor: Valor::Numero(1, 255), desconectado: false },
+    OpcionMod { clave: "LEVEL", nombre: "Nivel", ayuda: "Cambia sólo el número de nivel: con qué se puede equipar, qué hechizos y a qué mapas entra. La vida, el maná y el golpe quedan como estaban; para subir como jugando, sumale experiencia.", valor: Valor::Numero(1, 60), desconectado: false },
     OpcionMod { clave: "SKILLS", nombre: "Skill", ayuda: "Pone una skill en el valor elegido.", valor: Valor::Skill, desconectado: true },
     OpcionMod { clave: "SKILLSLIBRES", nombre: "Skills libres", ayuda: "Puntos de skill para repartir.", valor: Valor::Numero(0, 32_767), desconectado: true },
     OpcionMod { clave: "CLASE", nombre: "Clase", ayuda: "Cambia la clase del personaje.", valor: Valor::Lista(&CLASES), desconectado: false },

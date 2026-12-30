@@ -10,6 +10,10 @@ se puede agrandar la ventana o jugar en pantalla completa, y se actualiza solo.
    No hace falta instalar nada más.
 2. Abrí `LegionAO.exe` (`CoverAO.exe` si lo bajaste antes del 27/12/2026: es el mismo).
 3. La primera vez se crea el archivo `coverao.toml` con tus opciones, al lado del `.exe`.
+4. Se abre el lanzador: muestra las novedades y abajo qué está bajando. Cuando dice *El juego está al
+   día*, tocá **Jugar** (o Enter). Con *Entrar solo si está al día* se saltea ese paso la próxima vez.
+   Desde ahí también se crea la cuenta y se reparan los archivos. Si el servidor no responde, deja
+   entrar igual con la versión que tengas.
 
 Si Windows muestra "Windows protegió su PC", tocá **Más información → Ejecutar de todas formas**
 (pasa con cualquier programa nuevo que no está firmado por una empresa).
@@ -384,5 +388,5 @@ resolución del monitor. Alt+Enter alterna entre ese modo y la ventana común. S
 
 ## ¿Qué parche tengo?
 
-En la pantalla de conexión, abajo a la izquierda, dice `Cliente v… · Parche <fecha y código>`. Es la
+En el lanzador y en la pantalla de conexión, abajo a la izquierda, dice `Cliente v… · Parche <fecha y código>`. Es la
 versión que instaló el actualizador: sirve para saber si estás al día.

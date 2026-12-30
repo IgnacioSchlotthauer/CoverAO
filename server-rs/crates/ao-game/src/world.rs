@@ -373,6 +373,8 @@ pub struct GameOptions {
     /// su gente y sus cosas, pero no suman a nadie hasta que el líder los pasa (`CLAN EJERCITO`).
     /// Necesita `clanes_con_roles`.
     pub clanes_de_faccion: bool,
+    /// D-651: nivel para enlistarse en la Sagrada Orden y en la Milicia. El VB6 pide 25; el Caos, siempre 40.
+    pub nivel_enlistarse: u8,
     /// D-448: sonidos con número de más de 255 (`cliente-editado/WAV/<n>.wav`, `WAV=` de
     /// `Hechizos.dat` y `SND` de `NPCs.dat`): al cliente nuevo (saludo 12 o más) se le mandan
     /// con `PaqueteExtra::SonidoExt`; al VB6 y a clientes nuevos más viejos, el sonido original
@@ -780,6 +782,7 @@ impl Default for GameOptions {
             casa_subastas: false,
             clanes_con_roles: false,
             clanes_de_faccion: false,
+            nivel_enlistarse: 25,
             sonidos_ext: false,
             conjuros: false,
             timers_paralisis: false,

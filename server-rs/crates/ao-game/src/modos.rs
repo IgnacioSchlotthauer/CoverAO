@@ -20,8 +20,24 @@ impl World {
         u.cliente_nuevo && u.cliente_nuevo_version >= VERSION_MODOS
     }
 
+    /// D-653: lo que le faltaba para soltarse al que salió paralizado, y si podía girar y pegar. En el VB6 vuelve con
+    /// la parálisis entera.
+    fn paralisis_al_entrar(&mut self, ui: i16) {
+        if self.users[ui as usize].flags.paralizado != 1 {
+            return;
+        }
+        let f = ProfileFile::load(&self.paths.charfile(&self.users[ui as usize].name));
+        let v = f.get(SEC, "Paralisis");
+        if let Some((tics, girar)) = v.split_once(',').and_then(|(t, g)| Some((t.trim().parse::<i16>().ok()?, g.trim() == "1"))) {
+            let u = &mut self.users[ui as usize];
+            u.counters.paralisis = tics.clamp(0, u.counters.paralisis.max(0));
+            u.flags.inmovilizado = girar as u8;
+        }
+    }
+
     /// Después de poner el seguro como en el VB6.
     pub(crate) fn modos_al_entrar(&mut self, ui: i16) {
+        self.paralisis_al_entrar(ui);
         if !self.recuerda_modos(ui) {
             return;
         }
@@ -40,16 +56,23 @@ impl World {
 
     /// Después de `SaveUser`.
     pub(crate) fn guardar_modos(&self, ui: i16, path: &std::path::Path) {
-        if !self.recuerda_modos(ui) {
+        let u = &self.users[ui as usize];
+        let fl = &u.flags;
+        let mut ahora = Vec::new();
+        if self.recuerda_modos(ui) {
+            ahora = [("Combate", fl.modo_combate), ("Seguro", fl.seguro)].map(|(k, v)| (k, (v as u8).to_string())).to_vec();
+        }
+        if fl.paralizado == 1 {
+            ahora.push(("Paralisis", format!("{},{}", u.counters.paralisis, fl.inmovilizado)));
+        }
+        if ahora.is_empty() {
             return;
         }
-        let fl = &self.users[ui as usize].flags;
         let mut f = ProfileFile::load(path);
-        let ahora = [("Combate", fl.modo_combate), ("Seguro", fl.seguro)].map(|(k, v)| (k, if v { "1" } else { "0" }));
-        if ahora.iter().all(|&(k, v)| f.get(SEC, k) == v) {
+        if ahora.iter().all(|(k, v)| f.get(SEC, k) == *v) {
             return;
         }
-        ahora.iter().for_each(|&(k, v)| f.set(SEC, k, Some(v)));
+        ahora.iter().for_each(|(k, v)| f.set(SEC, k, Some(v)));
         if let Err(e) = f.save(path) {
             tracing::error!("No se pudieron guardar los modos de {}: {e}", self.users[ui as usize].name);
         }

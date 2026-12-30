@@ -1245,8 +1245,9 @@ fn cambiar_de_nombre_en_todos_lados() {
     assert!(m.dice("ahora te llamás Ana Maria") && !s.jugando(a), "{m:?}");
     assert_eq!((s.saldo("CTA1"), s.w.premium_pendientes()), (1500, 0));
     // Vuelve a su lista de personajes con el nombre nuevo, y entra con lo que tenía.
+    // Al cliente nuevo la lista le llega enseguida (D-654).
+    assert_eq!(m.pjs, ["Ana Maria"]);
     s.segundos(1);
-    assert_eq!(s.drain(a).pjs, ["Ana Maria"]);
     assert!(!s.save.join("Charfile/ANA.chr").exists());
     s.entrar(a, 1, "Ana Maria");
     assert!(s.jugando(a));

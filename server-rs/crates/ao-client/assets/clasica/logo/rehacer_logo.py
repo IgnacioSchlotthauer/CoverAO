@@ -7,12 +7,14 @@ CARPETA_INTERFACES es `Cliente/Interfaces` (no se toca). Escribe en `assets/clas
 
 - `conectar.jpg`: el logo de arriba con NOMBRE y sin la dirección web de abajo a la derecha;
 - `cuenta.jpg`: el logo de arriba con NOMBRE;
-- `cargando.jpg` (C-283): el logo con NOMBRE, sin la dirección web ni el "Cargando...", para la pantalla de actualización;
+- `../lanzador/fondo.jpg` y `../lanzador/logo.png` (C-309): la pintura del castillo sin letras, al doble, y el logo con
+  NOMBRE suelto, para el lanzador;
 - `creapj.jpg`: "Cover AO 1.3.2" del encabezado cambiado por NOMBRE (sin versión), y la
   etiqueta "Nombr" de la caja del familiar (cortada en el original) escrita entera.
 
-El texto viejo se borra rellenando el fondo (`cv2.inpaint` y, en el encabezado de creapj,
-interpolando fila por fila entre los bordes); el nuevo se escribe con Almendra SC (OFL, ver
+La pintura del castillo sin letras sale de dos imágenes del juego que tienen el logo en distinto lugar (`pintura`). En
+`creapj` el texto viejo se borra rellenando el fondo (`cv2.inpaint` y, en el encabezado, interpolando fila por fila entre
+los bordes); el nuevo se escribe con Almendra SC (OFL, ver
 `OFL-AlmendraSC.txt`), la más parecida de Google Fonts a la Morpheus de las imágenes del
 juego: blanco plateado con bisel, contorno oscuro, sombra y (en los logos) halo claro.
 
@@ -48,21 +50,14 @@ def quitar_claro(img, caja, umbral=110, dil=9, radio=12):
     return de_bgr(cv2.inpaint(b, m, radio, cv2.INPAINT_TELEA))
 
 
-def quitar_fino(img, caja, dx_tex=-235, umbral=18, umbral_osc=22, med=21, radio=5):
-    """Borra trazos de texto (claros y su sombra) sobre una textura y les devuelve el detalle
-    fino de la misma franja corrida dx_tex."""
-    b = a_bgr(img)
-    g = cv2.cvtColor(b, cv2.COLOR_BGR2GRAY).astype(np.int16)
-    x0, y0, x1, y1 = caja
-    d = g - cv2.medianBlur(g.astype(np.uint8), med).astype(np.int16)
-    m = np.zeros(g.shape, np.uint8)
-    m[y0:y1, x0:x1] = (((d > umbral) | (d < -umbral_osc)).astype(np.uint8) * 255)[y0:y1, x0:x1]
-    m = cv2.dilate(m, np.ones((3, 3), np.uint8), iterations=2)
-    r = cv2.inpaint(b, m, radio, cv2.INPAINT_TELEA).astype(np.float32)
-    src = b.astype(np.float32)
-    det = np.roll(src - cv2.GaussianBlur(src, (0, 0), 2.0), -dx_tex, axis=1)
-    mf = cv2.GaussianBlur(m.astype(np.float32) / 255, (0, 0), 1.5)[:, :, None]
-    return de_bgr(np.clip(r + det * mf * 0.9, 0, 255).astype(np.uint8))
+def pintura(abrir):
+    """El castillo sin una letra: `Presentacion.jpg` tiene el logo en el medio y `cargando.jpg`, arriba y abajo. Lo demás es
+    igual píxel por píxel."""
+    a, b = (np.array(abrir(n)).astype(np.float32) for n in ('cargando.jpg', 'Presentacion.jpg'))
+    m = np.zeros(600, np.float32)
+    m[218:378] = 1
+    m = np.convolve(m, np.ones(9) / 9, 'same')[:, None, None]
+    return Image.fromarray(np.clip(b * (1 - m) + a * m, 0, 255).astype(np.uint8))
 
 
 def tapar_filas(img, caja, ancho_borde=4, grano=2.0):
@@ -115,19 +110,32 @@ def texto_logo(img, txt, cx, cy, tam, halo=True, contorno=3, bisel=70):
     return Image.alpha_composite(base, Image.fromarray(arr, 'RGBA')).convert('RGB')
 
 
+def logo_suelto(txt, tam):
+    """El logo sobre transparente: se dibuja sobre negro y sobre blanco y de la diferencia sale la opacidad."""
+    W, H = int(tam * 5.2), int(tam * 1.35)
+    n, b = (np.array(texto_logo(Image.new('RGB', (W, H), (v,) * 3), txt, W / 2, H / 2, tam, halo=False)).astype(np.float32)
+            for v in (0, 255))
+    alfa = np.clip(255 - (b - n).mean(2), 0, 255)
+    col = np.where(alfa[..., None] > 0, n * 255 / np.maximum(alfa[..., None], 1), 0)
+    im = Image.fromarray(np.dstack([np.clip(col, 0, 255), alfa]).astype(np.uint8), 'RGBA')
+    return im.crop(im.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox())
+
+
 def main():
     interfaces = sys.argv[1]
     nombre = sys.argv[2] if len(sys.argv) > 2 else 'Legion AO'
     abrir = lambda n: Image.open(os.path.join(interfaces, n)).convert('RGB')
+    castillo = pintura(abrir)
     for n in ('conectar', 'cuenta'):
-        im = quitar_claro(abrir(n + '.jpg'), (225, 8, 575, 100))
-        if n == 'conectar':
-            im = quitar_fino(im, (566, 566, 792, 598))
+        im = abrir(n + '.jpg')
+        # Alrededor de los paneles es la misma pintura: donde había letras se pone la limpia.
+        for caja in [(200, 4, 600, 104)] + ([(664, 560, 800, 600), (560, 568, 664, 600)] if n == 'conectar' else []):
+            im.paste(castillo.crop(caja), caja[:2])
         texto_logo(im, nombre, 400, 52, 78).save(os.path.join(SALIDA, n + '.jpg'), quality=92)
-    im = quitar_claro(abrir('cargando.jpg'), (130, 20, 665, 145), umbral=105, dil=11)
-    im = quitar_claro(im, (205, 145, 595, 190), umbral=70, dil=7)
-    im = quitar_claro(im, (270, 470, 530, 527), umbral=80, dil=9)
-    texto_logo(im, nombre, 400, 80, 100).save(os.path.join(SALIDA, 'cargando.jpg'), quality=90)
+    lanzador = os.path.join(os.path.dirname(SALIDA), 'lanzador')
+    castillo.resize((1600, 1200), Image.LANCZOS).filter(ImageFilter.UnsharpMask(2.2, 70, 2)).save(
+        os.path.join(lanzador, 'fondo.jpg'), quality=86)
+    logo_suelto(nombre, 132).save(os.path.join(lanzador, 'logo.png'))
     im = tapar_filas(abrir('creapj.jpg'), (52, 31, 232, 64))
     im = texto_logo(im, nombre, 130, 47, 32, halo=False, contorno=5, bisel=40)
     # La etiqueta "Nombr" de la caja del familiar (el arte la corta con el campo): "Nombre" entero.

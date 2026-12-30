@@ -127,7 +127,7 @@ impl World {
     /// Después de [`World::cerrar_para_panel`]: la lista de personajes de su cuenta.
     pub(crate) fn volver_al_panel(&mut self, i: i16) {
         let account = self.users[i as usize].account.clone();
-        if self.opts.cuenta_diferida_al_salir {
+        if self.opts.cuenta_diferida_al_salir && !self.users[i as usize].cliente_nuevo {
             // D-065: el panel de cuenta va en el próximo segundo, no pegado al `Disconnect` (el
             // Hunter AO.exe se cae si llegan juntos).
             let conn = self.users[i as usize].conn_id;

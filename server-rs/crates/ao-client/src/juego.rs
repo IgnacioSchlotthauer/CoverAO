@@ -1089,10 +1089,14 @@ impl App {
             S::ErrorMsg { message } => self.mensaje_del_servidor(message),
             S::Blind => self.user.ciego = true,
             S::Dumb => self.user.estupido = true,
-            S::ShowSignal {
-                texto,
-                grh_secundario,
-            } => self.v.cartel = Some((texto, grh_secundario)),
+            // C-310: el VB6 lo dibujaba en una tabla sobre el mundo, que había que cerrar.
+            S::ShowSignal { texto, .. } => {
+                let t = format!("El cartel dice: {}", texto.trim());
+                // Con varios clics seguidos, una sola vez.
+                if !self.consola.last().is_some_and(|l| l.texto == t) {
+                    self.consola(t, Color::from_rgba(255, 226, 168, 255), true, false, Canal::Chat);
+                }
+            }
             S::ChangeNPCInventorySlot {
                 slot,
                 name,
@@ -1345,6 +1349,9 @@ impl App {
                 if i < u8::MAX as usize {
                     if self.pjs.len() <= i {
                         self.pjs.resize(i + 1, Pj::default());
+                    }
+                    if name_user == self.ultimo_pj {
+                        (self.pj_sel, self.pj_pagina) = (Some(i), i / crate::pantallas::POR_PAGINA);
                     }
                     self.pjs[i] = Pj {
                         nombre: name_user,

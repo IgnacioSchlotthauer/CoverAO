@@ -440,8 +440,8 @@ II), Dorada 44 (Sacro IV). Todas tienen versión para bajos y no se caen al mori
 - **Nivel y entrega** (D-410, regla del dueño: *la armadura de facción se suele sacar después del
   nivel 40, después de matar a cierta cantidad de personajes*). `MinELV` 40 la 1.ª jerarquía y 43
   la 2.ª (por debajo del Sacro III, 44). Con `[compat] corregir_facciones` no se entrega ni se
-  vende una armadura que todavía no se puede vestir: el noble enlista igual que antes (Armada y
-  Milicia nivel 25, Caos 40, con sus muertes), pero la ropa de 1.ª llega con `/RECOMPENSA` al
+  vende una armadura que todavía no se puede vestir: el noble enlista en los tres ejércitos desde
+  el nivel 40 (D-651; la Armada y la Milicia eran 25), con sus muertes, y la ropa de 1.ª llega con `/RECOMPENSA` al
   nivel 40; la de 2.ª en el rango de siempre (6, la Milicia 4) y nivel 43. `/RECOMPENSA` entrega
   la que falta (no la repite si está en el inventario o el banco; el VB6 regalaba la de 2.ª en
   cada rango desde el 6) y avisa el nivel si todavía no llega. El intendente pide el nivel

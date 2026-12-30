@@ -132,6 +132,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         casa_subastas: cfg.compat.casa_subastas,
         clanes_con_roles: cfg.compat.clanes_con_roles,
         clanes_de_faccion: cfg.compat.clanes_de_faccion && cfg.compat.clanes_con_roles,
+        nivel_enlistarse: cfg.compat.nivel_enlistarse,
         sonidos_ext: cfg.compat.sonidos_ext,
         conjuros: cfg.compat.conjuros,
         timers_paralisis: cfg.compat.timers_paralisis,

@@ -28,19 +28,28 @@ pub struct Cambio {
     pub sub: bool,
 }
 
-/// Lo que cambió un día.
+/// Lo que cambió un día, o una parte con su título (`### Título <!-- dibujo -->`, C-309).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Dia {
     pub fecha: String,
+    /// Vacío: el día no está partido.
+    pub titulo: String,
+    /// El dibujo de su tarjeta en el lanzador ([`crate::lanzador`]).
+    pub dibujo: String,
     pub cambios: Vec<Cambio>,
     /// Objetos nombrados (`[[Lanza]]`), sin repetir.
     pub nombrados: Vec<String>,
 }
 
 impl Dia {
-    fn cuantos(&self) -> usize {
+    pub fn cuantos(&self) -> usize {
         self.cambios.iter().filter(|c| !c.sub).count()
     }
+}
+
+/// "1 cambio", "6 cambios".
+pub fn n_cambios(n: usize) -> String {
+    if n == 1 { "1 cambio".into() } else { format!("{n} cambios") }
 }
 
 /// Saca las marcas: `[[Lanza|lanzas]]`, `[texto](dirección)`, `**negrita**` y `` `tecla` ``. Lo nombrado con
@@ -71,7 +80,7 @@ fn limpiar(s: &str, nombrados: &mut Vec<String>) -> String {
     out.replace("**", "").replace('`', "")
 }
 
-/// Lee el texto de la página: `## fecha`, `- cambio` y, con sangría, sus partes.
+/// Lee el texto de la página: `## fecha`, `### título`, `- cambio` y, con sangría, sus partes.
 pub fn leer(texto: &str) -> Vec<Dia> {
     let mut dias: Vec<Dia> = Vec::new();
     for l in texto.lines() {
@@ -80,6 +89,13 @@ pub fn leer(texto: &str) -> Vec<Dia> {
             continue;
         }
         let Some(d) = dias.last_mut() else { continue };
+        if let Some(t) = l.strip_prefix("### ") {
+            let (titulo, dibujo) = t.split_once("<!--").unwrap_or((t, ""));
+            let (fecha, dibujo) = (d.fecha.clone(), dibujo.trim_end().trim_end_matches("-->").trim().to_string());
+            let mut nada = Vec::new();
+            dias.push(Dia { fecha, titulo: limpiar(titulo.trim(), &mut nada), dibujo, ..Default::default() });
+            continue;
+        }
         let t = l.trim_start();
         let Some(c) = t.strip_prefix("- ") else { continue };
         let texto = limpiar(c.trim(), &mut d.nombrados);
@@ -87,6 +103,19 @@ pub fn leer(texto: &str) -> Vec<Dia> {
     }
     dias.retain(|d| !d.cambios.is_empty());
     dias
+}
+
+/// Las novedades que había la última vez que se entró al juego, al lado del programa.
+const VISTAS: &str = "novedades-vistas.txt";
+
+/// Ver [`marcar_vistas`]; vacías si nunca se guardaron.
+pub fn vistas(dir: &std::path::Path) -> Vec<Dia> {
+    leer(&std::fs::read_to_string(dir.join(VISTAS)).unwrap_or_default())
+}
+
+/// Se tocó Jugar: las que hay ahora ya no son nuevas (C-309).
+pub fn marcar_vistas(dir: &std::path::Path) {
+    let _ = std::fs::copy(dir.join(ARCHIVO), dir.join(VISTAS));
 }
 
 /// Las del cliente instalado; vacío si no están.
@@ -107,7 +136,8 @@ pub fn sin_ver(nuevas: Vec<Dia>, viejas: &[Dia]) -> Vec<Dia> {
         }
     }
     if v.is_empty() {
-        v = nuevas.into_iter().take(1).collect();
+        let ultimo = nuevas.first().map(|d| d.fecha.clone()).unwrap_or_default();
+        v = nuevas.into_iter().take_while(|d| d.fecha == ultimo).collect();
     }
     v
 }
@@ -115,6 +145,7 @@ pub fn sin_ver(nuevas: Vec<Dia>, viejas: &[Dia]) -> Vec<Dia> {
 /// Lo que ocupa un renglón de la lista.
 enum Renglon {
     Fecha { fecha: String, cuantos: usize },
+    Titulo(String),
     /// Dibujos de los objetos nombrados: (gráfico, nombre).
     Iconos(Vec<(i32, String)>),
     /// `punta`: el primer renglón de un cambio, con su viñeta.
@@ -125,6 +156,7 @@ impl Renglon {
     fn alto(&self) -> f32 {
         match self {
             Renglon::Fecha { .. } => 23.0,
+            Renglon::Titulo(_) => 25.0,
             Renglon::Iconos(_) => 40.0,
             Renglon::Texto { .. } => ALTO,
         }
@@ -151,8 +183,20 @@ impl Lista {
         }
         self.medida = (ancho, ui.escala);
         self.renglones.clear();
-        for d in dias.iter().take(DIAS) {
-            self.renglones.push(Renglon::Fecha { fecha: d.fecha.clone(), cuantos: d.cuantos() });
+        let mut fecha = "";
+        let mut van = 0;
+        for d in dias {
+            if d.fecha != fecha {
+                (fecha, van) = (&d.fecha, van + 1);
+                if van > DIAS {
+                    break;
+                }
+                let cuantos = dias.iter().filter(|x| x.fecha == d.fecha).map(Dia::cuantos).sum();
+                self.renglones.push(Renglon::Fecha { fecha: d.fecha.clone(), cuantos });
+            }
+            if !d.titulo.is_empty() {
+                self.renglones.push(Renglon::Titulo(d.titulo.clone()));
+            }
             let mut ic: Vec<(i32, String)> = Vec::new();
             for n in &d.nombrados {
                 if let Some(g) = icono(n).filter(|g| ic.len() < ICONOS && !ic.iter().any(|x| x.0 == *g)) {
@@ -170,6 +214,11 @@ impl Lista {
             }
         }
         self.alto = self.renglones.iter().map(Renglon::alto).sum();
+    }
+
+    /// Alto de todo el texto; 0 hasta que se dibuja por primera vez.
+    pub fn alto(&self) -> f32 {
+        self.alto
     }
 
     /// Dibuja la lista en `a`, con la rueda y la barra de la derecha. Devuelve los íconos a la vista: quien
@@ -192,11 +241,12 @@ impl Lista {
                 match l {
                     Renglon::Fecha { fecha, cuantos } => {
                         ui.texto_ex(fecha, a.x + 8.0, y + 4.0, 13.0, ui::M_TITULO, true);
-                        let t = if *cuantos == 1 { "1 cambio".to_string() } else { format!("{cuantos} cambios") };
+                        let t = n_cambios(*cuantos);
                         let w = ui.ancho_texto(&t, 11.0);
                         ui.texto(&t, a.x + a.w - 20.0 - w, y + 6.0, 11.0, ui::M_APAGADO);
                         ui.rect(r(a.x + 8.0, y + 20.0, a.w - 28.0, 1.0), Color::new(0.75, 0.65, 0.45, 0.35));
                     }
+                    Renglon::Titulo(t) => ui.texto_ex(t, a.x + 12.0, y + 8.0, 12.5, Color::new(0.95, 0.88, 0.70, 1.0), true),
                     Renglon::Iconos(ic) => {
                         for (k, (g, n)) in ic.iter().enumerate() {
                             iconos.push((*g, n.clone(), r(a.x + 10.0 + k as f32 * 38.0, y + 3.0, 34.0, 34.0)));
@@ -308,11 +358,35 @@ mod tests {
         assert_eq!(sin_ver(nuevas.clone(), &nuevas).len(), 1);
     }
 
+    /// C-309: un día partido en títulos, cada uno con el dibujo de su tarjeta.
+    #[test]
+    fn un_dia_se_parte_en_titulos() {
+        let t = "## 30 de diciembre de 2026\n\n### Flechas que *pegan* <!-- flechas -->\n\n- Una.\n- Dos.\n\n### Arreglos\n\n- Tres.\n\n## 29 de diciembre de 2026\n\n- Cuatro.\n";
+        let d = leer(t);
+        let v: Vec<_> = d.iter().map(|d| (d.fecha.as_str(), d.titulo.as_str(), d.dibujo.as_str(), d.cuantos())).collect();
+        assert_eq!(
+            v,
+            [
+                ("30 de diciembre de 2026", "Flechas que *pegan*", "flechas", 2),
+                ("30 de diciembre de 2026", "Arreglos", "", 1),
+                ("29 de diciembre de 2026", "", "", 1),
+            ]
+        );
+        // Sin nada que comparar, el último día entero; con una parte vista, la que falta.
+        assert_eq!(sin_ver(d.clone(), &[]).len(), 2);
+        let v = sin_ver(d.clone(), &d[1..]);
+        assert_eq!((v.len(), v[0].titulo.as_str()), (1, "Flechas que *pegan*"));
+    }
+
     /// Las que se publican se entienden: ninguna marca de la página a la vista.
     #[test]
     fn las_novedades_del_repositorio_quedan_sin_marcas() {
         let d = leer(include_str!("../../../web/novedades.md"));
         assert!(!d.is_empty());
+        for d in &d {
+            assert!(!d.titulo.contains(['[', '<', '*']), "{}", d.titulo);
+            assert!(d.dibujo.is_empty() || crate::lanzador::hay_dibujo(&d.dibujo), "sin dibujo: {}", d.dibujo);
+        }
         for c in d.iter().flat_map(|d| &d.cambios) {
             assert!(!c.texto.contains("[[") && !c.texto.contains("](") && !c.texto.contains("**"), "{}", c.texto);
         }

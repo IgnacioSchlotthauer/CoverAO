@@ -24,11 +24,11 @@ Los piratas sólo venden pasajes a ciudades de tu bando o neutrales. Cuál es cu
 
 | Ejército | Nivel | Muertes de enemigos |
 |---|---|---|
-| Sagrada Orden | 25 | 15 |
-| Milicia Republicana | 25 | 15 |
+| Sagrada Orden | 40 | 15 |
+| Milicia Republicana | 40 | 15 |
 | Fuerzas del Caos | 40 | 30 |
 
-Hablá con el líder del ejército y escribí `/ENLISTAR`.
+Las muertes cuentan desde antes: podés juntarlas mientras llegás a nivel 40. Después hablá con el líder del ejército y escribí `/ENLISTAR`.
 
 ## Los rangos
 
@@ -36,8 +36,8 @@ Hay 10. Se sube con **méritos**: matar enemigos desde que te enlistaste. No cue
 
 | Rango | Méritos | Nivel | Días enlistado | Premio |
 |---|---|---|---|---|
-| 1 | – | 25 (Caos 40) | – | Título y las compras del Intendente |
-| 2 | 10 | 28 | 3 | 25.000 de oro |
+| 1 | – | 40 | – | Título y las compras del Intendente |
+| 2 | 10 | 40 | 3 | 25.000 de oro |
 | 3 | 25 | 40 | 7 | Armadura de 1.ª jerarquía |
 | 4 | 45 | 40 | 10 | Arma de facción |
 | 5 | 70 | 42 | 14 | 100.000 de oro |

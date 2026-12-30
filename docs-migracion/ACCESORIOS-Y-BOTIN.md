@@ -55,7 +55,7 @@ Republicana (815) y Ruinas Caóticas (793).
 
 ## Las gemas para fundar un clan
 
-Fundar pide una Gema Lunar, una Naranja, una Dorada y una Gris, más 5.000.000 de oro, nivel 40 (D-650) y 90 de
+Fundar pide una Gema Lunar, una Naranja, una Dorada y una Gris, más 30.000.000 de oro (D-652), nivel 40 (D-650) y 90 de
 Liderazgo (`Dat/Clanes.dat`).
 
 Cada jefe suelta una sola, muy raro:

@@ -4,58 +4,94 @@ Lo último que cambió en el juego.
 
 ## 30 de diciembre de 2026
 
+### El juego abre distinto <!-- castillo -->
+
+- Al abrir el juego ves el castillo en toda la ventana, las últimas novedades en tarjetas y qué se está bajando, con cuánto falta. Un clic en una tarjeta muestra sus cambios. Cuando está todo al día, el botón Jugar.
+- Desde ahí también se crea la cuenta, se reparan los archivos y se elige entrar solo cuando el juego está al día.
+- Si la ventana no entraba en el monitor, se cortaba abajo. Ahora se acomoda sola al abrir, al salir de la pantalla completa y al elegir un tamaño en Opciones, también con la pantalla de Windows al 125 o al 150 %.
+- El inicio de sesión y la lista de personajes ya no tienen franjas negras a los costados ni manchas detrás del logo.
+
+### Cofre de Reliquias: 28 armas nuevas <!-- reliquias -->
+
 - Cazando puede aparecer un [[Cofre de Reliquias]], muy de vez en cuando: más o menos uno cada 25 horas de caza, a cualquier nivel. Trae un arma para tu clase que no se vende, no se fabrica y no tira nadie. Se abre desde el nivel 30, y al 40 y al 50 trae mejores. Las clases de trabajo no lo pueden abrir, pero cualquiera lo puede vender a otro jugador o subastar cerrado.
 - Son 28 armas nuevas, con dibujo y efecto de fondo propios. Cada una tiene un potenciador: pega más rápido, te cura con el daño, atraviesa parte de la armadura, le saca más a las criaturas o gasta menos maná. Por ejemplo, la [[Hoja del Relámpago]], el [[Beso de Sangre]], el [[Arco del Asedio]] o el [[Báculo del Abismo Marino (DM +12)|Báculo del Abismo Marino]].
-- Si salís del juego montado, en la lista de personajes y en la web se te ve a pie, con tu ropa.
-- Las mascotas de los demás tienen la misma protección que su dueño: no se pueden atacar las de alguien de tu bando, ni en zona segura, ni las de un personaje de nivel bajo.
-- Orac: cuatro casas estaban con llave y no se podía entrar. Adentro están los intendentes del Caos, con el equipo de facción, y los mercaderes de subastas, general, magia, carpintería y minería.
-- Comercio entre jugadores: si el otro cambia o saca lo que ofreció, el comercio se cancela y los dos se enteran.
-- Los pedidos de amistad y de casamiento salen en un cartel chico y podés seguir jugando. Antes abrían una ventana que no te dejaba caminar ni usar pociones. Tampoco se pueden repetir a cada rato.
-- Correo: lo que te manda el juego con un objeto u oro llega siempre, aunque tengas la casilla llena.
+
+### Flechas que hacen lo que dicen <!-- flechas -->
+
+- Las flechas especiales del carpintero hacen lo que dice su nombre. La [[Flecha Envenenante]] envenena siempre. La [[Flecha Incendiaria]] prende fuego: saca 30 por segundo durante 3 segundos, y si acertás otra empieza de nuevo. Las dos pegan menos que las comunes.
+- La [[Flecha Paralizante]] sale 30 de cada 100 veces que acierta y dura 15 segundos. Una criatura queda sin moverse ni atacar. Un jugador no puede caminar, pero sí girar, pegar, tomar pociones y lanzar hechizos. Ahora lleva 40 de madera, antes 390.
+
+### Ejércitos y clanes <!-- ejercitos -->
+
+- A la Sagrada Orden y a la Milicia se entra desde el nivel 40, igual que al Caos (antes 25). El que ya estaba adentro sigue como estaba, y las muertes que juntás antes del 40 cuentan. Como los clanes son de los ejércitos, para entrar a uno también hace falta el 40.
+- Para fundar un clan hay que ser nivel 40 (antes 25), estar en un ejército y juntar 30.000.000 de oro (antes 5.000.000). Está pensado para ponerlo entre varios. Los clanes que ya existen siguen igual.
+- Clanes: `/CERRARCLAN` lleva a la ventana del clan. Antes lo cerraba de golpe y se perdían el oro y la bóveda.
+- Bóveda del clan: lo que no tiene precio, como las gemas, cuenta de a uno para el tope de cada día.
 - Clanes: si el líder no entra en 30 días, el mando pasa al que sigue y que sí esté jugando. El Segundo al mando también puede ofrecer la paz y la alianza.
-- Battle: el chat de voz del clan es el de tu clan de Battle.
-- Si no podés entrar, el juego te dice por qué y vuelve a la pantalla de entrada. Antes quedaba reconectando.
-- La consola ya no salta sola cuando subís a leer mensajes viejos.
-- Varios arreglos en la seguridad de las cuentas.
+- Las armas y armaduras de rango del ejército se entregan una sola vez. Si las perdés, las vende el Intendente.
+- Dejar el ejército con el escudo de rango puesto te desconectaba. Ya no.
+
+### Mascotas y monturas <!-- monturas -->
+
+- Las mascotas de los demás tienen la misma protección que su dueño: no se pueden atacar las de alguien de tu bando, ni en zona segura, ni las de un personaje de nivel bajo.
+- Las mascotas y el familiar vuelven con vos cuando termina una pelea contra otro jugador. Antes se quedaban plantados.
+- Si cambiás de mapa navegando ya no perdés la mascota: te espera en tierra firme y vuelve cuando bajás del barco.
+- La habilidad Provocar del elemental de tierra ahora sí hace que las criaturas vayan contra él.
+- Si salís del juego montado, en la lista de personajes y en la web se te ve a pie, con tu ropa.
+
+### Criaturas más bravas <!-- criaturas -->
+
 - Las criaturas del inframundo vuelven a aparecer cuando las matan. Antes se terminaban hasta que se reiniciaba el servidor. Pasaba con [[Dark XoGo]], [[Dark MaRcHaO]], [[Dark Greco]] y algunas más.
 - Las criaturas ya no reaparecen en lugares cerrados a los que no se puede entrar.
 - El [[Gran Dragón Azul]] ahora también tira hechizos: desde un barco no lo matás gratis.
 - Las arañas gigantes, las medusas, la [[Tejedora]] y otras criaturas venenosas ahora sí envenenan, y su veneno es más fuerte que el de una serpiente. Llevá pociones violetas.
 - Al revivir ya no seguís envenenado.
+
+### Objetos y oficios <!-- oficios -->
+
+- El [[Pendiente del Sacrificio]] cuida tus objetos a cualquier nivel y con cualquier clase. Se rompe al morir y no queda en el piso. El oro se cae igual.
+- La [[Lanza]] y la [[Lanza +1]] se usan en la mano, y ya no se tiran: el Guerrero y el Mercenario pegan con ellas a dos casillas. Como las otras armas largas, pegan un poco menos que las demás de su nivel.
+- El [[Carro de Minería]] no servía para nada. Ahora, si lo llevás puesto y morís, conservás 70 de cada 100 minerales.
+- La poción de invisibilidad que hacen los alquimistas ahora sí funciona: los que te tenían en pantalla dejan de verte.
+- Alquimia: salieron de la lista dos recetas que gastaban raíces y no servían para nada, la de Metamorfosis y el Portal.
+- Herrería y carpintería: cada clase fabrica lo que le muestra su ventana.
+- Si hacés otro clic para trabajar sin haber recuperado energía, el juego te avisa y la seguís recuperando. Antes podías pasar cinco minutos sin sacar nada.
+- Invocar criaturas te hace visible, como cualquier otro hechizo.
+- Textos corregidos en Palabra sagrada, Aura sagrada, Golpe certero, Remover Invisibilidad y Resucitar familiar. La ficha de los hechizos de área dice el tamaño verdadero.
+
+### Comercio, chat y torneos <!-- ciudad -->
+
+- Comercio entre jugadores: si el otro cambia o saca lo que ofreció, el comercio se cancela y los dos se enteran.
+- Los pedidos de amistad y de casamiento salen en un cartel chico y podés seguir jugando. Antes abrían una ventana que no te dejaba caminar ni usar pociones. Tampoco se pueden repetir a cada rato.
+- Correo: lo que te manda el juego con un objeto u oro llega siempre, aunque tengas la casilla llena.
+- Tienda Legión: si una compra te salió más barata por tener otra, se devuelve primero la más nueva.
+- Subastas: si vas ganando y subís tu oferta, o comprás ya, pagás sólo la diferencia.
+- Gritar funciona: lo leen todos los del mapa, y al que está lejos le aparece en la consola, uno cada 3 segundos. Antes no lo leía nadie.
+- Chat global: escribir con `;` adelante sigue las mismas reglas que `/GLOBAL`, con su espera y su nivel 5.
+- Susurrar a alguien que no tenés cerca te avisa que no le llega. Antes el mensaje se perdía sin decir nada.
+- Battle: el chat de voz del clan es el de tu clan de Battle.
+- Torneos: entrás a cada pelea sin veneno, parálisis ni ceguera de antes.
+- Torneos: cuando empieza una pelea, los que estaban en la sala con `/DUELO` vuelven a donde estaban. Antes frenaban el torneo. Si el servidor se reinicia, te vuelve la inscripción.
+- Entrar de nuevo con el mismo personaje ya no lo saca de una pelea antes de los 10 segundos, y tampoco se puede escapar a la sala de duelos o al deathmatch.
+- Dos jugadores ya no quedan parados en el mismo lugar al viajar: el segundo aparece al lado.
+
+### Arreglos <!-- taller -->
+
+- Orac: cuatro casas estaban con llave y no se podía entrar. Adentro están los intendentes del Caos, con el equipo de facción, y los mercaderes de subastas, general, magia, carpintería y minería.
+- Al salir a la lista de personajes, el que acabás de crear aparece siempre, y queda elegido el último con el que jugaste, aunque esté en la segunda página. La lista llega al instante.
+- En la ventana de salir, "Volver a la cuenta" ahora se llama **Cambiar personaje**.
+- Los carteles ya no abren una ventana que había que cerrar: lo que dicen sale en el chat, en Todo.
+- Si se te corta la conexión paralizado, al volver te falta lo mismo que te faltaba. Antes empezaba de nuevo.
+- Si no podés entrar, el juego te dice por qué y vuelve a la pantalla de entrada. Antes quedaba reconectando.
+- La consola ya no salta sola cuando subís a leer mensajes viejos.
+- Varios arreglos en la seguridad de las cuentas.
 - Los primeros 10 personajes de cada cuenta empiezan con todo el oro y las pociones, como siempre. Los que crees después, aunque hayas borrado otros, empiezan con 1.000 de oro y 50 pociones. Lo mismo desde el undécimo del día en la misma conexión.
 - Wiki: ahora están también los mapas de mar con criaturas, como el del Gran Dragón Azul y el de la [[Sirena]].
 - La misión del dungeon newbie pide serpientes en vez de gallinas salvajes. Antes, si llegabas a nivel 13 con la misión a medias, ya no la podías terminar.
 - Tutorial: si el premio no te entra en el inventario, queda en el piso.
-- Alquimia: salieron de la lista dos recetas que gastaban raíces y no servían para nada, la de Metamorfosis y el Portal.
-- Herrería y carpintería: cada clase fabrica lo que le muestra su ventana.
-- Tienda Legión: si una compra te salió más barata por tener otra, se devuelve primero la más nueva.
 - Los botones de seguro y de combate muestran la tecla que elegiste.
-- La poción de invisibilidad que hacen los alquimistas ahora sí funciona: los que te tenían en pantalla dejan de verte.
-- El [[Pendiente del Sacrificio]] cuida tus objetos a cualquier nivel y con cualquier clase. Se rompe al morir y no queda en el piso. El oro se cae igual.
-- La [[Lanza]] y la [[Lanza +1]] se usan en la mano, y ya no se tiran: el Guerrero y el Mercenario pegan con ellas a dos casillas. Como las otras armas largas, pegan un poco menos que las demás de su nivel.
-- El [[Carro de Minería]] no servía para nada. Ahora, si lo llevás puesto y morís, conservás 70 de cada 100 minerales.
-- Las flechas especiales del carpintero hacen lo que dice su nombre. La [[Flecha Envenenante]] envenena. La [[Flecha Incendiaria]] prende fuego: saca 30 por segundo durante 3 segundos, y si acertás otra empieza de nuevo. La [[Flecha Paralizante]], 30 de cada 100 veces que acierta, paraliza 4 segundos a una criatura o inmoviliza a un jugador. Pegan menos que las comunes.
-- Para fundar un clan hay que ser nivel 40 (antes 25), además de estar en un ejército. Los clanes que ya existen siguen igual.
-- Las mascotas y el familiar vuelven con vos cuando termina una pelea contra otro jugador. Antes se quedaban plantados.
-- Si cambiás de mapa navegando ya no perdés la mascota: te espera en tierra firme y vuelve cuando bajás del barco.
-- La habilidad Provocar del elemental de tierra ahora sí hace que las criaturas vayan contra él.
-- Si hacés otro clic para trabajar sin haber recuperado energía, el juego te avisa y la seguís recuperando. Antes podías pasar cinco minutos sin sacar nada.
-- Clanes: `/CERRARCLAN` lleva a la ventana del clan. Antes lo cerraba de golpe y se perdían el oro y la bóveda.
-- Bóveda del clan: lo que no tiene precio, como las gemas, cuenta de a uno para el tope de cada día.
-- Las armas y armaduras de rango del ejército se entregan una sola vez. Si las perdés, las vende el Intendente.
-- Dejar el ejército con el escudo de rango puesto te desconectaba. Ya no.
-- Torneos: entrás a cada pelea sin veneno, parálisis ni ceguera de antes.
 - Al morir, la fuerza y la agilidad de la pantalla vuelven a las tuyas.
-- Invocar criaturas te hace visible, como cualquier otro hechizo.
-- Textos corregidos en Palabra sagrada, Aura sagrada, Golpe certero, Remover Invisibilidad y Resucitar familiar. La ficha de los hechizos de área dice el tamaño verdadero.
 - Actualizaciones: si se te corta la bajada y sale otra versión, sigue con lo que ya tenías. Y se pueden tener dos juegos abiertos mientras se actualiza.
-- Gritar funciona: lo leen todos los del mapa, y al que está lejos le aparece en la consola, uno cada 3 segundos. Antes no lo leía nadie.
-- Chat global: escribir con `;` adelante sigue las mismas reglas que `/GLOBAL`, con su espera y su nivel 5.
-- Susurrar a alguien que no tenés cerca te avisa que no le llega. Antes el mensaje se perdía sin decir nada.
-- Entrar de nuevo con el mismo personaje ya no lo saca de una pelea antes de los 10 segundos, y tampoco se puede escapar a la sala de duelos o al deathmatch.
-- Dos jugadores ya no quedan parados en el mismo lugar al viajar: el segundo aparece al lado.
-- Subastas: si vas ganando y subís tu oferta, o comprás ya, pagás sólo la diferencia.
-- Torneos: cuando empieza una pelea, los que estaban en la sala con `/DUELO` vuelven a donde estaban. Antes frenaban el torneo. Si el servidor se reinicia, te vuelve la inscripción.
 - Si el sacerdote te estaba resucitando y salías del juego, el que entraba después podía revivir solo. Ya no.
 - Macros: usar la barca, la montura o la runa funciona con la tecla de uso automático, una vez por cada vez que la apretás.
 - Cambiar la contraseña ya no deja el botón esperando para siempre, y el nombre y la contraseña de una cuenta nueva tienen hasta 30 letras.
@@ -65,68 +101,93 @@ Lo último que cambió en el juego.
 
 ## 29 de diciembre de 2026
 
+### Monturas y barcas nuevas <!-- monturas -->
+
+- Tres monturas nuevas en los establos, para altos y bajos y para todas las clases: [[Corcel de Batalla (Altos)|Corcel de Batalla]] (nivel 34), [[Oso de Guerra (Altos)|Oso de Guerra]] (nivel 40) y [[León Blanco (Altos)|León Blanco]] (nivel 46).
+- Tres barcas nuevas, que hacen los carpinteros: [[Drakar]], [[Carabela]] y [[Fragata de Guerra]]. Y cada barca se ve como es: la Galera y el Galeón se veían igual que la Barca.
+- Tienda Legión: ocho monturas y barcas premium, que van apenas más rápido. Pegaso, Tigre de la Tormenta, Behemot de Lava y Dragón de Hueso corren un 25 % más que a pie, contra un 20 % de las otras monturas. Leviatán, Galera del Sol, Barco de Hielo y Barco Infernal navegan un 5 % más rápido.
+- Tienda Legión: el Corcel de Batalla, el Oso de Guerra, el León Blanco, el Drakar, la Carabela y la Fragata de Guerra también se venden como skins, para verlos sobre cualquier montura o barca. Se siguen consiguiendo jugando.
+- Tienda Legión: skins de montura (ciervo, lobo, grifo, caballo de fuego y draco) y de barca (pirata, cisne, élfica, fantasma y dragón). Se ven sobre cualquier montura o barca que uses, y se prueban antes de comprar.
 - Las monturas nuevas y las skins de montura son más grandes, del tamaño de las de siempre. Ahora va arriba tu personaje, con la ropa, el casco y el escudo que lleva puestos, o con sus skins. Antes tenían un jinete de capa gris que no era el tuyo.
 - Las doce caminan de nuevo: el paso es más suave, con las patas parejas, y la cola va para los dos lados.
 - Si te cambiás la ropa montado, los demás te siguen viendo montado.
-- Arreglado: con la Armadura de Placas Completa +2 (Bajos), al caminar hacia el oeste se veía un cofre en vez del personaje.
-- Las criaturas dejan [[Cofre de Pociones|cofres de pociones]] en vez de una o dos pociones sueltas. Cada cofre trae entre 100 y 500: azules y rojas si tu clase usa maná, o rojas con algunas amarillas y verdes si no. Salen unos dos por hora de caza en cualquier nivel, más seguido con las criaturas que más experiencia dan. Va derecho a tu inventario y se abre con doble clic; en grupo, cada uno tiene su propia suerte.
+
+### Skins con su propio efecto <!-- skins -->
+
 - Tienda Legión: 376 skins nuevas de armas, varias para cada una. Cada skin es otro dibujo y tiene su propio efecto de fondo: llamas, escarcha, rayos, plumas, hojas, almas y varios más. El [[Báculo de Garveloth (DM +20)|Báculo de Garveloth]], por ejemplo, puede ser un huevo de dragón, un colmillo, un árbol que rebrota o un eclipse.
 - Tienda Legión: los colores de una skin ahora se compran aparte y salen menos. Un color cuesta la cuarta parte de la skin, y los siete juntos, tres cuartas partes. Se pueden comprar con la skin o después. Las skins que ya compraste conservan sus ocho colores.
-- Tienda Legión: ocho monturas y barcas premium, que van apenas más rápido. Pegaso, Tigre de la Tormenta, Behemot de Lava y Dragón de Hueso corren un 25 % más que a pie, contra un 20 % de las otras monturas. Leviatán, Galera del Sol, Barco de Hielo y Barco Infernal navegan un 5 % más rápido.
-- Tienda Legión: el Corcel de Batalla, el Oso de Guerra, el León Blanco, el Drakar, la Carabela y la Fragata de Guerra también se venden como skins, para verlos sobre cualquier montura o barca. Se siguen consiguiendo jugando.
+- Tienda Legión: 48 skins nuevas. Hay 16 de ropa, para altos y bajos, 16 de cascos y gorros y 16 de escudos. Cada una es para una prenda y sus mejoras, y se puede probar antes de comprar. También hay 15 conjuntos, que cuestan un 20 % menos.
+- Tienda Legión: al elegir el color de una skin cambia sólo el adorno. En un báculo, la bola o el cristal; en una espada, las runas, la gema o la tela del puño. La madera y el metal quedan como son.
+- Tienda Legión: las skins de armas, ropa, cascos y escudos se pueden llevar en ocho colores. El color se elige al ponértela y se cambia cuando quieras. En las armas cambia también el brillo.
+- Tienda Legión: ahora cada aspecto es de un arma en particular. Hay 159: para cada espada, hacha, maza, lanza, daga, báculo, arco y ballesta que se consigue en el juego, y también para la [[Daga Arrojadiza]], el [[Shuriken]] y la [[Jabalina]]. El arma se sigue reconociendo.
+- Los aspectos de armas brillan: un contorno que late, en los más caros un reflejo que recorre el arma y, en los de 400 créditos, chispas.
+- Con un arma en la mano, "Para mí" muestra los aspectos de esa arma, y el probador, cómo brillan. Podés tener uno elegido para cada una.
+- Los aspectos que valían para todas las armas de un tipo ya no se venden. El que los compró los sigue usando en todas.
+- Tienda: 24 aspectos nuevos de armas y escudos, uno para cada tipo de arma, en tres niveles: del Viajero (simple), del Capitán (con grabados y dorados) y del Fénix (en llamas, brilla al caminar). La lista va del más simple al más trabajado.
 - Las skins de armas se veían más grandes que las armas comunes. Ahora tienen la misma medida.
+- En el probador de la tienda, el personaje se ve con las demás skins que llevás puestas, para ver cómo combinan.
+- Tienda Legión: cada aspecto se ve sólo sobre las piezas de su tipo. El de una espada, sobre espadas; el de una armadura, sobre armaduras y cotas; el de una túnica, sobre túnicas y ropa. Así siempre se nota con qué pelea el otro.
+- La solapa Aspectos abre con los que sirven para lo que llevás puesto. Podés tener uno elegido para cada tipo de pieza a la vez.
+
+### Caras, fotos y Premium <!-- ciudad -->
+
+- Al crear un personaje se eligen las caras de siempre, que son gratis. Las nuevas van en dos niveles: las de Premium (250 créditos, o gratis con Premium) y las de la tienda, que son las de mago, asesino y nigromante (400). El que ya tenía una la conserva.
+- Tienda Legión: Premium, 500 créditos por 30 días para toda la cuenta. Las caras de Premium salen gratis y cada semana recibís 75 créditos, 300 en total.
+- Caras nuevas: 156, una por clase para cada raza y género. Al crear un personaje aparece la de tu clase, y con las flechas elegís cualquier otra. Si ya tenés personaje, está en "Cambio de cabeza" de la tienda.
+- Las caras nuevas se ofrecen todas: al crear un personaje, en el cambio de cabeza y en el cambio de género salen las 13 de tu raza y género, con su nombre.
+- La cara con tu foto se parece más en el juego: el pelo y la barba toman el color de la foto, y los anteojos, el bigote y la barba se distinguen.
+- Personaje con tu foto: trae tres dibujos en vez de dos, y si no te ponés ninguno te devolvemos los créditos (dentro de las 24 horas y una vez cada 30 días).
+- Si ya te pusiste una cara hecha con tu foto, podés cambiar por otro de los dibujos de esa compra sin pagar, o borrarla.
+- Tres cabezas de elfo y de enano dejaban al personaje sin cabeza. Ya no aparecen, y si tenías una, al entrar te cambia sola a otra de tu raza.
+
+### Habilidades y combate <!-- combate -->
+
+- Las clases guerreras aprenden habilidades de combate desde el nivel 16. Son 22: tres propias para el Guerrero, el Mercenario, el Gladiador, el Cazador, el Paladín, el Asesino y el Ladrón, y [[Romper cadenas]] para soltarse de una parálisis. No gastan maná: cuestan vida o energía, duran hasta 6 segundos y casi todas tienen una contra. Las enseña Manuales; las del Paladín, Magia Paladín, y las del Asesino, Magia General. Está todo en [Controles](wiki/guias/controles.html).
 - Las hachas pegan en área: en manos de un Guerrero, un Mercenario o un Gladiador, el 35 % del golpe alcanza hasta a tres criaturas pegadas a la que atacás. Lo mismo la [[Flecha Eléctrica]] del Cazador. No afecta a jugadores, guardias ni jefes.
 - Los hechizos que dañan en área tienen 5 segundos de espera entre uno y otro. Los segundos que faltan se ven en los atajos y en la lista de hechizos. Los demás se pueden lanzar igual.
 - El Mago, el Nigromante, el Druida, el Clérigo y el Bardo hacen menos daño a las criaturas, así ninguna clase sube de nivel más rápido que las otras. Contra jugadores no cambia nada.
-- Tres monturas nuevas en los establos, para altos y bajos y para todas las clases: [[Corcel de Batalla (Altos)|Corcel de Batalla]] (nivel 34), [[Oso de Guerra (Altos)|Oso de Guerra]] (nivel 40) y [[León Blanco (Altos)|León Blanco]] (nivel 46).
-- Tres barcas nuevas, que hacen los carpinteros: [[Drakar]], [[Carabela]] y [[Fragata de Guerra]]. Y cada barca se ve como es: la Galera y el Galeón se veían igual que la Barca.
-- Tienda Legión: skins de montura (ciervo, lobo, grifo, caballo de fuego y draco) y de barca (pirata, cisne, élfica, fantasma y dragón). Se ven sobre cualquier montura o barca que uses, y se prueban antes de comprar.
-- Tienda Legión: 48 skins nuevas. Hay 16 de ropa, para altos y bajos, 16 de cascos y gorros y 16 de escudos. Cada una es para una prenda y sus mejoras, y se puede probar antes de comprar. También hay 15 conjuntos, que cuestan un 20 % menos.
-- La [[Túnica del Archimago]] y la Armadura de Cuero de Basilisco tienen dibujo propio, puestas y en el inventario.
-- Tienda Legión: al elegir el color de una skin cambia sólo el adorno. En un báculo, la bola o el cristal; en una espada, las runas, la gema o la tela del puño. La madera y el metal quedan como son.
-- Las clases guerreras aprenden habilidades de combate desde el nivel 16. Son 22: tres propias para el Guerrero, el Mercenario, el Gladiador, el Cazador, el Paladín, el Asesino y el Ladrón, y [[Romper cadenas]] para soltarse de una parálisis. No gastan maná: cuestan vida o energía, duran hasta 6 segundos y casi todas tienen una contra. Las enseña Manuales; las del Paladín, Magia Paladín, y las del Asesino, Magia General. Está todo en [Controles](wiki/guias/controles.html).
-- Al crear un personaje se eligen las caras de siempre, que son gratis. Las nuevas van en dos niveles: las de Premium (250 créditos, o gratis con Premium) y las de la tienda, que son las de mago, asesino y nigromante (400). El que ya tenía una la conserva.
-- Tienda Legión: Premium, 500 créditos por 30 días para toda la cuenta. Las caras de Premium salen gratis y cada semana recibís 75 créditos, 300 en total.
+- En modo combate, un clic derecho sobre una criatura que tenés al lado y le seguís pegando hasta que alguno de los dos se mueva. Las dos cosas se apagan en Opciones, solapa Mouse.
+- El Guerrero y el Mercenario pegan a dos casillas con lanzas y alabardas, si adelante no hay nadie ni nada. Pegan un poco menos que las otras armas de su nivel y son de dos manos. El Mercenario ya puede usar la [[Lanza]] y la [[Lanza +1]].
+- Ocho armas largas nuevas, de nivel 16 a 50: [[Partesana]] y [[Alabarda de Acero]] en las tiendas de Armas, [[Tridente]] en las del Pescador, y [[Lanza de Caballería]], [[Alabarda de Guerra]], [[Lanza del Vigía]], [[Alabarda Infernal]] y [[Lanza Astral]] las hace el herrero.
+- Entre jugadores, el golpe depende de dónde pega: en la cabeza hace un 30% más y en las piernas un 12% menos. En promedio pega lo mismo que antes.
+- No hay más golpe crítico: el daño sale del arma y de la parte del cuerpo.
+- Una criatura inmovilizada no camina, pero te pega si estás al lado y te sigue lanzando hechizos. Paralizada no hace ninguna de las dos cosas.
+- A los jefes se los puede paralizar o inmovilizar 3 segundos, una vez por minuto entre todos. El resto del tiempo alguien tiene que aguantarlos.
+- Los hechizos para cazar gastan más maná a medida que subís: un mago pasa de 50 por lanzamiento a nivel 16 a 450 con [[Furia de los elementos]]. En las demás clases con magia, según su maná.
 - Las criaturas van contra el primero que les pegó y no cambian con cada golpe. Lo dejan si muere, se hace invisible o se va de su vista; ahí siguen con el segundo. Los jefes también, pero ven a los invisibles.
+
+### Caza y botín <!-- criaturas -->
+
+- Las criaturas dejan [[Cofre de Pociones|cofres de pociones]] en vez de una o dos pociones sueltas. Cada cofre trae entre 100 y 500: azules y rojas si tu clase usa maná, o rojas con algunas amarillas y verdes si no. Salen unos dos por hora de caza en cualquier nivel, más seguido con las criaturas que más experiencia dan. Va derecho a tu inventario y se abre con doble clic; en grupo, cada uno tiene su propia suerte.
 - El oro de las criaturas y los jefes ya no cae al piso: entra directo a tu bolsillo. En grupo se reparte en partes iguales entre los que están cerca.
-- El sacerdote te cura con efecto y sonido, y espera 10 segundos entre una curación y otra. Revivir no tiene espera.
-- Un clic en un portal, o en la salida de un mapa, te dice a dónde lleva.
-- A los mercaderes no se les acaban más las cosas: cuando venden lo último, vuelven a tener. Pasaba con las flechas y los arcos.
-- En las tiendas, la bóveda y el inventario va en rojo también lo que todavía no podés usar por nivel.
-- El Newbie Dungeon tiene un vendedor de pociones, al lado del sacerdote.
-- La ventana de misiones dice en qué ciudad y en qué coordenadas está cada personaje, por ejemplo Markman (Ullathorpe 53, 28).
+- Cuando agarrás oro del piso, el chat lo dice en dorado y con la cantidad. Antes sólo cambiaba el número.
+- 110 criaturas tienen sonido de ataque según lo que son. El Golem de bronce y la Momia ya no suenan a flechazo.
+
+### Un clic y seguís trabajando <!-- oficios -->
+
+- Un clic y sigue solo. Con la herramienta equipada, un clic en el yacimiento, el árbol o el agua y seguís trabajando hasta quedarte sin energía; en la fragua, un clic funde todo. Ya no hace falta `F8`.
+- Los lingotes llevan 12 minerales de hierro, 24 de plata y 36 de oro. Con poca Minería se saca bastante más que antes, y lo mismo al talar, pescar y juntar raíces.
+- Minería: con más habilidad sacás más mineral por golpe, de 1 a 3 al empezar y de 3 a 6 con 100, en todas las clases. El Minero y el Herrero casi no fallan.
+- Que te peguen mientras trabajás ya no te devuelve la energía.
+- Al equipar el piquete, el hacha de leñador, la caña o la red, el juego te dice cómo se usan: `U`, clic donde trabajás y `F8` para seguir solo.
+- La barca ya no viene de regalo: es el premio de una tarea nueva del nivel 4, que enseña a trabajar.
+
+### Personajes nuevos <!-- ciudad -->
+
 - Los personajes nuevos empiezan con 300 pociones rojas en vez de 100, comida y bebida. Los que usan magia traen 300 azules, [[Proyectil mágico]] y [[Curar veneno]]; los demás, 50 pociones amarillas en lugar de las azules.
 - El Paladín tiene maná desde el nivel 1. A los que ya existían se les suma.
 - Las armas con las que se nace pegan menos que las primeras que se compran: el Martillo de Piedra pasa de 2 a 10 de golpe a 3 a 6, y bajan también el báculo, la daga y los nudillos de novato.
-- Cuando agarrás oro del piso, el chat lo dice en dorado y con la cantidad. Antes sólo cambiaba el número.
-- La barca ya no viene de regalo: es el premio de una tarea nueva del nivel 4, que enseña a trabajar.
-- Cada arma se ve en la mano como su ícono. Antes 92 armas compartían 9 dibujos: el [[Báculo del Deseo (DM +10)]] parecía el de un principiante. Son 83 dibujos nuevos, de báculos, espadas, dagas, hachas, mazas, arcos y ballestas.
-- Tienda Legión: las skins de armas, ropa, cascos y escudos se pueden llevar en ocho colores. El color se elige al ponértela y se cambia cuando quieras. En las armas cambia también el brillo.
-- En el probador de la tienda, el personaje se ve con las demás skins que llevás puestas, para ver cómo combinan.
-- Personaje con tu foto: trae tres dibujos en vez de dos, y si no te ponés ninguno te devolvemos los créditos (dentro de las 24 horas y una vez cada 30 días).
-- Los clanes son sólo de los ejércitos: Armada Real, Milicia o Caos, y todos los de un clan están en el mismo. Los clanes que ya existían conservan todo; para sumar gente, el líder los pasa a su ejército desde la ventana del clan.
-- Los hechizos para cazar gastan más maná a medida que subís: un mago pasa de 50 por lanzamiento a nivel 16 a 450 con [[Furia de los elementos]]. En las demás clases con magia, según su maná.
 - Al crear un personaje, cada atributo dice con cuánto conviene según tu clase y tu raza, y hay un botón para repartir los 40 puntos así. Podés armarlo distinto.
-- Minería: con más habilidad sacás más mineral por golpe, de 1 a 3 al empezar y de 3 a 6 con 100, en todas las clases. El Minero y el Herrero casi no fallan.
-- Lo que te equipa el Proveedor va a las casillas de equipo de abajo y no ocupa lugar en el inventario.
-- El pirata del puerto muestra los destinos por nombre y con su precio, en una lista. Elegís uno y viajás.
-- Al cambiar de arma, casco o escudo, el que te sacás se junta con los iguales que tengas en el inventario.
-- Si ya te pusiste una cara hecha con tu foto, podés cambiar por otro de los dibujos de esa compra sin pagar, o borrarla.
-- Un clic y sigue solo. Con la herramienta equipada, un clic en el yacimiento, el árbol o el agua y seguís trabajando hasta quedarte sin energía; en la fragua, un clic funde todo. Ya no hace falta `F8`.
-- En modo combate, un clic derecho sobre una criatura que tenés al lado y le seguís pegando hasta que alguno de los dos se mueva. Las dos cosas se apagan en Opciones, solapa Mouse.
-- Los lingotes llevan 12 minerales de hierro, 24 de plata y 36 de oro. Con poca Minería se saca bastante más que antes, y lo mismo al talar, pescar y juntar raíces.
-- Que te peguen mientras trabajás ya no te devuelve la energía.
+- El Newbie Dungeon tiene un vendedor de pociones, al lado del sacerdote.
+- La ventana de misiones dice en qué ciudad y en qué coordenadas está cada personaje, por ejemplo Markman (Ullathorpe 53, 28).
+
+### Dibujos, efectos y sonidos <!-- reliquias -->
+
+- Cada arma se ve en la mano como su ícono. Antes 92 armas compartían 9 dibujos: el [[Báculo del Deseo (DM +10)]] parecía el de un principiante. Son 83 dibujos nuevos, de báculos, espadas, dagas, hachas, mazas, arcos y ballestas.
 - Más de 190 ropas y armaduras se ven puestas como dicen su nombre y su ícono. El Ropaje del Merodeador ya no es un torso desnudo, y las armaduras de cuero no son todas la misma.
 - Los uniformes de facción y los conjuntos Glacial, Silvestre, Volcánico, Celestial y Abisal se ven igual en altos y en bajos.
 - Corregido: armaduras con la cabeza despegada del cuerpo, colores que titilaban al caminar y el escudo que a los enanos y gnomos les tapaba el pecho.
-- Lo que depositás va a la pestaña de la bóveda que tenés abierta, y Shift y doble clic guarda la pila entera.
-- Con la bóveda, una tienda o un intercambio abierto, los macros y los atajos no usan nada: ya no te tomás una poción por apretar Shift.
-- El modo combate y el seguro quedan como los dejaste la última vez.
-- El efecto de tu arma se ve también arriba de la montura y de la barca. Los colgantes, anillos, amuletos y orbes tienen el suyo, y se ve a la vez que el del arma.
-- Al equipar algo que tenés repetido va uno solo a su lugar y el resto queda en el inventario.
-- 110 criaturas tienen sonido de ataque según lo que son. El Golem de bronce y la Momia ya no suenan a flechazo.
-- El menú de la pluma, al lado del chat, no hacía nada y se sacó. La lista de canales ahora se puede cliquear.
-- En la consola, el chat global y los mensajes de los GM se leen mejor: tienen colores más claros.
+- La [[Túnica del Archimago]] y la Armadura de Cuero de Basilisco tienen dibujo propio, puestas y en el inventario.
 - Los íconos de 273 objetos nuevos se parecen ahora a los de siempre: sin el contorno negro ni los colores tan duros. En el inventario, la bóveda y las tiendas ya no se nota cuál es viejo y cuál es nuevo.
 - 47 de ellos tienen dibujo nuevo, sobre todo ropa que mostraba un muñeco o no se entendía, como la [[Armadura de Placas Celestiales]], la [[Túnica del Archimago]] o el [[Bacinete]].
 - Casi todos los hechizos tienen ahora su propio efecto: los de ataque salen del que los lanza y llegan al objetivo, otros caen del cielo, y las curas, mejoras e invocaciones tienen su símbolo o su círculo en el piso. El daño y los tiempos no cambian.
@@ -134,26 +195,13 @@ Lo último que cambió en el juego.
 - Corregido: las partículas del juego nuevo tenían el rojo y el azul cambiados, y el fuego se veía celeste. También en las antorchas de los mapas.
 - Quince hechizos que repetían sonido tienen uno propio, entre ellos doce metamorfosis, cada una con el de su animal.
 - Los efectos de sonido más fuertes suenan más bajo, y los hechizos que duraban hasta seis segundos ya no se amontonan en una pelea.
-- El Guerrero y el Mercenario pegan a dos casillas con lanzas y alabardas, si adelante no hay nadie ni nada. Pegan un poco menos que las otras armas de su nivel y son de dos manos. El Mercenario ya puede usar la [[Lanza]] y la [[Lanza +1]].
-- Tienda Legión: ahora cada aspecto es de un arma en particular. Hay 159: para cada espada, hacha, maza, lanza, daga, báculo, arco y ballesta que se consigue en el juego, y también para la [[Daga Arrojadiza]], el [[Shuriken]] y la [[Jabalina]]. El arma se sigue reconociendo.
-- Los aspectos de armas brillan: un contorno que late, en los más caros un reflejo que recorre el arma y, en los de 400 créditos, chispas.
-- Con un arma en la mano, "Para mí" muestra los aspectos de esa arma, y el probador, cómo brillan. Podés tener uno elegido para cada una.
-- Los aspectos que valían para todas las armas de un tipo ya no se venden. El que los compró los sigue usando en todas.
-- Ocho armas largas nuevas, de nivel 16 a 50: [[Partesana]] y [[Alabarda de Acero]] en las tiendas de Armas, [[Tridente]] en las del Pescador, y [[Lanza de Caballería]], [[Alabarda de Guerra]], [[Lanza del Vigía]], [[Alabarda Infernal]] y [[Lanza Astral]] las hace el herrero.
-- Entre jugadores, el golpe depende de dónde pega: en la cabeza hace un 30% más y en las piernas un 12% menos. En promedio pega lo mismo que antes.
-- No hay más golpe crítico: el daño sale del arma y de la parte del cuerpo.
-- Al equipar el piquete, el hacha de leñador, la caña o la red, el juego te dice cómo se usan: `U`, clic donde trabajás y `F8` para seguir solo.
-- La pantalla de inicio cambió: muestra estas novedades con los dibujos de los objetos nuevos, y desde ahí se abren las Opciones sin entrar al juego. La dirección del servidor quedó en "Cambiar dirección".
-- El botón Reparar del inicio revisa todos los archivos del juego y baja sólo los que falten o estén dañados.
-- Mientras se baja una actualización podés leer qué trae, y ves qué archivo va, cuántos faltan y cuánto pesan.
-- Opciones tiene una solapa Mouse: elegís qué hace cada botón, la ruedita para arriba y para abajo y, en Windows, los dos botones del costado. También el tamaño del puntero.
-- El Escudo de Hierro Remachado y la Rodela de Hierro se venden ahora en las tiendas de Armaduras.
+- El efecto de tu arma se ve también arriba de la montura y de la barca. Los colgantes, anillos, amuletos y orbes tienen el suyo, y se ve a la vez que el del arma.
 - El efecto de fondo de las armas ahora va con lo buena que es el arma: cuanto mejor, más grande y más vivo. Lo tienen 77 armas de todas las clases, y se ve el del arma que llevás aunque tenga un aspecto encima.
-- Una criatura inmovilizada no camina, pero te pega si estás al lado y te sigue lanzando hechizos. Paralizada no hace ninguna de las dos cosas.
-- A los jefes se los puede paralizar o inmovilizar 3 segundos, una vez por minuto entre todos. El resto del tiempo alguien tiene que aguantarlos.
-- Las caras nuevas se ofrecen todas: al crear un personaje, en el cambio de cabeza y en el cambio de género salen las 13 de tu raza y género, con su nombre.
-- El borde de lo que elegís en el inventario, los mercaderes y la bóveda es más fino y ya no tapa la cantidad.
-- El Proveedor de Nix estaba encerrado. Ahora está cerca del banquero.
+- El Báculo del Cuervo desaparecía al mirar a la izquierda. Ya se ve de todos lados.
+- Arreglado: con la Armadura de Placas Completa +2 (Bajos), al caminar hacia el oeste se veía un cofre en vez del personaje.
+
+### Ventanas y comodidades <!-- taller -->
+
 - Las ventanas son más simples, con la letra pareja y lo de siempre a mano:
   - La Guía de tu clase muestra lo mejor para tu nivel, tus mejores hechizos y lo que viene en los niveles siguientes. Los 50 niveles están en "Ver todos los niveles".
   - En la Subasta se busca, se elige el tipo y el orden. Lo demás está en "Filtros".
@@ -162,13 +210,27 @@ Lo último que cambió en el juego.
   - Herrero, Carpintero, Sastrería y Alquimia tienen el mismo marco que el mercader y la bóveda, y "Máx" pone cuántos podés hacer con lo que tenés.
   - En las ventanas del Battle, las reglas salen al pasar el mouse por "¿Cómo funciona?".
 - En la Subasta, los cascos y los escudos aparecen en su filtro. Antes salían como armaduras.
-- Tienda: 24 aspectos nuevos de armas y escudos, uno para cada tipo de arma, en tres niveles: del Viajero (simple), del Capitán (con grabados y dorados) y del Fénix (en llamas, brilla al caminar). La lista va del más simple al más trabajado.
-- El Báculo del Cuervo desaparecía al mirar a la izquierda. Ya se ve de todos lados.
-- Caras nuevas: 156, una por clase para cada raza y género. Al crear un personaje aparece la de tu clase, y con las flechas elegís cualquier otra. Si ya tenés personaje, está en "Cambio de cabeza" de la tienda.
-- Tres cabezas de elfo y de enano dejaban al personaje sin cabeza. Ya no aparecen, y si tenías una, al entrar te cambia sola a otra de tu raza.
-- La cara con tu foto se parece más en el juego: el pelo y la barba toman el color de la foto, y los anteojos, el bigote y la barba se distinguen.
-- Tienda Legión: cada aspecto se ve sólo sobre las piezas de su tipo. El de una espada, sobre espadas; el de una armadura, sobre armaduras y cotas; el de una túnica, sobre túnicas y ropa. Así siempre se nota con qué pelea el otro.
-- La solapa Aspectos abre con los que sirven para lo que llevás puesto. Podés tener uno elegido para cada tipo de pieza a la vez.
+- El borde de lo que elegís en el inventario, los mercaderes y la bóveda es más fino y ya no tapa la cantidad.
+- El sacerdote te cura con efecto y sonido, y espera 10 segundos entre una curación y otra. Revivir no tiene espera.
+- Un clic en un portal, o en la salida de un mapa, te dice a dónde lleva.
+- A los mercaderes no se les acaban más las cosas: cuando venden lo último, vuelven a tener. Pasaba con las flechas y los arcos.
+- En las tiendas, la bóveda y el inventario va en rojo también lo que todavía no podés usar por nivel.
+- Los clanes son sólo de los ejércitos: Armada Real, Milicia o Caos, y todos los de un clan están en el mismo. Los clanes que ya existían conservan todo; para sumar gente, el líder los pasa a su ejército desde la ventana del clan.
+- Lo que te equipa el Proveedor va a las casillas de equipo de abajo y no ocupa lugar en el inventario.
+- El pirata del puerto muestra los destinos por nombre y con su precio, en una lista. Elegís uno y viajás.
+- Al cambiar de arma, casco o escudo, el que te sacás se junta con los iguales que tengas en el inventario.
+- Lo que depositás va a la pestaña de la bóveda que tenés abierta, y Shift y doble clic guarda la pila entera.
+- Con la bóveda, una tienda o un intercambio abierto, los macros y los atajos no usan nada: ya no te tomás una poción por apretar Shift.
+- El modo combate y el seguro quedan como los dejaste la última vez.
+- Al equipar algo que tenés repetido va uno solo a su lugar y el resto queda en el inventario.
+- El menú de la pluma, al lado del chat, no hacía nada y se sacó. La lista de canales ahora se puede cliquear.
+- En la consola, el chat global y los mensajes de los GM se leen mejor: tienen colores más claros.
+- La pantalla de inicio cambió: muestra estas novedades con los dibujos de los objetos nuevos, y desde ahí se abren las Opciones sin entrar al juego. La dirección del servidor quedó en "Cambiar dirección".
+- El botón Reparar del inicio revisa todos los archivos del juego y baja sólo los que falten o estén dañados.
+- Mientras se baja una actualización podés leer qué trae, y ves qué archivo va, cuántos faltan y cuánto pesan.
+- Opciones tiene una solapa Mouse: elegís qué hace cada botón, la ruedita para arriba y para abajo y, en Windows, los dos botones del costado. También el tamaño del puntero.
+- El Escudo de Hierro Remachado y la Rodela de Hierro se venden ahora en las tiendas de Armaduras.
+- El Proveedor de Nix estaba encerrado. Ahora está cerca del banquero.
 
 ## 28 de diciembre de 2026
 

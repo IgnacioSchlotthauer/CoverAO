@@ -992,9 +992,10 @@ impl Anim {
 
 /// Nombres de las imágenes incrustadas (ver [`Recursos::incrustada`]).
 #[cfg(test)]
-const INCRUSTADAS: [&str; 17] = [
+const INCRUSTADAS: [&str; 18] = [
     "conjuros",
-    "cargando",
+    "lanzador-fondo",
+    "lanzador-logo",
     "modocombate",
     "nomodocombate",
     "modoseguro",
@@ -1054,8 +1055,9 @@ fn bytes_incrustada(nombre: &str) -> &'static [u8] {
         // C-195: los fondos con el logo del juego (ver [`reemplazo_incrustado`]).
         "conectar" => include_bytes!("../assets/clasica/conectar.jpg"),
         "cuenta" => include_bytes!("../assets/clasica/cuenta.jpg"),
-        // C-283: el fondo de la pantalla de actualización.
-        "cargando" => include_bytes!("../assets/clasica/cargando.jpg"),
+        // C-309: la pintura del castillo sin letras y el logo suelto, para el lanzador.
+        "lanzador-fondo" => include_bytes!("../assets/lanzador/fondo.jpg"),
+        "lanzador-logo" => include_bytes!("../assets/lanzador/logo.png"),
         "creapj" => include_bytes!("../assets/clasica/creapj.jpg"),
         // C-195: las tablas de madera del panel oscuro (`assets/clasica/logo/madera.py`).
         "panel-madera" => include_bytes!("../assets/clasica/panel-madera.jpg"),

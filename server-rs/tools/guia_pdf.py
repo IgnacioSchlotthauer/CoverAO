@@ -653,8 +653,7 @@ def capitulo_clase(c):
         L.append(h2('Armaduras de facción', toc=False))
         ropa = D.ropa_de_faccion(c)
         otras = sum(1 for ej in fac for i in fac[ej] if not D.es_bajos(i) and i not in ropa)
-        L.append(Paragraph('Se entra a la Armada Real o la Milicia a nivel 25 y al Caos a nivel 40 (con enemigos '
-                           'muertos). Abajo, la ropa que el noble le da a esta clase con /RECOMPENSA (cada una tiene '
+        L.append(Paragraph(f'Se entra a los tres ejércitos a nivel {D.ENLISTAR} (con enemigos muertos). Abajo, la ropa que el noble le da a esta clase con /RECOMPENSA (cada una tiene '
                            'su versión Bajos)' + (f'; el intendente le vende además otras {otras} del mismo tipo '
                            '(las de otras clases que esta clase también puede vestir).' if otras else '.'),
                            ST['chico']))

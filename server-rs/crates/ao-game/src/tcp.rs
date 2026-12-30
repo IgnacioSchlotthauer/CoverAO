@@ -2241,11 +2241,11 @@ impl World {
         Ok(())
     }
 
-    /// `WriteAddPj` (Protocol.bas:16845). Un error descarta el paquete.
+    /// `WriteAddPj` (Protocol.bas:16845). Un error descarta el paquete: falta ese personaje en la lista.
     pub fn write_add_pj(&mut self, ui: i16, name_user: &str, index: u8) {
         match self.build_add_pj(name_user, index) {
             Ok(p) => self.write(ui, &p),
-            Err(e) => tracing::debug!("WriteAddPj({name_user}): {e}"),
+            Err(e) => tracing::warn!("WriteAddPj({name_user}): {e}: no se ve en su cuenta"),
         }
     }
 
@@ -2258,9 +2258,9 @@ impl World {
         if ao_protocol::cuerpos::es_montura(body) {
             body = CharFile::load_from(&leer).map_or(body, |c| self.cuerpo_a_pie(&c));
         }
-        let casco = cbyte(g("INIT", "Casco"))?;
-        let weapon = cbyte(g("INIT", "Arma"))?;
-        let shield = cbyte(g("INIT", "Escudo"))?;
+        // P-329: un dibujo que no entra en el byte se muestra sin él; antes faltaba el personaje entero.
+        let byte = |k: &str| u8::try_from(g("INIT", k) as i64).unwrap_or(0);
+        let (casco, weapon, shield) = (byte("Casco"), byte("Arma"), byte("Escudo"));
         let nivel = cbyte(g("STATS", "ELV"))?;
         let asd2 = cint(val(&read_field(
             1,

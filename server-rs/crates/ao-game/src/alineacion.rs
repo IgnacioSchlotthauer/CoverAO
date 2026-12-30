@@ -226,6 +226,16 @@ impl World {
         Ok(())
     }
 
+    /// ¿Es el segundo `/RETIRAR` en un minuto? El primero sólo queda anotado: el que llama explica qué se pierde.
+    pub(crate) fn confirma_retiro(&mut self, ui: i16) -> bool {
+        let t = self.tactual();
+        let p = &mut self.users[ui as usize].flags.retirar_pedido;
+        let si = *p != 0 && t.wrapping_sub(*p) <= CONFIRMAR_RETIRO_MS;
+        // 0 significa "sin pedido": un tick 0 real se guarda como 1.
+        *p = if si { 0 } else if t == 0 { 1 } else { t };
+        si
+    }
+
     /// D-094 #5: `/RETIRAR` sin pertenecer a un ejército (`HandleRetirarFaccion` de V0.9,
     /// V09/Protocol.bas:15529-15570): el ciudadano o republicano de nivel 15 o más y sin clan
     /// pasa a renegado y su hogar a Rinkel. Como el cliente no pregunta, hay que escribirlo dos
@@ -262,11 +272,7 @@ impl World {
             );
             return Ok(true);
         }
-        let t = self.tactual();
-        let pedido = self.users[ui as usize].flags.retirar_pedido;
-        if pedido == 0 || t.wrapping_sub(pedido) > CONFIRMAR_RETIRO_MS {
-            // 0 significa "sin pedido": un tick 0 real se guarda como 1.
-            self.users[ui as usize].flags.retirar_pedido = if t == 0 { 1 } else { t };
+        if !self.confirma_retiro(ui) {
             self.write_console_msg(
                 1,
                 ui,
@@ -276,9 +282,7 @@ impl World {
             return Ok(true);
         }
         {
-            let u = &mut self.users[ui as usize];
-            u.flags.retirar_pedido = 0;
-            let f = &mut u.faccion;
+            let f = &mut self.users[ui as usize].faccion;
             f.renegado = 1;
             f.ciudadano = 0;
             f.republicano = 0;

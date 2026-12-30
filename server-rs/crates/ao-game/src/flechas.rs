@@ -133,7 +133,7 @@ impl World {
                 self.write(vic, &ServerPacket::ParalizeOK);
                 self.se_ve_como(COMO_INMOVILIZAR, vic, true, true);
                 self.write_console_msg(2, ui, &format!("¡Tu flecha inmovilizó a {el}!"), font::FIGHT);
-                self.write_console_msg(2, vic, &format!("¡La flecha de {yo} te inmovilizó!"), font::FIGHT);
+                self.write_console_msg(2, vic, &format!("¡La flecha de {yo} te inmovilizó! Podés girar, pegar y lanzar hechizos."), font::FIGHT);
             }
         }
         Ok(())
@@ -253,8 +253,26 @@ impl World {
         en == Some(f.mapa) && jugador(f.por.0, &f.por.1) == Some(f.mapa) && self.arena_entre(f.por.0, &f.blanco) == f.arena
     }
 
+    /// Los 2 s sin que otro golpe paralice corren desde que se suelta, aunque sea antes de tiempo (Remover Parálisis,
+    /// una poción, el familiar...): si no, el que se sacaba una flecha de 15 s quedaba a salvo hasta 17 s.
+    fn pausa_desde_que_se_suelta(&mut self) {
+        let hasta = self.get_tick_count().wrapping_add(PAUSA_CRIATURA_MS);
+        let ultimo = self.last_user.max(0) as usize;
+        for f in self.users.iter_mut().skip(1).take(ultimo).map(|u| &mut u.flags) {
+            if f.golpe_paraliza_hasta > hasta && f.paralizado == 0 && f.inmovilizado == 0 {
+                f.golpe_paraliza_hasta = hasta;
+            }
+        }
+        for f in self.npcs.iter_mut().map(|n| &mut n.flags) {
+            if f.golpe_paraliza_hasta > hasta && f.paralizado == 0 && f.inmovilizado == 0 {
+                f.golpe_paraliza_hasta = hasta;
+            }
+        }
+    }
+
     /// Una vez por segundo.
     pub(crate) fn flechas_segundo(&mut self) {
+        self.pausa_desde_que_se_suelta();
         // Una muerte apaga otros: se busca cada uno de nuevo.
         for id in self.fuegos.iter().map(|f| f.id).collect::<Vec<_>>() {
             let Some(k) = self.fuegos.iter().position(|f| f.id == id) else { continue };

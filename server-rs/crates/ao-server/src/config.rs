@@ -616,6 +616,9 @@ pub struct Compat {
     /// Los clanes son de los ejércitos: Armada Real, Milicia o Caos (D-612). Necesita `clanes_con_roles`.
     #[serde(default = "yes")]
     pub clanes_de_faccion: bool,
+    /// Nivel para entrar a la Sagrada Orden y a la Milicia (D-651). El original pide 25; el Caos, siempre 40.
+    #[serde(default = "cuarenta")]
+    pub nivel_enlistarse: u8,
     /// Sonidos propios (número > 255) para el cliente nuevo; el VB6 oye el original (D-448).
     #[serde(default = "yes")]
     pub sonidos_ext: bool,
@@ -924,6 +927,9 @@ fn diez() -> i16 {
 fn sesenta() -> i32 {
     60
 }
+fn cuarenta() -> u8 {
+    40
+}
 fn yes() -> bool {
     true
 }
@@ -1017,6 +1023,7 @@ impl Default for Compat {
             casa_subastas: true,
             clanes_con_roles: true,
             clanes_de_faccion: true,
+            nivel_enlistarse: cuarenta(),
             sonidos_ext: true,
             conjuros: true,
             timers_paralisis: true,

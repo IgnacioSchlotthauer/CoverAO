@@ -8966,3 +8966,74 @@ costo del original (15, 20 y 390 de madera).
 Pedido del dueño (P-321): "el clan se debe fundar cuando SOS facción y para ser facción precisas lvl 40". `Dat/Clanes.dat`, `Nivel=40` (era 25), como
 CoverAO V0.9 e Imperium Clásico. Estar en un ejército ya se pedía (`clanes_de_faccion`). El Liderazgo sigue en 90, que se alcanza en el nivel 36.
 Los clanes que ya existen no cambian. El nivel para entrar a cada ejército no se tocó: 25 la Sagrada Orden y la Milicia, 40 el Caos.
+
+## D-651 — A los tres ejércitos se entra desde el nivel 40
+
+Pedido del dueño (P-323): "si lo subo, los tres quedan en 40 […] Si". El VB6 pedía 25 en la Armada y la Milicia (`ModFacciones.bas:102`, `:172`) y 40 en
+el Caos. Opción nueva `[compat] nivel_enlistarse`: 40 en el servidor, 25 si no está la opción en el mundo de las pruebas del original. El que ya estaba
+adentro conserva todo, con el nivel que tenga; las muertes de antes de los 40 cuentan. Los rangos que pedían menos de 40 quedan sin efecto en ese dato.
+El que entró antes y todavía no llega a 40 confirma con un segundo `/RETIRAR`: si se va no puede volver hasta tenerlo. Como a un clan entran sólo los de su
+ejército (D-612), en la práctica también es desde el 40.
+
+## D-652 — Fundar un clan cuesta 30.000.000 de oro
+
+Pedido del dueño (P-324): "deberia ser algo juntable entre 3 y 5 personas. No se si 5 millones quizas sea muy facil". `Dat/Clanes.dat`, `Oro=30000000`
+(era 5.000.000). Con lo que mide `tools/economia.py`, un personaje de nivel 40 lleva ahorrados unos 40 millones y junta unos 0,6 por hora: entre cinco
+son 6 millones cada uno (unas 10 horas de caza) y entre tres 10 millones (unas 17); solo, unas 50 horas. Se junta con `/TRANSFERIR`.
+
+## D-653 — La Flecha Paralizante dura 15 segundos y cuesta 40 de madera
+
+Pedido del dueño (P-325). Reemplaza los 4 segundos y los 390 de madera de D-649. `Madera=40`, `DuracionEfecto=15000`.
+
+- A una criatura: no se mueve ni ataca. A los jefes, 3 segundos por minuto, como siempre (D-593).
+- A un jugador: "suele permitirles moverse y lanzar hechizos". Queda inmovilizado (D-523): no camina, pero gira, pega, toma pociones y lanza hechizos.
+  La diferencia de nivel lo acorta y al soltarse tiene la pausa de las demás parálisis. El aviso al que la recibe lo dice.
+- Duelos del Cazador contra todas las clases (`MATRIZ_FLECHA`, 20 por rival), porcentaje que gana sin y con pociones: nivel 30, 79 y 80; nivel 40, 88 y
+  91; nivel 50, 85 y 89. Con la flecha común a nivel 50 gana 89: la de 15 segundos no lo desbalancea, porque pega menos.
+
+- Los 2 segundos sin que otro golpe paralice (nudillos, orbe y flecha, D-411) corren desde que se suelta. Contaban desde el final de la parálisis entera: el
+  que se la sacaba con Remover quedaba a salvo de otra flecha hasta 17 segundos.
+- El que se desconecta paralizado vuelve con lo que le faltaba, y si podía girar y pegar sigue pudiendo (`[MODOS] Paralisis`). El VB6 le ponía la parálisis
+  entera (20 s) y la dura.
+
+## D-654 — El personaje nuevo aparece siempre en la lista de la cuenta
+
+Reporte del dueño (P-329): "cuando creo un personaje y despues salgo todavia no se refresca y no aparece". Creando uno de cada clase y raza y saliendo con
+`/SALIR`, en las pruebas y con el cliente de verdad, aparece siempre; no se reprodujo tal cual. Se cerraron los tres caminos por los que podía faltar:
+
+- La lista muestra de a 10 y volvía a la primera página: con más de 10 personajes el nuevo queda en la segunda y no se ve. Ahora queda elegido el último con
+  el que se jugó, en su página.
+- `WriteAddPj` tiraba el personaje entero si el dibujo del arma, el casco o el escudo no entraba en un byte. Se muestra sin ese dibujo. Lo que igual falle
+  queda como aviso en el registro del servidor.
+- El nombre de la cuenta se usaba como se había escrito al entrar; ahora se normaliza (`UCase`, sin espacios en las puntas) también al crear y al entrar.
+
+Al cliente nuevo la lista le llega pegada a la salida: la espera de un segundo (D-065) es sólo para el `Hunter AO.exe`.
+
+## C-309 — El lanzador
+
+Pedido del dueño (P-326), con una captura de la pantalla de actualización y otra del lanzador de Imperium: "queda muy feo esto […] no podemos armar algo
+mas lindo y prolijo". Reemplaza la pantalla de C-283.
+
+- `ao-client/src/lanzador.rs` dibuja en toda la ventana (`visible`), no en el recuadro de 800×600: el castillo, las novedades en tarjetas, y abajo qué se
+  hace, cuánto falta y Jugar. `actualizar.rs` lleva la búsqueda. Todo lo que muestra está incrustado: en Windows un archivo abierto no se reemplaza.
+- Al terminar espera a que se toque Jugar o Enter; con `[juego] entrar_directo` pasa solo si está al día. Si falló, lo dice y deja reintentar o entrar.
+- Reparar y Crear cuenta andan desde ahí. `--reparar` ya no se arrastra al reabrir.
+- Las novedades se parten en `### Título <!-- dibujo -->` dentro de cada día. Un cliente viejo saltea esos renglones y muestra la lista seguida.
+  `novedades-vistas.txt`, al lado del programa, guarda las que había al tocar Jugar: lo nuevo sigue marcado después de que el juego se reabre.
+- Dibujos: `tools/graficos_nuevos/lanzador.py`, escenas del juego (orden `escena` de `bench.rs`). El castillo sin letras sale de las dos pinturas originales
+  (`assets/clasica/logo/rehacer_logo.py`), y de ahí también los fondos del inicio de sesión y de la cuenta, que tenían manchas detrás del logo.
+- La ventana se achica sin deformarse y se centra si no entra en el monitor: la del reporte se cortaba abajo. `pantalla::poner_tamano` es el único lugar que
+  da el tamaño (al abrir, al salir de la pantalla completa y desde Opciones) y cuenta la escala de Windows. Con "completa sin bordes" el lanzador ya sale así.
+- Con dos juegos abiertos, si el otro instaló la versión nueva, éste se vuelve a abrir al tocar Jugar. Las opciones se guardan sin pisar lo del otro.
+- Con "Buscar actualizaciones" apagado el lanzador se ve igual, sin buscar. Sin sincronizar con la pantalla dibuja 60 cuadros por segundo como mucho, y
+  minimizado, 10.
+- El inicio de sesión y la cuenta llevan la pintura a los costados en vez de franjas negras.
+- `COVERAO_DEMO_LANZADOR=buscando|comparando|bajando|listo|apagado|fallo|sinred` muestra cada etapa sin servidor.
+
+## C-310 — Cambiar personaje, carteles en el chat y el nivel de `/MOD`
+
+- "Volver a la cuenta" se llama "Cambiar personaje" (P-330).
+- `ShowSignal` escribe "El cartel dice: ..." en el chat, que se ve en Todo (P-334: "yo ni abriria un modal, pondria el texto en el chat TODO nomas"). El VB6
+  dibujaba una tabla de madera sobre el mundo. Con varios clics seguidos sale una vez.
+- `/MOD` nivel (P-331) llegaba a 255 porque el campo es un byte. El panel ofrece hasta 60, el tope del servidor (D-450), y explica que cambia sólo el número: la
+  vida, el maná y el golpe no se recalculan, como en el VB6. Para subir como jugando está la opción de experiencia.
