@@ -203,7 +203,9 @@ cosa y el servidor hace otra (paredes que se atraviesan, salidas que no andan).
 ### Subir `datos-editados/`
 
 Lo guardado queda en `datos-editados/Maps/` (`mapaN.csm` y, si hace falta, `mapaN.dat`). Hacé
-commit y push de esa carpeta (`git add datos-editados && git commit -m "Mapa 1" && git push`):
+commit y push de esa carpeta (`git add datos-editados server-rs/web/novedades.md && git commit -m "Mapa 1" && git push`),
+con una línea en `server-rs/web/novedades.md` que cuente el cambio, o `[sin novedades]` en el mensaje si no
+se nota jugando (sin una de las dos no se despliega). El botón **Publicar** del editor de datos lo hace solo:
 
 - el pipeline copia esos mapas **encima** de los originales en el servidor y lo reinicia;
 - los `.csm` también van en el parche del cliente, así que los jugadores los reciben solos al abrir

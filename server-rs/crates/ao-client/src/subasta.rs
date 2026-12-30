@@ -161,6 +161,15 @@ pub fn comando_publicar(slot: Option<usize>, it: Option<&Item>, cant: &str, inic
     Ok(format!("CASA PUBLICAR {} {c} {ini} {ya} {h}", s + 1))
 }
 
+/// El oro que ya tengo puesto en el lote, si voy ganando.
+fn ya_puesto(l: &LoteSubasta) -> i64 {
+    if l.estado == estado_lote::GANANDO {
+        l.oferta as i64
+    } else {
+        0
+    }
+}
+
 /// `CASA OFERTAR id monto` (o el motivo por el que no).
 pub fn comando_ofertar(l: &LoteSubasta, monto: &str, oro: i64) -> Result<String, String> {
     if l.estado == estado_lote::MIO {
@@ -170,7 +179,8 @@ pub fn comando_ofertar(l: &LoteSubasta, monto: &str, oro: i64) -> Result<String,
     if m < l.minima as i64 {
         return Err(format!("La oferta mínima es {}.", miles(l.minima as i64)));
     }
-    if m > oro {
+    // Quien va ganando paga sólo la diferencia (D-648).
+    if m - ya_puesto(l) > oro {
         return Err("No tenés ese oro encima.".into());
     }
     Ok(format!("CASA OFERTAR {} {m}", l.id))
@@ -183,6 +193,8 @@ const S_EXPLORAR: usize = 0;
 const S_PUBLICAR: usize = 1;
 const S_MIAS: usize = 2;
 const S_OFERTAS: usize = 3;
+/// Recordatorio del pie de la ventana.
+const PIE: &str = "Lo que ganás y el oro de lo que vendés llegan por correo: /CORREO frente a un banquero.";
 
 /// La ventana de la casa de subastas.
 #[derive(Default)]
@@ -316,7 +328,7 @@ impl App {
         let (t, c) = match &v.aviso {
             Some((t, true)) => (t.clone(), Color::new(1.0, 0.55, 0.45, 1.0)),
             Some((t, false)) => (t.clone(), O_TEXTO),
-            None => ("Lo que ganás y el oro de lo que vendés llegan por correo (cualquier buzón).".to_string(), O_APAGADO),
+            None => (PIE.to_string(), O_APAGADO),
         };
         self.sb_texto(&t, x0, pie, ancho, 12.0, c);
         if let Some(c) = &accion {
@@ -518,7 +530,7 @@ impl App {
             }
         }
         if l.compra_ya > 0 {
-            let alcanza = self.user.oro as i64 >= l.compra_ya as i64;
+            let alcanza = self.user.oro as i64 >= l.compra_ya as i64 - ya_puesto(&l);
             if self.ui.boton_oscuro(r(x, y + 66.0, w, 26.0), &format!("Comprar ya por {}", miles(l.compra_ya as i64)), alcanza) && alcanza {
                 accion = Some(format!("CASA COMPRAR {}", l.id));
             }
@@ -662,8 +674,12 @@ impl App {
         if idx.is_empty() {
             self.ui.rect(lista, Color::new(0.0, 0.0, 0.0, 0.55));
             self.ui.borde(lista, O_DORADO_OSC);
-            let t = if ofertas { "No ofertaste en ninguna subasta abierta." } else { "No tenés subastas abiertas. Publicá desde la solapa \"Publicar\"." };
-            self.ui.texto_caja(t, lista, Alin::Centro, 12.0, O_APAGADO, false, Trazo::Sombra);
+            let t = if ofertas {
+                "No ofertaste en ninguna subasta abierta.".to_string()
+            } else {
+                format!("No tenés subastas abiertas. Publicá desde la solapa \"{}\".", SOLAPAS[S_PUBLICAR])
+            };
+            self.ui.texto_caja(&t, lista, Alin::Centro, 12.0, O_APAGADO, false, Trazo::Sombra);
         }
         for (k, f) in self.sb_filas(lista, idx.len(), FILA, &mut v.scroll) {
             let l = v.lotes[idx[k]].clone();
@@ -755,6 +771,19 @@ pub fn demo(app: &mut App, arg: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// C-308: quien va ganando paga sólo la diferencia; y los textos dicen dónde están las cosas.
+    #[test]
+    fn subir_la_propia_oferta() {
+        let mut l = lote(7, "Espada", 2, 1, 1000, 1000, 5000, 3600);
+        l.minima = 1050;
+        assert!(comando_ofertar(&l, "1050", 50).is_err());
+        l.estado = estado_lote::GANANDO;
+        assert_eq!(comando_ofertar(&l, "1050", 50).as_deref(), Ok("CASA OFERTAR 7 1050"));
+        assert!(comando_ofertar(&l, "1051", 50).is_err());
+        assert!(PIE.contains("/CORREO") && !PIE.contains("buzón"));
+        assert_eq!(SOLAPAS[S_PUBLICAR], "Vender");
+    }
 
     #[allow(clippy::too_many_arguments)]
     fn lote(id: i32, nombre: &str, tipo: u8, nivel: u8, ini: i32, oferta: i32, ya: i32, rest: i32) -> LoteSubasta {

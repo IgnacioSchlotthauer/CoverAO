@@ -79,8 +79,17 @@ impl World {
     /// Destino de un warp de `ui`: el pedido si se puede estar parado ahí; si está bloqueado o
     /// fuera de los bordes, la baldosa libre más cercana (si no hay ninguna, el pedido).
     pub fn destino_warp_valido(&self, ui: i16, map: i16, x: i16, y: i16) -> VbResult<(i16, i16)> {
-        if !self.opts.posiciones_validas || !self.mapa_valido(map) || self.baldosa_caminable(map, x, y) {
+        if !self.opts.posiciones_validas || !self.mapa_valido(map) {
             return Ok((x, y));
+        }
+        if self.baldosa_caminable(map, x, y) {
+            let otro = self.tile(map, x, y)?.user_index;
+            if otro == 0 || otro == ui {
+                return Ok((x, y));
+            }
+            // D-648: ocupada por otro jugador: la de al lado, en tierra o en agua como la pedida.
+            let agua = self.hay_agua(map, x, y);
+            return Ok(self.baldosa_libre_cercana(ui, map, x, y, agua)?.unwrap_or((x, y)));
         }
         let b = self.borders;
         let (cx, cy) = (x.clamp(b.min_x, b.max_x), y.clamp(b.min_y, b.max_y));

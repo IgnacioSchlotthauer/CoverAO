@@ -112,6 +112,8 @@ pub struct EstadoMundo {
 pub struct EstadoSocial {
     pub ultimo_global: Option<i32>,
     pub ultimo_fmsg: Option<i32>,
+    /// El último grito que salió por la consola de los que estaban lejos.
+    pub ultimo_grito: Option<i32>,
     pub ultimo_texto: String,
     pub ultimo_texto_t: i32,
     /// Dónde abrió el buzón por última vez (el correo se usa al lado del buzón).
@@ -258,6 +260,28 @@ impl World {
         self.users[ui as usize].flags.privilegios
             & (player_type::ADMIN | player_type::DIOS | player_type::SEMI_DIOS | player_type::CONSEJERO)
             != 0
+    }
+
+    /// D-648: el grito les llega por la consola a los del mapa que están lejos, con el silencio de los GMs y una
+    /// espera. A los que lo ven les sale siempre, como cuando se habla.
+    pub(crate) fn puede_gritar_lejos(&mut self, ui: i16) -> bool {
+        if self.es_gm_mute(ui) {
+            return true;
+        }
+        let nombre = self.users[ui as usize].name.to_uppercase();
+        self.cargar_mutes();
+        if self.sociales.mutes.get(&nombre).is_some_and(|&hasta| hasta > ahora_unix()) {
+            self.info(ui, "Los administradores te silenciaron: el grito sólo lo ven los que tenés cerca.");
+            return false;
+        }
+        let ahora = self.tactual();
+        let pasaron = self.users[ui as usize].social.ultimo_grito.map(|t| ahora.wrapping_sub(t));
+        if pasaron.is_some_and(|p| (0..INTERVALO_FMSG_MS).contains(&p)) {
+            self.info(ui, "Gritaste recién: esta vez sólo te leen los que tenés cerca.");
+            return false;
+        }
+        self.users[ui as usize].social.ultimo_grito = Some(ahora);
+        true
     }
 
     /// Chequeos comunes del chat global y de facción. Devuelve el texto limpio.

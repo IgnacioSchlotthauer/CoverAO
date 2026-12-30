@@ -128,6 +128,7 @@ impl World {
     pub fn gmb_unload_frm_main(&mut self) {
         // D-645: el reto en curso queda empatado; si no, el primero en salir perdía la apuesta.
         self.terminar_reto(None, "");
+        self.torneo_al_apagar();
         for i in 1..=self.max_users {
             if self.users[i as usize].conn_id != -1 {
                 self.close_socket(i, true);
@@ -985,17 +986,14 @@ impl World {
         if self.obj(t_obj).map(|o| o.name.is_empty()).unwrap_or(true) {
             return;
         }
-        self.write_console_msg(
-            1,
-            ui,
-            "ATENCION: FUERON CREADOS ***100*** ITEMS!, TIRE Y /DEST LOS QUE NO NECESITE!!",
-            font::GUILD,
-        );
         // Sin datos suficientes el VB6 da NotEnoughData: `HandleIncomingData` sólo hace
         // FlushBuffer y los bytes quedan en la cola (R-091).
         let Ok(amount) = self.users[ui as usize].incoming_data.read_integer() else {
             return;
         };
+        // D-648: el VB6 decía siempre 100.
+        let aviso = format!("ATENCION: FUERON CREADOS ***{amount}*** ITEMS!, TIRE Y /DEST LOS QUE NO NECESITE!!");
+        self.write_console_msg(1, ui, &aviso, font::GUILD);
         let pos = self.users[ui as usize].pos;
         self.tirar_item_al_piso(
             pos,
@@ -1411,25 +1409,16 @@ impl World {
             return;
         }
         let n = self.gmb_name(ui);
-        self.gmb_log_gm(&n, &format!("Ha alterado la contraseña de {user_name}"));
+        self.gmb_log_gm(&n, &format!("Quiso alterar la contraseña de {user_name}"));
         if user_name.is_empty() || copy_from.is_empty() {
             self.gmb_info(ui, "usar /APASS <pjsinpass>@<pjconpass>");
             return;
         }
-        match (self.gmb_charfile(&user_name), self.gmb_charfile(&copy_from)) {
-            (Some(dst), Some(src)) => {
-                let pass = get_var(&src, "INIT", "Password");
-                Self::gmb_wv(&dst, "INIT", "Password", Some(&pass));
-                self.gmb_info(
-                    ui,
-                    &format!("Password de {user_name} ha cambiado por la de {copy_from}"),
-                );
-            }
-            _ => self.gmb_info(
-                ui,
-                &format!("Alguno de los PJs no existe {user_name}@{copy_from}"),
-            ),
-        }
+        // D-648: el VB6 escribía la del personaje, que no se usa para entrar. La de la cuenta no se toca desde acá (D-561).
+        self.gmb_info(
+            ui,
+            "La contraseña es de la cuenta, no del personaje, y no se cambia desde acá. El jugador la recupera en la pantalla de entrada, con \"¿Olvidaste la contraseña?\".",
+        );
     }
 
     /// `HandleAlterMail` (Protocol.bas:12307).
@@ -1441,14 +1430,13 @@ impl World {
             self.gmb_info(ui, "usar /AEMAIL <pj>-<nuevomail>");
             return;
         }
-        if let Some(p) = self.gmb_charfile(user_name) {
-            Self::gmb_wv(&p, "CONTACTO", "Email", Some(new_mail));
-            self.gmb_info(ui, &format!("Email de {user_name} cambiado a: {new_mail}"));
-        } else {
-            self.gmb_info(ui, &format!("No existe el charfile {user_name}.chr"));
-        }
+        // D-648: como la contraseña, el mail que vale es el de la cuenta.
+        self.gmb_info(
+            ui,
+            "El mail es de la cuenta: lo cambia el jugador en Opciones, Cuenta. Si perdió el mail, /SINCODIGO cuenta saca el código y se le ofrece confirmar otro.",
+        );
         let n = self.gmb_name(ui);
-        self.gmb_log_gm(&n, &format!("Le ha cambiado el mail a {user_name}"));
+        self.gmb_log_gm(&n, &format!("Quiso cambiar el mail de {user_name}"));
     }
 
     /// `HandleAlterName` (Protocol.bas:12215).
@@ -1458,6 +1446,14 @@ impl World {
         }
         if user_name.is_empty() || new_name.is_empty() {
             self.gmb_info(ui, "Usar: /ANAME origen@destino");
+            return Ok(());
+        }
+        if self.en_battle() {
+            self.gmb_info(ui, "En el Battle cada uno se cambia el nombre con /CAMBIARNOMBRE.");
+            return Ok(());
+        }
+        if self.nombre_con_permisos(user_name) {
+            self.gmb_info(ui, "Los permisos del staff van por nombre: a ese personaje no se le puede cambiar.");
             return Ok(());
         }
         if self.name_index(user_name) > 0 {
@@ -1487,25 +1483,26 @@ impl World {
             );
             return Ok(());
         }
-        let nuevo_ok = !(new_name.contains(['\\', '/']) || new_name.contains(".."));
-        if !nuevo_ok || self.gmb_charfile(new_name).is_some() {
-            self.gmb_info(ui, "El nick solicitado ya existe");
+        // D-648: el VB6 copiaba el personaje, baneaba el viejo y no cambiaba la cuenta: el jugador lo perdía.
+        // Ahora es el mismo cambio de nombre de la tienda, sin cobrarlo.
+        if let Some(m) = crate::premium::nombre_invalido(new_name) {
+            self.gmb_info(ui, &m);
             return Ok(());
         }
-        let dst = self.paths.charfile(&ucase(new_name));
-        std::fs::copy(&src, &dst).map_err(|_| VbError::FileNotFound)?;
-        self.gmb_info(ui, "Transferencia exitosa");
-        Self::gmb_wv(&src, "FLAGS", "Ban", Some("1"));
-        let cant = self.gmb_cant_penas(user_name)? as i32;
-        Self::gmb_wv(&src, "PENAS", "Cant", Some(&(cant + 1).to_string()));
+        let Some(cuenta) = self.cuenta_de_personaje(user_name) else {
+            self.gmb_info(ui, "Ese personaje no está en ninguna cuenta.");
+            return Ok(());
+        };
+        if let Some(m) = self.nombre_no_disponible(new_name, &cuenta) {
+            self.gmb_info(ui, &m);
+            return Ok(());
+        }
+        if let Err(e) = self.renombrar_personaje(&cuenta, user_name, new_name) {
+            self.gmb_info(ui, &format!("No se pudo cambiar el nombre: {e}"));
+            return Ok(());
+        }
+        self.gmb_info(ui, &format!("Listo: {user_name} ahora se llama {new_name}."));
         let n = self.gmb_name(ui);
-        let pena = format!(
-            "{}: BAN POR Cambio de nick a {} {}",
-            lcase(&n),
-            ucase(new_name),
-            self.fecha_hora()
-        );
-        Self::gmb_wv(&src, "PENAS", &format!("P{}", cant + 1), Some(&pena));
         self.gmb_log_gm(
             &n,
             &format!("Ha cambiado de nombre al usuario {user_name}. Ahora se llama {new_name}"),

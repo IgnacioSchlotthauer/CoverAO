@@ -284,15 +284,20 @@ impl World {
     /// `CheckForSameName` (GameLogic.bas:381). Marca al otro usuario como saliendo.
     pub fn check_for_same_name(&mut self, name: &str) -> bool {
         let target = name.to_uppercase();
-        for i in 1..=self.last_user {
-            let u = &mut self.users[i as usize];
-            if u.flags.user_logged && u.name.to_uppercase() == target {
-                u.counters.saliendo = true;
-                u.counters.salir = 1;
-                return true;
-            }
+        let Some(i) = (1..=self.last_user).find(|&i| {
+            let u = &self.users[i as usize];
+            u.flags.user_logged && u.name.to_uppercase() == target
+        }) else {
+            return false;
+        };
+        // D-648: en medio de una pelea sale como con /SALIR: a la vista y con la espera de siempre (D-437).
+        let en_combate = self.espera_combate_runa(i) > 0;
+        if en_combate {
+            self.cerrar_usuario(i);
         }
-        false
+        let c = &mut self.users[i as usize].counters;
+        (c.saliendo, c.salir) = (true, if en_combate { c.salir.max(1) } else { 1 });
+        true
     }
 
     /// `EsNewbie`.

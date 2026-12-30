@@ -144,10 +144,9 @@ impl App {
             }
         }
         let b = sub(f, 124.0, 162.0, 110.0, 24.0);
-        if self
-            .ui
-            .boton_ex(b, "Susurrar", elegido.as_ref().is_some_and(|e| e.conectado))
-        {
+        // El susurro sólo le llega a quien se tiene a la vista (C-308).
+        let cerca = elegido.as_ref().is_some_and(|e| e.conectado && self.a_la_vista(&e.nombre.to_uppercase()).is_some());
+        if self.ui.boton_ex(b, "Susurrar", cerca) {
             if let Some(e) = &elegido {
                 self.escribiendo = true;
                 self.texto_chat = format!("\\{} ", e.nombre.replace(' ', "+"));

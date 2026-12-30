@@ -401,3 +401,24 @@ fn resucitar_con_el_sacerdote() {
     w.accion(ui, np.map, np.x, np.y - 1).unwrap();
     assert!(!w.users[ui as usize].flags.resucitando);
 }
+
+/// D-648: el que se va mientras lo resucita un sacerdote no le deja la resurrección al siguiente en su lugar.
+#[test]
+fn la_resurreccion_no_la_hereda_otro() {
+    let mut w = mundo();
+    let ui = guerrero(&mut w);
+    w.users[ui as usize].flags.resucitando = true;
+    w.users[ui as usize].flags.resucitar_completo = true;
+    w.reset_user_slot(ui);
+    let f = &w.users[ui as usize].flags;
+    assert!(!f.resucitando && !f.resucitar_completo);
+    // Ni sigue de una muerte a la otra.
+    let ui = guerrero(&mut w);
+    w.users[ui as usize].flags.resucitando = true;
+    w.users[ui as usize].flags.resucitar_completo = true;
+    let t = w.tactual();
+    w.users[ui as usize].counters.intervalo_revive = t - 6000;
+    w.user_die(ui);
+    w.do_resucitar(ui).unwrap();
+    assert_eq!(w.users[ui as usize].flags.muerto, 1);
+}

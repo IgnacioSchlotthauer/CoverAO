@@ -78,6 +78,8 @@ struct Salida {
     consolas: Vec<(u8, String)>,
     extras: Vec<PaqueteExtra>,
     show_correo: bool,
+    /// Lo que se ve sobre las cabezas.
+    dialogos: Vec<String>,
 }
 
 impl Salida {
@@ -131,6 +133,7 @@ impl Srv {
                             out.msgs.push(chat);
                         }
                         ServerPacket::ShowCorreo => out.show_correo = true,
+                        ServerPacket::ChatOverHead { chat, .. } => out.dialogos.push(chat),
                         _ => {}
                     }
                     i += n;
@@ -259,6 +262,96 @@ fn obj_comun(w: &World) -> i16 {
 
 fn compat_todo() -> &'static str {
     "chat_global = true\ntransferir_oro = true\ncorreo = true\nretos = true\nsubastas = true\narenas_duelo = true"
+}
+
+/// D-648: el prefijo ';' del cliente (`Talk` 3) sigue las reglas del chat global.
+#[test]
+fn punto_y_coma_sigue_las_reglas_del_global() {
+    let mut s = Srv::nuevo(compat_todo());
+    let (ca, a) = s.pj(1, "Uno", true);
+    let (cb, _) = s.pj(2, "Dos", false);
+    let (cg, g) = s.pj(3, "Tres", true);
+    s.w.users[g as usize].flags.privilegios = ao_data::consts::player_type::DIOS;
+    let dice = |s: &mut Srv, t: &str| {
+        s.drain(cb);
+        let m = s.enviar(ca, &ClientPacket::Talk { chat: t.into(), talk_mode: 3 });
+        (m, s.drain(cb))
+    };
+    let (_, d) = dice(&mut s, "hola~255~0~0");
+    assert!(d.consolas.contains(&(3, "[Global] Uno: hola25500".into())), "{d:?}");
+    let (m, d) = dice(&mut s, "otra");
+    assert!(m.dice("Esperá 10 segundo") && d.msgs.is_empty(), "{m:?} {d:?}");
+    s.pasar_ms(20_000);
+    s.w.users[a as usize].stats.elv = 2;
+    let (m, d) = dice(&mut s, "soy nuevo");
+    assert!(m.dice("Tenés que ser nivel 5") && d.msgs.is_empty(), "{m:?} {d:?}");
+    s.w.users[a as usize].stats.elv = 20;
+    s.cmd(cg, "MUTEGLOBAL Uno 5");
+    let (m, d) = dice(&mut s, "me callaron");
+    assert!(m.dice("te silenciaron del chat global") && d.msgs.is_empty(), "{m:?} {d:?}");
+}
+
+/// D-648: el grito lo leen todos los del mapa: los que lo ven, sobre la cabeza; los demás, en la consola.
+#[test]
+fn gritar_se_lee_en_el_mapa() {
+    let mut s = Srv::nuevo(compat_todo());
+    let (ca, a) = s.pj(1, "Uno", true);
+    let (cb, _) = s.pj(2, "Dos", true);
+    let (cc, c) = s.pj(3, "Tres", true);
+    let (cd, d) = s.pj(4, "Cuatro", true);
+    let p = s.w.users[a as usize].pos;
+    assert_ne!(p.map, a, "si no, la prueba no dice nada");
+    let lejos = (10..=90)
+        .flat_map(|y| (10..=90).map(move |x| (x, y)))
+        .find(|&(x, y)| ((x - p.x).abs() > 30 || (y - p.y).abs() > 30) && s.w.legal_pos(p.map, x, y, false, true).unwrap())
+        .unwrap();
+    s.w.warp_user_char(c, p.map, lejos.0, lejos.1, false).unwrap();
+    s.w.warp_user_char(d, 1, 50, 50, false).unwrap();
+    for x in [ca, cb, cc, cd] {
+        s.drain(x);
+    }
+    let m = s.enviar(ca, &ClientPacket::Talk { chat: "a mí".into(), talk_mode: 2 });
+    assert_eq!((m.dialogos, m.msgs.len()), (vec!["a mí".to_string()], 0));
+    assert_eq!(s.drain(cb).dialogos, ["a mí"]);
+    let m = s.drain(cc);
+    assert!(m.dice("[Uno] grita: a mí") && m.dialogos.is_empty(), "{m:?}");
+    let m = s.drain(cd);
+    assert!(m.msgs.is_empty() && m.dialogos.is_empty(), "{m:?}");
+    // Enseguida, o silenciado por un GM, sólo lo ven los que están cerca.
+    let grita = |s: &mut Srv, t: &str| {
+        s.enviar(ca, &ClientPacket::Talk { chat: t.into(), talk_mode: 2 });
+        (s.drain(cb).dialogos, s.drain(cc).msgs.len())
+    };
+    assert_eq!(grita(&mut s, "otra"), (vec!["otra".to_string()], 0));
+    s.pasar_ms(4_000);
+    assert_eq!(grita(&mut s, "va"), (vec!["va".to_string()], 1));
+    s.pasar_ms(4_000);
+    s.w.users[d as usize].flags.privilegios = ao_data::consts::player_type::DIOS;
+    s.cmd(cd, "MUTEGLOBAL Uno 5");
+    assert_eq!(grita(&mut s, "callado"), (vec!["callado".to_string()], 0));
+}
+
+/// D-648: el que va a la cárcel en medio de un reto lo pierde y no sale de la cárcel cuando el reto termina.
+#[test]
+fn a_la_carcel_en_medio_de_un_reto() {
+    let mut s = Srv::nuevo(compat_todo());
+    let (ca, a) = s.pj(1, "Uno", true);
+    let (cb, b) = s.pj(2, "Dos", true);
+    for ui in [a, b] {
+        s.w.users[ui as usize].stats.gld = 1000;
+    }
+    s.cmd(ca, "RETAR Dos 300");
+    s.cmd(cb, "RETAR Uno");
+    assert!(s.w.sociales.reto.is_some());
+    s.w.encarcelar(b, 5, "Gm").unwrap();
+    assert!(s.w.sociales.reto.is_none());
+    assert_eq!((s.w.users[a as usize].stats.gld, s.w.users[b as usize].stats.gld), (1300, 700));
+    assert_eq!(vb6compat::ini::get_var(&s.w.paths.charfile("Dos"), "STATS", "GLD"), "700");
+    let carcel = s.w.users[b as usize].pos.map;
+    assert_ne!(carcel, 34);
+    s.enviar(cb, &ClientPacket::SinDuelo);
+    let u = &s.w.users[b as usize];
+    assert_eq!((u.pos.map, u.flags.en_duelo, u.counters.pena), (carcel, 0, 5));
 }
 
 #[test]
@@ -506,7 +599,7 @@ fn correo_con_objeto_y_oro_aunque_no_este() {
     // Sin estar en un buzón no se manda.
     let enviar = |slot, cant, oro| PaqueteExtraCliente::CorreoEnviar { destino: "Dos".into(), mensaje: "Tomá, para vos".into(), slot, cantidad: cant, oro };
     let m = s.extra(ca, &enviar(0, 0, 0));
-    assert!(m.dice("Tenés que estar en el banco"), "{m:?}");
+    assert!(m.dice("Tenés que estar frente a un banquero"), "{m:?}");
     // Lejos del banquero, /CORREO sólo dice cuántas cartas hay.
     let m = s.cmd(ca, "CORREO");
     assert!(m.dice("hacé clic en un banquero") && !m.show_correo, "{m:?}");

@@ -945,8 +945,7 @@ impl App {
                 }
             }
             TipoLista::Sos => {
-                let nombre = sel.clone().unwrap_or_default();
-                let nombre = nombre.split(" - ").next().unwrap_or("").to_string();
+                let nombre = crate::gm::nick_del_sos(sel.as_deref().unwrap_or(""));
                 if self.ui.boton_ex(r(a.x + 12.0, y, 100.0, 26.0), "Ir", hay) {
                     self.enviar(C::GoToChar {
                         user_name: nombre.clone(),
@@ -1542,6 +1541,8 @@ impl App {
     // ------------------------------------------------------------------ Opciones
 
     pub fn abrir_opciones(&mut self) {
+        // Lo que se cambió con una tecla o un comando (C-308): si no, al aceptar volvía el valor viejo.
+        self.cfg.con_lo_de_ahora(self.mundo.nombres, self.mostrar_fps, self.recordar);
         self.v.opciones = Some(VOpciones {
             cfg: self.cfg.clone(),
             ..Default::default()

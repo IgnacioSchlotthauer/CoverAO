@@ -39,10 +39,13 @@ pub fn es_comando_de_cuenta(texto: &str) -> bool {
     c == "BORRARPJ" || c == "RECUPERAR" || crate::codigos::es_comando(&c)
 }
 
+/// Largo máximo del nombre y de la contraseña de una cuenta: lo que deja escribir la pantalla de entrada.
+pub const MAX_CLAVE: usize = 30;
+
 /// Contraseña que se puede guardar en el `.cnt` (como la valida el cliente).
 pub fn clave_valida(c: &str) -> bool {
     !c.is_empty()
-        && c.chars().count() <= 30
+        && c.chars().count() <= MAX_CLAVE
         && c.trim() == c
         && !c.chars().any(|ch| ch.is_control() || (ch as u32) > 0xFF)
 }

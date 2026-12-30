@@ -80,6 +80,16 @@ pub struct Torneo {
 }
 
 impl Torneo {
+    /// Un personaje anotado cambió de nombre.
+    fn renombrar(&mut self, viejo: &str, nuevo: &str) {
+        let pelea = self.pelea.iter_mut().flat_map(|p| [&mut p.a, &mut p.b]);
+        for n in self.inscriptos.iter_mut().chain(&mut self.pendientes).chain(&mut self.ganadores).chain(pelea) {
+            if n.eq_ignore_ascii_case(viejo) {
+                *n = nuevo.to_string();
+            }
+        }
+    }
+
     fn sigue(&self, n: &str) -> bool {
         self.pendientes.iter().chain(self.ganadores.iter()).any(|x| x.eq_ignore_ascii_case(n))
             || self.pelea.as_ref().is_some_and(|p| p.a.eq_ignore_ascii_case(n) || p.b.eq_ignore_ascii_case(n))
@@ -352,6 +362,30 @@ impl World {
     }
 
     /// Cancela el torneo: devuelve las inscripciones si no empezó y saca a los de la sala.
+    pub(crate) fn torneo_renombrar(&mut self, viejo: &str, nuevo: &str) {
+        if let Some(t) = self.torneos.actual.as_mut() {
+            t.renombrar(viejo, nuevo);
+        }
+    }
+
+    /// Le suma oro al banco de un personaje desconectado, si todavía existe.
+    fn oro_al_banco(&self, nombre: &str, oro: i32) {
+        let path = self.paths.charfile(nombre);
+        if !crate::sociales::nombre_valido(nombre) || !path.is_file() {
+            return;
+        }
+        let b: i64 = vb6compat::ini::get_var(&path, "STATS", "BANCO").trim().parse().unwrap_or(0);
+        let _ = vb6compat::ini::write_var(&path, "STATS", "BANCO", Some(&(b + oro as i64).min(MAXORO as i64).to_string()));
+    }
+
+    /// D-648: el servidor se apaga y el torneo vive sólo en memoria: se devuelve todo, también si ya había empezado.
+    pub(crate) fn torneo_al_apagar(&mut self) {
+        if let Some(t) = self.torneos.actual.as_mut() {
+            t.en_curso = false;
+            self.cancelar_torneo("El torneo se canceló: el servidor se reinicia.");
+        }
+    }
+
     fn cancelar_torneo(&mut self, motivo: &str) {
         let Some(t) = self.torneos.actual.take() else { return };
         if let Some(p) = &t.pelea {
@@ -369,10 +403,9 @@ impl World {
                 let ui = self.usuario_conectado(n);
                 if ui > 0 {
                     self.devolver_oro(ui, t.inscripcion);
-                } else if crate::sociales::nombre_valido(n) {
-                    let path = self.paths.charfile(n);
-                    let b: i64 = vb6compat::ini::get_var(&path, "STATS", "BANCO").trim().parse().unwrap_or(0);
-                    let _ = vb6compat::ini::write_var(&path, "STATS", "BANCO", Some(&(b + t.inscripcion as i64).min(MAXORO as i64).to_string()));
+                    self.guardar_ahora(ui);
+                } else {
+                    self.oro_al_banco(n, t.inscripcion);
                 }
             }
         }
@@ -434,6 +467,16 @@ impl World {
         if !self.mapa_valido(sala) {
             self.cancelar_torneo("El torneo se canceló: la sala de duelos no está disponible.");
             return Ok(());
+        }
+        // D-648: un reto termina solo por tiempo; los que entraron con /DUELO, no: le dejan la sala al torneo.
+        if self.map_info(sala)?.num_users > 0 && self.sociales.reto.is_none() {
+            for i in 1..=self.last_user {
+                let u = &self.users[i as usize];
+                if u.flags.user_logged && u.flags.en_duelo == 1 && u.pos.map == sala {
+                    self.info(i, "Torneo> La sala de duelos la usa el torneo: volviste a donde estabas. Probá /DUELO cuando termine.");
+                    self.sacar_de_sala_torneo(i);
+                }
+            }
         }
         if self.map_info(sala)?.num_users > 0 {
             if !p.aviso_ocupada {
@@ -564,6 +607,11 @@ impl World {
     /// Al salir del juego: el que se va peleando pierde; el que sale de la sala vuelve a donde
     /// estaba antes de guardarse.
     pub fn torneo_abandono(&mut self, ui: i16) {
+        self.torneo_dejar(ui, "se desconectó en plena pelea");
+    }
+
+    /// Saca a `ui` de la pelea en la que está, si está en una: pasa el rival.
+    pub(crate) fn torneo_dejar(&mut self, ui: i16, motivo: &str) {
         if !self.opts.torneos {
             return;
         }
@@ -576,7 +624,7 @@ impl World {
             .is_some_and(|p| p.en_sala && (p.a.eq_ignore_ascii_case(&n) || p.b.eq_ignore_ascii_case(&n)));
         if en_pelea {
             self.sacar_de_sala_torneo(ui);
-            self.retirar_del_torneo(&n, "se desconectó en plena pelea");
+            self.retirar_del_torneo(&n, motivo);
         }
     }
 
@@ -702,10 +750,8 @@ impl World {
         if ui > 0 {
             self.devolver_oro(ui, premio);
             self.write_console_msg(1, ui, &format!("¡Ganaste el torneo! Cobraste {premio} monedas de oro."), font::GUILD);
-        } else if crate::sociales::nombre_valido(&campeon) {
-            let path = self.paths.charfile(&campeon);
-            let b: i64 = vb6compat::ini::get_var(&path, "STATS", "BANCO").trim().parse().unwrap_or(0);
-            let _ = vb6compat::ini::write_var(&path, "STATS", "BANCO", Some(&(b + premio as i64).min(MAXORO as i64).to_string()));
+        } else {
+            self.oro_al_banco(&campeon, premio);
         }
         self.anunciar_torneo(&format!("¡{campeon} es el campeón del torneo y se lleva {premio} monedas de oro!"));
         self.append_log("Torneos.log", &[format!("{} campeón {campeon}: {premio} ({} jugadores)", self.fecha_hora(), t.inscriptos.len())]);

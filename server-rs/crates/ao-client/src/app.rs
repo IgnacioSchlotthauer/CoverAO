@@ -1353,6 +1353,7 @@ impl App {
             c.se_corto();
         }
         self.desconectar_voz();
+        self.tutorial = Default::default(); // C-308: era del personaje que salió.
         let nombres = self.mundo.nombres;
         self.mundo = Mundo::new();
         self.mundo.nombres = nombres;

@@ -325,6 +325,14 @@ impl App {
         ));
     }
 
+    /// Sube o baja un lugar el hechizo `s`. El servidor los cambia y no contesta: la lista se cambia acá.
+    pub(crate) fn mover_hechizo(&mut self, s: usize, subir: bool) {
+        let otro = if subir { s - 1 } else { s + 1 };
+        self.enviar(C::MoveSpell { unused: subir, unused2: s as u8 + 1 });
+        self.hechizos.swap(s, otro);
+        self.hech_sel = Some(otro);
+    }
+
     pub fn lanzar_hechizo(&mut self) {
         let Some(s) = self.hechizo_elegido() else {
             return;
@@ -1843,20 +1851,12 @@ impl App {
         }
         if self.ui.boton(r(a.x + 148.0, y, 34.0, 22.0), "▲") {
             if let Some(s) = self.hech_sel.filter(|&s| s > 0) {
-                self.enviar(C::MoveSpell {
-                    unused: true,
-                    unused2: s as u8 + 1,
-                });
-                self.hech_sel = Some(s - 1);
+                self.mover_hechizo(s, true);
             }
         }
         if self.ui.boton(r(a.x + 186.0, y, 34.0, 22.0), "▼") {
             if let Some(s) = self.hech_sel.filter(|&s| s + 1 < MAX_HECHIZOS) {
-                self.enviar(C::MoveSpell {
-                    unused: false,
-                    unused2: s as u8 + 1,
-                });
-                self.hech_sel = Some(s + 1);
+                self.mover_hechizo(s, false);
             }
         }
     }

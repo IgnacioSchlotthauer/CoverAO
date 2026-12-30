@@ -1424,8 +1424,8 @@ async function pintarLlevar(panel) {
     h('ol', { class: 'pasos' },
       h('li', null, 'Lo más fácil: pestaña ', h('button', { class: 'chico', onclick: () => irA('publicar') }, 'Publicar'),
         ' (revisa, hace el commit y el push por vos). A mano: hacé commit y push de ', h('code', null, 'datos-editados/'), g.ok ? [' y ', h('code', null, 'cliente-editado/')] : null,
-        ' (con GitHub Desktop o ', h('code', null, 'git add datos-editados cliente-editado && git commit -m "Objetos nuevos" && git push'), '). No edites estos archivos desde la web de GitHub: se rompen las tildes. Revisá en el diff que sólo cambiaron las líneas que tocaste. Ojo: cada push a la rama del servidor se despliega a producción.'),
-      h('li', null, 'El pipeline prueba, sube los datos al servidor y lo reinicia solo (1-2 minutos). Los jugadores conectados se desconectan unos segundos.'),
+        ' (con GitHub Desktop o ', h('code', null, 'git add datos-editados cliente-editado server-rs/web/novedades.md && git commit -m "Objetos nuevos" && git push'), '), con una línea en ', h('code', null, 'server-rs/web/novedades.md'), ' que cuente el cambio (o ', h('code', null, '[sin novedades]'), ' en el mensaje si no se nota jugando: si no, el pipeline no despliega. No edites estos archivos desde la web de GitHub: se rompen las tildes. Revisá en el diff que sólo cambiaron las líneas que tocaste. Ojo: cada push a la rama del servidor se despliega a producción.'),
+      h('li', null, 'El pipeline prueba, sube los datos al servidor y lo reinicia solo (tarda de 20 a 50 minutos). Los jugadores conectados se desconectan unos segundos.'),
       h('li', null, 'El mismo push arma el parche del cliente nuevo: los nombres y descripciones de los objetos (para el mouse) y los íconos nuevos les llegan a los jugadores la próxima vez que abren el juego.'),
       h('li', null, 'Opcional, para probar al toque sin esperar el reinicio: con un personaje GM podés usar ',
         h('code', null, '/RELOADNPCS'), ', ', h('code', null, '/RELOADOBJ'), ', ', h('code', null, '/RELOADHECHIZOS'), ' y ', h('code', null, '/RELOADSINI'),
@@ -1453,17 +1453,26 @@ async function pintarPublicar(panel) {
       h('td', null, a.mas == null ? 'binario' : `+${a.mas} −${a.menos ?? 0}`)))))
     : h('p', { class: 'gris' }, v.adelante ? `No hay archivos sin guardar en git, pero hay ${v.adelante} commit(s) de datos sin subir.` : 'No hay archivos cambiados en ' + r.carpetas.join(' ni ') + '.');
   const mensaje = h('input', { type: 'text', placeholder: 'Qué cambiaste, en pocas palabras (ej.: "Más vida a los dragones")', style: 'width:100%', maxlength: '200' });
+  // El pipeline no despliega un cambio de datos sin su línea en las novedades (D-560).
+  const novedad = h('input', { type: 'text', placeholder: 'Qué van a leer los jugadores en Novedades (ej.: "Los dragones tienen más vida.")', style: 'width:100%', maxlength: '400' });
+  const noSeNota = h('input', { type: 'checkbox' });
+  noSeNota.addEventListener('change', () => { novedad.disabled = noSeNota.checked; });
   const resultado = h('div');
   const boton = h('button', { class: 'primario', disabled: v.bloqueos.length > 0 }, 'Publicar');
   boton.addEventListener('click', async () => {
     if (!mensaje.value.trim()) { toast('Escribí un mensaje corto.', true); mensaje.focus(); return; }
-    if (!confirm(`Se va a hacer commit y push a la rama ${v.rama}.` + (RAMAS_DESPLIEGUE.includes(v.rama) ? ' Eso DESPLIEGA a producción en 1-2 minutos (los jugadores conectados se desconectan unos segundos).' : '') + ' ¿Seguir?')) return;
+    const sinNovedad = noSeNota.checked || !v.pide_novedad;
+    if (!sinNovedad && !novedad.value.trim()) { toast('Escribí la línea para Novedades, o marcá que no se nota jugando.', true); novedad.focus(); return; }
+    if (!confirm(`Se va a hacer commit y push a la rama ${v.rama}.` + (RAMAS_DESPLIEGUE.includes(v.rama) ? ' Eso DESPLIEGA a producción en 20 a 50 minutos (los jugadores conectados se desconectan unos segundos).' : '') + ' ¿Seguir?')) return;
     boton.disabled = true;
     resultado.replaceChildren(h('p', { class: 'gris' }, 'Publicando…'));
     try {
-      const p = await api('/api/publicar', { mensaje: mensaje.value });
+      const p = await api('/api/publicar', {
+        mensaje: mensaje.value, novedad: sinNovedad ? '' : novedad.value, sin_novedades: sinNovedad,
+        dia: new Date().toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }),
+      });
       resultado.replaceChildren(h('div', { class: 'msg ok' }, `Publicado: commit ${p.commit.slice(0, 7)} en ${p.rama} (${p.archivos} archivo(s)).`,
-        p.despliega ? ' El pipeline lo prueba y lo despliega en 1-2 minutos.' : ' Esta rama no se despliega sola.'),
+        p.despliega ? ' El pipeline lo prueba y lo despliega en 20 a 50 minutos.' : ' Esta rama no se despliega sola.'),
         p.url_actions ? h('p', null, h('a', { href: p.url_actions, target: '_blank', rel: 'noopener' }, 'Ver el pipeline en GitHub Actions'), ' · ',
           h('a', { href: p.url_commit, target: '_blank', rel: 'noopener' }, 'ver el commit')) : null,
         h('p', null, h('button', { onclick: () => pintarPublicar(panel) }, 'Volver a revisar')));
@@ -1488,13 +1497,15 @@ async function pintarPublicar(panel) {
   panel.replaceChildren(h('div', { class: 'tarjeta' },
     h('h2', null, 'Publicar los cambios'),
     h('p', null, 'Rama ', h('b', null, v.rama || '—'), v.web ? [' de ', h('a', { href: v.web, target: '_blank', rel: 'noopener' }, v.web)] : null,
-      '. Se suben sólo ', r.carpetas.map((c, i) => [i ? ' y ' : '', h('code', null, c + '/')]), ' (commit + push con el git de esta PC, nunca forzado).'),
+      '. Se suben las novedades, las guías y ', r.carpetas.map((c, i) => [i ? ' y ' : '', h('code', null, c + '/')]), ' (commit + push con el git de esta PC, nunca forzado).'),
     tabla,
     v.bloqueos.length ? h('div', { class: 'msg error' }, h('b', null, 'No se puede publicar todavía:'), h('ul', null, v.bloqueos.map(b => h('li', null, b)))) : null,
     v.errores.length ? h('details', { open: v.errores.length < 15 }, h('summary', null, `Errores de validación (${v.errores.length})`), h('ul', { class: 'chico' }, v.errores.map(e => h('li', null, e)))) : null,
     v.ajenos.length ? h('details', null, h('summary', null, `Archivos modificados fuera de los datos (${v.ajenos.length})`), h('ul', { class: 'chico mono' }, v.ajenos.map(e => h('li', null, e)))) : null,
     v.avisos.length ? h('ul', { class: 'chico gris' }, v.avisos.map(a => h('li', null, a))) : null,
     h('p', null, mensaje),
+    v.pide_novedad ? h('p', null, novedad) : null,
+    v.pide_novedad && !v.pendiente_sin_contar ? h('p', null, h('label', null, noSeNota, ' No se nota jugando')) : null,
     h('div', { class: 'fila-botones' }, boton, actualizar, h('button', { onclick: () => pintarPublicar(panel) }, 'Volver a revisar')),
     resultado));
 }

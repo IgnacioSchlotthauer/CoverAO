@@ -401,6 +401,34 @@ fn comprar_ya_devuelve_la_oferta_anterior() {
     assert!(s.cmd(cb, &format!("CASA COMPRAR {id}")).dice("no tiene \"comprar ya\""));
 }
 
+/// D-648: quien va ganando sube su oferta, o compra ya, pagando sólo la diferencia y sin avisos falsos.
+#[test]
+fn subir_la_propia_oferta_paga_la_diferencia() {
+    let mut s = Srv::nuevo(compat_casa());
+    let (ca, a) = s.pj(1, "Uno", true);
+    let (cb, b) = s.pj(2, "Dos", true);
+    let oi = obj_comun(&s.w);
+    let slot = s.dar(a, oi, 10);
+    s.w.users[a as usize].stats.gld = 1000;
+    s.npc_al_lado(a, 16);
+    s.cmd(ca, &format!("CASA PUBLICAR {slot} 2 1000 5000 6"));
+    let id = s.id_de("Uno");
+    s.w.users[b as usize].stats.gld = 1100;
+    s.cmd(cb, &format!("CASA OFERTAR {id} 1000"));
+    assert_eq!(s.w.users[b as usize].stats.gld, 100);
+    assert!(s.cmd(cb, &format!("CASA OFERTAR {id} 1200")).dice("No tenés esa cantidad"));
+    let m = s.cmd(cb, &format!("CASA OFERTAR {id} 1050"));
+    assert!(m.dice("Ofertaste 1050") && !m.dice("Superaron"), "{m:?}");
+    let l = &s.w.sociales.casa.lotes[0];
+    assert_eq!((s.w.users[b as usize].stats.gld, l.oferta, l.ofertante.as_str()), (50, 1050, "Dos"));
+    s.w.users[b as usize].stats.gld = 3950;
+    s.cmd(cb, &format!("CASA COMPRAR {id}"));
+    assert!(s.w.sociales.casa.lotes.is_empty());
+    assert_eq!(s.w.users[b as usize].stats.gld, 0);
+    assert!(tiene_carta(&s.w, "Dos", oi, 2, 0) && tiene_carta(&s.w, "Uno", 0, 0, 4750));
+    assert!(s.w.correo_leer("Dos").iter().all(|c| c.oro == 0));
+}
+
 #[test]
 fn vence_sin_ofertas_y_cancelar() {
     let mut s = Srv::nuevo(compat_casa());

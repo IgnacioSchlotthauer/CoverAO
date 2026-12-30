@@ -477,11 +477,10 @@ impl App {
 
     /// Abre Opciones en la solapa *Voz*.
     pub fn abrir_opciones_voz(&mut self) {
-        self.v.opciones = Some(crate::app::VOpciones {
-            cfg: self.cfg.clone(),
-            pestana: crate::clasica_ventanas::SOLAPA_VOZ,
-            ..Default::default()
-        });
+        self.abrir_opciones();
+        if let Some(o) = self.v.opciones.as_mut() {
+            o.pestana = crate::clasica_ventanas::SOLAPA_VOZ;
+        }
     }
 
     /// Solapa *Voz* de Opciones (la misma en las dos interfaces).

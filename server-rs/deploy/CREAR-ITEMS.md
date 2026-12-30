@@ -192,14 +192,16 @@ Los avisos en amarillo (falta un campo recomendado, tipo que no hace nada) sí d
 ### Probarlo
 
 Con un personaje GM (ver [EDITAR.md](EDITAR.md), "Hacerte GM"), después de publicar:
-`/CI número` (o `/CI número cantidad`) crea el objeto en tu inventario. Si sólo cambiaste valores de un objeto que ya
+`/CI número` (o `/CI número cantidad`) crea el objeto en el piso, al lado tuyo. Si sólo cambiaste valores de un objeto que ya
 estaba publicado, `/RELOADOBJ` lo recarga sin reiniciar.
 
 ## 6. Publicar
 
 1. **Commit y push** de `datos-editados/` (ahí está `Dat/obj.dat` y `Dat/NPCs.dat`) y de
-   `cliente-editado/` si subiste íconos. Con GitHub Desktop, marcá todo lo de esas carpetas.
-2. El pipeline prueba, sube los datos al servidor y lo reinicia (1-2 minutos).
+   `cliente-editado/` si subiste íconos. Con GitHub Desktop, marcá todo lo de esas carpetas. Contá el
+   cambio en una línea de `server-rs/web/novedades.md`, o poné `[sin novedades]` en el mensaje si no se
+   nota jugando: sin una de las dos el pipeline no despliega. El botón **Publicar** lo hace solo.
+2. El pipeline prueba, sube los datos al servidor y lo reinicia (tarda de 20 a 50 minutos).
 3. Además arma el **parche del cliente nuevo**: los jugadores reciben al abrir el juego el
    archivo de objetos (nombre, ícono, descripción al pasar el mouse, efecto de las pociones,
    drops de cada criatura) y los íconos nuevos.

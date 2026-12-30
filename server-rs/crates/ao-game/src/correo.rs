@@ -366,7 +366,7 @@ impl World {
             return Ok(());
         }
         if !self.correo_cerca(ui) {
-            self.info(ui, "Tenés que estar en el banco (o al lado de un buzón) para usar el correo.");
+            self.info(ui, "Tenés que estar frente a un banquero para usar el correo.");
             return Ok(());
         }
         let destino = destino.trim();
@@ -510,7 +510,7 @@ impl World {
                     return Ok(());
                 }
                 if !self.correo_cerca(ui) {
-                    self.info(ui, "Tenés que estar en el banco (o al lado de un buzón) para usar el correo.");
+                    self.info(ui, "Tenés que estar frente a un banquero para usar el correo.");
                     return Ok(());
                 }
                 if !cartas[i].tiene_adjuntos() {

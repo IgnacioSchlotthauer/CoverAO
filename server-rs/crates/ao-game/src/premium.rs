@@ -54,6 +54,12 @@ const MAX_COMPRAS: usize = 40;
 const CREDITOS_POR_SEMANA: i64 = 75;
 const SEMANAS_PREMIUM: i64 = 4;
 const LARGO_NOMBRE: usize = 20;
+
+/// Por qué no sirve un nombre de personaje nuevo, si no sirve.
+pub(crate) fn nombre_invalido(nuevo: &str) -> Option<String> {
+    (nuevo.is_empty() || nuevo.len() > LARGO_NOMBRE || !ascii_validos(nuevo) || crate::tcp::nombre_mal_armado(nuevo))
+        .then(|| format!("El nombre lleva sólo letras sin acentos y espacios, hasta {LARGO_NOMBRE}."))
+}
 /// Lo que se aplica al comprarlo (`Tipo::es_cambio`), como queda en el libro.
 pub(crate) const CAMBIOS: [&str; 3] = ["Cabeza", "Genero", "Nombre"];
 
@@ -1129,8 +1135,8 @@ impl World {
         if self.es_gm(ui) {
             return Err("Los permisos del staff van por nombre: un GM no puede cambiárselo.".into());
         }
-        if nuevo.is_empty() || nuevo.len() > LARGO_NOMBRE || !ascii_validos(nuevo) || crate::tcp::nombre_mal_armado(nuevo) {
-            return Err(format!("El nombre lleva sólo letras sin acentos y espacios, hasta {LARGO_NOMBRE}."));
+        if let Some(m) = nombre_invalido(nuevo) {
+            return Err(m);
         }
         if nuevo.eq_ignore_ascii_case(&viejo) {
             return Err("Ya te llamás así.".into());
@@ -1152,6 +1158,11 @@ impl World {
         Ok(())
     }
 
+    /// Un nombre con permisos en `Server.ini`: del staff o de los que aprueban ventas.
+    pub(crate) fn nombre_con_permisos(&self, nombre: &str) -> bool {
+        self.nombre_del_staff(nombre) || self.mercado_nombrados().iter().any(|n| n.eq_ignore_ascii_case(nombre))
+    }
+
     /// Por qué la cuenta no puede ponerle `nombre` a un personaje (crear uno o cambiárselo).
     pub(crate) fn nombre_no_disponible(&mut self, nombre: &str, cuenta: &str) -> Option<String> {
         if self.paths.charfile(nombre).exists() {
@@ -1162,7 +1173,7 @@ impl World {
         }
         // D-565 y D-613: con ese nombre se aprueban ventas o se es GM; si el personaje no existe, que no lo
         // tome cualquiera.
-        if self.nombre_del_staff(nombre) || self.mercado_nombrados().iter().any(|n| n.eq_ignore_ascii_case(nombre)) {
+        if self.nombre_con_permisos(nombre) {
             return Some(NOMBRE_DEL_STAFF.into());
         }
         let desde = self.premium_ahora() - NOMBRE_RESERVADO_S;
@@ -1195,22 +1206,30 @@ impl World {
             self.con_libro(|l| l.marcar_usada(c.id));
             return true;
         }
-        let (de, a) = (self.paths.charfile(viejo), self.paths.charfile(nuevo));
-        let hecho = match (de.is_file(), a.is_file()) {
-            (true, false) => {
-                self.correo_apartar(nuevo);
-                std::fs::rename(&de, &a)
-            }
-            (false, true) => Ok(()),
-            _ => Err(std::io::Error::other("no está el personaje o el nombre ya está usado")),
-        };
-        if let Err(e) = hecho {
+        if let Err(e) = self.renombrar_personaje(&c.cuenta, viejo, nuevo) {
             tracing::error!("Cambio de nombre de {viejo} a {nuevo} (compra {}): {e}", c.id);
             self.con_libro(|l| l.devolver(c.id, "sistema", ahora));
             self.premium_log(&format!("{} no pudo cambiar {viejo} por {nuevo}: se devolvió la compra {}", c.cuenta, c.id));
             return false;
         }
-        self.renombrar_en_cuenta(&c.cuenta, viejo, nuevo);
+        self.con_libro(|l| l.marcar_usada(c.id));
+        self.premium_log(&format!("{}: {viejo} ahora se llama {nuevo}", c.cuenta));
+        true
+    }
+
+    /// Cambia el nombre de un personaje desconectado en todos lados. Se puede repetir.
+    pub(crate) fn renombrar_personaje(&mut self, cuenta: &str, viejo: &str, nuevo: &str) -> std::io::Result<()> {
+        let ahora = self.premium_ahora();
+        let (de, a) = (self.paths.charfile(viejo), self.paths.charfile(nuevo));
+        match (de.is_file(), a.is_file()) {
+            (true, false) => {
+                self.correo_apartar(nuevo);
+                std::fs::rename(&de, &a)?;
+            }
+            (false, true) => {}
+            _ => return Err(std::io::Error::other("no está el personaje o el nombre ya está usado")),
+        }
+        self.renombrar_en_cuenta(cuenta, viejo, nuevo);
         self.amigos_renombrar(viejo, nuevo);
         self.parejas_renombrar(viejo, nuevo);
         self.correo_renombrar(viejo, nuevo);
@@ -1220,10 +1239,9 @@ impl World {
         self.buscados_renombrar(viejo, nuevo);
         self.mutes_renombrar(viejo, nuevo);
         self.clan_renombrar(viejo, nuevo);
-        self.con_libro(|l| l.renombrar(&c.cuenta, viejo, nuevo, ahora));
-        self.con_libro(|l| l.marcar_usada(c.id));
-        self.premium_log(&format!("{}: {viejo} ahora se llama {nuevo}", c.cuenta));
-        true
+        self.torneo_renombrar(viejo, nuevo);
+        self.con_libro(|l| l.renombrar(cuenta, viejo, nuevo, ahora));
+        Ok(())
     }
 
     fn renombrar_en_cuenta(&self, cuenta: &str, viejo: &str, nuevo: &str) {

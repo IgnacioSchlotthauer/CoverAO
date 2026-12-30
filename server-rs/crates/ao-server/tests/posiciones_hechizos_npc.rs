@@ -304,6 +304,26 @@ fn ningun_warp_termina_en_una_baldosa_bloqueada() {
     assert!(s.w.baldosa_caminable(q.map, q.x, q.y), "{q:?}");
 }
 
+/// D-648: a un lugar ocupado por otro jugador se llega al lado, y cada uno queda en su baldosa.
+#[test]
+fn dos_jugadores_no_quedan_en_la_misma_baldosa() {
+    let mut s = Srv::nuevo("posiciones_validas = true");
+    let (_, a) = s.pj(1, "Uno", class::GUERRERO);
+    let (_, b) = s.pj(2, "Dos", class::GUERRERO);
+    let p = s.lugar_libre();
+    s.llevar(a, p);
+    s.w.warp_user_char(b, p.map, p.x, p.y, true).unwrap();
+    let q = s.w.users[b as usize].pos;
+    assert!(q != p && q.map == p.map && (q.x - p.x).abs() <= 1 && (q.y - p.y).abs() <= 1, "{p:?} {q:?}");
+    assert_eq!((s.w.tile(p.map, p.x, p.y).unwrap().user_index, s.w.tile(q.map, q.x, q.y).unwrap().user_index), (a, b));
+    // Volver a donde uno mismo está no lo corre.
+    s.llevar(a, p);
+    // Sin la opción, encimados como en el VB6.
+    s.w.opts.posiciones_validas = false;
+    s.w.warp_user_char(b, p.map, p.x, p.y, true).unwrap();
+    assert_eq!(s.w.users[b as usize].pos, p);
+}
+
 #[test]
 fn al_entrar_y_cada_segundo_nadie_queda_en_una_baldosa_bloqueada() {
     let mut s = Srv::nuevo("posiciones_validas = true");

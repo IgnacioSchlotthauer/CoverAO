@@ -919,12 +919,7 @@ impl App {
                         }
                     }
                     TipoLista::Sos => {
-                        let nombre = sel
-                            .unwrap_or_default()
-                            .split(" - ")
-                            .next()
-                            .unwrap_or("")
-                            .to_string();
+                        let nombre = crate::gm::nick_del_sos(&sel.unwrap_or_default());
                         if self.ui.boton_ex(sub(a, 8.0, y, 97.0, 25.0), "Ir", hay) {
                             self.enviar(C::GoToChar {
                                 user_name: nombre.clone(),
@@ -1770,7 +1765,7 @@ impl App {
                 },
             );
         }
-        let jugando = self.pantalla == Pantalla::Juego && self.logged;
+        let jugando = self.pantalla == Pantalla::Juego && self.logged && !self.battle.activo;
         let esperando = self.clave_pedida.is_some();
         let b = r(f.x + 160.0, f.y + 118.0, 220.0, 26.0);
         let cambiar = self.ui.boton_ex(
@@ -1784,6 +1779,8 @@ impl App {
         ) || (enter && jugando && !esperando);
         let nota = if jugando {
             "Se cambia la contraseña de la cuenta con la que entraste. La respuesta del servidor aparece en la consola."
+        } else if self.battle.activo {
+            "La contraseña de la cuenta se cambia en el Mundo."
         } else {
             "Entrá al juego con un personaje para cambiar la contraseña de la cuenta."
         };

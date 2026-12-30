@@ -3,7 +3,7 @@
 
 use ao_data::charfile::CharFile;
 use ao_dateditor::personajes::{self, Catalogo};
-use ao_dateditor::publicar::{ArchivoCambiado, Repo, Validacion};
+use ao_dateditor::publicar::{ArchivoCambiado, Novedad, Repo, Validacion};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -73,7 +73,7 @@ fn publicar_guardas_y_push() {
     let rev = r.revisar(true, &sin_errores).unwrap();
     assert_eq!(rev.rama, "master");
     assert!(rev.bloqueos.iter().any(|b| b.contains("No hay cambios")), "{rev:?}");
-    assert!(r.publicar("Nada", true, &sin_errores).is_err());
+    assert!(r.publicar("Nada", None, true, &sin_errores).is_err());
 
     // Un cambio de datos y otro fuera de las carpetas (README): se niega y no hace commit.
     std::fs::write(clon.join("datos-editados/Dat/NPCs.dat"), "[NPC1]\nName=Uno bis\nMaxHP=10\n").unwrap();
@@ -85,13 +85,13 @@ fn publicar_guardas_y_push() {
     assert_eq!(rev.archivos[0].ruta, "datos-editados/Dat/NPCs.dat");
     assert_eq!(rev.archivos[0].estado, "modificado");
     assert_eq!((rev.archivos[0].mas, rev.archivos[0].menos), (Some(2), Some(1)));
-    let e = r.publicar("Más vida", true, &sin_errores).unwrap_err().to_string();
+    let e = r.publicar("Más vida", None, true, &sin_errores).unwrap_err().to_string();
     assert!(e.contains("fuera de"), "{e}");
     assert_eq!(git(&clon, &["rev-parse", "HEAD"]), head0);
 
     // Preparado (staged) fuera de las carpetas: también se niega.
     git(&clon, &["add", "README.md"]);
-    assert!(r.publicar("Más vida", true, &sin_errores).is_err());
+    assert!(r.publicar("Más vida", None, true, &sin_errores).is_err());
     git(&clon, &["reset", "-q", "README.md"]);
     git(&clon, &["checkout", "-q", "--", "README.md"]);
 
@@ -103,11 +103,11 @@ fn publicar_guardas_y_push() {
     let rev = r.revisar(true, &con_error).unwrap();
     assert_eq!(rev.errores.len(), 1);
     assert!(!rev.bloqueos.is_empty());
-    assert!(r.publicar("Más vida", true, &con_error).is_err());
+    assert!(r.publicar("Más vida", None, true, &con_error).is_err());
     assert_eq!(git(&clon, &["rev-parse", "HEAD"]), head0);
 
     // Mensaje vacío: se niega.
-    assert!(r.publicar("  ", true, &sin_errores).is_err());
+    assert!(r.publicar("  ", None, true, &sin_errores).is_err());
 
     // Otro sube algo mientras tanto: la copia queda atrás y se niega hasta traerlo.
     let otro = base.join("otro");
@@ -120,7 +120,7 @@ fn publicar_guardas_y_push() {
     let rev = r.revisar(true, &sin_errores).unwrap();
     assert_eq!(rev.atras, 1);
     assert!(rev.puede_actualizar);
-    let e = r.publicar("Más vida", true, &sin_errores).unwrap_err().to_string();
+    let e = r.publicar("Más vida", None, true, &sin_errores).unwrap_err().to_string();
     assert!(e.contains("atrasada"), "{e}");
     assert_eq!(git(&clon, &["rev-parse", "HEAD"]), head0);
     r.actualizar().unwrap();
@@ -136,7 +136,7 @@ fn publicar_guardas_y_push() {
     assert!(rev.bloqueos.is_empty(), "{rev:?}");
     assert!(rev.avisos.iter().any(|a| a.contains("sin agregar")));
     assert_eq!(rev.archivos.len(), 2);
-    let p = r.publicar("Más vida a los NPC", true, &sin_errores).unwrap();
+    let p = r.publicar("Más vida a los NPC", None, true, &sin_errores).unwrap();
     assert_eq!(p.rama, "master");
     assert_eq!(p.archivos, 2);
     assert!(p.despliega);
@@ -146,7 +146,7 @@ fn publicar_guardas_y_push() {
     assert_eq!(git(&remoto, &["rev-parse", "master"]), p.commit);
     let tocados = git(&remoto, &["show", "--name-only", "--format=%s", "master"]);
     let mut l = tocados.lines().filter(|x| !x.is_empty());
-    assert_eq!(l.next(), Some("Más vida a los NPC"));
+    assert_eq!(l.next(), Some("Más vida a los NPC [sin novedades]"));
     let resto: Vec<&str> = l.collect();
     assert_eq!(resto, ["cliente-editado/graficos-nuevos.txt", "datos-editados/Dat/NPCs.dat"]);
     assert!(clon.join("notas.txt").exists());
@@ -158,6 +158,61 @@ fn publicar_guardas_y_push() {
     let _ = std::fs::remove_dir_all(&base);
 }
 
+/// D-648: el pipeline no despliega un cambio de datos sin novedades: el botón agrega la línea, o dice en el
+/// commit que no se nota. Los respaldos del editor no se suben.
+#[test]
+fn publicar_lleva_novedades() {
+    let (base, clon) = repos("nov");
+    let remoto = base.join("remoto.git");
+    let nov = clon.join(ao_dateditor::publicar::NOVEDADES);
+    std::fs::create_dir_all(nov.parent().unwrap()).unwrap();
+    std::fs::write(&nov, "# Novedades\n\n## 29 de diciembre de 2026\n\n- Algo.\n").unwrap();
+    std::fs::copy(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../.gitignore"), clon.join(".gitignore")).unwrap();
+    git(&clon, &["add", "-A"]);
+    git(&clon, &["commit", "-q", "-m", "novedades"]);
+    git(&clon, &["push", "-q"]);
+    let r = abrir(&clon);
+
+    std::fs::write(clon.join("datos-editados/Dat/NPCs.dat"), "[NPC1]\nName=Uno bis\n").unwrap();
+    for f in ["datos-editados/Dat/NPCs.dat.bak", "datos-editados/Dat/NPCs.dat.editor-tmp", "datos-editados/Server.ini.bak"] {
+        std::fs::write(clon.join(f), "viejo\n").unwrap();
+    }
+    assert_eq!(r.revisar(true, &sin_errores).unwrap().archivos.len(), 1);
+    let x = Novedad::nueva("30 de diciembre de 2026", "Uno cambió de nombre.").unwrap();
+    r.publicar("Nombre de Uno", Some(&x), true, &sin_errores).unwrap();
+    assert_eq!(git(&remoto, &["show", "--name-only", "--format=%s", "master"]), "Nombre de Uno\n\ndatos-editados/Dat/NPCs.dat\nserver-rs/web/novedades.md");
+    assert!(git(&remoto, &["show", "master:server-rs/web/novedades.md"]).contains("## 30 de diciembre de 2026\n\n- Uno cambió de nombre."));
+
+    std::fs::write(clon.join("datos-editados/Dat/NPCs.dat"), "[NPC1]\nName=Uno ter\n").unwrap();
+    r.publicar("Otra vez", None, true, &sin_errores).unwrap();
+    assert!(git(&remoto, &["log", "-1", "--format=%B", "master"]).contains("[sin novedades]"));
+
+    // Un commit hecho a mano sin contarlo: el pipeline lo frenaría, así que pide la línea y la sube aparte.
+    std::fs::write(clon.join("datos-editados/Dat/NPCs.dat"), "[NPC1]\nName=Cuatro\n").unwrap();
+    git(&clon, &["commit", "-q", "-a", "-m", "Balance"]);
+    let rev = r.revisar(true, &sin_errores).unwrap();
+    assert!(rev.pide_novedad && rev.pendiente_sin_contar && rev.archivos.is_empty() && rev.bloqueos.is_empty(), "{rev:?}");
+    let e = r.publicar("Balance", None, true, &sin_errores).unwrap_err().to_string();
+    assert!(e.contains("no cuenta el cambio"), "{e}");
+    let x = Novedad::nueva("30 de diciembre de 2026", "Uno es Cuatro.").unwrap();
+    r.publicar("Balance", Some(&x), true, &sin_errores).unwrap();
+    assert_eq!(git(&remoto, &["show", "--name-only", "--format=%s", "master"]), "Balance\n\nserver-rs/web/novedades.md");
+
+    // La guía que quedó vieja con el cambio va junta.
+    let guia = clon.join("server-rs/web/guias/jefes.md");
+    std::fs::create_dir_all(guia.parent().unwrap()).unwrap();
+    std::fs::write(&guia, "Cuatro.\n").unwrap();
+    git(&clon, &["add", "-A"]);
+    git(&clon, &["commit", "-q", "-m", "guía [sin novedades]"]);
+    std::fs::write(&guia, "Cinco.\n").unwrap();
+    std::fs::write(clon.join("datos-editados/Dat/NPCs.dat"), "[NPC1]\nName=Cinco\n").unwrap();
+    let rev = r.revisar(true, &sin_errores).unwrap();
+    assert!(rev.bloqueos.is_empty() && rev.pide_novedad && !rev.pendiente_sin_contar, "{rev:?}");
+    r.publicar("Cinco", None, true, &sin_errores).unwrap();
+    assert_eq!(git(&remoto, &["show", "--name-only", "--format=", "master"]), "datos-editados/Dat/NPCs.dat\nserver-rs/web/guias/jefes.md");
+    let _ = std::fs::remove_dir_all(&base);
+}
+
 /// Un commit de datos que quedó sin subir (push fallido) se puede publicar después; uno que
 /// toca otros archivos, no.
 #[test]
@@ -165,11 +220,11 @@ fn publicar_commits_pendientes() {
     let (base, clon) = repos("pend");
     let r = abrir(&clon);
     std::fs::write(clon.join("datos-editados/Dat/NPCs.dat"), "[NPC1]\nName=Dos\n").unwrap();
-    git(&clon, &["commit", "-q", "-am", "local de datos"]);
+    git(&clon, &["commit", "-q", "-am", "local de datos [sin novedades]"]);
     let rev = r.revisar(true, &sin_errores).unwrap();
     assert_eq!(rev.adelante, 1);
     assert!(rev.bloqueos.is_empty(), "{rev:?}");
-    let p = r.publicar("reintento", true, &sin_errores).unwrap();
+    let p = r.publicar("reintento", None, true, &sin_errores).unwrap();
     assert_eq!(p.archivos, 0);
     assert_eq!(git(&base.join("remoto.git"), &["rev-parse", "master"]), p.commit);
 
@@ -177,7 +232,7 @@ fn publicar_commits_pendientes() {
     git(&clon, &["commit", "-q", "-am", "local de código"]);
     let rev = r.revisar(true, &sin_errores).unwrap();
     assert!(rev.bloqueos.iter().any(|b| b.contains("README.md")), "{rev:?}");
-    assert!(r.publicar("no", true, &sin_errores).is_err());
+    assert!(r.publicar("no", None, true, &sin_errores).is_err());
     let _ = std::fs::remove_dir_all(&base);
 }
 

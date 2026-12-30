@@ -48,6 +48,18 @@ Lo último que cambió en el juego.
 - Invocar criaturas te hace visible, como cualquier otro hechizo.
 - Textos corregidos en Palabra sagrada, Aura sagrada, Golpe certero, Remover Invisibilidad y Resucitar familiar. La ficha de los hechizos de área dice el tamaño verdadero.
 - Actualizaciones: si se te corta la bajada y sale otra versión, sigue con lo que ya tenías. Y se pueden tener dos juegos abiertos mientras se actualiza.
+- Gritar funciona: lo leen todos los del mapa, y al que está lejos le aparece en la consola, uno cada 3 segundos. Antes no lo leía nadie.
+- Chat global: escribir con `;` adelante sigue las mismas reglas que `/GLOBAL`, con su espera y su nivel 5.
+- Susurrar a alguien que no tenés cerca te avisa que no le llega. Antes el mensaje se perdía sin decir nada.
+- Entrar de nuevo con el mismo personaje ya no lo saca de una pelea antes de los 10 segundos, y tampoco se puede escapar a la sala de duelos o al deathmatch.
+- Dos jugadores ya no quedan parados en el mismo lugar al viajar: el segundo aparece al lado.
+- Subastas: si vas ganando y subís tu oferta, o comprás ya, pagás sólo la diferencia.
+- Torneos: cuando empieza una pelea, los que estaban en la sala con `/DUELO` vuelven a donde estaban. Antes frenaban el torneo. Si el servidor se reinicia, te vuelve la inscripción.
+- Si el sacerdote te estaba resucitando y salías del juego, el que entraba después podía revivir solo. Ya no.
+- Macros: usar la barca, la montura o la runa funciona con la tecla de uso automático, una vez por cada vez que la apretás.
+- Cambiar la contraseña ya no deja el botón esperando para siempre, y el nombre y la contraseña de una cuenta nueva tienen hasta 30 letras.
+- Opciones: aceptar ya no vuelve atrás lo que cambiaste con una tecla, como mostrar los nombres o los FPS.
+- Si salís con un personaje que estaba en el tutorial y entrás con otro, el cartel no lo sigue.
 - Guías corregidas: horas para subir de nivel, trabajo, clanes, facciones y `/AYUDA`.
 
 ## 29 de diciembre de 2026

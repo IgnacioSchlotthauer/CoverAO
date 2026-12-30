@@ -578,7 +578,7 @@ impl App {
             let quien = if nick_cmd(&v.nick) == "YO" { "Vos mismo".to_string() } else { format!("{} conectados", v.usuarios.len()) };
             self.gm_texto(&quien, flecha.x + 226.0, y + 4.0, 160.0, 11.0, O_APAGADO);
         } else {
-            let t = if v.solapa == S_NPC { "La criatura aparece al lado tuyo." } else { "El objeto va a tu inventario (o al piso si no entra)." };
+            let t = if v.solapa == S_NPC { "La criatura aparece al lado tuyo." } else { "El objeto cae al piso, al lado tuyo: levantalo enseguida si hay gente." };
             self.gm_texto(t, x0, y + 4.0, ancho, 12.0, O_APAGADO);
         }
         y += 30.0;

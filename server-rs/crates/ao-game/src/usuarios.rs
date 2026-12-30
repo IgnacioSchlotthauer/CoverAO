@@ -580,8 +580,23 @@ impl World {
         } else {
             CHAT_COLOR_GM_YELL
         };
+        let (map, nombre, oculto) = (u.pos.map, u.name.clone(), u.flags.admin_invisible == 1);
+        let (ax, ay) = (u.areas_info.area_pertenece_x, u.areas_info.area_pertenece_y);
         let p = chat_over_head(chat, u.ch.char_index, color);
-        self.send_data(SendTarget::ToMap, ui, &p);
+        self.send_data(SendTarget::ToPCArea, ui, &p);
+        // D-648: el VB6 pasaba el usuario donde va el mapa y el grito salía en otro. A los del mapa que no lo
+        // tienen a la vista les llega por la consola (el cliente descarta el cartel de quien no ve).
+        if oculto || !self.mapa_valido(map) || !self.puede_gritar_lejos(ui) {
+            return;
+        }
+        let texto = crate::sociales::limpiar_texto(chat, crate::sociales::MAX_LARGO_CHAT);
+        let lejos = crate::send::console_msg(1, &format!("[{nombre}] grita: {texto}"), font::TALK);
+        for t in self.conn_groups[map as usize].clone() {
+            let a = &self.users[t as usize].areas_info;
+            if a.area_recive_x & ax == 0 || a.area_recive_y & ay == 0 {
+                self.write(t, &lejos);
+            }
+        }
     }
 
     /// `TalkGlobal` (Modulo_UsUaRiOs.bas:1720).

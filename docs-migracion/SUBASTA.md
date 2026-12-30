@@ -33,7 +33,8 @@ cliente viejo sigue usando el chat y recibe un aviso por consola al hablar con e
 Antiabuso (todo en el servidor): no se puede ofertar ni comprar lo propio; se valida el oro
 encima, la cantidad y el slot; no se publican objetos equipados, de newbie, de facción ni los
 que no se caen al morir; el oro de una oferta queda **retenido** (se descuenta al ofertar) y
-vuelve por correo cuando alguien la supera; los nombres se comparan sin mayúsculas.
+vuelve por correo cuando alguien la supera; quien ya va ganando y sube su oferta, o compra ya, paga
+sólo la diferencia (D-648); los nombres se comparan sin mayúsculas.
 
 Avisos: a los conectados por consola (te superaron, vendiste, ganaste, venció) y cartas del
 "Subastador" con el objeto o el oro. La ventana abierta se actualiza sola en cada cambio.

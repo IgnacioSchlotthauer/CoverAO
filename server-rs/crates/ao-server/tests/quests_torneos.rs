@@ -503,6 +503,43 @@ fn torneo_con_rondas_y_premio() {
     assert_ne!(s.w.users[perdedor as usize].pos.map, sala);
 }
 
+/// D-648: el que espera rival con /DUELO no frena el torneo, y si el servidor se apaga vuelve la inscripción.
+#[test]
+fn torneo_con_la_sala_ocupada_y_apagado() {
+    let mut s = Srv::nuevo(compat());
+    let (cg, g) = s.pj(1, "Gm", true);
+    s.w.users[g as usize].flags.privilegios = ao_data::consts::player_type::DIOS;
+    let js: Vec<(i32, i16)> = [(2, "Ana"), (3, "Beto"), (4, "Ciro")].map(|(k, n)| s.pj(k, n, true)).into();
+    for &(_, ui) in &js {
+        s.w.users[ui as usize].stats.gld = 5_000;
+        s.w.users[ui as usize].stats.elv = 25;
+    }
+    let origen = js.iter().map(|&(_, ui)| s.w.users[ui as usize].pos).collect::<Vec<_>>();
+    let sala = s.w.opts.mapa_duelo;
+    s.cmd(cg, "TORNEO CREAR 2 1000");
+    s.cmd(js[0].0, "PARTICIPAR");
+    let m = s.enviar(js[2].0, &ClientPacket::Duelo);
+    assert_eq!(s.w.users[js[2].1 as usize].pos.map, sala, "{m:?}");
+    s.cmd(js[1].0, "PARTICIPAR");
+    if !s.w.torneos.actual.as_ref().unwrap().en_curso {
+        s.cmd(cg, "TORNEO EMPEZAR");
+    }
+    segundos(&mut s, 14);
+    assert!(s.w.torneos.actual.as_ref().unwrap().pelea.as_ref().unwrap().en_sala);
+    let u = &s.w.users[js[2].1 as usize];
+    assert_eq!((u.pos, u.flags.en_duelo), (origen[2], 0));
+    assert!(s.drain(js[2].0).dice("La sala de duelos la usa el torneo"));
+    for &(_, ui) in &js[..2] {
+        assert_eq!((s.w.users[ui as usize].pos.map, s.w.users[ui as usize].stats.gld), (sala, 4_000));
+    }
+    s.w.gmb_unload_frm_main();
+    for (n, p) in [("Ana", origen[0]), ("Beto", origen[1])] {
+        let chr = s.w.paths.charfile(n);
+        assert_eq!(vb6compat::ini::get_var(&chr, "STATS", "GLD"), "5000", "{n}");
+        assert_eq!(vb6compat::ini::get_var(&chr, "INIT", "Position"), format!("{}-{}-{}", p.map, p.x, p.y), "{n}");
+    }
+}
+
 #[test]
 fn torneo_cancelado_o_sin_jugadores() {
     let mut s = Srv::nuevo(compat());

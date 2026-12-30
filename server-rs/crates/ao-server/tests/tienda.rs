@@ -1274,6 +1274,51 @@ fn cambiar_de_nombre_en_todos_lados() {
     assert!(m.dice("ahora te llamás Ana"), "{m:?}");
 }
 
+/// D-648: /ANAME cambia el nombre también en la cuenta (el VB6 dejaba al jugador sin su personaje), y
+/// /APASS y /AEMAIL ya no dicen que cambiaron algo que no sirve para entrar.
+#[test]
+fn aname_cambia_el_nombre_en_la_cuenta() {
+    let mut s = Srv::nuevo();
+    let (a, _b) = (s.pj(1, "Ana", true), s.pj(2, "Bruno", true));
+    let gm = s.gm(3, "Gandalfo");
+    s.u(a).stats.gld = 777;
+    s.salir(a);
+    s.w.correo_guardar("Ana", &[CartaGuardada { emisor: "Bruno".into(), texto: "hola".into(), ..Default::default() }]);
+    let aname = |s: &mut Srv, n: &str| s.enviar(gm, &ClientPacket::AlterName { user_name: "Ana".into(), new_name: n.into() });
+    // Los permisos van por nombre: al staff no.
+    std::fs::copy(s.save.join("Charfile/BRUNO.chr"), s.save.join("Charfile/ETER.chr")).unwrap();
+    let r = s.enviar(gm, &ClientPacket::AlterName { user_name: "Eter".into(), new_name: "Otro".into() });
+    assert!(r.dice("Los permisos del staff") && s.save.join("Charfile/ETER.chr").exists(), "{r:?}");
+    std::fs::remove_file(s.save.join("Charfile/ETER.chr")).unwrap();
+    // Anotado en un torneo: la devolución va al nombre nuevo.
+    s.w.torneos.actual = Some(ao_game::torneos::Torneo { inscripcion: 300, inscriptos: vec!["Ana".into()], ..Default::default() });
+    for (n, m) in [("An4", "sólo letras"), ("../X", "sólo letras"), ("Eter", "reservado"), ("Bruno", "Ya existe")] {
+        let r = aname(&mut s, n);
+        assert!(r.dice(m), "{n}: {r:?}");
+        assert!(s.save.join("Charfile/ANA.chr").exists());
+    }
+    let r = aname(&mut s, "Ana Maria");
+    assert!(r.dice("Ana ahora se llama Ana Maria"), "{r:?}");
+    assert!(!s.save.join("Charfile/ANA.chr").exists());
+    assert_eq!(s.w.correo_leer("Ana Maria").len(), 1);
+    assert_eq!(s.cuenta(20, 1, true).pjs, ["Ana Maria"]);
+    s.entrar(20, 1, "Ana Maria");
+    assert!(s.jugando(20));
+    assert_eq!(s.u(20).stats.gld, 777);
+
+    let archivos = |s: &Srv| ["Charfile/BRUNO.chr", "Cuentas/CTA2.cnt"].map(|f| std::fs::read(s.save.join(f)).unwrap());
+    let antes = archivos(&s);
+    let r = s.enviar(gm, &ClientPacket::AlterPassword { user_name: "Bruno".into(), copy_from: "Ana Maria".into() });
+    assert!(r.dice("La contraseña es de la cuenta"), "{r:?}");
+    let r = s.enviar(gm, &ClientPacket::AlterMail { user_name: "Bruno".into(), new_mail: "otro@example.com".into() });
+    assert!(r.dice("El mail es de la cuenta"), "{r:?}");
+    assert!(archivos(&s) == antes);
+    // El servidor se apaga con el torneo abierto.
+    s.w.gmb_unload_frm_main();
+    assert_eq!(vb6compat::ini::get_var(&s.save.join("Charfile/ANA MARIA.chr"), "STATS", "GLD"), "1077");
+    assert!(!s.save.join("Charfile/ANA.chr").exists());
+}
+
 #[test]
 fn un_cambio_de_nombre_cortado_se_termina_al_arrancar() {
     // D-645: las cartas de un personaje borrado no son del que toma su nombre.

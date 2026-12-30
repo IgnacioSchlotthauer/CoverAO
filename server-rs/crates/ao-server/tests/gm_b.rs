@@ -145,7 +145,7 @@ fn create_item_y_destroy_items() {
     w.users[ui as usize].incoming_data.write_integer(5).unwrap();
     run(&mut w, ui, ClientPacket::CreateItem { obj: oi });
     assert!(w.users[ui as usize].incoming_data.is_empty());
-    assert!(salida(&w, ui).contains("FUERON CREADOS"));
+    assert!(salida(&w, ui).contains("FUERON CREADOS ***5***"));
     let p = w.users[ui as usize].pos;
     let mut donde = None;
     'b: for y in p.y - 3..=p.y + 3 {

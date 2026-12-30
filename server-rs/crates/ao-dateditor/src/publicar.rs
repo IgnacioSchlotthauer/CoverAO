@@ -57,6 +57,10 @@ pub struct Revision {
     pub archivos: Vec<ArchivoCambiado>,
     /// Commits locales que todavía no están en el servidor (sólo de datos).
     pub adelante: u32,
+    /// Falta contar el cambio en [`NOVEDADES`] (o decir que no se nota): si no, el pipeline no despliega.
+    pub pide_novedad: bool,
+    /// Entre los que faltan subir hay un commit de datos sin novedades: ahí no alcanza con decir que no se nota.
+    pub pendiente_sin_contar: bool,
     /// Commits del servidor que faltan acá.
     pub atras: u32,
     /// Archivos modificados o preparados fuera de las carpetas publicables.
@@ -68,6 +72,58 @@ pub struct Revision {
     pub bloqueos: Vec<String>,
     /// `true` si el bloqueo se arregla con "Traer lo nuevo" ([`actualizar`]).
     pub puede_actualizar: bool,
+}
+
+/// Lo que leen los jugadores de cada cambio.
+pub const NOVEDADES: &str = "server-rs/web/novedades.md";
+
+/// Las guías que cuentan datos del juego: si un cambio las deja viejas (`revisar_al_dia.py`), se corrigen y
+/// se publican con él.
+const PRIMEROS_PASOS: &str = "server-rs/crates/ao-client/assets/guia/primeros-pasos.md";
+const GUIAS: &str = "server-rs/web/guias/";
+
+/// Una línea para [`NOVEDADES`].
+#[derive(Debug, Clone)]
+pub struct Novedad {
+    /// "30 de diciembre de 2026".
+    pub dia: String,
+    pub texto: String,
+}
+
+impl Novedad {
+    pub fn nueva(dia: &str, texto: &str) -> Result<Novedad> {
+        let junto = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
+        let (dia, texto) = (junto(dia), junto(texto));
+        let p: Vec<&str> = dia.split(' ').collect();
+        let num = |t: &str, max: u32| t.parse::<u32>().is_ok_and(|n| (1..=max).contains(&n));
+        let bien = matches!(p[..], [d, "de", m, "de", a] if num(d, 31) && num(a, 9999) && m.chars().all(char::is_alphabetic));
+        if !bien {
+            bail!("No entiendo la fecha de la novedad: \"{dia}\".");
+        }
+        if texto.chars().count() < 3 || texto.chars().count() > 400 {
+            bail!("La línea para las novedades tiene que tener entre 3 y 400 letras.");
+        }
+        Ok(Novedad { dia, texto })
+    }
+}
+
+/// Las novedades con la línea nueva debajo del título de su día (que se crea arriba de todo si falta).
+fn con_novedad(antes: &str, x: &Novedad) -> String {
+    let (titulo, linea) = (format!("## {}", x.dia), format!("- {}", x.texto));
+    let mut l: Vec<&str> = antes.lines().collect();
+    if let Some(i) = l.iter().position(|t| t.trim_end() == titulo) {
+        let fin = l[i + 1..].iter().position(|t| t.starts_with("## ")).map_or(l.len(), |k| i + 1 + k);
+        // De un intento anterior que no llegó a subirse.
+        if l[i..fin].contains(&linea.as_str()) {
+            return antes.to_string();
+        }
+        let vacia = l.get(i + 1).is_some_and(|t| t.trim().is_empty());
+        l.insert(i + 1 + vacia as usize, &linea);
+    } else {
+        let i = l.iter().position(|t| t.starts_with("## ")).unwrap_or(l.len());
+        l.splice(i..i, [titulo.as_str(), "", linea.as_str(), ""]);
+    }
+    l.join("\n") + "\n"
 }
 
 /// Lo que devuelve un publicado exitoso.
@@ -146,9 +202,11 @@ impl Repo {
     }
 
     fn es_nuestro(&self, ruta: &str) -> bool {
-        self.carpetas
-            .iter()
-            .any(|c| ruta == c || ruta.starts_with(&format!("{c}/")))
+        ruta == NOVEDADES || ruta == PRIMEROS_PASOS || ruta.starts_with(GUIAS) || self.es_dato(ruta)
+    }
+
+    fn es_dato(&self, ruta: &str) -> bool {
+        self.carpetas.iter().any(|c| ruta == c || ruta.starts_with(&format!("{c}/")))
     }
 
     fn rama(&self) -> Result<String> {
@@ -269,6 +327,18 @@ impl Repo {
         Ok(out.split('\0').filter(|x| !x.is_empty()).map(String::from).collect())
     }
 
+    /// Lo mismo que mira el pipeline (`revisar_al_dia.py --rango`): un commit sin subir que toca los datos, sin
+    /// línea en las novedades ni la marca de que no se nota.
+    fn pendientes_sin_contar(&self, remoto: &str, rama: &str) -> Result<bool> {
+        if self.tocados_por_commits_locales(remoto, rama)?.iter().any(|t| t == NOVEDADES) {
+            return Ok(false);
+        }
+        let mut args = vec!["log".to_string(), "--no-merges".into(), "--format=%B%x00".into(), format!("refs/remotes/{remoto}/{rama}..HEAD"), "--".into()];
+        args.extend(self.carpetas.iter().cloned());
+        let out = self.git_ok(&args.iter().map(String::as_str).collect::<Vec<_>>())?;
+        Ok(out.split('\0').any(|m| !m.trim().is_empty() && !m.contains("[sin novedades]")))
+    }
+
     /// Revisa todo lo que hace falta para publicar. `fetch = false` sólo en tests sin remoto.
     pub fn revisar(
         &self,
@@ -337,6 +407,9 @@ impl Repo {
                 }
             }
         }
+        let contado = r.archivos.iter().any(|a| a.ruta == NOVEDADES);
+        r.pendiente_sin_contar = r.adelante > 0 && !contado && self.pendientes_sin_contar(&r.remoto, &rama)?;
+        r.pide_novedad = !contado && (r.pendiente_sin_contar || r.archivos.iter().any(|a| self.es_dato(&a.ruta)));
         if r.archivos.is_empty() && r.adelante == 0 {
             r.bloqueos.push("No hay cambios para publicar.".into());
         }
@@ -361,10 +434,13 @@ impl Repo {
         Ok(r)
     }
 
-    /// Commit de las carpetas publicables y push a la rama actual. Revisa todo otra vez antes.
+    /// Commit de las carpetas publicables y push a la rama actual. Revisa todo otra vez antes. El pipeline no
+    /// despliega un cambio de datos sin su línea en las novedades: `novedad` la agrega; sin ella, el commit
+    /// dice que no se nota jugando (D-560).
     pub fn publicar(
         &self,
         mensaje: &str,
+        novedad: Option<&Novedad>,
         fetch: bool,
         validar: &dyn Fn(&[ArchivoCambiado]) -> Validacion,
     ) -> Result<Publicado> {
@@ -379,9 +455,22 @@ impl Repo {
         if !r.bloqueos.is_empty() {
             bail!("No se publicó: {}", r.bloqueos.join(" "));
         }
+        if r.pendiente_sin_contar && novedad.is_none() {
+            bail!("No se publicó: hay un commit sin subir que no cuenta el cambio en las novedades, y así no se despliega. Escribí la línea para los jugadores.");
+        }
         let n = r.archivos.len();
-        if n > 0 {
+        if n > 0 || (novedad.is_some() && r.pide_novedad) {
+            if let Some(x) = novedad {
+                let p = self.raiz.join(NOVEDADES);
+                let antes = std::fs::read_to_string(&p).with_context(|| format!("no pude leer {NOVEDADES}"))?;
+                std::fs::write(&p, con_novedad(&antes, x)).with_context(|| format!("no pude escribir {NOVEDADES}"))?;
+            }
+            let contado = novedad.is_some() || r.archivos.iter().any(|a| a.ruta == NOVEDADES);
             let mut add = vec!["add", "-A", "--"];
+            add.extend(r.archivos.iter().map(|a| a.ruta.as_str()).filter(|a| !self.es_dato(a)));
+            if novedad.is_some() {
+                add.push(NOVEDADES);
+            }
             let existentes: Vec<&str> = self
                 .carpetas
                 .iter()
@@ -402,7 +491,8 @@ impl Repo {
                     ajenos.join(", ")
                 );
             }
-            let texto = format!("{mensaje}\n\nPublicado con el editor de datos (botón Publicar).");
+            let sin = if contado { "" } else { " [sin novedades]" };
+            let texto = format!("{mensaje}{sin}\n\nPublicado con el editor de datos (botón Publicar).");
             self.git_ok(&["commit", "-q", "-m", &texto])?;
         }
         let commit = self.git_ok(&["rev-parse", "HEAD"])?.trim().to_string();
@@ -519,7 +609,19 @@ pub fn web_de_remoto(url: &str) -> Option<String> {
 /// Corre `server-rs/tools/revisar_datos.py` (la revisión que frena el despliegue en el
 /// pipeline) si hay Python. `None` si no se pudo correr.
 pub fn revisar_con_python(raiz: &Path) -> Option<std::result::Result<String, String>> {
-    let script = raiz.join("server-rs/tools/revisar_datos.py");
+    correr_python(raiz, "revisar_datos.py", true)
+}
+
+/// Lo que las guías cuentan y quedó viejo con los datos de ahora (`revisar_al_dia.py`, que también corre el
+/// pipeline). Sin Python, nada.
+pub fn revisar_al_dia(raiz: &Path) -> Vec<String> {
+    let Some(Err(salida)) = correr_python(raiz, "revisar_al_dia.py", false) else { return Vec::new() };
+    let viejo = |l: &str| l.strip_prefix("viejo: ").map(|t| format!("Una guía quedó vieja: {t}"));
+    salida.lines().filter_map(viejo).collect()
+}
+
+fn correr_python(raiz: &Path, herramienta: &str, con_raiz: bool) -> Option<std::result::Result<String, String>> {
+    let script = raiz.join("server-rs/tools").join(herramienta);
     if !script.exists() {
         return None;
     }
@@ -532,7 +634,7 @@ pub fn revisar_con_python(raiz: &Path) -> Option<std::result::Result<String, Str
         let o = Command::new(c[0])
             .args(&c[1..])
             .arg(&script)
-            .arg(raiz)
+            .args(con_raiz.then_some(raiz))
             .env("PYTHONUTF8", "1")
             .env("PYTHONIOENCODING", "utf-8")
             .current_dir(raiz)
@@ -548,6 +650,20 @@ pub fn revisar_con_python(raiz: &Path) -> Option<std::result::Result<String, Str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn novedad_en_su_dia() {
+        let x = Novedad::nueva("30 de diciembre de 2026", " Los dragones  tienen más vida. ").unwrap();
+        let viejo = "# Novedades\n\nLo último.\n\n## 29 de diciembre de 2026\n\n- Otra cosa.\n";
+        let con = con_novedad(viejo, &x);
+        assert_eq!(con, "# Novedades\n\nLo último.\n\n## 30 de diciembre de 2026\n\n- Los dragones tienen más vida.\n\n## 29 de diciembre de 2026\n\n- Otra cosa.\n");
+        assert_eq!(con_novedad(&con, &x), con, "un reintento no la repite");
+        let y = Novedad::nueva("30 de diciembre de 2026", "Y las arañas menos.").unwrap();
+        assert!(con_novedad(&con, &y).contains("2026\n\n- Y las arañas menos.\n- Los dragones tienen más vida.\n\n## 29"));
+        for (dia, t) in [("30/12/2026", "Los dragones."), ("40 de enero de 2026", "Los dragones."), ("1 de enero de 2026", "a"), ("", "Los dragones.")] {
+            assert!(Novedad::nueva(dia, t).is_err(), "{dia} {t}");
+        }
+    }
 
     #[test]
     fn url_de_github() {

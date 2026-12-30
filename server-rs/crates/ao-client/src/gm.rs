@@ -235,6 +235,31 @@ fn alto_marco(solapa: usize) -> f32 {
 }
 
 /// Reemplaza `{n}` por el nick y `{0}`, `{1}`... por las respuestas.
+/// El nick de un pedido de ayuda: el servidor manda "hh:mm:ss NOMBRE" (`Cola::push`); el cliente viejo lo
+/// sacaba con `mid$(…, 10)`.
+pub fn nick_del_sos(linea: &str) -> String {
+    linea.chars().skip(9).collect()
+}
+
+/// El comando de una plantilla con lo que se contestó. En /BANIP la primera respuesta es el nick (en /TELEP ya
+/// viene en la plantilla y la respuesta es "MAPA X Y").
+fn completar(plantilla: &str, respuestas: &[String]) -> String {
+    let mut r = respuestas.to_vec();
+    if plantilla.starts_with("/BANIP ") {
+        r[0] = con_mas(plantilla, &r[0]);
+    }
+    armar(plantilla, "", &r)
+}
+
+/// /BANIP y /TELEP separan por espacios: el nick va con '+' (el servidor lo vuelve a poner).
+fn con_mas(plantilla: &str, nick: &str) -> String {
+    if plantilla.starts_with("/TELEP ") || plantilla.starts_with("/BANIP ") {
+        nick.trim().replace(' ', "+")
+    } else {
+        nick.to_string()
+    }
+}
+
 pub fn armar(plantilla: &str, nick: &str, respuestas: &[String]) -> String {
     let mut s = plantilla.replace("{n}", nick);
     for (i, r) in respuestas.iter().enumerate() {
@@ -443,7 +468,7 @@ impl App {
             self.aviso("Elegí un usuario de la lista del panel (o escribí su nombre).");
             return;
         }
-        let comando = bt.comando.replace("{n}", nick);
+        let comando = bt.comando.replace("{n}", &con_mas(bt.comando, nick));
         let confirmar = (!bt.confirmar.is_empty()).then(|| bt.confirmar.replace("{n}", nick));
         if bt.pasos.is_empty() {
             match confirmar {
@@ -525,7 +550,7 @@ impl App {
                 return;
             }
             self.ui.foco = None;
-            let comando = armar(&p.plantilla, "", &p.respuestas);
+            let comando = completar(&p.plantilla, &p.respuestas);
             match p.confirmar {
                 Some(t) => {
                     self.v.confirmar =
@@ -631,6 +656,30 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// C-308: el pedido de ayuda llega como "hh:mm:ss NOMBRE".
+    #[test]
+    fn nick_de_un_pedido_de_ayuda() {
+        assert_eq!(nick_del_sos("12:34:56 JUAN"), "JUAN");
+        assert_eq!(nick_del_sos("09:05:00 JUAN PEREZ"), "JUAN PEREZ");
+        assert_eq!(nick_del_sos(""), "");
+    }
+
+    #[test]
+    fn nick_con_espacio() {
+        assert_eq!(con_mas("/BANIP {0} {1}", "Juan Perez"), "Juan+Perez");
+        assert_eq!(con_mas("/BANIP {0} {1}", "203.0.113.7"), "203.0.113.7");
+        assert_eq!(con_mas("/TELEP {n} {0}", "Juan Perez"), "Juan+Perez");
+        assert_eq!(con_mas("/BAN {n}@{0}", "Juan Perez"), "Juan Perez");
+        // Lo que se manda al final: en /TELEP la respuesta es la posición.
+        let b = BOTONES.iter().find(|b| b.comando.starts_with("/TELEP ")).unwrap();
+        let plantilla = b.comando.replace("{n}", &con_mas(b.comando, "Juan Perez"));
+        assert_eq!(completar(&plantilla, &["34 50 60".into()]), "/TELEP Juan+Perez 34 50 60");
+        assert_eq!(completar("/BANIP {0} {1}", &["Juan Perez".into(), "usa macro".into()]), "/BANIP Juan+Perez usa macro");
+        for p in ["/BANIP {0} {1}", "/TELEP {n} {0}"] {
+            assert!(BOTONES.iter().any(|b| b.comando == p), "{p}");
+        }
+    }
 
     #[test]
     fn comandos_del_panel() {

@@ -233,7 +233,14 @@ impl App {
                 "PENAS" => requiere!("/penas NICKNAME", C::Punishments { name: a }),
                 "CONTRASEÑA" | "CONTRASENA" => {
                     if n >= 2 {
-                        self.enviar_con_clave(C::ChangePassword { old_pass: todos[0].clone(), new_pass: todos[1].clone() });
+                        // C-308: lo mismo que Opciones > Cuenta; sin `clave_pedida` se seguía usando la vieja al reconectar.
+                        let (vieja, nueva) = (todos[0].clone(), todos[1].clone());
+                        if let Some(e) = crate::cuenta::validar_cambio_clave(&[vieja.clone(), nueva.clone(), nueva.clone()]) {
+                            self.aviso(e);
+                        } else {
+                            self.clave_pedida = Some(nueva.clone());
+                            self.enviar_con_clave(C::ChangePassword { old_pass: vieja, new_pass: nueva });
+                        }
                     } else {
                         self.aviso("Utilice /contraseña CLAVEVIEJA CLAVENUEVA.");
                     }
@@ -553,7 +560,7 @@ impl App {
                             None => self.enviar(C::BanIP { by_ip: false, ip: [0; 4], user_name: a0.clone(), reason: motivo }),
                         }
                     } else {
-                        self.aviso("Faltan parámetros. Utilice /banip IP motivo o /banip nick motivo.");
+                        self.aviso("Faltan parámetros. Utilice /banip IP motivo o /banip nick motivo (si el nick lleva espacios, con + en su lugar).");
                     }
                 }
                 "UNBANIP" => {
@@ -819,16 +826,13 @@ impl App {
             if nombre.is_empty() || nick.is_empty() {
                 return;
             }
-            let destino = self.mundo.personajes.iter().find_map(|(&ci, p)| {
-                let n = p.nombre.to_uppercase();
-                let con_clan = format!("{nombre} <");
-                (n == nombre || n.starts_with(&con_clan)).then_some(ci)
-            });
-            if let Some(ci) = destino {
+            if let Some(ci) = self.a_la_vista(&nombre) {
                 self.enviar(C::Whisper {
                     target_char_index: ci,
                     chat: args,
                 });
+            } else {
+                self.aviso("No ves a nadie con ese nombre: el susurro sólo le llega a quien tenés cerca. Si el nombre lleva espacios, poné + en su lugar. A todos tus amigos les escribís con /AMSG.");
             }
             return;
         }
@@ -1024,8 +1028,35 @@ impl App {
     }
 }
 
+/// El personaje de `l` con ese nombre (en mayúsculas), con clan o sin él.
+fn con_ese_nombre<'a>(mut l: impl Iterator<Item = (i16, &'a str)>, nombre: &str) -> Option<i16> {
+    let con_clan = format!("{nombre} <");
+    l.find(|(_, n)| {
+        let n = n.to_uppercase();
+        n == nombre || n.starts_with(&con_clan)
+    })
+    .map(|(ci, _)| ci)
+}
+
+impl App {
+    /// El personaje a la vista con ese nombre (en mayúsculas).
+    pub(crate) fn a_la_vista(&self, nombre: &str) -> Option<i16> {
+        con_ese_nombre(self.mundo.personajes.iter().map(|(&ci, p)| (ci, p.nombre.as_str())), nombre)
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn susurro_a_la_vista() {
+        let l = [(3i16, "Pepe"), (5, "Ana María <Los Rojos>")];
+        let quien = |n: &str| super::con_ese_nombre(l.iter().copied(), n);
+        assert_eq!(quien("PEPE"), Some(3));
+        assert_eq!(quien("ANA MARÍA"), Some(5));
+        assert_eq!(quien("ANA"), None);
+        assert_eq!(quien("JUAN"), None);
+    }
+
     use super::*;
 
     #[test]

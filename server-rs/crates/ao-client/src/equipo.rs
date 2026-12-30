@@ -143,6 +143,14 @@ impl App {
         v
     }
 
+    /// El objeto de una casilla del servidor, del inventario o de una ranura.
+    pub fn casilla(&self, slot: u8) -> Option<&Item> {
+        if slot >= PRIMERA_RANURA {
+            return self.equipo.get((slot - PRIMERA_RANURA) as usize);
+        }
+        self.inv.get((slot as usize).wrapping_sub(1))
+    }
+
     /// Doble clic (o Enter) sobre la ranura `k`: desequipar (vuelve al inventario); la barca,
     /// la montura y la runa se usan, como en el inventario.
     pub fn doble_click_ranura(&mut self, k: usize) {

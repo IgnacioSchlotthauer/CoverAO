@@ -55,13 +55,33 @@ pub enum Respuesta {
     Rechazada,
 }
 
+/// Cómo empiezan los rechazos del servidor (`handle_change_password` y, en el Battle, `battle_deja_pasar`).
+const RECHAZOS: [&str; 7] = [
+    "La contraseña actual proporcionada no es correcta",
+    "Debe especificar una contraseña nueva",
+    "La contraseña nueva",
+    "Demasiados intentos fallidos",
+    "Esperá unos segundos y probá de nuevo",
+    "No se pudo cambiar la contraseña",
+    "La contraseña de la cuenta se cambia en el Mundo",
+];
+
+/// Una cuenta nueva con el nombre o la contraseña más largos de lo que deja escribir la entrada.
+pub fn cuenta_nueva_larga(nombre: &str, clave: &str) -> Option<&'static str> {
+    if nombre.chars().count() > MAX_CLAVE {
+        Some("El nombre de la cuenta es demasiado largo (hasta 30 letras).")
+    } else if clave.chars().count() > MAX_CLAVE {
+        Some("La contraseña es demasiado larga (hasta 30 letras).")
+    } else {
+        None
+    }
+}
+
 pub fn respuesta(mensaje: &str) -> Option<Respuesta> {
     let m = mensaje.trim();
     if m.starts_with("La contraseña fue cambiada") {
         Some(Respuesta::Cambiada)
-    } else if m.starts_with("La contraseña actual proporcionada no es correcta")
-        || m.starts_with("Debe especificar una contraseña nueva")
-    {
+    } else if RECHAZOS.iter().any(|t| m.starts_with(t)) {
         Some(Respuesta::Rechazada)
     } else {
         None
@@ -483,6 +503,25 @@ mod tests {
             respuesta("Debe especificar una contraseña nueva, inténtelo de nuevo"),
             Some(Respuesta::Rechazada)
         );
+        // C-308: con cualquiera de estos el botón quedaba en "Esperando al servidor…".
+        for m in [
+            "Demasiados intentos fallidos. Esperá unos minutos y probá de nuevo.",
+            "Esperá unos segundos y probá de nuevo.",
+            "La contraseña nueva tiene caracteres que no se pueden usar.",
+            "La contraseña nueva puede tener hasta 30 letras.",
+            "No se pudo cambiar la contraseña. Probá más tarde.",
+            "La contraseña de la cuenta se cambia en el Mundo.",
+        ] {
+            assert_eq!(respuesta(m), Some(Respuesta::Rechazada), "{m}");
+        }
         assert_eq!(respuesta("Has construido el arma!."), None);
+    }
+
+    #[test]
+    fn largo_de_una_cuenta_nueva() {
+        let (justa, larga) = ("a".repeat(30), "a".repeat(31));
+        assert!(cuenta_nueva_larga(&justa, &justa).is_none());
+        assert!(cuenta_nueva_larga(&larga, "x").is_some_and(|m| m.contains("nombre")));
+        assert!(cuenta_nueva_larga("x", &larga).is_some_and(|m| m.contains("contraseña")));
     }
 }

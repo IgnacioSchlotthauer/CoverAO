@@ -19,7 +19,7 @@ Lo más cómodo es usar los editores, que ya guardan en `datos-editados/`:
 2. `git commit` y `git push` a la rama `claude/sweet-lovelace-ym0n01` (o a `master` cuando se
    mergee el PR). **Cada push a esas ramas se despliega a producción.** Lo más cómodo es el botón
    **Publicar** del editor de datos (ver abajo), que revisa y hace el commit y el push solo.
-3. El pipeline prueba, sube los datos al VPS y reinicia el servidor (1-2 minutos). Los jugadores
+3. El pipeline prueba, sube los datos al VPS y reinicia el servidor (tarda de 20 a 50 minutos). Los jugadores
    conectados se desconectan unos segundos. Conviene juntar los cambios y subirlos de a tandas.
 
 Para probar un cambio sin reiniciar, con un personaje GM (ver abajo) podés recargar en caliente:
@@ -132,9 +132,13 @@ usuario de GitHub ya configurado: si `git push` funciona en la consola, el botó
      etc. (lo que ya venía mal en `Servidor/` no frena) y, si tenés Python instalado, corre
      `server-rs/tools/revisar_datos.py`, la misma revisión que frena el despliegue en el
      pipeline. Sin Python avisa y sigue (el pipeline la corre igual).
-2. Escribí un mensaje corto ("Más vida a los dragones") y tocá **Publicar**: hace `git add` de
-   esas dos carpetas, `git commit` y `git push` a la rama actual, y te muestra el commit con un
-   enlace al pipeline en GitHub Actions. En 1-2 minutos está en producción.
+   - si alguna guía cuenta un valor que cambiaste (`revisar_al_dia.py`), también lo dice: corregila
+     (`server-rs/web/guias/` o `server-rs/crates/ao-client/assets/guia/primeros-pasos.md`) y se publica junta.
+2. Escribí un mensaje corto ("Más vida a los dragones") y la línea que van a leer los jugadores en
+   Novedades (o marcá **No se nota jugando**: sin una de las dos el pipeline no despliega), y tocá
+   **Publicar**: agrega la línea a `server-rs/web/novedades.md`, hace `git add` de ese archivo, de
+   las guías y de esas dos carpetas, `git commit` y `git push` a la rama actual, y te muestra el commit con un
+   enlace al pipeline en GitHub Actions. En 20 a 50 minutos está en producción.
 
 No publica (y no toca nada) si:
 

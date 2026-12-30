@@ -181,9 +181,11 @@ lista de los archivos que tocaste.
    `git sparse-checkout set Cliente Servidor datos-editados`.
    **No edites ni subas estos archivos desde la web de GitHub**: los guarda en otra codificación
    y se rompen las tildes.
-2. **Commit y push** (GitHub Desktop, o `git add datos-editados && git commit -m "Balance" && git push`).
+2. **Commit y push** (GitHub Desktop, o `git add datos-editados server-rs/web/novedades.md && git commit -m "Balance" && git push`).
+   Contá el cambio en una línea de `server-rs/web/novedades.md`, o poné `[sin novedades]` en el mensaje
+   si no se nota jugando: sin una de las dos el pipeline no despliega. El botón **Publicar** lo hace solo.
    En el diff tienen que verse sólo las líneas que cambiaste.
-3. **El pipeline hace el resto**: prueba, sube los datos al servidor y lo reinicia (1-2 minutos;
+3. **El pipeline hace el resto**: prueba, sube los datos al servidor y lo reinicia (tarda de 20 a 50 minutos;
    los conectados se desconectan unos segundos). Con el reinicio se aplica todo, también
    `Balance.dat`.
 4. **Para probar sin esperar un reinicio**, con un personaje GM:

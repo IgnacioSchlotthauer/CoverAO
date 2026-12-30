@@ -23,7 +23,10 @@ Se escriben en el chat. Los más usados también están en el menú del juego.
 | `/CMSG texto` | Tu clan |
 | `/PMSG texto` | Tu grupo |
 | `/FMSG texto` | Tu ejército |
-| `\nombre texto` | Sólo esa persona |
+| `/AMSG texto` | Tus amigos conectados, estén donde estén |
+| `-texto` | Gritar: todos los del mapa |
+| `;texto` | Lo mismo que `/GLOBAL` |
+| `\nombre texto` | Sólo esa persona, si la tenés cerca |
 
 ## Con otros
 

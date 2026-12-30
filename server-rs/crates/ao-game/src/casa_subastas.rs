@@ -232,6 +232,15 @@ fn mismo(a: &str, b: &str) -> bool {
     !a.is_empty() && a.to_uppercase() == b.to_uppercase()
 }
 
+/// Lo que `quien` ya tiene puesto en `l`: si va ganando, subir la oferta o comprar ya le cuesta sólo la diferencia.
+fn ya_puesto(l: &LoteCasa, quien: &str) -> i32 {
+    if mismo(&l.ofertante, quien) {
+        l.oferta
+    } else {
+        0
+    }
+}
+
 /// El tipo con el que la casa clasifica `o`: su `ObjType`, pero los cascos y los escudos, que en los datos
 /// son armaduras con `SubTipo` 1 y 2, van con el 17 y el 16.
 fn tipo_de_lote(o: &ao_data::objs::ObjData) -> u8 {
@@ -611,7 +620,7 @@ impl World {
             self.info(ui, "¡¡Estás muerto!!");
             return None;
         }
-        if !(1..=MAXORO as i64).contains(&monto) || (self.users[ui as usize].stats.gld as i64) < monto {
+        if !(1..=MAXORO as i64).contains(&monto) || (self.users[ui as usize].stats.gld as i64) < monto - ya_puesto(&l, &yo) as i64 {
             self.info(ui, "No tenés esa cantidad de oro encima.");
             return None;
         }
@@ -639,9 +648,12 @@ impl World {
         }
         let monto = monto as i32;
         let yo = self.users[ui as usize].name.clone();
-        self.casa_cobrar(ui, monto);
+        let puesto = ya_puesto(&l, &yo);
+        self.casa_cobrar(ui, monto - puesto);
         self.guardar_ahora(ui);
-        self.casa_devolver_oferta(&l);
+        if puesto == 0 {
+            self.casa_devolver_oferta(&l);
+        }
         let ahora = self.casa_ahora();
         if let Some(x) = self.sociales.casa.lotes.iter_mut().find(|x| x.id == l.id) {
             x.oferta = monto;
@@ -675,9 +687,12 @@ impl World {
             return Ok(());
         }
         let yo = self.users[ui as usize].name.clone();
-        self.casa_cobrar(ui, l.compra_ya);
+        let puesto = ya_puesto(&l, &yo);
+        self.casa_cobrar(ui, (l.compra_ya - puesto).max(0));
         self.guardar_ahora(ui);
-        self.casa_devolver_oferta(&l);
+        if puesto == 0 {
+            self.casa_devolver_oferta(&l);
+        }
         self.sociales.casa.lotes.retain(|x| x.id != l.id);
         self.casa_vender(&l, &yo, l.compra_ya);
         self.casa_guardar();

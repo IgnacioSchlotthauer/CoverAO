@@ -375,6 +375,8 @@ impl World {
             ClientPacket::Talk { chat, talk_mode } => match talk_mode {
                 1 => self.talk_normal(ui, &chat),
                 2 => self.talk_gritar(ui, &chat),
+                // D-648: ';' es el mismo chat global de D-175, con su silencio, nivel, espera y registro.
+                3 if self.opts.chat_global => self.chat_global(ui, &chat),
                 3 => self.talk_global(ui, &chat),
                 _ => {}
             },

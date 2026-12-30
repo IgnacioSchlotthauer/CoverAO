@@ -8900,3 +8900,41 @@ Lo que la primera (D-645) no había mirado: tienda y mercado, oficios y misiones
 - `actualizando.lock`: un solo juego por vez actualiza la carpeta. El segundo deshacía lo que el primero estaba instalando.
 - Si el `.exe.old` está en uso, el programa viejo va a `.old2` y la actualización sigue.
 - Hacer clic para trabajar sin energía lo avisa en el momento, sin mandar nada.
+
+## D-648 — Cuarta revisión general: chat, salas, torneos, subastas y comandos de GM
+
+Buscada en grupos y subastas, duelos y torneos, comandos de GM y editores, y ventanas del cliente: 25 errores comprobados.
+
+**Peleas**
+- `check_for_same_name` ponía `salir = 1`: entrar otra vez con la misma cuenta sacaba al personaje de una pelea en 1 s. En combate sale como con `/SALIR`: a la vista y con la espera de D-437, sin cortar ni reiniciar la que ya corre.
+- `/DUELO`, `/DEATH` y `/RETAR` no andan hasta 10 s después de un golpe, como la runa (D-425).
+- `resucitando` y `resucitar_completo` se limpian al dejar el lugar y al morir: los heredaba el que entraba después.
+- `destino_warp_valido` busca la baldosa de al lado si hay otro jugador (`posiciones_validas`). Quedaban los dos en la misma y uno desaparecía para los demás.
+- `encarcelar` termina el reto, la pelea de torneo y la sala: se salía de la cárcel con `/SALIRDEATH`.
+
+**Torneos y subastas**
+- `llamar_pelea` saca de la sala a los que entraron con `/DUELO`, solos o peleando: no tiene límite de tiempo. Un reto en curso se sigue esperando (D-197).
+- El apagado cancela el torneo y devuelve y guarda las inscripciones, también si ya había empezado.
+- Subir la oferta propia, o comprar ya yendo primero, cuesta la diferencia. Se cobraba entero y le llegaba "Superaron tu oferta".
+
+**Chat**
+- `talk_gritar` pasaba el usuario donde va el mapa, igual que el VB6 (Modulo_UsUaRiOs.bas:1687): el grito salía en otro mapa. Va al área y, por la consola, al resto del mapa, cada 3 s y con el silencio de los GMs.
+- El prefijo `;` (`Talk` 3) pasa por `chat_global` (D-175): se salteaba el silencio de los GMs, el nivel, la espera y el registro.
+
+**Comandos de GM y editor de datos**
+- `/ANAME` usa el cambio de nombre de la tienda (`renombrar_personaje`). Copiaba el personaje, baneaba el viejo y no tocaba la cuenta: el jugador lo perdía. Al staff no, y en el Battle va `/CAMBIARNOMBRE`. Un torneo abierto sigue al nombre nuevo.
+- `/APASS` y `/AEMAIL` dicen que eso es de la cuenta. Escribían el charfile, que no se usa para entrar.
+- `/CI` avisa la cantidad de verdad, y el panel y la guía dicen que cae al piso.
+- Publicar pide la línea para Novedades o marcar que no se nota: sin eso el pipeline no desplegaba (D-560). Corre también `revisar_al_dia.py`, sube las guías corregidas con los datos, no deja pasar un commit pendiente sin contar y no sube los `.bak` del editor.
+- El nombre y la contraseña de una cuenta, hasta 30 letras: la entrada no deja escribir más.
+
+## C-308 — Ventanas y comandos que no hacían lo que decían
+
+- Susurrar sin tener a la persona a la vista avisa, y el botón de Amigos se apaga.
+- El tutorial se limpia al cambiar de personaje.
+- Los macros con auto-usar leen también las ranuras de equipo (`casilla`), una vez por apretada para la barca, la montura y la runa.
+- En la interfaz nueva, subir y bajar hechizos cambia la lista (`mover_hechizo`).
+- Los rechazos del cambio de contraseña se reconocen todos, y `/CONTRASEÑA` actualiza la guardada.
+- Opciones se abre con lo que se cambió por tecla o comando.
+- Panel de GM: "Ir" y "Borrar" de los pedidos de ayuda sacan bien el nombre, y `/BANIP` y `/TELEP` andan con nombres con espacios.
+- Textos de la casa de subastas: la solapa se llama Vender y el correo se abre frente a un banquero.

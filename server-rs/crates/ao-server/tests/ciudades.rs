@@ -1495,6 +1495,60 @@ fn el_cliente_recibe_el_color_del_guardia() {
 
 /// D-437: `/SALIR` (o Escape en el cliente nuevo) sale en el momento en una ciudad segura
 /// para uno mismo; en una ciudad enemiga o en el campo, la espera de `IntervaloCerrarConexion`.
+/// D-648: entrar otra vez con el mismo personaje no lo saca antes de una pelea, y las salas tampoco sirven
+/// para escaparse.
+#[test]
+fn nadie_se_escapa_de_una_pelea() {
+    let mut s = Srv::nuevo("arenas_duelo = true");
+    let espera = s.w.data.server_ini.intervalos.intervalo_cerrar_conexion as i16;
+    let (c, ui) = s.pj(1, "Saliente");
+    let mapa = (1..=s.w.data.maps.len() as i16)
+        .find(|&m| s.w.map_info(m).is_ok_and(|i| i.pk) && s.w.ciudad_faccion(m).is_none() && s.w.indice_ciudad_de_mapa(m).is_none())
+        .expect("mapa inseguro sin ciudad");
+    let fuera = s.libre(mapa, None);
+    s.llevar(ui, fuera);
+    let salir = |s: &Srv| s.w.users[ui as usize].counters.salir;
+    s.w.marcar_combate(ui);
+    s.w.users[ui as usize].flags.invisible = 1;
+    s.w.users[ui as usize].flags.oculto = 1;
+    assert!(s.w.check_for_same_name("saliente"));
+    assert_eq!(salir(&s), espera);
+    // A la vista, como con /SALIR.
+    let f = &s.w.users[ui as usize].flags;
+    assert_eq!((f.invisible, f.oculto), (0, 0));
+    // La cuenta que ya corría no se corta ni se reinicia.
+    s.w.users[ui as usize].counters.salir = 8;
+    assert!(s.w.check_for_same_name("Saliente"));
+    assert_eq!(salir(&s), 8);
+    // El que quedó colgado sin pelear sale enseguida, como siempre.
+    s.w.users[ui as usize].flags.ultimo_combate = None;
+    assert!(s.w.check_for_same_name("Saliente"));
+    assert_eq!(salir(&s), 1);
+    assert!(!s.w.check_for_same_name("Nadie"));
+
+    // En una ciudad enemiga, donde sí puede haber pelea.
+    s.w.users[ui as usize].counters.saliendo = false;
+    s.bando(ui, Faccion::Milicia);
+    s.w.users[ui as usize].stats.elv = 25;
+    let p = s.libre(1, None);
+    s.llevar(ui, p);
+    s.w.marcar_combate(ui);
+    for x in [ClientPacket::Death, ClientPacket::Duelo] {
+        let v = s.enviar(c, &x);
+        assert!(dice(&v, "en medio de una pelea"), "{v:?}");
+        assert_eq!(s.w.users[ui as usize].pos, p);
+    }
+    let t = s.w.get_tick_count();
+    s.w.users[ui as usize].flags.ultimo_combate = Some(t.wrapping_sub(10_500));
+    let v = s.enviar(c, &ClientPacket::Death);
+    assert_eq!(s.w.users[ui as usize].flags.en_death, 1, "{v:?}");
+    // De la sala a la cárcel: no vuelve con /SALIRDEATH.
+    s.w.encarcelar(ui, 5, "Gm").unwrap();
+    let v = s.enviar(c, &ClientPacket::SinDeath);
+    let u = &s.w.users[ui as usize];
+    assert_eq!((u.pos.map, u.counters.pena, u.flags.en_death), (ao_game::worldsave::PRISION.map, 5, 0), "{v:?}");
+}
+
 #[test]
 fn salir_directo_en_zona_segura_propia() {
     let mut s = Srv::nuevo("");

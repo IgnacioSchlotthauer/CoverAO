@@ -663,6 +663,21 @@ fn la_contrasena_del_cliente_nuevo_viaja_cifrada() {
 }
 
 /// D-555: crear una cuenta con el nombre de otra que ya existe no puede terminar adentro de la otra.
+/// D-648: una cuenta con más de 30 letras no se podía escribir después en la pantalla de entrada.
+#[test]
+fn cuenta_y_contrasena_hasta_30_letras() {
+    let mut s = Srv::nuevo("");
+    let (justa, larga) = ("a1b2c3d4e5".repeat(3), "a1b2c3d4e5".repeat(3) + "x");
+    let m = crear(&mut s, 20, "Corta", &larga, "a@example.com");
+    assert!(m.dice("hasta 30 letras") && !s.save.join("Cuentas/CORTA.cnt").exists(), "{m:?}");
+    let nombre = "abcdefghij".repeat(3);
+    let m = crear(&mut s, 21, &format!("{nombre}k"), &justa, "a@example.com");
+    assert!(m.dice("hasta 30 letras"), "{m:?}");
+    crear(&mut s, 22, &nombre, &justa, "a@example.com");
+    let m = entrar(&mut s, 23, &nombre, &justa);
+    assert!(m.cuenta, "{m:?}");
+}
+
 #[test]
 fn crear_una_cuenta_que_ya_existe_lo_dice() {
     let mut s = Srv::nuevo("");

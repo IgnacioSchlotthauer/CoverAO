@@ -546,7 +546,7 @@ impl App {
             &mut cuenta,
             OpcCampo {
                 clave: false,
-                max: 30,
+                max: 40,
                 solo_numeros: false,
             },
         );
@@ -1155,6 +1155,10 @@ impl App {
         }
         if clave != clave2 {
             self.mensaje("Las contraseñas no coinciden.");
+            return;
+        }
+        if let Some(m) = crate::cuenta::cuenta_nueva_larga(&nombre, &clave) {
+            self.mensaje(m);
             return;
         }
         if resp.chars().count() < 11 {

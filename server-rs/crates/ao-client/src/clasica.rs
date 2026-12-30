@@ -108,6 +108,11 @@ pub fn centrado_ventana(w: f32, h: f32) -> R {
         h,
     )
 }
+/// ¿El auto-usar lo usa una sola vez mientras se mantiene la tecla? La barca (31), la runa (38) y la montura (44).
+fn una_vez_por_apretada(slot: u8, tipo: u8) -> bool {
+    slot >= crate::app::PRIMERA_RANURA || matches!(tipo, 31 | 38 | 44)
+}
+
 /// ¿Toca mandar otro `UseItem` del auto-usar? `previo` = (casilla, hora del último, si el
 /// servidor ya contestó).
 pub fn auto_usar_listo(previo: Option<(u8, f64, bool)>, slot: u8, t: f64) -> bool {
@@ -810,22 +815,12 @@ impl App {
         }
         if self.boton_fondo(r(765.0, 193.0, 17.0, 26.0)) {
             if let Some(s) = self.hech_sel.filter(|&s| s > 0) {
-                self.enviar(C::MoveSpell {
-                    unused: true,
-                    unused2: s as u8 + 1,
-                });
-                self.hechizos.swap(s, s - 1);
-                self.hech_sel = Some(s - 1);
+                self.mover_hechizo(s, true);
             }
         }
         if self.boton_fondo(r(765.0, 225.0, 17.0, 26.0)) {
             if let Some(s) = self.hech_sel.filter(|&s| s + 1 < MAX_HECHIZOS) {
-                self.enviar(C::MoveSpell {
-                    unused: false,
-                    unused2: s as u8 + 1,
-                });
-                self.hechizos.swap(s, s + 1);
-                self.hech_sel = Some(s + 1);
+                self.mover_hechizo(s, false);
             }
         }
     }
@@ -1070,11 +1065,7 @@ impl App {
                 )
             }
             3..=5 => {
-                let it = self
-                    .inv
-                    .get((m.casilla as usize).wrapping_sub(1))
-                    .cloned()
-                    .unwrap_or_default();
+                let it = self.casilla(m.casilla).cloned().unwrap_or_default();
                 let que = if m.accion == 3 { "Equipar" } else { "Usar" };
                 let n = if it.vacio() {
                     format!("casilla {} (vacía)", m.casilla)
@@ -1097,11 +1088,7 @@ impl App {
             let grh = match m.accion {
                 1 => 17506,
                 2 => self.grh_hechizo(hechizo),
-                3..=5 => self
-                    .inv
-                    .get((m.casilla as usize).wrapping_sub(1))
-                    .map(|it| it.grh as i32)
-                    .unwrap_or(0),
+                3..=5 => self.casilla(m.casilla).map_or(0, |it| it.grh as i32),
                 _ => 0,
             };
             if grh > 0 {
@@ -1310,6 +1297,9 @@ impl App {
         {
             activo = (0..MAX_MACROS).find(|&i| self.cfg.auto_usar(i) && self.macro_mantenido(i));
         }
+        if activo != self.auto_activo {
+            self.auto_uso = None; // otra tecla: empieza de nuevo
+        }
         self.auto_activo = activo;
         let Some(i) = activo else {
             self.auto_uso = None;
@@ -1321,20 +1311,18 @@ impl App {
         match m.accion {
             4 | 5 => {
                 let slot = self.casilla_macro(i);
-                let hay = self
-                    .inv
-                    .get((slot as usize).wrapping_sub(1))
-                    .map(|it| !it.vacio() && it.cantidad > 0)
-                    .unwrap_or(false);
+                let it = self.casilla(slot);
+                let hay = it.is_some_and(|it| !it.vacio() && it.cantidad > 0);
+                // C-308: la barca, la montura y la runa, una vez por apretada (si no, se sube y se baja sin parar).
+                let ya = self.auto_uso.is_some() && it.is_some_and(|it| una_vez_por_apretada(slot, it.tipo));
                 if slot == 0 || !hay || self.user.muerto() {
-                    self.auto_uso = None;
-                    return;
+                    return; // `auto_uso` se limpia al soltar la tecla.
                 }
                 // También respeta (y corre) el intervalo de los usos a mano (doble clic, U,
                 // atajos): mezclados nunca salen dos usos a menos de 125 ms (D-341).
                 // D-361: las pociones, una cada 500 ms (`enviar` no manda las adelantadas).
                 let pocion_lista = !self.es_pocion(slot) || t >= self.iv.pocion;
-                if t >= self.iv.usar && pocion_lista && auto_usar_listo(self.auto_uso, slot, t) {
+                if !ya && t >= self.iv.usar && pocion_lista && auto_usar_listo(self.auto_uso, slot, t) {
                     self.auto_uso = Some((slot, t, false));
                     self.iv.usar = self.iv.usar.max(t + AUTO_USAR_INTERVALO);
                     self.enviar(C::UseItem { slot });
@@ -2533,6 +2521,9 @@ mod tests {
         let iv = crate::app::Intervalos::default();
         assert!(iv.t_pocion() > AUTO_USAR_INTERVALO && (iv.t_pocion() - 0.25).abs() < 1e-9);
         assert!(auto_usar_listo(None, 3, 0.0));
+        // C-308: la barca, la montura y la runa, en su ranura o en el inventario; las pociones no.
+        assert!(una_vez_por_apretada(41, 31) && una_vez_por_apretada(5, 31) && una_vez_por_apretada(5, 44) && una_vez_por_apretada(5, 38));
+        assert!(!una_vez_por_apretada(5, crate::app::OT_POCIONES));
         assert!(!auto_usar_listo(Some((3, 1.0, true)), 3, 1.0 + 0.125));
         assert!(auto_usar_listo(
             Some((3, 1.0, true)),

@@ -3,7 +3,7 @@
 
 use crate::inidoc::{Doc, SecInfo};
 use crate::personajes::{self, Catalogo, Ficha};
-use crate::publicar::{revisar_con_python, ArchivoCambiado, Repo, Validacion};
+use crate::publicar::{revisar_al_dia, revisar_con_python, ArchivoCambiado, Novedad, Repo, Validacion};
 use crate::store::{def, registros, Store, DEFS};
 use crate::validar::validar_registro;
 use anyhow::{Context, Result};
@@ -127,6 +127,8 @@ pub fn validar_publicacion(st: &Store, raiz: &Path, archivos: &[ArchivoCambiado]
                 .into(),
         ),
     }
+    // Lo que las guías cuentan de un dato que cambió también frena el despliegue (D-560).
+    v.errores.extend(revisar_al_dia(raiz));
     v
 }
 
@@ -147,7 +149,12 @@ pub fn publicar(st: &mut Store, b: &Value) -> Result<Value> {
     let r = repo(st)?;
     let raiz = raiz_editor(st);
     let msg = b["mensaje"].as_str().unwrap_or_default();
-    let p = r.publicar(msg, true, &|a| validar_publicacion(st, &raiz, a))?;
+    let texto = b["novedad"].as_str().unwrap_or_default().trim();
+    if texto.is_empty() && b["sin_novedades"].as_bool() != Some(true) {
+        anyhow::bail!("Escribí la línea que van a leer los jugadores en Novedades, o marcá que no se nota jugando.");
+    }
+    let novedad = if texto.is_empty() { None } else { Some(Novedad::nueva(b["dia"].as_str().unwrap_or_default(), texto)?) };
+    let p = r.publicar(msg, novedad.as_ref(), true, &|a| validar_publicacion(st, &raiz, a))?;
     Ok(json!(p))
 }
 

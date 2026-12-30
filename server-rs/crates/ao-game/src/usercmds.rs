@@ -922,6 +922,11 @@ impl World {
             self.write_console_msg(1, ui, "La contraseña nueva tiene caracteres que no se pueden usar.", font::INFO);
             return;
         }
+        // D-648: la pantalla de entrada no deja escribir una más larga.
+        if new_pass.chars().count() > crate::cuentas_cliente::MAX_CLAVE {
+            self.write_console_msg(1, ui, "La contraseña nueva puede tener hasta 30 letras.", font::INFO);
+            return;
+        }
         let name = ucase(&self.users[ui as usize].account);
         // D-548: los mismos intentos que al entrar.
         let ip = self.users[ui as usize].ip.clone();
@@ -1165,6 +1170,9 @@ impl World {
             Some("No podés ir a la sala mientras comerciás.")
         } else if !self.en_zona_segura_runa(ui)? {
             Some("Sólo podés ir a la sala desde una zona segura.")
+        } else if self.espera_combate_runa(ui) > 0 {
+            // D-648: como la runa (D-425), no sirve para escaparse de una pelea.
+            Some("No podés ir a la sala en medio de una pelea: esperá unos segundos.")
         } else {
             None
         })

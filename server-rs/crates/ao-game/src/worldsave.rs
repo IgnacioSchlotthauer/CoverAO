@@ -318,6 +318,12 @@ impl World {
 
     /// `Encarcelar` (Admin.bas:205).
     pub fn encarcelar(&mut self, ui: i16, minutos: i32, gm_name: &str) -> VbResult<()> {
+        // D-648: el que estaba en una sala deja la pelea (gana el rival) y no puede volver con /SALIRDEATH ni /SALIRDUELO.
+        let en_reto = self.rival_en_reto(ui).is_some();
+        self.reto_abandono(ui);
+        self.torneo_dejar(ui, "fue a la cárcel");
+        let f = &mut self.users[ui as usize].flags;
+        (f.en_duelo, f.en_death) = (0, 0);
         self.users[ui as usize].counters.pena = minutos;
         self.warp_user_char(ui, PRISION.map, PRISION.x, PRISION.y, true)?;
         let msg = if gm_name.is_empty() {
@@ -328,6 +334,9 @@ impl World {
             )
         };
         self.write_console_msg(1, ui, &msg, font::INFO);
+        if en_reto {
+            self.guardar_ahora(ui); // D-645: perdió la apuesta y el que ganó ya se guardó.
+        }
         Ok(())
     }
 

@@ -404,6 +404,14 @@ pub fn carpeta_exe() -> PathBuf {
 }
 
 impl Config {
+    /// Lo que se cambia jugando con una tecla, un comando o la casilla "Recordar": va a la configuración
+    /// antes de abrir Opciones.
+    pub fn con_lo_de_ahora(&mut self, nombres: bool, fps: bool, recordar: bool) {
+        self.juego.nombres = nombres;
+        self.video.mostrar_fps = fps;
+        self.cuenta.recordar = recordar;
+    }
+
     /// ¿El macro `i` se auto-usa al mantener su tecla? Por defecto sólo los dos últimos (10 y
     /// 11), como venían.
     pub fn auto_usar(&self, i: usize) -> bool {
@@ -657,6 +665,14 @@ fn fusionar_valor(base: &toml::Value, mio: &toml::Value, disco: &toml::Value) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn opciones_con_lo_de_ahora() {
+        let mut c = Config::default();
+        (c.juego.nombres, c.video.mostrar_fps, c.cuenta.recordar) = (true, false, true);
+        c.con_lo_de_ahora(false, true, false);
+        assert_eq!((c.juego.nombres, c.video.mostrar_fps, c.cuenta.recordar), (false, true, false));
+    }
 
     #[test]
     fn ida_y_vuelta() {

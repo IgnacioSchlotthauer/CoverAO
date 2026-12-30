@@ -2096,6 +2096,9 @@ impl World {
         f.admin_perseguible = false;
         f.velocidad_staff = 0;
         f.ultimo_combate = None;
+        // D-648: lo estaba resucitando un sacerdote a él, no al que entra después en este lugar.
+        f.resucitando = false;
+        f.resucitar_completo = false;
         f.aviso_pergamino = 0;
         // LimpiarInventario (no toca NudiEqp*: el siguiente que usa el slot los hereda; con
         // `nudillos_guardados`, D-501, no).
@@ -2153,6 +2156,12 @@ impl World {
         if self.paths.account(&cuenta).exists() {
             self.anotar_cuenta(&format!("quiso crear la cuenta {cuenta}, que ya existe, desde {ip}"));
             self.fail_login(ui, MSG_CUENTA_YA_EXISTE);
+            return;
+        }
+        // D-648: la pantalla de entrada no deja escribir más.
+        let max = crate::cuentas_cliente::MAX_CLAVE;
+        if cuenta.chars().count() > max || pass.chars().count() > max {
+            self.fail_login(ui, "El nombre y la contraseña de la cuenta pueden tener hasta 30 letras.");
             return;
         }
         if clave_facil(&cuenta, pass) {
