@@ -206,6 +206,11 @@ impl World {
     /// Quiénes cobran el oro de un jefe que mató `ui`: los que pelearon de verdad y sus compañeros de
     /// party que estén cerca, aunque hayan muerto en la pelea (el clérigo no hace daño).
     fn cobran_del_jefe(&self, jefe: &Npc, ui: i16) -> Vec<i16> {
+        self.pelearon_con_el_jefe(jefe, ui).into_iter().map(|p| p.0).collect()
+    }
+
+    /// Los mismos, y si hicieron su parte de la pelea (`true`) o son compañeros de uno que la hizo, o el que dio el último golpe.
+    pub(crate) fn pelearon_con_el_jefe(&self, jefe: &Npc, ui: i16) -> Vec<(i16, bool)> {
         let cerca = |u: i16| {
             let (a, b) = (self.users[u as usize].pos, jefe.pos);
             self.users[u as usize].flags.user_logged
@@ -213,20 +218,21 @@ impl World {
                 && (((a.x - b.x).pow(2) + (a.y - b.y).pow(2)) as f64).sqrt() <= PARTY_MAXDISTANCIA
         };
         let total: i64 = jefe.amenaza.iter().map(|a| a.1).sum();
-        let mut cobran = vec![ui];
+        let alcanza = |cuanta: i64| cuanta.saturating_mul(PARTE_PARA_COBRAR) >= total;
+        let mut cobran = vec![(ui, alcanza(jefe.amenaza.iter().find(|a| a.0 == ui).map_or(0, |a| a.1)))];
         for &(u, cuanta) in &jefe.amenaza {
-            if cuanta.saturating_mul(PARTE_PARA_COBRAR) >= total && cerca(u) && !cobran.contains(&u) {
-                cobran.push(u);
+            if alcanza(cuanta) && cerca(u) && !cobran.iter().any(|c| c.0 == u) {
+                cobran.push((u, true));
             }
         }
         for k in 0..cobran.len() {
-            let pi = self.users[cobran[k] as usize].party_index;
+            let pi = self.users[cobran[k].0 as usize].party_index;
             let Some(Some(p)) = self.parties.get(pi.max(0) as usize).filter(|_| pi > 0) else {
                 continue;
             };
             for m in p.members {
-                if m.user_index > 0 && cerca(m.user_index) && !cobran.contains(&m.user_index) {
-                    cobran.push(m.user_index);
+                if m.user_index > 0 && cerca(m.user_index) && !cobran.iter().any(|c| c.0 == m.user_index) {
+                    cobran.push((m.user_index, false));
                 }
             }
         }

@@ -542,6 +542,15 @@ pub fn efecto(
     if let Some(c) = s.get(0..1) {
         s = c.to_uppercase() + &s[1..];
     }
+    // D-663: van aparte de lo que hace, cada una en su frase.
+    for t in [(o.queda_al_morir, "No se cae al morir."), (o.sin_mercado, "No se vende por plata.")].iter().filter(|x| x.0).map(|x| x.1) {
+        s += match s.chars().last() {
+            None => "",
+            Some('.') => " ",
+            _ => ". ",
+        };
+        s += t;
+    }
     s
 }
 
@@ -950,6 +959,17 @@ mod tests {
             .map(|x| (x.obj, x.cantidad, x.probabilidad))
             .collect();
         assert_eq!(v, vec![(414, 1, 0.30), (27, 1, 0.20)]);
+    }
+
+    /// D-663: que no se cae y que no se vende se leen en el cartel, solos o después de lo que hace.
+    #[test]
+    fn lo_que_no_se_cae_ni_se_vende() {
+        let arma = |queda_al_morir, sin_mercado, max_hit| ObjData { obj_type: OT_WEAPON, min_hit: 1, max_hit, queda_al_morir, sin_mercado, ..Default::default() };
+        let texto = |o: &ObjData| efecto(o, &|_| None, &|_| None);
+        assert_eq!(texto(&arma(true, true, 9)), "Golpe 1-9. No se cae al morir. No se vende por plata.");
+        assert_eq!(texto(&arma(false, true, 9)), "Golpe 1-9. No se vende por plata.");
+        assert_eq!(texto(&arma(true, false, 0)), "No se cae al morir.");
+        assert_eq!(texto(&arma(false, false, 9)), "Golpe 1-9");
     }
 
     /// D-413: lo que el cliente muestra de quién puede usar un objeto (datos editados).

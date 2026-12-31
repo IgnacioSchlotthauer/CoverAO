@@ -18,6 +18,9 @@ use ao_protocol::{decode_server, ByteQueue, ClientPacket, DecodedServer, Paquete
 use ao_server::config::Config;
 use vb6compat::ini::ProfileFile;
 
+#[path = "partes/cofre.rs"]
+mod cofre;
+
 fn raiz() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }

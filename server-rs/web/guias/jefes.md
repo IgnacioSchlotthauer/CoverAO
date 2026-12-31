@@ -34,3 +34,5 @@ Después vienen los dragones y el inframundo: algunos piden hasta 8 personas, o 
 ## Qué sueltan
 
 Las mejores gemas, amuletos y armas contra jefes salen de acá. La ficha de cada jefe dice qué suelta; cuánto cuesta que lo suelte, lo descubrís vos.
+
+Del Centurión Maldito en adelante dan también **fragmentos** a cada uno que cobra su oro, hasta 6 por día. Si sólo acompañás y casi no le pegás, desde el nivel 40. Con ellos se consiguen jugando las armas del [[Cofre de la Legión]]. Ahí dice cuántos da cada jefe.

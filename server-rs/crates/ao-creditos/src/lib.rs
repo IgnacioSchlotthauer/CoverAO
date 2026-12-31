@@ -9,13 +9,14 @@
 //!   De una skin, `datos` dice con qué colores: ninguno (como se dibujó), el número de uno o [`TODOS`]. Los que se compran
 //!   después van en renglones de tipo [`COLOR`] (D-639).
 //! - **`nombres`**: los cambios de nombre, para el historial y para reservar el nombre viejo.
-//! - Las ventas entre jugadores están en [`mercado`].
+//! - Las ventas entre jugadores están en [`mercado`], y el cofre con premios al azar en [`cofres`].
 //!
 //! Cada operación es una transacción: se cobra y se entrega, o no pasa nada. `pedido` y `referencia`
 //! son números únicos del que pide: repetir un pedido no cobra ni acredita dos veces.
 //!
 //! Las cuentas van en mayúsculas, como en `Cuentas/`. Los tiempos son segundos desde 1970.
 
+pub mod cofres;
 pub mod mercado;
 pub mod reclamos;
 
@@ -90,6 +91,8 @@ pub struct Compra {
     pub datos: String,
     pub usada: bool,
     pub devuelta: bool,
+    /// Le salió en un cofre: no la pagó.
+    pub premio: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -207,7 +210,29 @@ fn anotar(t: &Transaction<'_>, ahora: i64, m: &Renglon<'_>) -> Res<()> {
     Ok(())
 }
 
-const COLUMNAS: &str = "id,cuando,cuenta,personaje,producto,nombre,tipo,precio,comprados,regalo,datos,usada,devuelta";
+/// Anota la compra de `cuenta` (ya en mayúsculas) y lo que se pagó, dentro de `t`.
+fn cobrar(t: &Transaction<'_>, ahora: i64, cuenta: &str, p: &Pedido<'_>, pago: Saldo) -> Res<i64> {
+    t.execute(
+        "INSERT INTO compras(cuando,cuenta,personaje,producto,nombre,tipo,precio,comprados,regalo,pedido,datos) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
+        params![ahora, cuenta, p.personaje, p.producto, p.nombre, p.tipo, p.precio, pago.comprados, pago.regalo, p.pedido, p.datos],
+    )?;
+    let id = t.last_insert_rowid();
+    anotar(
+        t,
+        ahora,
+        &Renglon {
+            cuenta,
+            monto: Saldo { comprados: -pago.comprados, regalo: -pago.regalo },
+            tipo: "compra",
+            detalle: p.nombre,
+            quien: p.personaje,
+            referencia: Some(&format!("compra-{id}")),
+        },
+    )?;
+    Ok(id)
+}
+
+const COLUMNAS: &str = "id,cuando,cuenta,personaje,producto,nombre,tipo,precio,comprados,regalo,datos,usada,devuelta,pedido";
 
 fn compra_de(r: &rusqlite::Row<'_>) -> Res<Compra> {
     Ok(Compra {
@@ -223,6 +248,7 @@ fn compra_de(r: &rusqlite::Row<'_>) -> Res<Compra> {
         datos: r.get(10)?,
         usada: r.get(11)?,
         devuelta: r.get(12)?,
+        premio: r.get::<_, String>(13)?.starts_with(cofres::PEDIDO_PREMIO),
     })
 }
 
@@ -244,6 +270,7 @@ impl Libro {
         db.execute_batch(ESQUEMA)?;
         db.execute_batch(mercado::ESQUEMA)?;
         db.execute_batch(reclamos::ESQUEMA)?;
+        db.execute_batch(cofres::ESQUEMA)?;
         let mut l = Self { db };
         l.colores_de_antes()?;
         Ok(l)
@@ -310,23 +337,7 @@ impl Libro {
             return Ok(Comprado::Repetida(id));
         }
         let Some(pago) = saldo(&t, &cuenta)?.repartir(p.precio) else { return Ok(Comprado::SinSaldo) };
-        t.execute(
-            "INSERT INTO compras(cuando,cuenta,personaje,producto,nombre,tipo,precio,comprados,regalo,pedido,datos) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
-            params![ahora, cuenta, p.personaje, p.producto, p.nombre, p.tipo, p.precio, pago.comprados, pago.regalo, p.pedido, p.datos],
-        )?;
-        let id = t.last_insert_rowid();
-        anotar(
-            &t,
-            ahora,
-            &Renglon {
-                cuenta: &cuenta,
-                monto: Saldo { comprados: -pago.comprados, regalo: -pago.regalo },
-                tipo: "compra",
-                detalle: p.nombre,
-                quien: p.personaje,
-                referencia: Some(&format!("compra-{id}")),
-            },
-        )?;
+        let id = cobrar(&t, ahora, &cuenta, p, pago)?;
         t.commit()?;
         Ok(Comprado::Hecha(id))
     }
@@ -338,7 +349,8 @@ impl Libro {
         let c = t
             .query_row(&format!("SELECT {COLUMNAS} FROM compras WHERE id=?1 AND devuelta=0"), [id], compra_de)
             .optional()?;
-        let Some(mut c) = c else { return Ok(None) };
+        // Un cofre abierto no se deshace: ya se sorteó.
+        let Some(mut c) = c.filter(|c| c.tipo != cofres::COFRE && !c.premio) else { return Ok(None) };
         t.execute("UPDATE compras SET devuelta=1 WHERE id=?1", [id])?;
         anotar(
             &t,
@@ -435,6 +447,7 @@ impl Libro {
         let t = self.transaccion()?;
         t.execute("INSERT INTO nombres(cuando,cuenta,viejo,nuevo) VALUES(?1,?2,?3,?4)", params![ahora, cuenta, viejo, nuevo])?;
         t.execute("UPDATE compras SET personaje=?1 WHERE cuenta=?2 AND personaje=?3 COLLATE NOCASE", [nuevo, &cuenta, viejo])?;
+        t.execute("UPDATE entregas SET personaje=?1 WHERE cuenta=?2 AND personaje=?3 COLLATE NOCASE", [nuevo, &cuenta, viejo])?;
         t.commit()
     }
 

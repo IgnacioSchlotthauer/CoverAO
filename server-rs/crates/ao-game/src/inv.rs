@@ -94,6 +94,11 @@ impl World {
         if oi == 0 {
             return false;
         }
+        self.clase_usa(self.users[ui as usize].clase, oi)
+    }
+
+    /// Lo mismo para una clase cualquiera.
+    pub(crate) fn clase_usa(&self, clase: i32, oi: i16) -> bool {
         let Ok(d) = self.obj(oi) else {
             tracing::error!("Error en ClasePuedeUsarItem");
             return false;
@@ -104,16 +109,7 @@ impl World {
         } else {
             &d.clase_prohibida
         };
-        if d.clase_tipo == 0 && prohibidas[0] > 0 {
-            let clase = self.users[ui as usize].clase;
-            if prohibidas[..NUMCLASES as usize]
-                .iter()
-                .any(|&c| c as i32 == clase)
-            {
-                return false;
-            }
-        }
-        true
+        !(d.clase_tipo == 0 && prohibidas[0] > 0 && prohibidas[..NUMCLASES as usize].iter().any(|&c| c as i32 == clase))
     }
 
     /// `QuitarNewbieObj` (InvUsuario.bas:100).
@@ -2055,6 +2051,11 @@ impl World {
             && d.no_se_cae == 0)
     }
 
+    /// Lo mismo al morir: las armas del Cofre de la Legión se comercian pero no se caen (D-663).
+    pub(crate) fn se_cae_al_morir(&self, index: i16) -> VbResult<bool> {
+        Ok(self.item_se_cae(index)? && !self.obj(index)?.queda_al_morir)
+    }
+
     /// D-647: el Pendiente del Sacrificio cuida los objetos de cualquiera que lo lleve puesto, y se rompe. En el VB6 no servía
     /// hasta el nivel 12 ni después de navegar en un Galeón, y quedaba en el piso.
     fn se_rompe_el_pendiente(&mut self, ui: i16) -> VbResult<bool> {
@@ -2088,7 +2089,7 @@ impl World {
         for i in self.users[ui as usize].invent.slots_activos() {
             let it = self.users[ui as usize].invent.object[(i - 1) as usize];
             let item_index = it.obj_index;
-            if item_index > 0 && self.item_se_cae(item_index)? {
+            if item_index > 0 && self.se_cae_al_morir(item_index)? {
                 let mut nueva_pos = WorldPos::default();
                 let mi_obj = Obj {
                     amount: it.amount,
@@ -2134,7 +2135,7 @@ impl World {
         for i in self.users[ui as usize].invent.slots_activos() {
             let it = self.users[ui as usize].invent.object[(i - 1) as usize];
             let item_index = it.obj_index;
-            if item_index > 0 && self.item_se_cae(item_index)? && self.obj(item_index)?.newbie != 1
+            if item_index > 0 && self.se_cae_al_morir(item_index)? && self.obj(item_index)?.newbie != 1
             {
                 let mut nueva_pos = WorldPos::default();
                 let mi_obj = Obj {

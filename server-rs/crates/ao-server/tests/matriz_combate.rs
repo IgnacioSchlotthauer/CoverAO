@@ -2976,15 +2976,19 @@ impl Srv {
     }
 }
 
-/// D-644: cuánto rinden las reliquias contra lo mejor que se compra o se fabrica a su nivel. Cada una pelea `MATRIZ_REPS` (60) duelos con
-/// pociones contra otro igual que lleva esa otra arma, y caza las mismas criaturas. `RELIQUIAS=2091,2092` mide sólo ésas.
+/// D-644: cuánto rinden las reliquias (y, D-663, las armas del Cofre de la Legión) contra lo mejor que se compra o se fabrica a su nivel. Cada una pelea `MATRIZ_REPS` (60) duelos con
+/// pociones contra otro igual que lleva esa otra arma, y caza las mismas criaturas. `RELIQUIAS=2091,2092` mide sólo ésas,
+/// `RELIQUIAS_CONTRA=2:404,5:403` cambia el arma del otro según la clase, y `RELIQUIAS_SIN_CAZA=1` mide sólo los duelos.
 #[test]
 #[ignore]
 fn reliquias_contra_lo_mejor() {
     let (reps, hilos) = (env_u32("MATRIZ_REPS", 60), env_u32("MATRIZ_HILOS", 3) as usize);
     let solo: Vec<i16> = std::env::var("RELIQUIAS").unwrap_or_default().split(',').filter_map(|x| x.parse().ok()).collect();
+    let contra: std::collections::HashMap<u8, i16> =
+        std::env::var("RELIQUIAS_CONTRA").unwrap_or_default().split(',').filter_map(|x| x.split_once(':')).filter_map(|(c, o)| Some((c.parse().ok()?, o.parse().ok()?))).collect();
+    let sin_caza = std::env::var("RELIQUIAS_SIN_CAZA").is_ok();
     let s = Srv::nuevo(1070);
-    let lista: Vec<i16> = (1..=s.w.data.objs.num()).filter(|&i| s.w.obj(i).is_ok_and(|o| o.potenciador.is_some())).collect();
+    let lista: Vec<i16> = (1..=s.w.data.objs.num()).filter(|&i| s.w.obj(i).is_ok_and(|o| o.potenciador.is_some() || o.sin_mercado)).collect();
     let mut trabajos: Vec<(u8, i16, u8)> = Vec::new();
     for &oi in lista.iter().filter(|o| solo.is_empty() || solo.contains(o)) {
         let o = s.w.obj(oi).unwrap();
@@ -2998,7 +3002,11 @@ fn reliquias_contra_lo_mejor() {
         for k in 0..reps {
             let (mut a, mut b) = (s.luchador(clase, raza, nivel), s.luchador(clase, raza, nivel));
             // Una vez la tiene el primero y otra el segundo.
-            s.con_arma(if k % 2 == 0 { &mut a } else { &mut b }, oi);
+            let (con, sin) = if k % 2 == 0 { (&mut a, &mut b) } else { (&mut b, &mut a) };
+            s.con_arma(con, oi);
+            if let Some(&otra) = contra.get(&clase) {
+                s.con_arma(sin, otra);
+            }
             let r = s.duelo(&mut a, &mut b, 7000 + k, true, 300_000);
             s.cerrar(a.c1, a.conn);
             s.cerrar(b.c1, b.conn);
@@ -3012,7 +3020,7 @@ fn reliquias_contra_lo_mejor() {
         // Cinco criaturas comunes que mata cómodo.
         let mut bichos: Vec<(i32, i16)> = cazables(&s.w).into_iter().map(|c| (c.0, c.1)).filter(|c| c.0 <= nivel as i32 * 7 / 10).collect();
         bichos.sort_by_key(|c| -c.0);
-        bichos.truncate(5);
+        bichos.truncate(if sin_caza { 0 } else { 5 });
         let mut mide = |con: Option<i16>| {
             let (mut ms, mut azules, mut mejor) = (0u64, 0u32, 0i16);
             for (k, &(_, c)) in bichos.iter().enumerate() {

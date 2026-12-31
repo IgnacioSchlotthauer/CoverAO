@@ -1,0 +1,22 @@
+[
+{"obj": 2124, "nombre": "Juramento del León", "tipo": "espada", "clases": ["GUERRERO"], "hit": [26, 34], "texto": "El que la empuña no retrocede: lo juró."},
+{"obj": 2125, "nombre": "Alba del Justo", "tipo": "espada", "clases": ["PALADIN"], "hit": [26, 34], "texto": "Nunca salió de la vaina antes que el sol."},
+{"obj": 2126, "nombre": "Voto de Plata", "tipo": "espada", "clases": ["CLERIGO"], "hit": [26, 34], "texto": "Se fundió con las limosnas de un pueblo entero."},
+{"obj": 2127, "nombre": "Paga de Sangre", "tipo": "espada", "clases": ["MERCENARIO"], "hit": [26, 34], "texto": "Primero se cobra. Después se pregunta a quién."},
+{"obj": 2128, "nombre": "Puños del Coliseo", "tipo": "nudillos", "clases": ["GLADIADOR"], "hit": [11, 15], "texto": "Mármol y bronce de una arena que ya no existe."},
+{"obj": 2129, "nombre": "Acorde Final", "tipo": "nudillos", "clases": ["BARDO"], "hit": [11, 15], "texto": "Suena una sola vez, y nadie pide otra."},
+{"obj": 2130, "nombre": "Ojo del Cernícalo", "tipo": "arco", "clases": ["CAZADOR"], "hit": [23, 36], "texto": "Ve la presa antes que el cazador."},
+{"obj": 2131, "nombre": "Última Palabra", "tipo": "daga", "clases": ["ASESINO"], "hit": [18, 23], "texto": "Con ésta se firma, y no se discute más."},
+{"obj": 2132, "nombre": "Ganzúa del Rey", "tipo": "sable", "clases": ["LADRON"], "hit": [26, 30], "texto": "Abre cualquier cosa. También a la gente."},
+{"obj": 2133, "nombre": "Báculo del Primer Mago (DM +21)", "tipo": "baculo", "clases": ["MAGO"], "hit": [17, 22], "dm": 21, "texto": "Antes de él, la magia no tenía nombre."},
+{"obj": 2134, "nombre": "Báculo de la Raíz Madre (DM +16)", "tipo": "baculo", "clases": ["DRUIDA"], "hit": [16, 22], "dm": 16, "texto": "Lo arrancaron del primer árbol. Todavía late."},
+{"obj": 2135, "nombre": "Báculo del Último Aliento (DM +16)", "tipo": "baculo", "clases": ["NIGROMANTE"], "hit": [16, 22], "dm": 16, "texto": "Si le acercás la oreja, todavía respira."},
+{"obj": 2136, "nombre": "Filo de la Tormenta Blanca", "tipo": "espada", "clases": ["GUERRERO", "PALADIN", "CLERIGO", "MERCENARIO"], "hit": [25, 33], "potenciador": [1, 5], "texto": "Un rayo quedó atrapado entre las dos hojas."},
+{"obj": 2137, "nombre": "Invierno Quieto", "tipo": "espada", "clases": ["GUERRERO", "PALADIN", "CLERIGO", "MERCENARIO"], "hit": [24, 32], "potenciador": [6, 15], "texto": "Se rompió hace cien años. Los pedazos todavía no cayeron."},
+{"obj": 2138, "nombre": "Trueno en las Manos", "tipo": "nudillos", "clases": ["GLADIADOR", "BARDO"], "hit": [10, 14], "potenciador": [1, 5], "texto": "Primero llega el golpe. El ruido, después."},
+{"obj": 2139, "nombre": "Báculo de las Horas (DM +15)", "tipo": "baculo", "clases": ["DRUIDA", "NIGROMANTE"], "hit": [16, 22], "dm": 15, "potenciador": [1, 4], "texto": "Atrasa para todos, menos para el que lo lleva."},
+{"obj": 2140, "nombre": "Báculo del Alba Eterna (DM +20)", "tipo": "baculo", "clases": ["MAGO"], "hit": [17, 22], "dm": 20, "potenciador": [1, 4], "texto": "La estrella de la mañana, que una vez no se quiso apagar."},
+{"obj": 2141, "nombre": "Dos Lunas", "tipo": "daga", "clases": ["ASESINO"], "hit": [17, 22], "potenciador": [1, 5], "texto": "Una luna para cada lado del corazón."},
+{"obj": 2142, "nombre": "Sable del Almirante Negro", "tipo": "sable", "clases": ["LADRON"], "hit": [25, 30], "potenciador": [1, 3], "texto": "Se hundió con su barco. El sable volvió solo."},
+{"obj": 2143, "nombre": "Arco del Primer Viento", "tipo": "arco", "clases": ["CAZADOR"], "hit": [22, 35], "potenciador": [1, 5], "texto": "El primer viento del mundo quedó enredado en la cuerda."}
+]

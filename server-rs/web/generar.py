@@ -25,6 +25,7 @@ SRV = os.path.dirname(AQUI)
 REPO = os.path.dirname(SRV)
 sys.path[:0] = [AQUI, os.path.join(SRV, 'tools')]
 
+import cofre  # noqa: E402
 import csmio  # noqa: E402
 import guia_datos as D  # noqa: E402
 import md  # noqa: E402
@@ -96,6 +97,7 @@ class Wiki:
         self.datos = json.load(open(os.path.join(cliente, 'Init', 'coverao-datos.json'), encoding='utf-8'))
         self.guia = D.guia_json()
         self.inv = json.load(open(os.path.join(REPO, 'docs-migracion', 'MUNDO-INVENTARIO.json'), encoding='utf-8'))
+        self.cofre = cofre.leer()
         self.elegir()
 
     # ------------------------------------------------------------------ qué entra en la wiki
@@ -110,7 +112,7 @@ class Wiki:
             for clave, _nom in D.MATERIALES:
                 if D.ival(kv.get(clave)):
                     MATERIAL_DE.setdefault(MAT_OBJ[clave], set()).add(i)
-        self.objetos = {i for i in D.OBJ if (D.fuentes(i) or i in D.TIRAN or i in MATERIAL_DE or i in COFRES or i in D.RELIQUIAS)
+        self.objetos = {i for i in D.OBJ if (D.fuentes(i) or i in D.TIRAN or i in MATERIAL_DE or i in COFRES or i in D.RELIQUIAS or i in D.LEGION)
                         and tipo(i) not in (36, 20) and str(i) in self.datos['objetos']}
         for i in self.datos['objetos']:   # lo que recibe un personaje nuevo y las gemas
             o = self.datos['objetos'][i]
@@ -139,6 +141,7 @@ class Wiki:
                                   (self.url_clase, D.CLASES.get)):
             for k, u in tabla_url.items():
                 self.por_nombre[nombre(k).lower()] = u
+        self.por_nombre[cofre.NOMBRE.lower()] = cofre.RUTA
 
     def nombre_mapa(self, m):
         n = self.mapas[m]['nombre'].strip()
@@ -284,15 +287,18 @@ class Wiki:
         if i in COFRES:
             n = COFRES[i]
             cuanto = f'salen unos {n:g} por hora de caza' if n >= 1 else f'sale uno cada {round(1 / n)} horas de caza, más o menos'
+            suma = (f' Además, tu cuenta suma {self.cofre.fragmentos["CofreDeReliquias"]} fragmentos para el {cofre.enlace("fragmentos")}.'
+                    if D.OBJ[i].get('RELIQUIAS') else '')
             out.append(f'<li><strong>Cazando</strong><br>Lo puede dejar cualquier criatura, más seguido cuanta más experiencia te da: {cuanto}. '
-                       'Va derecho al inventario, y en grupo cada uno tiene su propia suerte.</li>')
+                       f'Va derecho al inventario, y en grupo cada uno tiene su propia suerte.{suma}</li>')
         if i in D.RELIQUIAS:
             out.append(f'<li><strong>En un cofre</strong><br>Sólo sale del {self.a_obj(D.RELIQUIAS[i])}, si lo abre alguien que la puede usar.</li>')
+        out.append(cofre.donde(self.cofre, i))
         for _q, qn, lv in D.QUEST_DA.get(i, []):
             out.append(f'<li><strong>Misión</strong><br>{esc(qn)}{f" (desde el nivel {lv})" if lv else ""}</li>')
         if '(Newbies)' in D.nombre(i) or self.datos['objetos'].get(str(i), {}).get('newbie'):
             out.append('<li><strong>De nacimiento</strong><br>Lo trae un personaje recién creado.</li>')
-        return f'<ul class="fuentes">{"".join(out)}</ul>' if out else '<p>Hoy no se consigue en el juego.</p>'
+        return f'<ul class="fuentes">{"".join(out)}</ul>' if any(out) else '<p>Hoy no se consigue en el juego.</p>'
 
     def muestra_chance(self, n, i):
         """W3 del plan: el porcentaje de las criaturas comunes; de los jefes y las gemas, sólo quién lo suelta."""
@@ -321,7 +327,7 @@ class Wiki:
             ('Precio de tienda', f"{miles(o['valor'])} de oro" if D.en_tienda(i) else ''),
         ]
         # El golpe y la defensa van en la ficha; acá, lo que hace además.
-        efecto = re.sub(r'^(Golpe|Defensa) \d+(-\d+)?(, )?', '', o['efecto'])
+        efecto = re.sub(r'^(Golpe|Defensa) \d+(-\d+)?([,.] )?', '', o['efecto'])
         efecto = efecto[:1].upper() + efecto[1:]
         puesto = self.dibujo_puesto(i)
         usan = []
@@ -357,7 +363,7 @@ class Wiki:
         tiran = [n for n, _ in D.TIRAN.get(i, []) if n in self.npcs]
         return [k for k, v in (('tienda', any(f['tipo'] == 'tienda' for f in fs)), ('fabricado', i in D.CRAFT), ('ejercito', D.ejercito(i)),
                                ('mision', D.QUEST_DA.get(i)), ('jefes', any(self.npcs[n].get('jefe') for n in tiran)),
-                               ('cofre', i in D.RELIQUIAS), ('criaturas', i in GLOBALES or i in COFRES or any(not self.npcs[n].get('jefe') for n in tiran)),
+                               ('cofre', i in D.RELIQUIAS), ('legion', i in D.LEGION), ('criaturas', i in GLOBALES or i in COFRES or any(not self.npcs[n].get('jefe') for n in tiran)),
                                ('inicio', '(Newbies)' in D.nombre(i) or self.datos['objetos'][str(i)]['newbie'])) if v]
 
     def indice_objetos(self):
@@ -403,6 +409,7 @@ class Wiki:
                       ('Con quién', esc(GRUPOS[n])) if n in GRUPOS else ('Nivel para cazarla', f'cerca del {nivel}'), ('Vida', miles(k['vida'])),
                       ('Golpe', f"{k['min_hit']}–{k['max_hit']}"), ('Defensa', str(k['defensa'] or '')),
                       ('Experiencia', miles(k['exp'])), ('Oro', miles(k['oro']) if k['oro'] else ''),
+                      ('Fragmentos', f"{self.cofre.jefes[n]} a cada uno de los que pelean, para el {cofre.enlace('fragmentos')}" if n in self.cofre.jefes else ''),
                       ('Tira hechizos', ', '.join(f'<a href="@/{self.url_hz[h]}">{esc(D.HZ[h]["NOMBRE"])}</a>' if h in self.url_hz
                                                   else esc(D.HZ[h].get('NOMBRE', '')) for h in hz)),
                       ('Ataca sola', 'sí' if k['hostil'] else 'no, hasta que le pegás')]) + '</div>'
@@ -689,7 +696,8 @@ class Wiki:
                ('Clases y razas', 'wiki/clases/index.html', 'Equipo y hechizos nivel a nivel de las 18 clases'),
                ('Hechizos', 'wiki/hechizos/index.html', f'{len(self.url_hz)} hechizos y habilidades: qué hacen, qué gastan y quién los aprende'),
                ('Mapas y dungeons', 'wiki/mapas/index.html', f'{len(self.mapas)} lugares dibujados, con sus criaturas y comerciantes'),
-               ('Profesiones', 'wiki/profesiones.html', 'Todas las recetas con sus materiales')]
+               ('Profesiones', 'wiki/profesiones.html', 'Todas las recetas con sus materiales'),
+               (cofre.NOMBRE, cofre.RUTA, f'Qué puede salir, con los porcentajes, y sus {len(D.LEGION)} armas')]
         cuerpo = ('<h1>Wiki</h1><p>Sale de los mismos datos que usa el servidor: cuando cambia el juego, cambia sola.</p>'
                   '<ul class="secciones">' + ''.join(f'<li><a href="@/{u}"><strong>{t}</strong><span>{d}</span></a></li>' for t, u, d in sec) + '</ul>'
                   f'<h2>Guías</h2><ul class="guias">{self.lista_guias}</ul>')
@@ -781,7 +789,7 @@ TIPOS = {'ciudad': ('ciudades', 'Ciudad'), 'dungeon': ('dungeons', 'Dungeon'), '
 OP_CLASES = [(c, D.CLASES[c]) for c in D.ORDEN]
 RAZAS_DE = {'altas': 'Humano, Elfo, Drow y Orco', 'bajas': 'Enano y Gnomo', 'orcos': 'Orco'}
 OP_RAZAS = [('alta', 'Humano, Elfo, Drow u Orco'), ('baja', 'Enano o Gnomo')]
-DE_DONDE = {'tienda': 'Tienda', 'fabricado': 'Fabricado', 'criaturas': 'Criaturas', 'jefes': 'Jefes', 'cofre': 'Cofre de Reliquias', 'mision': 'Misión', 'ejercito': 'Ejército', 'inicio': 'De nacimiento'}
+DE_DONDE = {'tienda': 'Tienda', 'fabricado': 'Fabricado', 'criaturas': 'Criaturas', 'jefes': 'Jefes', 'cofre': 'Cofre de Reliquias', 'legion': cofre.NOMBRE, 'mision': 'Misión', 'ejercito': 'Ejército', 'inicio': 'De nacimiento'}
 HACE = {'dano': 'Daño', 'cura': 'Curación', 'frena': 'Paraliza o inmoviliza', 'suelta': 'Quita la parálisis', 'veneno': 'Veneno', 'ciega': 'Ciega o atonta',
         'invoca': 'Invoca', 'invisible': 'Invisibilidad', 'revive': 'Revive', 'mejora': 'Suma fuerza, agilidad o defensa', 'debilita': 'Debilita',
         'forma': 'Cambia de forma', 'area': 'Pega en área', 'habilidad': 'Habilidades sin maná', 'otro': 'Otros'}
@@ -906,6 +914,7 @@ def main():
         w.pagina_mapa(m)
     w.indice_mapas()
     w.pagina_oficios()
+    cofre.pagina(w)
     w.guias()
     w.portada_wiki()
     import portada

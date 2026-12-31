@@ -12,6 +12,7 @@ use ao_data::consts::{
     attr, class, npc_type, obj_type as ot, player_type, skill, trigger, MAXMASCOTAS,
     X_MAX_MAP_SIZE, X_MIN_MAP_SIZE, Y_MAX_MAP_SIZE, Y_MIN_MAP_SIZE,
 };
+use ao_data::objs::Potenciador;
 use ao_protocol::ServerPacket;
 use vb6compat::num::{cint, clng, fix, long_to_int};
 use vb6compat::{VbError, VbResult};
@@ -1909,18 +1910,30 @@ impl World {
     /// `Artes Marciales × 0,2 + nivel × 0,66` sobre `RandomNumber(1, 500)`, el Bardo sobre
     /// 300 (V0.9 también el Gladiador, que acá no: la regla nombra sólo al Bardo). Con 100 de
     /// skill: nivel 40 9,3 % / 15,5 %, nivel 50 10,6 % / 17,7 %.
-    fn golpe_nudillos_paraliza(&mut self, ui: i16) -> bool {
+    ///
+    /// `Some`: con qué fue y los milisegundos que dura.
+    fn golpe_nudillos_paraliza(&mut self, ui: i16) -> Option<(String, i32)> {
+        let nudillos = self.pega_con_nudillos(ui);
+        // D-663: un arma con el potenciador `Paraliza`. Dura menos, y no se suma a la Orbe Acuática.
+        let arma = self.potenciador(ui, Potenciador::Paraliza);
+        if arma > 0 {
+            let inv = &self.users[ui as usize].invent;
+            let oi = if nudillos { inv.nudi_eqp_index } else { inv.weapon_eqp_obj_index };
+            let nombre = self.obj(oi).map_or(String::new(), |o| o.name.clone());
+            return (self.rng.random_number(1, 100) <= arma).then_some((nombre, Potenciador::PARALIZA_MS));
+        }
+        let ms = self.data.server_ini.intervalos.intervalo_paralizado.max(0) as i32 / 2 * 40;
         // D-505: Orbe Acuática: 5 de cada 100 golpes, con cualquier arma.
         if self.anillo_con(ui, ao_data::objs::efecto_magico::PARALIZA) && self.rng.random_number(1, 100) <= 5 {
-            return true;
+            return Some((if nudillos { "nudillos" } else { "la orbe" }.into(), ms));
         }
-        if !self.opts.nudillos_paralizan || !self.pega_con_nudillos(ui) {
-            return false;
+        if !self.opts.nudillos_paralizan || !nudillos {
+            return None;
         }
         let u = &self.users[ui as usize];
         let prob = self.skill_of(ui, skill::ARTES) as f64 * 0.2 + self.nivel_formulas(ui) as f64 * 0.66;
         let tope = if u.clase == class::BARDO as i32 { 300 } else { 500 };
-        (self.rng.random_number(1, tope) as f64) <= prob
+        ((self.rng.random_number(1, tope) as f64) <= prob).then(|| ("nudillos".into(), ms))
     }
 
     /// ¿A `vic` no lo paraliza un golpe? (ya lo está, recién se soltó, o lleva el anillo antiparálisis)
@@ -1938,11 +1951,11 @@ impl World {
     /// terminada. El anillo antiparálisis (`SUPERANILLO`) la rechaza como al hechizo.
     pub fn nudillos_paralizan_usuario(&mut self, ui: i16, vic: i16) -> VbResult<()> {
         let ahora = self.get_tick_count();
-        if self.no_se_deja_paralizar(vic) || !self.golpe_nudillos_paraliza(ui) {
+        if self.no_se_deja_paralizar(vic) {
             return Ok(());
         }
-        let tics = cint(self.data.server_ini.intervalos.intervalo_paralizado as f64 / 2.0)?;
-        let tics = self.tics_de_paralisis(Paralizador::Usuario(ui), vic, tics);
+        let Some((con, ms)) = self.golpe_nudillos_paraliza(ui) else { return Ok(()) };
+        let tics = self.tics_de_paralisis(Paralizador::Usuario(ui), vic, (ms / 40) as i16);
         {
             let u = &mut self.users[vic as usize];
             u.flags.paralizado = 1;
@@ -1950,7 +1963,6 @@ impl World {
             u.flags.golpe_paraliza_hasta = ahora.wrapping_add(tics.max(0) as u32 * 40 + 2000);
         }
         self.write(vic, &ServerPacket::ParalizeOK);
-        let con = if self.pega_con_nudillos(ui) { "nudillos" } else { "la orbe" };
         self.write_console_msg(1, ui, &format!("¡Tu golpe con {con} ha paralizado a tu oponente!"), font::FIGHT);
         self.write_console_msg(1, vic, &format!("¡El golpe con {con} te ha paralizado!"), font::INFO);
         Ok(())
@@ -1971,10 +1983,7 @@ impl World {
                 return;
             }
         }
-        if !self.golpe_nudillos_paraliza(ui) {
-            return;
-        }
-        let ms = self.data.server_ini.intervalos.intervalo_paralizado.max(0) as i32 / 2 * 40;
+        let Some((con, ms)) = self.golpe_nudillos_paraliza(ui) else { return };
         let ai = self.data.server_ini.intervalos.timer_ai.max(1);
         let n = &mut self.npcs[ni as usize];
         n.flags.paralizado = 1;
@@ -1982,7 +1991,6 @@ impl World {
         n.contadores.paralisis = (ms / ai).clamp(1, i16::MAX as i32) as i16;
         n.flags.golpe_paraliza_hasta = ahora.wrapping_add(ms as u32 + 2000);
         self.avisar_estado_npc(ni);
-        let con = if self.pega_con_nudillos(ui) { "nudillos" } else { "la orbe" };
         self.write_console_msg(1, ui, &format!("Tu golpe con {con} ha paralizado a la criatura."), font::INFO);
     }
 
@@ -2015,7 +2023,8 @@ impl World {
             && d.real == 0
             && d.caos == 0
             && d.obj_type != ot::OT_MONTURAS
-            && d.obj_type != ot::OT_BARCOS)
+            && d.obj_type != ot::OT_BARCOS
+            && !d.queda_al_morir)
     }
 
     /// `RobarObjeto` (Trabajo.bas:1100).

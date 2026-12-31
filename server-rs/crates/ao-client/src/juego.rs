@@ -199,6 +199,7 @@ impl App {
             // D-550: la tienda.
             ao_protocol::PaqueteExtra::ColoresTienda { parcial, colores } => self.colores_tienda = (parcial, colores.into_iter().map(|c| (c.producto, c)).collect()),
             ao_protocol::PaqueteExtra::Tienda(t) => self.recibir_tienda(*t),
+            ao_protocol::PaqueteExtra::Cofre(c) => self.recibir_cofre(*c),
             ao_protocol::PaqueteExtra::Beneficios { personajes, boveda, atajos } => {
                 self.recibir_beneficios(crate::tienda::Beneficios { personajes, boveda, atajos });
             }

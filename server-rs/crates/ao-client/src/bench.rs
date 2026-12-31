@@ -373,7 +373,7 @@ pub fn demo_cuadro(app: &mut App) {
             // D-445: `subasta SOLAPA` abre la casa de subastas con lotes de mentira.
             "subasta" => crate::subasta::demo(app, arg),
             "compras" => crate::compras::demo(app, arg),
-            // C-248: `premium SOLAPA [PRODUCTO [COLOR [comprar]]]`, la tienda por créditos.
+            // C-248: `premium SOLAPA [PRODUCTO [COLOR [comprar]]]`, la tienda por créditos. C-316: `premium cofre [QUÉ...]`.
             "premium" => crate::tienda::demo(app, arg),
             // D-553: `cara [ventana|vacia|retrato]`.
             "cara" => crate::caras::demo(app, arg),

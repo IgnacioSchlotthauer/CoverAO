@@ -136,13 +136,13 @@ fn aplicar(b: &mut [(i16, i16)], m: Mover) -> Result<usize, String> {
     }
 }
 
-fn con_marca(hechas: &str, marca: &str) -> String {
+pub(crate) fn con_marca(hechas: &str, marca: &str) -> String {
     let mut v: Vec<&str> = hechas.split(',').filter(|x| !x.is_empty()).collect();
     v.push(marca);
     v[v.len().saturating_sub(MAX_MARCAS)..].join(",")
 }
 
-fn tiene_marca(hechas: &str, marca: &str) -> bool {
+pub(crate) fn tiene_marca(hechas: &str, marca: &str) -> bool {
     hechas.split(',').any(|x| x == marca)
 }
 
@@ -236,7 +236,7 @@ impl World {
     }
 
     /// ¿Ese movimiento ya está hecho en el personaje?
-    fn mercado_hecho(&self, personaje: &str, marca: &str) -> bool {
+    pub(crate) fn mercado_hecho(&self, personaje: &str, marca: &str) -> bool {
         let ui = self.usuario_conectado(personaje);
         if ui > 0 {
             return tiene_marca(&self.users[ui as usize].mercado, marca);
@@ -321,6 +321,8 @@ impl World {
             Some("El equipo de facción no se vende.")
         } else if o.obj_type == ot::OT_GUITA || !self.item_se_cae(objeto).unwrap_or(false) {
             Some("Ese objeto no se puede vender.")
+        } else if o.sin_mercado {
+            Some("Las armas del Cofre de la Legión se venden por oro en el juego, no por plata.")
         } else {
             None
         }

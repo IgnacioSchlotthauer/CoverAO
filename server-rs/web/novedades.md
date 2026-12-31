@@ -2,6 +2,18 @@
 
 Lo último que cambió en el juego.
 
+## 31 de diciembre de 2026
+
+### El Cofre de la Legión <!-- reliquias -->
+
+- La Tienda Legión tiene una solapa nueva: el [[Cofre de la Legión]]. Sale 250 créditos y trae un premio al azar: 20 % de las veces un colgante, 3 % un arma, 25 % fragmentos, y si no, pociones, oro o algo para tus skins. Los porcentajes de todo se ven antes de abrirlo.
+- Trae 20 armas nuevas de nivel 50, un poco mejores que todo lo que había. Doce son una por clase, como el [[Juramento del León]] del Guerrero o la [[Última Palabra]] del Asesino. Las otras ocho son legendarias: atacan más seguido, como [[Dos Lunas]], o paralizan, como el [[Invierno Quieto]]. No se caen al morir y se pueden vender a otro jugador por oro.
+- Esas armas también se consiguen sin pagar. Los jefes, del [[Centurión Maldito]] en adelante, dan fragmentos a cada uno de los que pelean, hasta 6 por día, y encontrar un [[Cofre de Reliquias]] da 10. Con 240 te llevás un arma de clase y con 480, una legendaria.
+- Un colgante que ya tenés no vuelve a salir. Si en 9 cofres seguidos no salió ninguno, el siguiente lo trae seguro. Con las armas pasa lo mismo después de 49.
+- Por ahora se paga sólo con créditos de regalo. Se abren hasta 10 por día y 30 por mes, y lo que sale no se devuelve.
+- Los colgantes se venden sueltos hasta el 7 de enero; después salen sólo del cofre. El que ya tiene uno lo conserva.
+- Los comerciantes ya no compran las armas del Cofre de Reliquias. Pagaban hasta 1.433 de oro por algo que no se consigue en ninguna tienda.
+
 ## 30 de diciembre de 2026
 
 ### El juego abre distinto <!-- castillo -->

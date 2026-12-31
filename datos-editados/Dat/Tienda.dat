@@ -179,6 +179,7 @@ Icono=15558
 Efecto=Vida
 Cuanto=3
 Descripcion=Cuando le pegás a una criatura, recuperás vida: el 3 % del daño que le hiciste. Si le sacás 200, te curás 6. No funciona contra los jefes.
+Hasta=2027-01-07
 
 [PRODUCTO27]
 Nombre=Colgante de la Luna Azul
@@ -188,6 +189,7 @@ Icono=15559
 Efecto=Mana
 Cuanto=5
 Descripcion=Cuando le pegás a una criatura, recuperás maná: el 5 % del daño que le hiciste. Si le sacás 200, recuperás 10. No funciona contra los jefes y sólo les sirve a las clases con maná.
+Hasta=2027-01-07
 
 [PRODUCTO28]
 Nombre=Colgante de Midas
@@ -197,6 +199,7 @@ Icono=15560
 Efecto=Oro
 Cuanto=5
 Descripcion=Cuando matás una criatura, te da 5 % más de oro. Si daba 1.000 monedas, te da 1.050. Con los jefes suma sólo a tu parte.
+Hasta=2027-01-07
 
 [PRODUCTO29]
 Nombre=Colgante del Buscador
@@ -206,6 +209,7 @@ Icono=15561
 Efecto=Botin
 Cuanto=5
 Descripcion=Cuando matás una criatura, tenés 5 % más de probabilidad de que suelte objetos. Por ejemplo, algo que caía 20 de cada 100 veces cae 21.
+Hasta=2027-01-07
 
 ; Manuales de experiencia (D-656): Cuanto % más de experiencia de las criaturas durante Horas de caza. El tiempo corre sólo al
 ; cazar. No se suman: corre el mejor y los demás esperan. Otro igual agrega horas. Van desde el 776: los programas que escriben

@@ -12,6 +12,7 @@ lo único que tarda. Para verla: `python3 -m http.server -d dist/web`.
 | Archivo | Qué tiene |
 |---|---|
 | `generar.py` | La wiki: objetos, criaturas, hechizos, clases, razas, mapas, oficios y el buscador. Al final revisa que no haya enlaces rotos |
+| `cofre.py` | La página del Cofre de la Legión. Los premios, los porcentajes y los fragmentos salen de `Dat/Cofres.dat` |
 | `portada.py` | La página de entrada: los textos de cada parada |
 | `mundo.py` | Los mapas del juego por los que camina el personaje de la portada: recorrido, paradas y quién está en cada una |
 | `estatico/mundo.js` | Lo que mueve ese mundo en el navegador |

@@ -46,7 +46,9 @@ RELIQUIAS = {4: (2091, 2092, 2093, 2094, 2113, 2115), 10: (2095, 2096), 8: (2097
              6: (2105, 2106, 2107, 2108, 2114)}
 # La Lanza +1, que hasta D-647 se tiraba y no se veía en la mano.
 LARGAS = {9: (742,)}
-BASE_DE = {o: b for t in (ARMAS, RELIQUIAS, LARGAS) for b, os_ in t.items() for o in os_}
+# Las del Cofre de la Legión (D-663). Las que vengan después van al final, para no correr los números de éstas.
+LEGION = {4: (2124, 2125, 2126, 2127, 2132, 2136, 2137, 2142), 7: (2130, 2143), 8: (2131, 2141), 6: (2133, 2134, 2135, 2139, 2140)}
+BASE_DE = {o: b for t in (ARMAS, RELIQUIAS, LARGAS, LEGION) for b, os_ in t.items() for o in os_}
 ANIM = {o: ANIM0 + k for k, o in enumerate(BASE_DE)}
 # El ícono, con el mango abajo a la izquierda y la punta arriba a la derecha.
 T = Image.Transpose

@@ -15,6 +15,7 @@ para discutir, no salen de ninguna medición.
 - **Créditos**: se compran con plata y son de la cuenta, no del personaje. 100 créditos ≈ 1 dólar **[M1]**.
 - **Se vende apariencia, comodidad, colgantes con una mejora chica [M2] y manuales de experiencia [M6]**: nada de armas, armaduras,
   gemas ni pociones. Los colgantes los pidió el dueño el 27/12 (sección 2.4) y sólo cuentan contra criaturas; los manuales, el 30/12 (2.4.1).
+  Desde el 31/12 se vende también el Cofre de la Legión, que sí trae armas (2.4.2).
 - **Todo se ve antes de comprar**, puesto en tu personaje.
 - **Primero funciona sin plata**: los créditos los da el staff, se prueba con amigos, y recién después se conecta el cobro.
 
@@ -96,6 +97,8 @@ personajes de la cuenta.
 Límites para que nadie gane una pelea por pagar: sólo cuentan contra criaturas, los de vida y maná no andan contra jefes, y ninguno
 funciona en el Battlemap. Con los hechizos de cazar, el de maná devuelve cerca del 14 % de lo que cuestan; con los de pelea, del 1 al 3 %.
 
+Se venden sueltos hasta el 7/1/2027. Después salen sólo del Cofre de la Legión (2.4.2); el que ya tiene uno lo conserva.
+
 ### 2.4.1 Manuales de experiencia [M6]
 
 Pedido del dueño del 30/12: "tienen que salir caros porque la idea es que sea progresivo, maximo 25% extra" (D-656).
@@ -107,6 +110,11 @@ Pedido del dueño del 30/12: "tienen que salir caros porque la idea es que sea p
 | III | 1.000 | +25 % | 20 manuales, 20.000 créditos, 49 horas menos |
 
 El tiempo corre sólo cazando. No se suman entre sí, no se devuelven y en el Battle no sirven.
+
+### 2.4.2 Cofre de la Legión
+
+Pedido del dueño del 30/12 (P-336, D-663): 250 créditos por un premio al azar, con los cuatro colgantes y 20 armas adentro. Por ahora se paga sólo con créditos de regalo.
+Las mismas armas se consiguen jugando, con fragmentos. Está todo en `PLAN-COFRE-CREDITOS.md`.
 
 ### 2.5 Clan
 
@@ -122,7 +130,7 @@ El tiempo corre sólo cazando. No se suman entre sí, no se devuelven y en el Ba
 
 Ya está (D-626):
 - Las caras de Premium son gratis: al crear un personaje y para cambiarla las veces que quieras. La que te pusiste queda cuando termina.
-- 300 créditos para gastar, 75 por semana.
+- 300 créditos para gastar, 75 por semana, en el mismo bolsillo con que se pagó (D-663).
 
 Falta:
 - Un aspecto exclusivo por mes, que queda.
@@ -137,9 +145,10 @@ semana, y también lo que más trabajo lleva. Va al final.
 
 ### 2.8 Lo que no se vende
 
-- Equipo con estadísticas, hechizos, gemas, materiales, oro y puntos de habilidad.
+- Equipo con estadísticas (salvo las armas del Cofre de la Legión, 2.4.2), hechizos, gemas, materiales, oro y puntos de habilidad.
 - Oro o botín multiplicado, ni más experiencia que la de los manuales (2.4.1) **[M6]**.
-- Cajas sorpresa: pagás sin saber qué te toca, y son un problema legal si juegan menores.
+- Cajas sorpresa con plata. **Cambió el 31/12**: el dueño pidió el Cofre de la Legión (2.4.2), que muestra los porcentajes y se paga sólo con créditos de regalo. El problema legal
+  si juegan menores sigue en pie: hasta hablar con un abogado no se abre a los créditos comprados.
 - Personajes subidos de nivel, perdones, desbaneos o rangos de facción.
 - Entradas a mapas o jefes.
 
@@ -152,7 +161,7 @@ semana, y también lo que más trabajo lleva. Va al final.
 | Bolsillo | De dónde sale | ¿Se devuelve? |
 |---|---|---|
 | **Comprados** | Pagos | Sí, los que no se usaron |
-| **De regalo** | Suscripción, eventos, staff | No |
+| **De regalo** | Eventos, staff y la suscripción que se pagó con créditos de regalo | No |
 
 Se gastan primero los de regalo. No se pasan entre cuentas. Comprar para un amigo sí: es una compra con otro destino.
 
@@ -427,7 +436,7 @@ Contestá solo las que quieras distinto. Con "como recomendás" arranco la fase 
 | # | Pregunta | Recomiendo |
 |---|---|---|
 | M1 | ¿Cuánto vale un crédito y qué packs hay? | **100 créditos ≈ US$ 1**, con los 4 packs de 3.2 |
-| M2 | ¿Se vende algo que dé ventaja? | **Decidido el 27/12: sí, colgantes** con una mejora chica, sólo contra criaturas |
+| M2 | ¿Se vende algo que dé ventaja? | **Decidido el 27/12: sí, colgantes** con una mejora chica, sólo contra criaturas. El 31/12, también las armas del Cofre de la Legión (2.4.2) |
 | M3 | ¿Bóveda extra por créditos? | **Sí, hasta 2 pestañas.** Es lo más cerca de una ventaja que tiene la lista |
 | M4 | ¿Suscripción mensual? | **Sí, en la fase 4** y sin renovación automática |
 | M5 | ¿Pase de temporada? | **Sí, al final** |

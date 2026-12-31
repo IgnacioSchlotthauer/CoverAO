@@ -287,6 +287,8 @@ def donde(i, corto=False):
     fs = D.fuentes(i)
     if not fs and i in D.RELIQUIAS:
         return 'Cofre de Reliquias'
+    if not fs and i in D.LEGION:
+        return 'Cofre de la Legión o fragmentos'
     if not fs and i in D.TIRAN:
         return f'<b>Criaturas</b>: {esc(D.tiran_txt(i))}'
     if not fs:

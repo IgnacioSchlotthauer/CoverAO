@@ -6,7 +6,8 @@
 En el VB6 el efecto dependía del dibujo del arma (`PonerAura`): el Báculo de Larzüll, de nivel 24, brillaba, y la Espada
 Astral no. Acá sale de lo que rinde: el golpe promedio o, en los báculos, el daño mágico. Se compara cada arma con las de su
 tipo, así que una mejor nunca tiene menos efecto que una peor. Las cazadoras (`MataFamilia`) llevan al menos el nivel 1; las
-reliquias, uno alto.
+reliquias, uno alto. Las del Cofre de la Legión llegan todas al nivel 5: las legendarias se distinguen por la figura (chispas, hielo,
+estrella), más viva que el resplandor o el polvo de las otras doce.
 Los anillos, colgantes, amuletos y orbes (P-272, D-604) tienen el suyo, que se ve junto con el del arma: va por el nivel que
 piden y es del color de lo que hacen.
 La figura es un `Grh` de los del juego (`Graficos/10093.bmp` a `10097.bmp`) y el nivel dice cuánto brilla y si se mueve
@@ -60,6 +61,12 @@ FIGURA = {
     2106: (REMOLINO, 'E8F4FF'), 2107: (ESPIRAL, '1EE0C8'), 2108: (LLAMA, 'FFA01E'), 2109: (CHISPAS, 'FF8C14'), 2110: (LLAMA, 'FF6A1E'),
     2111: (REMOLINO, 'C8D2E6'), 2112: (ESQUIRLAS, 'FF2828'), 2113: (ESTRELLA, 'FF3C3C'), 2114: (ESTRELLA, 'FFF0A0'), 2115: (ROMBO, '6FA0FF'),
     2116: (ESTRELLA, 'D2E6FF'), 2117: (ESPIRAL, BOSQUE), 2118: (LLAMA, 'FF3C1E'),
+    # Las del Cofre de la Legión (D-663): primero las doce de una clase, después las ocho legendarias.
+    2124: (RESPLANDOR, 'E8A02C'), 2125: (RESPLANDOR, 'FFEBAA'), 2126: (RESPLANDOR, 'D8E4F4'), 2127: (RESPLANDOR, 'C8141E'),
+    2128: (POLVO, 'E0B070'), 2129: (POLVO, '3CDC96'), 2130: (POLVO, 'E07828'), 2131: (RESPLANDOR, '7C8CA8'), 2132: (POLVO, 'FFD23C'),
+    2133: (POLVO, '50B4FF'), 2134: (RESPLANDOR, '5AB432'), 2135: (RESPLANDOR, '9682D2'),
+    2136: (CHISPAS, 'E6F0FF'), 2137: (COPO, '78D2FF'), 2138: (ESQUIRLAS, 'FFE632'), 2139: (ESPIRAL, 'FFC850'),
+    2140: (CRUZ, 'FFC878'), 2141: (ESPIRAL, 'C8E6F0'), 2142: (LLAMA, '3C8CC8'), 2143: (REMOLINO, '5AC8FF'),
 }
 # Una reliquia rinde más de lo que dice su golpe: al menos este nivel, según el que pide.
 RELIQUIA = {30: 2, 40: 4, 50: 5}

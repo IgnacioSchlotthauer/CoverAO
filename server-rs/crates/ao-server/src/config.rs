@@ -82,11 +82,16 @@ pub struct Premium {
     pub activo: bool,
     /// Créditos que un GM puede dar por día antes de que se le avise al resto del staff (0: nunca).
     pub tope_diario_staff: i64,
+    /// D-663: el Cofre de la Legión, que trae un premio al azar (`Dat/Cofres.dat`). `false`: no se abren ni se juntan fragmentos; lo ganado
+    /// queda guardado.
+    pub cofres: bool,
+    /// Se paga sólo con créditos de regalo, no con los comprados con plata.
+    pub cofres_solo_regalo: bool,
 }
 
 impl Default for Premium {
     fn default() -> Self {
-        Self { activo: true, tope_diario_staff: 5000 }
+        Self { activo: true, tope_diario_staff: 5000, cofres: true, cofres_solo_regalo: true }
     }
 }
 

@@ -49,6 +49,8 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         max_personajes_cuenta: cfg.compat.max_personajes_cuenta,
         premium: cfg.premium.activo,
         premium_tope_diario: cfg.premium.tope_diario_staff,
+        cofres: cfg.premium.cofres,
+        cofres_solo_regalo: cfg.premium.cofres_solo_regalo,
         mercado: cfg.mercado.activo,
         mercado_comision: cfg.mercado.comision.max(0),
         mercado_por_cuenta: cfg.mercado.por_cuenta,

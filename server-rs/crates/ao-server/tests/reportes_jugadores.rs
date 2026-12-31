@@ -1707,6 +1707,14 @@ fn el_cofre_de_reliquias_trae_un_arma_para_quien_lo_abre() {
     (u.flags.target_npc, u.flags.comerciando) = (general, true);
     let m = s.enviar(c, &ClientPacket::CommerceSell { slot: 1, amount: 1 });
     assert!(cuantos(&s, ui, COFRE_RELIQUIAS) == 2 && dice(&m, "Eso no lo compro"), "{m:?}");
+    // Tampoco las armas que salen de un cofre: se las daba por 1.433 de oro y las revendía a cualquiera por 4.300 (D-664).
+    let oro = s.w.users[ui as usize].stats.gld;
+    for oi in [mias[0], 2124, 2128, 2136] {
+        s.w.users[ui as usize].invent.object[4] = ao_game::user::UserObj { obj_index: oi, amount: 1, ..Default::default() };
+        let antes = cuantos(&s, ui, oi);
+        let m = s.enviar(c, &ClientPacket::CommerceSell { slot: 5, amount: 1 });
+        assert!(cuantos(&s, ui, oi) == antes && s.w.users[ui as usize].stats.gld == oro && dice(&m, "Eso no lo compro"), "{oi} {m:?}");
+    }
     // Nadie las vende ni las tira, y no se fabrican.
     let d = &s.w.data;
     for oi in lista.iter().copied().chain([COFRE_RELIQUIAS]) {

@@ -15,6 +15,7 @@ pub mod trabajo;
 pub mod consts;
 pub mod maps;
 pub mod misc;
+pub mod cofre_legion;
 pub mod drop_global;
 pub mod ficha_hechizo;
 pub mod niveles;

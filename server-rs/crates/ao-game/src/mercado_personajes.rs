@@ -18,7 +18,7 @@ use crate::world::World;
 use ao_creditos::mercado::{Estado, Publicar, Venta, PERSONAJE};
 use ao_data::accounts::{add_user_in_account, num_pjs};
 use ao_data::charfile::CharFile;
-use ao_data::consts::{BOVEDA_SLOTS_TOTAL, LISTA_ATRIBUTOS, MAX_BANCOINVENTORY_SLOTS, SKILLS_NAMES};
+use ao_data::consts::{BOVEDA_SLOTS_TOTAL, LISTA_ATRIBUTOS, MAX_BANCOINVENTORY_SLOTS, SKILLS_NAMES, INVENTARIO_SLOTS_TOTAL};
 use ao_data::tienda::Tipo;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
@@ -117,6 +117,11 @@ impl World {
         let boveda = Self::boveda_guardada(&f, BOVEDA_SLOTS_TOTAL as usize);
         if boveda[MAX_BANCOINVENTORY_SLOTS as usize..].iter().any(|c| c.0 > 0) {
             return Some("Tiene cosas en las pestañas compradas de la bóveda, que son de tu cuenta. Pasalas a la primera o dejáselas a otro personaje.".into());
+        }
+        // D-663: con el personaje se venderían por plata.
+        let lleva = (1..=INVENTARIO_SLOTS_TOTAL).map(|s| c.obj(s).obj_index).chain(boveda.iter().map(|b| b.0));
+        if let Some(o) = lleva.filter(|&oi| oi > 0).filter_map(|oi| self.obj(oi).ok()).find(|o| o.sin_mercado) {
+            return Some(format!("Tiene {}, que no se vende por plata. Dejásela a otro personaje.", o.name));
         }
         let sin_aplicar = [&CAMBIOS[..], &[Tipo::Manual.texto()]].concat();
         let cambio = self.con_libro(|l| l.pendientes(&sin_aplicar)).unwrap_or_default();

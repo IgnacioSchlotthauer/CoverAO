@@ -348,8 +348,9 @@ impl World {
                 let (newbie, real, caos, otype) = (o.newbie, o.real, o.caos, o.obj_type);
                 let milicia = o.milicia;
                 let tipo_items = self.npcs[ni as usize].tipo_items as i32;
-                if !o.reliquias.is_empty() || o.obj_type == ot::OT_MONTURAS && o.valor == 0 {
-                    // D-644, D-659: no tiene precio, y el General lo pagaría 0 y lo revendería gratis.
+                if !o.reliquias.is_empty() || o.potenciador.is_some() || o.sin_mercado || o.obj_type == ot::OT_MONTURAS && o.valor == 0 {
+                    // D-644, D-659: no tiene precio, y el General lo pagaría 0 y lo revendería gratis. D-664: las armas que sólo salen de un
+                    // cofre, las pagaría 1.433 y cualquiera se las compraba por 4.300.
                     return self.comercio_rechazo(ui, "Eso no lo compro. Vendéselo a otro jugador o subastalo.", font::INFO);
                 }
                 if self.opts.armaduras_faccion_venta && (real == 1 || caos == 1 || milicia == 1) {

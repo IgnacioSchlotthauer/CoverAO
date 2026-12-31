@@ -704,10 +704,12 @@ fn que_se_puede_publicar() {
     let newbie = busca(&f, &|o| o.newbie == 1);
     let faccion = busca(&f, &|o| o.real == 1 && o.newbie == 0);
     let oro = busca(&f, &|o| o.obj_type == 5);
-    f.s.llenar("Anita", &[(obj, 50), (newbie, 1), (faccion, 1), (oro, 100)]);
+    // D-664: las armas del Cofre de la Legión se venden por oro y no por plata.
+    let cofre = busca(&f, &|o| o.sin_mercado);
+    f.s.llenar("Anita", &[(obj, 50), (newbie, 1), (faccion, 1), (oro, 100), (cofre, 1)]);
     let r = f.ana.bien(&mut f.s, "mercado_boveda", json!({"personaje": "anita"}));
     let no: Vec<bool> = r["cosas"].as_array().unwrap().iter().map(|c| c["no"].is_null()).collect();
-    assert_eq!(no, [true, false, false, false], "{r}");
+    assert_eq!(no, [true, false, false, false, false], "{r}");
     f.beto.mal(&mut f.s, "mercado_boveda", json!({"personaje": "Anita"}), "no es de tu cuenta");
     let con = |k: &str, v: Value| {
         let mut p = publicar(obj, 1, "q");
@@ -715,7 +717,7 @@ fn que_se_puede_publicar() {
         p
     };
     let mut de = |p: Value, t: &str| f.ana.mal(&mut f.s, "mercado_publicar", p, t);
-    for (i, o, t) in [(2, newbie, "newbie"), (3, faccion, "facción"), (4, oro, "no se puede vender")] {
+    for (i, o, t) in [(2, newbie, "newbie"), (3, faccion, "facción"), (4, oro, "no se puede vender"), (5, cofre, "por oro en el juego")] {
         let mut p = con("lugar", json!(i));
         p["objeto"] = json!(o);
         de(p, t);
@@ -1268,6 +1270,9 @@ fn que_personaje_se_puede_vender() {
         ("COUNTERS", "Pena", "5".into(), "preso"),
         ("GUILD", "GUILDINDEX", "1".into(), "clan"),
         ("BovedaExtra", "Obj41", format!("{obj}-1"), "pestañas compradas"),
+        ("Inventory", "Obj7", "2124-1-0".into(), "Juramento del León, que no se vende por plata"),
+        ("Inventory", "Obj30", "2137-1-0".into(), "no se vende por plata"),
+        ("BancoInventory", "Obj4", "2136-1".into(), "no se vende por plata"),
     ] {
         f.s.tocar("Anita", &[(sec, k, &v)]);
         f.ana.mal(&mut f.s, "mercado_publicar_personaje", publicar_a("Anita", "q"), t);

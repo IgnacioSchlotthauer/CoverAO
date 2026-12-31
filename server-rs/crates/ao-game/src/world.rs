@@ -63,6 +63,9 @@ pub struct GameOptions {
     pub premium: bool,
     /// Créditos que un GM puede dar por día antes de avisarle al resto del staff (0: nunca avisa).
     pub premium_tope_diario: i64,
+    /// D-663: el Cofre de la Legión (`cofre_legion.rs`), y si se paga sólo con créditos de regalo.
+    pub cofres: bool,
+    pub cofres_solo_regalo: bool,
     /// D-565: el mercado de la web (`mercado.rs`). `false`: devuelve lo que nadie reservó.
     pub mercado: bool,
     /// Créditos por publicar (vuelven si no se vende) y publicaciones abiertas por cuenta.
@@ -700,6 +703,8 @@ impl Default for GameOptions {
             max_personajes_cuenta: 0,
             premium: false,
             premium_tope_diario: 0,
+            cofres: false,
+            cofres_solo_regalo: true,
             mercado: false,
             mercado_comision: 30,
             mercado_por_cuenta: 10,

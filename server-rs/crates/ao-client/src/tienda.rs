@@ -4,7 +4,7 @@
 //! A la izquierda lo que se vende; a la derecha el probador: el personaje con lo elegido puesto, que
 //! gira y camina. *Aspectos* abre con los que sirven para lo que el personaje lleva puesto (C-275): cada
 //! uno tapa sólo las piezas de su clase. Los colores se prueban ahí mismo (C-293) y se compran aparte, de a uno o todos
-//! juntos (C-303). *Mis cosas* tiene los aspectos propios, para ponérselos y sacárselos, y las compras.
+//! juntos (C-303). *Cofre* es el Cofre de la Legión (`cofre.rs`). *Mis cosas* tiene los aspectos propios, para ponérselos y sacárselos, y las compras.
 //!
 //! El precio, el saldo y qué se puede comprar los decide el servidor (`ao-game/src/premium.rs`). Cada
 //! compra lleva un número al azar que se repite si hubo que reintentar, así no se cobra dos veces.
@@ -19,8 +19,8 @@ use crate::mundo::{self, Vista, CABEZA_FANTASMA, ESTE, NORTE, OESTE, SUR};
 use crate::oscuro::{O_APAGADO, O_DORADO_OSC, O_TEXTO, O_TITULO};
 use crate::ui::{self, r, Alin, OpcCampo, Trazo, R};
 
-const BIEN: Color = Color::new(0.45, 0.85, 0.45, 1.0);
-const MAL: Color = Color::new(1.0, 0.42, 0.36, 1.0);
+pub(crate) const BIEN: Color = Color::new(0.45, 0.85, 0.45, 1.0);
+pub(crate) const MAL: Color = Color::new(1.0, 0.42, 0.36, 1.0);
 /// Personajes de una cuenta sin lugares comprados.
 const PERSONAJES: u8 = 10;
 const LARGO_NOMBRE: usize = 20;
@@ -108,7 +108,7 @@ impl CompraPendiente {
     }
 }
 
-fn pedido_nuevo() -> String {
+pub(crate) fn pedido_nuevo() -> String {
     let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_micros() as u64);
     format!("{t:x}{:08x}", macroquad::rand::rand())
 }
@@ -120,15 +120,18 @@ enum Solapa {
     Aspectos,
     /// Colgantes y manuales de experiencia.
     Mejoras,
+    /// Sólo si el servidor mandó uno.
+    Cofre,
     Cara,
     Comodidad,
     Mias,
 }
 
-const SOLAPAS: [(Solapa, &str); 6] = [
+const SOLAPAS: [(Solapa, &str); 7] = [
     (Solapa::Destacados, "Destacados"),
     (Solapa::Aspectos, "Aspectos"),
     (Solapa::Mejoras, "Mejoras"),
+    (Solapa::Cofre, "Cofre"),
     (Solapa::Cara, "Tu cara"),
     (Solapa::Comodidad, "Comodidad"),
     (Solapa::Mias, "Mis cosas"),
@@ -141,7 +144,7 @@ fn va_en(p: &Producto, s: Solapa) -> bool {
         Solapa::Mejoras => matches!(p.tipo, tipo::COLGANTE | tipo::MANUAL),
         Solapa::Cara => matches!(p.tipo, tipo::CABEZA | tipo::GENERO | tipo::NOMBRE | tipo::FOTO),
         Solapa::Comodidad => matches!(p.tipo, tipo::LUGAR | tipo::BOVEDA | tipo::ATAJOS | tipo::PREMIUM),
-        Solapa::Mias => false,
+        Solapa::Cofre | Solapa::Mias => false,
     }
 }
 
@@ -162,8 +165,13 @@ fn es_aspecto(t: u8) -> bool {
 }
 
 /// Las solapas que tienen algo.
-fn solapas(t: &Tienda) -> Vec<(Solapa, &'static str)> {
-    SOLAPAS.into_iter().filter(|s| s.0 == Solapa::Mias || t.productos.iter().any(|p| va_en(p, s.0))).collect()
+fn solapas(t: &Tienda, con_cofre: bool) -> Vec<(Solapa, &'static str)> {
+    let hay = |s| match s {
+        Solapa::Mias => true,
+        Solapa::Cofre => con_cofre,
+        _ => t.productos.iter().any(|p| va_en(p, s)),
+    };
+    SOLAPAS.into_iter().filter(|s| hay(s.0)).collect()
 }
 
 /// Los filtros de *Aspectos*: el tipo (0: lo que sirve para lo puesto).
@@ -369,11 +377,14 @@ enum Pregunta {
     Comprar { producto: i16, opcion: Opcion },
     Devolver { compra: i32 },
     BorrarCara,
+    Cofre(crate::cofre::Pregunta),
 }
 
 /// La ventana abierta.
 pub struct VTienda {
     d: Tienda,
+    /// Hay Cofre de la Legión.
+    con_cofre: bool,
     solapa: Solapa,
     /// De [`FILTROS`].
     filtro: u8,
@@ -396,6 +407,7 @@ impl VTienda {
     fn nueva(d: Tienda) -> Self {
         let mut v = Self {
             d: Tienda::default(),
+            con_cofre: false,
             solapa: Solapa::default(),
             filtro: 0,
             puesto: Puesto::default(),
@@ -410,7 +422,7 @@ impl VTienda {
             color_de: None,
             pregunta: None,
         };
-        v.solapa = solapas(&d)[0].0;
+        v.solapa = solapas(&d, false)[0].0;
         v.al_dia(d);
         v
     }
@@ -418,7 +430,7 @@ impl VTienda {
     /// Llegaron datos nuevos: lo elegido sigue si todavía está.
     fn al_dia(&mut self, d: Tienda) {
         self.d = d;
-        if !solapas(&self.d).iter().any(|s| s.0 == self.solapa) {
+        if !solapas(&self.d, self.con_cofre).iter().any(|s| s.0 == self.solapa) {
             self.solapa = Solapa::Mias;
         }
         self.elegir_algo();
@@ -538,11 +550,13 @@ impl App {
 
     pub fn cerrar_tienda(&mut self) {
         self.v.tienda = None;
+        self.cofre.volver_a_la_tabla();
         self.ui.foco = None;
     }
 
     pub fn v_tienda(&mut self) {
         let Some(mut v) = self.v.tienda.take() else { return };
+        v.con_cofre = self.cofre.hay();
         v.vestido(std::array::from_fn(|i| self.equipo.get(i).filter(|x| !x.vacio()).map_or(String::new(), |x| x.nombre.clone())));
         // Con una pregunta abierta lo de abajo no recibe el mouse ni el teclado.
         let antes = (self.ui.mouse, self.ui.click, self.ui.rueda, self.ui.escape, self.ui.enter);
@@ -560,12 +574,17 @@ impl App {
         if v.solapa == Solapa::Mias {
             self.tl_mis_aspectos(izq, &mut v);
             self.tl_mis_compras(der, &mut v);
+        } else if v.solapa == Solapa::Cofre {
+            if let Some(p) = self.tl_cofre(izq, der, (v.d.comprados as i64, v.d.regalo as i64)) {
+                v.pregunta = Some(Pregunta::Cofre(p));
+            }
         } else {
             self.tl_lista(izq, &mut v);
             self.tl_elegido(der, &mut v);
         }
         let t = match v.solapa {
             Solapa::Cara => "Lo de esta sección es sólo para el personaje con el que estás jugando.",
+            Solapa::Cofre => "Los porcentajes son los de tu cuenta: un colgante que ya tenés no vuelve a salir.",
             Solapa::Mejoras => "Los colgantes sirven para todos tus personajes. Los manuales, sólo para éste.",
             _ => "Los aspectos se compran sueltos o por conjunto. Lo que comprás es para todos los personajes de tu cuenta.",
         };
@@ -604,7 +623,7 @@ impl App {
             n => format!("{} son de regalo y se gastan primero. Los usan todos tus personajes.", miles(n as i64)),
         };
         self.tl_texto(&t, r(c.x + 240.0, c.y + 1.0, c.w - 240.0, 22.0), O_APAGADO, Alin::Der, 12.0);
-        let (cuales, textos): (Vec<_>, Vec<_>) = solapas(&v.d).into_iter().unzip();
+        let (cuales, textos): (Vec<_>, Vec<_>) = solapas(&v.d, v.con_cofre).into_iter().unzip();
         if let Some(i) = self.fila_solapas(r(c.x, c.y + 26.0, c.w, 24.0), 112.0, &textos, cuales.iter().position(|&s| s == v.solapa)) {
             v.ir_a(cuales[i]);
         }
@@ -1114,6 +1133,7 @@ impl App {
                 }
                 ("Borrar tu cara", t, "Borrar")
             }
+            Some(Pregunta::Cofre(p)) => p.texto(&self.cofre, (v.d.comprados as i64, v.d.regalo as i64)),
             None => return,
         };
         self.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.45));
@@ -1124,6 +1144,7 @@ impl App {
                 Some(Pregunta::Comprar { producto, opcion }) => self.tl_comprar(producto, &opcion),
                 Some(Pregunta::Devolver { compra }) => self.comando_extra(format!("TIENDA DEVOLVER {compra}")),
                 Some(Pregunta::BorrarCara) => self.comando_extra("CARA BORRAR".to_string()),
+                Some(Pregunta::Cofre(p)) => self.cofre_confirmado(p),
                 None => {}
             }
         } else if toco.is_some() || cancela {
@@ -1222,6 +1243,7 @@ impl App {
 }
 
 /// `premium SOLAPA [PRODUCTO [COLOR [PREGUNTA]]]` en las pruebas de pantalla (`bench.rs`): la tienda con datos de mentira.
+/// `premium cofre [QUÉ...]`: el cofre ([`crate::cofre::demo`]).
 pub fn demo(app: &mut App, arg: &str) {
     let p = |id, t, nombre: &str, descripcion: &str, precio| Producto {
         id,
@@ -1306,6 +1328,14 @@ pub fn demo(app: &mut App, arg: &str) {
     };
     app.colores_tienda = (false, d.productos.iter().filter(|p| es_aspecto(p.tipo)).map(|p| (p.id, colores(p))).collect());
     app.recibir_tienda(d);
+    if let Some(arg) = arg.strip_prefix("cofre") {
+        let p = crate::cofre::demo(app, arg);
+        if let Some(v) = app.v.tienda.as_mut() {
+            (v.con_cofre, v.pregunta) = (true, p.map(Pregunta::Cofre));
+            v.ir_a(Solapa::Cofre);
+        }
+        return;
+    }
     let mut a = arg.split_whitespace().filter_map(|x| x.parse::<usize>().ok());
     if let (Some(v), Some(s)) = (app.v.tienda.as_mut(), a.next()) {
         v.ir_a(SOLAPAS[s.min(SOLAPAS.len() - 1)].0);
@@ -1341,7 +1371,7 @@ mod tests {
     #[test]
     fn cada_producto_en_su_solapa() {
         let t = Tienda { productos: vec![prod(1, tipo::ARMA), prod(2, tipo::NOMBRE), prod(3, tipo::BOVEDA)], ..Default::default() };
-        assert_eq!(solapas(&t).iter().map(|s| s.1).collect::<Vec<_>>(), ["Aspectos", "Tu cara", "Comodidad", "Mis cosas"]);
+        assert_eq!(solapas(&t, false).iter().map(|s| s.1).collect::<Vec<_>>(), ["Aspectos", "Tu cara", "Comodidad", "Mis cosas"]);
         // Todos los tipos entran en una y sólo una, sin contar destacados.
         for n in tipo::ARMADURA..=tipo::MANUAL {
             let en = [Solapa::Aspectos, Solapa::Mejoras, Solapa::Cara, Solapa::Comodidad].into_iter().filter(|&s| va_en(&prod(1, n), s)).count();
@@ -1349,6 +1379,17 @@ mod tests {
         }
         assert!(va_en(&Producto { antes: 700, ..prod(1, tipo::ARMA) }, Solapa::Destacados));
         assert!(!va_en(&Producto { destacado: true, estado: estado::YA_LO_TIENE, ..prod(1, tipo::ARMA) }, Solapa::Destacados));
+        // P-336: la del cofre, sólo si hay uno.
+        assert_eq!(solapas(&t, true).iter().map(|s| s.1).collect::<Vec<_>>(), ["Aspectos", "Cofre", "Tu cara", "Comodidad", "Mis cosas"]);
+        // Mirándolo, que lleguen los datos de la tienda no cambia de solapa.
+        let mut v = VTienda::nueva(t.clone());
+        v.con_cofre = true;
+        v.ir_a(Solapa::Cofre);
+        v.al_dia(t);
+        assert!(v.solapa == Solapa::Cofre && v.sel.is_none());
+        v.con_cofre = false;
+        v.al_dia(Tienda::default());
+        assert!(v.solapa == Solapa::Mias);
         // Sin nada a la venta queda lo propio.
         let v = VTienda::nueva(Tienda::default());
         assert!(v.solapa == Solapa::Mias && v.sel.is_none());

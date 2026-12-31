@@ -20,7 +20,8 @@ Errores:
   que no existen;
 - Ciudades.Dat y CiudadesFaccion.dat que apuntan a mapas que no existen, posiciones de llegada
   bloqueadas o facciones inválidas;
-- habilidades (hechizos con `EsperaMs`, D-627) que gastan maná, no cuestan nada o duran más que la espera entre una y otra.
+- habilidades (hechizos con `EsperaMs`, D-627) que gastan maná, no cuestan nada o duran más que la espera entre una y otra;
+- Cofres.dat (D-663) con porcentajes que no suman 100, premios o jefes que no existen, o una clase sin su arma.
 """
 import os
 import re
@@ -462,6 +463,80 @@ for s, kv in hechizos_ini.items():
         error(f'{que}: no cuesta vida ni energía')
     if v('ESPERAMS') < 40_000 or v('EFECTOMS') > 6_000:
         error(f'{que}: la espera es de 40 s o más y el efecto dura 6 s o menos')
+
+# ------------------------------------------------------------------ el Cofre de la Legión (D-663)
+# El lector (ao-data/src/cofre_legion.rs) no da cofre si no entiende el archivo: acá se ve antes de subirlo, y también lo que él no mira, que es
+# si lo que promete existe. Se paga con créditos.
+PELEAN = {'CLERIGO', 'MAGO', 'GUERRERO', 'ASESINO', 'LADRON', 'BARDO', 'DRUIDA', 'GLADIADOR', 'PALADIN', 'CAZADOR', 'MERCENARIO', 'NIGROMANTE'}
+
+
+def revisar_cofre(cof, tienda):
+    val = lambda s, k: cof.get(s, {}).get(k.upper(), '').split(';')[0].strip()  # noqa: E731
+    num = lambda s, k: ival(val(s, k))  # noqa: E731
+    lista = lambda k: [ival(x) for x in val('INIT', k).split(',') if x.strip()]  # noqa: E731
+    mal = lambda t: error('Cofres.dat' + ('' if t[0] == ':' else ' ') + t)  # noqa: E731
+    obj = lambda o: OBJ.get(f'OBJ{o}', {})  # noqa: E731
+    for s, ks in (('INIT', ('Version', 'Precio', 'PorDia', 'PorMes', 'GarantiaColgante', 'GarantiaArma')),
+                  ('FRAGMENTOS', ('Arma', 'Legendaria', 'SinColor', 'SinColgante', 'SinSkin', 'CofreDeReliquias', 'PorDia'))):
+        for k in ks:
+            if num(s, k) <= 0:
+                mal(f'[{s}]: falta {k}')
+    if num('INIT', 'PorDia') > num('INIT', 'PorMes'):
+        mal('[INIT]: PorDia es más que PorMes')
+    suma, tipos, k = 0, [], 1
+    while val(f'PREMIO{k}', 'Tipo'):
+        s = f'PREMIO{k}'; tipo = val(s, 'Tipo').lower(); tipos.append(tipo); por = val(s, 'Por').replace(',', '.')
+        if not re.fullmatch(r'\d+(\.\d{1,2})?', por) or float(por) <= 0:
+            mal(f'[{s}]: Por={por} no es un porcentaje (hasta dos decimales)')
+        else:
+            suma += round(float(por) * 100)
+        if tipo not in ('colgante', 'arma', 'legendaria', 'fragmentos', 'objeto', 'color', 'oro', 'skin'):
+            mal(f'[{s}]: no existe Tipo={val(s, "Tipo")}')
+        if tipo in ('fragmentos', 'objeto', 'oro', 'skin') and num(s, 'Cuanto') <= 0:
+            mal(f'[{s}]: falta Cuanto')
+        if tipo == 'objeto' and not obj_ok(num(s, 'Objeto')):
+            mal(f'[{s}]: el objeto {val(s, "Objeto")} no existe')
+        k += 1
+    if suma != 10_000:
+        mal(f': los premios suman {suma / 100:g} y no 100')
+    sueltos = [s for s in cof if re.fullmatch(r'PREMIO\d+', s) and int(s[6:]) >= k]
+    if sueltos:
+        mal(f'[{sueltos[0]}]: el lector corta en el primer número que falta (el {k}) y no lo ve')
+    for t in ('colgante', 'arma', 'legendaria'):
+        if tipos.count(t) != 1:
+            mal(f': hay {tipos.count(t)} premios {t.capitalize()} y va uno')
+    colgantes, armas, legendarias = lista('Colgantes'), lista('Armas'), lista('Legendarias')
+    if not 1 <= len(colgantes) <= 4:
+        mal(': Colgantes lleva de uno a cuatro productos')
+    for p in colgantes:
+        if tienda.get(f'PRODUCTO{p}', {}).get('TIPO', '').lower() != 'colgante':
+            mal(f': el producto {p} de Tienda.dat no es un colgante')
+    for o in armas + legendarias:
+        if not obj_ok(o) or ival(obj(o).get('OBJTYPE')) not in (2, 46):
+            mal(f': {o} no es un arma de obj.dat')
+        elif ival(obj(o).get('QUEDAALMORIR')) != 1 or ival(obj(o).get('SINMERCADO')) != 1:
+            mal(f': a {obj(o)["NAME"]} ({o}) le falta QuedaAlMorir=1 o SinMercado=1')
+    if len(set(armas + legendarias)) != len(armas + legendarias):
+        mal(': un arma está dos veces')
+    puede = lambda o: PELEAN - {sin_tildes(v).upper() for c, v in obj(o).items() if re.fullmatch(r'CP\d+', c)}  # noqa: E731
+    for c in sorted(PELEAN):
+        suyas = [o for o in armas if c in puede(o)]
+        if len(suyas) != 1:
+            mal(f': {c} puede usar {len(suyas)} de Armas y tiene que ser una {suyas}')
+        if not any(c in puede(o) for o in legendarias):
+            mal(f': {c} no puede usar ninguna de Legendarias')
+    for x in filter(None, (x.strip() for x in val('FRAGMENTOS', 'Jefes').split(','))):
+        m = re.fullmatch(r'(\d+)-(\d+)', x); n = m and NPC.get(int(m.group(1)))
+        if not m or int(m.group(2)) <= 0:
+            mal(f'[FRAGMENTOS]: Jefes va como criatura-cuántos y dice "{x}"')
+        elif not n or ival(n.get('REAPARECEMIN')) <= 0:
+            mal(f'[FRAGMENTOS]: la criatura {m.group(1)} no existe o no es un jefe (ReapareceMin)')
+        elif int(m.group(2)) > num('FRAGMENTOS', 'PorDia'):
+            mal(f'[FRAGMENTOS]: {n.get("NAME", "").strip()} da más de lo que se puede juntar por día')
+
+
+if efectivo('Dat/Cofres.dat'):
+    revisar_cofre(ini(efectivo('Dat/Cofres.dat')), ini(efectivo('Dat/Tienda.dat')) if efectivo('Dat/Tienda.dat') else {})
 
 # ------------------------------------------------------------------ tutorial (D-562)
 tut = ini(efectivo('Dat/Tutorial.dat')) if efectivo('Dat/Tutorial.dat') else {}

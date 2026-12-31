@@ -1309,6 +1309,64 @@ fn la_flecha_paralizante_en_criaturas_jefes_e_inmunes() {
     assert_eq!(tirar(&mut s, 60), []);
 }
 
+/// D-664: el arma con `Paraliza,15`. 15 de cada 100 golpes, 4 segundos, sin sumarse a la Orbe Acuática, y no a los jefes.
+#[test]
+fn el_arma_que_paraliza() {
+    use ao_data::objs::{efecto_magico, Potenciador};
+    const INVIERNO: i16 = 2137;
+    const SUPERANILLO: i16 = 700;
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::GUERRERO, class::CLERIGO);
+    assert_eq!(s.w.obj(INVIERNO).unwrap().potenciador, Some((Potenciador::Paraliza, 15)));
+    let orbe = (1..=s.w.data.objs.num()).find(|&i| s.w.obj(i).is_ok_and(|o| o.efecto_magico == efecto_magico::PARALIZA)).unwrap();
+    s.w.users[d.a as usize].invent.weapon_eqp_obj_index = INVIERNO;
+    let mil = |s: &mut Srv| {
+        let mut veces = 0;
+        for _ in 0..1000 {
+            s.w.nudillos_paralizan_usuario(d.a, d.b).unwrap();
+            let u = &mut s.w.users[d.b as usize];
+            if u.flags.paralizado == 1 {
+                assert_eq!(u.counters.paralisis, 100, "4 s");
+                veces += 1;
+                (u.flags.paralizado, u.counters.paralisis, u.flags.golpe_paraliza_hasta) = (0, 0, 0);
+            }
+        }
+        veces
+    };
+    let n = mil(&mut s);
+    assert!((100..=205).contains(&n), "{n} de 1000");
+    let m = s.drain(d.ca);
+    assert!(dice(&m, "Tu golpe con Invierno Quieto ha paralizado"), "{m:?}");
+    // Con la Orbe Acuática sería 20 de cada 100, y durando 10 segundos.
+    s.w.users[d.a as usize].invent.anillo_eqp_obj_index = orbe;
+    let n = mil(&mut s);
+    assert!((100..=205).contains(&n), "{n} de 1000 con la orbe");
+    // El anillo antiparálisis y la pausa lo frenan.
+    s.w.users[d.b as usize].invent.anillo_eqp_obj_index = SUPERANILLO;
+    assert_eq!(mil(&mut s), 0);
+    s.w.users[d.b as usize].invent.anillo_eqp_obj_index = 0;
+    s.w.users[d.b as usize].flags.pelea.pausa_hasta = s.w.get_tick_count() + 10_000;
+    assert_eq!(mil(&mut s), 0);
+    // A una criatura, los mismos 4 segundos y 2 de pausa. A un jefe, nada.
+    let z = zombies(&mut s, &d)[0];
+    let tics = (4000 / s.w.data.server_ini.intervalos.timer_ai) as i16;
+    let mut veces = 0;
+    for _ in 0..1000 {
+        let ahora = s.w.get_tick_count();
+        s.w.nudillos_paralizan_npc(d.a, z as i16);
+        let c = &mut s.w.npcs[z];
+        if c.flags.paralizado == 1 {
+            assert_eq!((c.contadores.paralisis, c.flags.golpe_paraliza_hasta - ahora), (tics, 6000));
+            veces += 1;
+            (c.flags.paralizado, c.contadores.paralisis, c.flags.golpe_paraliza_hasta) = (0, 0, 0);
+        }
+    }
+    assert!((100..=205).contains(&veces), "{veces} de 1000 a la criatura");
+    s.w.npcs[z].flags.reaparece_min = 60;
+    (0..1000).for_each(|_| s.w.nudillos_paralizan_npc(d.a, z as i16));
+    assert_eq!(s.w.npcs[z].flags.paralizado, 0);
+}
+
 /// Al jugador la flecha lo clava en el lugar, pero gira, pega y lanza hechizos; a los 15 segundos camina. La criatura
 /// no hace nada.
 #[test]

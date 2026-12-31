@@ -9166,3 +9166,46 @@ dibujo y, casi siempre, el nombre, el efecto y el texto. Quedaron las otras 128 
 - Se pidieron con armas del juego como muestra y con la regla "una sola arma, fina, y el adorno chico" (`variantes_pl.py`, hojas 28 a 44, 170 generaciones). Las chispas
   sueltas del dibujo se sacan: el efecto de fondo ya lo mueve el cliente.
 - Ya no se usan los efectos `engranajes` ni `notas` en esta lista.
+
+## D-663 — El Cofre de la Legión
+
+"Hay que sumar factores de azar, que sean con créditos." Se programó el plan aprobado (`docs-migracion/PLAN-COFRE-CREDITOS.md`) con las seis respuestas recomendadas.
+
+- **Datos**: `Dat/Cofres.dat`, con los premios, los porcentajes, las garantías, los topes y los fragmentos. Con algo mal escrito, o si no suman 100, no hay cofre.
+- **Dinero** (`ao-creditos/src/cofres.rs`): cobrar, sortear y anotar es una sola transacción del libro. La tabla `tiradas` no se edita ni se borra. Un pedido repetido
+  devuelve lo que salió, sin cobrar ni sortear.
+- **Sorteo** (`ao-game/src/cofre_legion.rs`): con `getrandom`, de a 1 en 120.000 para que el 20 % de los colgantes se reparta justo entre los que faltan. La tabla con que
+  se sortea es la misma que se manda a la ventana.
+- **Entregas**: los objetos y el oro esperan en la cuenta y pasan al personaje con la marca del Mercado (`C<número>.<fecha>` en `[MERCADO] Hechas`), en el mismo guardado. Si
+  el servidor se corta en el medio, la marca dice si llegaron.
+- **Fragmentos**: los dan los jefes de `Cofres.dat` a los que cobran su oro, hasta 6 por día por cuenta, y encontrar un Cofre de Reliquias. El que cobra sin haber hecho el
+  5 % de la amenaza (el compañero que cura, o el que da el último golpe) los recibe desde el nivel 40, para que no sirva llevar personajes nuevos.
+- **Las dos garantías a la vez**: sale el arma y el colgante va al siguiente. Con cuatro colgantes no llega a pasar; con un quinto, la ventana ya lo cuenta.
+- **Protocolo**: `PaqueteExtra::Cofre` (185), versión 47 del saludo. El `.exe` viejo no lo recibe.
+- `[premium] cofres` y `cofres_solo_regalo` en `server.toml`. El segundo viene prendido: se paga sólo con créditos de regalo.
+  Los 75 créditos por semana de Premium van ahora al bolsillo con que se pagó: si no, lo comprado con plata volvía como regalo y abría cofres.
+- Las cuentas con algún personaje del staff no abren ni juntan. Un cofre abierto, y lo que trajo, no se devuelve ni con `/DEVOLVER`.
+- La skin sale entre las de armas de la clase elegida, mientras quede alguna que no se tenga.
+
+## D-664 — Las 20 armas del cofre y el potenciador `Paraliza`
+
+Objetos 2124 a 2143, de nivel 50: una para cada clase que pelea y ocho legendarias.
+
+- `QuedaAlMorir=1`: no se caen al morir ni se roban, pero se comercian, se subastan y se mandan por correo. `NoSeCae` no servía porque impide las tres cosas.
+- `SinMercado=1`: no se venden por plata en la web, ni sueltas ni con el personaje que las lleva o las tiene en la bóveda.
+- `Potenciador=Paraliza,15`: 15 de cada 100 golpes, 4 segundos y no los 10 de los nudillos. Vale la pausa entre jugadores, el anillo antiparálisis lo frena, los jefes son
+  inmunes y no se suma a la Orbe Acuática.
+- Medidas en duelos contra la misma clase con lo mejor que había (`reliquias_contra_lo_mejor`): las de clase ganan entre 48 y 60 de cada 100 y las legendarias entre 47 y 64.
+  Cazando, el tiempo queda entre el 91 y el 102 % del de antes. Las que daban cerca del límite se repitieron con 700 peleas. La Ganzúa del Rey bajó de 27/31 a 26/30 (ganaba 66)
+  y el Sable del Almirante Negro de 26/30 y 5 % a 25/30 y 3 % (ganaba 72): las dos quedaron en 60.
+- Ningún vendedor las compra, ni tampoco las reliquias (D-644): las pagaban 1.433 de oro y el General las revendía a cualquiera por 4.300.
+
+## C-316 — La solapa Cofre de la Tienda Legión
+
+`ao-client/src/cofre.rs`. A la izquierda, la tabla entera con los porcentajes de esa cuenta; a la derecha, la clase de las armas, las dos garantías, los topes, el botón,
+los fragmentos y lo que espera lugar. Sólo aparece si el servidor manda el paquete.
+
+- Lo que salió se muestra de una, sin ruleta ni "casi". Para abrir otro vuelve primero la tabla: se paga con los porcentajes a la vista.
+- El número de pedido se guarda hasta que llega lo que salió. Con un doble clic, 10 segundos sin respuesta o un corte, se manda otra vez el mismo y no se cobra dos veces.
+  Si el que se cortó se llevó los últimos créditos o llenó el tope, el botón pasa a decir "Ver qué trajo".
+- El cartel de los objetos dice "No se cae al morir." y "No se vende por plata." cuando corresponde.

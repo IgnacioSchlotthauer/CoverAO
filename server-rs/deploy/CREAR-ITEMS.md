@@ -61,8 +61,13 @@ que querés.
 | **Anillo** (18) — parcial | Defensa mágica. Los anillos especiales (laúd, súper anillo) los reconoce el juego por su número: uno nuevo no los copia. | `DefensaMagica` |
 | **Montura** (44) — parcial | Montar. Lo que corre sale del `NumRopaje`: uno nuevo va también en el código (`docs-migracion/MONTURAS.md`). | `NumRopaje`, `MINDEF`/`MAXDEF`, `MinSkill` (Equitación), `RazaTipo` (3: sólo orcos), `ResistenciaMagica` |
 
-Un **arma** o unos **nudillos** también pueden llevar `Potenciador` (velocidad, robo de vida, perforar armadura, daño a criaturas o ahorro de maná): los valores que ya están
+Un **arma** o unos **nudillos** también pueden llevar `Potenciador` (velocidad, robo de vida, perforar armadura, daño a criaturas, ahorro de maná o paralizar): los valores que ya están
 medidos son los de `docs-migracion/RELIQUIAS.md`.
+
+Cualquier objeto puede llevar `QuedaAlMorir=1` (no se cae al morir ni se roba, pero se comercia) y `SinMercado=1` (no se vende por plata en la web).
+
+Qué trae el **Cofre de la Legión**, con qué porcentaje y cuántos fragmentos da cada jefe está en `Dat/Cofres.dat`, explicado adentro. Los porcentajes tienen que sumar 100: si
+no, el cofre queda apagado y el servidor lo avisa al arrancar.
 
 Los tipos 16 y 17 (escudo y casco "viejos") **no se equipan**: usá el 3 con Subtipo 2 o 1. Los
 tipos 21, 47, 48, 49 y 37 no hacen nada en el juego. El editor avisa si elegís uno de esos.

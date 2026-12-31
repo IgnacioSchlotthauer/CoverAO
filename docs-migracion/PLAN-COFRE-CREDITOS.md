@@ -4,7 +4,8 @@ Pedido del dueño del 30/12/2026: un cofre que se compra con créditos y trae co
 sueltos. Un 2 % trae un arma de las más altas del juego, una por clase, con 1 a 3 de daño más que el resto. Un 1 %, las mejores del juego, para varias clases, con un
 poco más de velocidad de ataque o 15 % de paralizar.
 
-**Estado: propuesta. No hay nada programado.** Espera las decisiones de la sección 9.
+**Estado: programado el 31/12/2026 (D-663, D-664 y C-316)**, con las seis respuestas recomendadas de la sección 9. Se paga sólo con créditos de regalo
+(`cofres_solo_regalo` en `server.toml`) hasta hablar con un abogado.
 
 Cambia dos cosas del `PLAN-PREMIUM.md`: la 2.8 decía que no se venden cajas sorpresa ni equipo con estadísticas.
 
@@ -33,7 +34,7 @@ clase son las armas; viene marcada la del personaje.
 
 ## 2. Las armas del 2 %
 
-Una por clase, nivel 50, sin potenciador. La cuenta es 2 más de golpe que la mejor que ya puede usar esa clase, salga de donde salga.
+Una por clase, nivel 50, sin potenciador. La cuenta es 2 más de golpe que la mejor que ya puede usar esa clase, salga de donde salga. El Ladrón, 1: con 2 ganaba 66 de cada 100.
 
 | Clase | Nombre | La mejor de hoy | Ésta |
 |---|---|---|---|
@@ -45,7 +46,7 @@ Una por clase, nivel 50, sin potenciador. La cuenta es 2 más de golpe que la me
 | Bardo | Acorde Final | Nudillos Astrales 9/13 | 11/15 |
 | Cazador | Ojo del Cernícalo | Arco Astral 21/34 | 23/36 |
 | Asesino | Última Palabra | Daga Astral 16/21 | 18/23 |
-| Ladrón | Ganzúa del Rey | Espada Argentum 25/29 | 27/31 |
+| Ladrón | Ganzúa del Rey | Espada Argentum 25/29 | 26/30 |
 | Mago | Báculo del Primer Mago | Garveloth, DM +20 | DM +21 |
 | Druida | Báculo de la Raíz Madre | Báculo Astral, DM +13 | DM +16 |
 | Nigromante | Báculo del Último Aliento | Báculo Astral, DM +13 | DM +16 |
@@ -62,7 +63,7 @@ Es entre 2 y 7 % más de daño por golpe; en el Mago, menos del 1 %.
 | Báculo de las Horas | Druida, Nigromante | DM +15 | 4 % más rápido |
 | Báculo del Alba Eterna | Mago | DM +20 | 4 % más rápido |
 | Dos Lunas (daga) | Asesino | 17/22 | 5 % más rápida |
-| Sable del Almirante Negro | Ladrón | 26/30 | 5 % más rápido |
+| Sable del Almirante Negro | Ladrón | 25/30 | 3 % más rápido |
 | Arco del Primer Viento | Cazador | 22/35 | 5 % más rápido |
 
 - **Paralizar** (`Paraliza=15`, potenciador nuevo): 4 segundos y no los 10 de los nudillos, con la pausa de 5 segundos entre jugadores y el anillo antiparálisis de
@@ -71,6 +72,9 @@ Es entre 2 y 7 % más de daño por golpe; en el Mago, menos del 1 %.
   se mide también cazando.
 - **Antes de subirlas se miden** en duelos (`reliquias_contra_lo_mejor`): las del 2 % tienen que ganar entre 52 y 60 de cada 100 contra la misma clase con lo mejor de hoy, y
   las del 1 %, 65 como mucho. Si se pasan, se les baja la velocidad y después el golpe.
+- **Medidas el 31/12**: de clase, Guerrero 58, Paladín 52, Clérigo 60, Mercenario 59, Gladiador 48, Bardo 51, Cazador 54, Asesino 53, Ladrón 60, Mago 60, Druida 53 y
+  Nigromante 58. Legendarias, entre 47 (Báculo del Alba Eterna) y 64 (Filo de la Tormenta Blanca en el Mercenario). Los Puños del Coliseo y el Acorde Final quedan apenas por
+  debajo de lo buscado porque en esas clases manda la suerte de paralizar, no el golpe.
 - Son 20 dibujos nuevos, cada uno con su efecto de fondo, y los objetos 2124 a 2143.
 
 ## 4. Qué se puede hacer con lo que sale
@@ -91,7 +95,7 @@ Un contador de la cuenta. No es un objeto: no se cae, no se duplica y no se vend
 
 | De dónde | Fragmentos |
 |---|---|
-| Jefe de grupo de 3, 5 u 8, si hiciste el 5 % de la amenaza | 2, 3 o 5, y 6 por día como mucho |
+| Jefe de grupo de 3, 5 u 8, si hiciste el 5 % de la amenaza (o sos compañero de uno que la hizo, desde el nivel 40) | 2, 3 o 5, y 6 por día como mucho |
 | Un Cofre de Reliquias que encontró tu cuenta | 10 |
 
 Con 240 se cambia por el arma del 2 % de tu clase y con 480 por la del 1 % que elijas: con dos jefes por día, 48 y 96 días. Quien paga gana tiempo, no algo que los

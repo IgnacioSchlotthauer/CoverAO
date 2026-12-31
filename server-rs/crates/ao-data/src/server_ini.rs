@@ -217,6 +217,17 @@ pub enum GmList {
 
 /// `EsAdmin`/`EsDios`/... (FileIO.bas:130-222): relee Server.ini en cada llamada, como el VB6.
 pub fn es_gm(server_ini: &Path, list: GmList, name: &str) -> bool {
+    en_lista(&ProfileFile::load(server_ini), list, name)
+}
+
+/// ¿Alguno de `nombres` está en alguna lista del staff? Lee el archivo una sola vez.
+pub fn es_del_staff(server_ini: &Path, nombres: &[String]) -> bool {
+    let p = ProfileFile::load(server_ini);
+    let listas = [GmList::Admin, GmList::Dios, GmList::SemiDios, GmList::Consejero, GmList::RolesMaster];
+    nombres.iter().any(|n| listas.into_iter().any(|l| en_lista(&p, l, n)))
+}
+
+fn en_lista(p: &ProfileFile, list: GmList, name: &str) -> bool {
     let (count_key, section, prefix) = match list {
         GmList::Admin => ("Admines", "Admines", "Admin"),
         GmList::Dios => ("Dioses", "Dioses", "Dios"),
@@ -224,7 +235,6 @@ pub fn es_gm(server_ini: &Path, list: GmList, name: &str) -> bool {
         GmList::Consejero => ("Consejeros", "Consejeros", "Consejero"),
         GmList::RolesMaster => ("RolesMasters", "RolesMasters", "RM"),
     };
-    let p = ProfileFile::load(server_ini);
     // NumWizs As Integer = Val(...): un desborde abortaría la función (False).
     let n = match vi(&p.get("INIT", count_key)) {
         Ok(n) => n,

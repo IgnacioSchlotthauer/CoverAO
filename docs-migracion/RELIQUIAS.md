@@ -9,7 +9,8 @@ fondo propios, y cada una tiene **un** potenciador.
   La cuenta es la del Cofre de Pociones (`ACCESORIOS-Y-BOTIN.md`), y en grupo cada uno tiene su propia suerte.
 - **Qué trae**: un arma que la clase del que lo abre puede usar, del escalón más alto que alcanza su nivel (30, 40 o 50). Si no llega a 30 no lo gasta: le dice que lo guarde.
   Las clases de trabajo no pelean y no lo pueden abrir, pero lo pueden vender.
-- El cofre y las armas se comercian y se subastan. Cuando alguien abre uno, se enteran todos.
+- El cofre y las armas se comercian y se subastan. Los vendedores no los compran (D-664). Cuando alguien abre uno, se enteran todos.
+- Encontrarlo suma además 10 fragmentos a la cuenta, para las armas del Cofre de la Legión (D-663, `PLAN-COFRE-CREDITOS.md`). Comprárselo a otro, no.
 
 ## Los potenciadores
 
@@ -22,6 +23,7 @@ fondo propios, y cada una tiene **un** potenciador.
 | `Perfora` | Esa parte de la armadura del otro no cuenta. |
 | `Cazadora` | Más daño a las criaturas. Contra jefes, no. |
 | `AhorraMana` | Los hechizos cuestan menos. |
+| `Paraliza` | Cuántos golpes de cada 100 dejan quieto al otro 4 segundos. A los jefes, no. Ninguna reliquia lo tiene: es del Invierno Quieto, del Cofre de la Legión (D-664). |
 
 ## Las armas
 

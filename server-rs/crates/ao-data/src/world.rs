@@ -94,6 +94,8 @@ pub struct GameData {
     pub niveles: Option<crate::niveles::Niveles>,
     /// `Dat/DropGlobal.dat` (D-528). `None` = no hay, como en el VB6.
     pub drop_global: Option<crate::drop_global::DropGlobal>,
+    /// D-663: el Cofre de la Legión.
+    pub cofre_legion: Option<crate::cofre_legion::CofreLegion>,
     /// `Dat/Clanes.dat` (D-528). `None` = los requisitos del VB6.
     pub fundar_clan: Option<crate::clanes::FundarClan>,
     /// D-530: las reglas de los clanes con roles (`Dat/Clanes.dat`).
@@ -208,6 +210,10 @@ impl GameData {
         d.tienda = crate::tienda::load_tienda(paths);
         for p in &d.tienda.problemas {
             d.load_errors.push(err("LoadTienda", p.clone()));
+        }
+        match crate::cofre_legion::load_cofre_legion(paths) {
+            Ok(c) => d.cofre_legion = c,
+            Err(e) => d.load_errors.push(err("Cofres.dat", e)),
         }
         let nobjs = d.objs.objs.len() as i16;
         let npcs = d.npcs_dat.as_ref();

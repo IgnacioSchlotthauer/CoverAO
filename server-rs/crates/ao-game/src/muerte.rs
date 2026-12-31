@@ -133,6 +133,7 @@ impl World {
             self.npc_tirar_items(&mi_npc, ui);
             self.npc_drop_global(&mi_npc, ui);
             self.npc_cofre(&mi_npc, ui)?;
+            self.cofre_fragmentos_de_jefe(&mi_npc, ui);
             let luego = self.jefe_reaparece_luego(&mi_npc) || mi_npc.flags.respawn == 0
                 && self.guardia_muerto_reaparece_luego(
                     faccion_guardia,

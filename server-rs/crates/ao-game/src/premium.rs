@@ -81,6 +81,9 @@ pub struct Premium {
     pub(crate) fotos_avisadas: std::collections::HashSet<(i64, u8)>,
     /// Desfase del reloj, para las pruebas.
     pub desfase_s: i64,
+    /// Para las pruebas: el número del próximo cofre, y dónde se corta una entrega (`cofre_legion.rs`).
+    pub cofre_numero: Option<(i32, u64)>,
+    pub cofre_corte: Option<crate::cofre_legion::CorteCofre>,
 }
 
 /// Lo de cada personaje conectado.
@@ -99,6 +102,8 @@ pub struct EstadoPremium {
     resto: i32,
     /// D-656: los manuales de experiencia.
     pub manuales: crate::manuales::Manuales,
+    /// D-663: para qué clase mira las armas del cofre (0: la suya).
+    pub(crate) cofre_clase: u8,
     /// Lo último que se mandó al área.
     enviado: pt::Aspecto,
 }
@@ -174,6 +179,7 @@ impl World {
         for c in self.con_libro(|l| l.pendientes(&["Nombre"])).unwrap_or_default() {
             self.premium_terminar_nombre(&c);
         }
+        self.cofre_revisar();
         // Después de los nombres: borra los dibujos de quien ya no está en la cuenta.
         self.fotos_limpiar();
     }
@@ -291,11 +297,15 @@ impl World {
     /// Los créditos de regalo de cada semana de Premium que ya empezó. Se puede repetir: cada semana se da una vez.
     fn premium_semanas(&mut self, cuenta: &str) {
         let ahora = self.premium_ahora();
-        for (id, desde) in premiums(&self.compras_de(cuenta)) {
+        let compras = self.compras_de(cuenta);
+        for (id, desde) in premiums(&compras) {
+            // D-663: si se pagó con créditos comprados, éstos también lo son. Si no, pasando por Premium servirían para abrir cofres.
+            let comprado = compras.iter().any(|c| c.id == id && c.pagado.comprados > 0);
+            let bolsillo = if comprado { Bolsillo::Comprados } else { Bolsillo::Regalo };
             for k in 0..SEMANAS_PREMIUM {
                 if desde + k * 7 * DIA_S <= ahora {
                     let referencia = format!("premium-{id}-{k}");
-                    self.con_libro(|l| l.acreditar(cuenta, Bolsillo::Regalo, CREDITOS_POR_SEMANA, "premium", "Créditos de Premium", "premium", Some(&referencia), ahora));
+                    self.con_libro(|l| l.acreditar(cuenta, bolsillo, CREDITOS_POR_SEMANA, "premium", "Créditos de Premium", "premium", Some(&referencia), ahora));
                 }
             }
         }
@@ -369,6 +379,7 @@ impl World {
             }
         }
         self.manual_al_entrar(ui);
+        self.cofre_al_entrar(ui);
         Ok(())
     }
 
@@ -397,7 +408,7 @@ impl World {
     // ------------------------------------------------------------------ aspectos
 
     /// Los aspectos que dan esas compras.
-    fn aspectos_de(&self, compras: &[Compra]) -> BTreeSet<i16> {
+    pub(crate) fn aspectos_de(&self, compras: &[Compra]) -> BTreeSet<i16> {
         compras
             .iter()
             .filter(|c| !c.devuelta && c.tipo != COLOR)
@@ -407,7 +418,7 @@ impl World {
     }
 
     /// Los colores del aspecto `id` que son de la cuenta: un bit por cada uno.
-    fn colores_de(&self, compras: &[Compra], id: i16) -> u8 {
+    pub(crate) fn colores_de(&self, compras: &[Compra], id: i16) -> u8 {
         let da = |c: &&Compra| if c.tipo == COLOR { c.producto == id as i64 } else { self.data.tienda.piezas(c.producto as i16).contains(&id) };
         compras.iter().filter(|c| !c.devuelta).filter(da).fold(0, |m, c| m | colores_en(&c.datos))
     }
@@ -722,6 +733,10 @@ impl World {
         let (que, resto) = args.split_once(' ').unwrap_or((args, ""));
         let resto = resto.trim();
         let r = match que.to_uppercase().as_str() {
+            "COFRE" => {
+                self.comando_cofre(ui, resto);
+                return Ok(());
+            }
             "" | "ABRIR" => {
                 self.tienda_mandar(ui, true);
                 return Ok(());
@@ -756,7 +771,21 @@ impl World {
         }
     }
 
+    /// Lo mismo a los otros personajes conectados de la cuenta: cambió el saldo y lo que puede salir del cofre.
+    pub(crate) fn tienda_refrescar_a_los_otros(&mut self, ui: i16, cuenta: &str) {
+        for o in 1..=self.last_user {
+            if o != ui && self.users[o as usize].flags.user_logged && self.cuenta_de_usuario(o) == cuenta {
+                self.tienda_refrescar(o);
+            }
+        }
+    }
+
     fn tienda_mandar(&mut self, ui: i16, abrir: bool) {
+        self.tienda_mandar_productos(ui, abrir);
+        self.cofre_mandar(ui, None);
+    }
+
+    pub(crate) fn tienda_mandar_productos(&mut self, ui: i16, abrir: bool) {
         let cuenta = self.cuenta_de_usuario(ui);
         if abrir {
             self.premium_semanas(&cuenta); // Al que sigue conectado cuando empieza la semana.
@@ -1039,6 +1068,7 @@ impl World {
             }
             _ => {
                 self.premium_recargar(&cuenta);
+                self.tienda_refrescar_a_los_otros(ui, &cuenta);
                 if venta.tipo == COLOR { "Listo: ya lo podés elegir cuando te la pongas." } else { "Listo: ya es de tu cuenta. Ponételo desde Mis cosas." }
             }
         };
@@ -1046,7 +1076,7 @@ impl World {
     }
 
     /// Vuelve a leer lo que tienen los personajes conectados de la cuenta (dos a la vez, si se puede).
-    fn premium_recargar(&mut self, cuenta: &str) {
+    pub(crate) fn premium_recargar(&mut self, cuenta: &str) {
         let compras = self.compras_de(cuenta);
         let tiene = self.aspectos_de(&compras);
         for ui in 1..=self.last_user {
@@ -1340,7 +1370,7 @@ impl World {
             }
         };
         let depende = |x: &&Compra| {
-            let sobre_esto = !x.devuelta && x.id > c.id && t.piezas(x.producto as i16).iter().any(|p| mias.contains(p));
+            let sobre_esto = !x.devuelta && !x.premio && x.id > c.id && t.piezas(x.producto as i16).iter().any(|p| mias.contains(p));
             sobre_esto
                 && if c.tipo == COLOR { x.datos == TODOS && colores(x, c.id) > colores(x, 0) } else { x.tipo == COLOR || x.tipo == Tipo::Conjunto.texto() }
         };
@@ -1359,6 +1389,7 @@ impl World {
         self.foto_devuelta(id);
         self.write_foto(ui, "");
         self.premium_recargar(&cuenta);
+        self.tienda_refrescar_a_los_otros(ui, &cuenta);
         Ok(format!("Devolviste {}: volvieron {} créditos.", c.nombre, c.precio))
     }
 
@@ -1425,6 +1456,9 @@ impl World {
         for x in h {
             let f = self.premium_fecha(x.cuando);
             self.info(ui, &format!("  {f} {} pasó a llamarse {}", x.viejo, x.nuevo));
+        }
+        if let Some(t) = self.cofre_resumen(&cuenta) {
+            self.info(ui, &t);
         }
     }
 
@@ -1504,6 +1538,7 @@ impl World {
         }
         let conectado = (1..=self.last_user).any(|i| self.users[i as usize].flags.user_logged && self.cuenta_de_usuario(i) == c.cuenta);
         match c.tipo.as_str() {
+            t if c.premio || t == ao_creditos::cofres::COFRE => Some("Un cofre abierto no se devuelve, ni lo que trajo. Si hace falta, dale los créditos con /DARCREDITOS.".into()),
             "Nombre" if c.usada => Some("El nombre ya se cambió. Si hace falta, dale los créditos con /DARCREDITOS.".into()),
             "Foto" if c.usada => Some("Ya se puso uno de los dibujos. Si hace falta, sacásela con /SACARCARA y dale los créditos con /DARCREDITOS.".into()),
             "Lugar" => {
@@ -1531,9 +1566,7 @@ impl World {
 
     /// ¿`nombre` está en las listas del staff de `Server.ini`?
     pub(crate) fn nombre_del_staff(&self, nombre: &str) -> bool {
-        use ao_data::server_ini::{es_gm, GmList};
-        let ini = self.paths.staff_ini();
-        [GmList::Admin, GmList::Dios, GmList::SemiDios, GmList::Consejero, GmList::RolesMaster].into_iter().any(|l| es_gm(&ini, l, nombre))
+        ao_data::server_ini::es_del_staff(&self.paths.staff_ini(), &[nombre.to_string()])
     }
 
     /// Los cambios cobrados que esperan aplicarse (para las pruebas).
@@ -1564,7 +1597,7 @@ fn premium_hasta(compras: &[Compra]) -> i64 {
 /// Horas que quedan para devolver la compra (0: no se puede).
 fn horas_para_devolver(c: &Compra, ahora: i64) -> u8 {
     let sirve = c.tipo == COLOR || Tipo::TODOS.iter().any(|t| t.1 == c.tipo && (t.0.se_pone() || matches!(t.0, Tipo::Conjunto | Tipo::Foto)));
-    if !sirve || c.usada || c.devuelta {
+    if !sirve || c.usada || c.devuelta || c.premio {
         return 0;
     }
     ((c.cuando + DEVOLUCION_S - ahora).clamp(0, DEVOLUCION_S) as u64).div_ceil(3600) as u8
@@ -1596,6 +1629,7 @@ mod tests {
             datos: String::new(),
             usada,
             devuelta,
+            premio: false,
         };
         let a = c(Tipo::Armadura, false, false);
         assert_eq!((horas_para_devolver(&a, 1000), horas_para_devolver(&a, 1000 + DIA_S - 1), horas_para_devolver(&a, 1000 + DIA_S)), (24, 1, 0));

@@ -25,6 +25,7 @@ mod foto;
 mod clasica;
 mod clasica_ventanas;
 mod codigo;
+mod cofre;
 mod comandos;
 mod compras;
 mod config;

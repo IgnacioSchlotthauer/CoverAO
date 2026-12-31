@@ -542,7 +542,7 @@ impl World {
             if o.obj_index <= 0 || self.users[ui as usize].invent.valido(h as i32) {
                 continue;
             }
-            if !self.item_se_cae(o.obj_index)? || (sin_newbies && self.obj(o.obj_index)?.newbie == 1) {
+            if !self.se_cae_al_morir(o.obj_index)? || (sin_newbies && self.obj(o.obj_index)?.newbie == 1) {
                 continue;
             }
             let n = self.cuantos_se_caen(ao_data::maps::ObjSlot { obj_index: o.obj_index, amount: o.amount }, carro)?.min(o.amount);

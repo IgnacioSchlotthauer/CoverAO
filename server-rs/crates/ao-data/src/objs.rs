@@ -71,15 +71,20 @@ pub enum Potenciador {
     Cazadora,
     /// Cuánto menos maná cuestan los hechizos.
     AhorraMana,
+    /// D-663: cuántos golpes de cada 100 dejan quieto al otro [`Potenciador::PARALIZA_MS`].
+    Paraliza,
 }
 
 impl Potenciador {
-    pub const TODOS: [(&'static str, Potenciador); 5] = [
+    pub const PARALIZA_MS: i32 = 4000;
+
+    pub const TODOS: [(&'static str, Potenciador); 6] = [
         ("Velocidad", Potenciador::Velocidad),
         ("RoboVida", Potenciador::RoboVida),
         ("Perfora", Potenciador::Perfora),
         ("Cazadora", Potenciador::Cazadora),
         ("AhorraMana", Potenciador::AhorraMana),
+        ("Paraliza", Potenciador::Paraliza),
     ];
 
     /// `Velocidad,8`: cuál y cuánto, en %. Nunca más de 50.
@@ -100,6 +105,7 @@ impl Potenciador {
             Potenciador::Perfora => format!("el {cuanto} % de la armadura del otro no cuenta"),
             Potenciador::Cazadora => format!("{cuanto} % más de daño a las criaturas (no a los jefes)"),
             Potenciador::AhorraMana => format!("los hechizos cuestan un {cuanto} % menos de maná"),
+            Potenciador::Paraliza => format!("{cuanto} de cada 100 golpes paralizan {} segundos (no a los jefes)", Self::PARALIZA_MS / 1000),
         }
     }
 }
@@ -217,6 +223,10 @@ pub struct ObjData {
     pub reliquias: Vec<i16>,
     /// D-644: `Potenciador=`. El VB6 no lo lee.
     pub potenciador: Option<(Potenciador, i32)>,
+    /// D-663: no se cae al morir ni se roba (`QuedaAlMorir=1`), pero se comercia, a diferencia de `NoSeCae`.
+    pub queda_al_morir: bool,
+    /// D-663: no se vende por plata en la web, ni suelto ni con el personaje (`SinMercado=1`).
+    pub sin_mercado: bool,
     /// D-658 `OtraRaza=1342,1343`: una montura de una sola raza que ya tenía alguien de otra se le cambia, al usarla, por la
     /// primera (razas altas) o la segunda (bajas). El VB6 no la lee.
     pub otra_raza: Vec<i16>,
@@ -657,6 +667,8 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
     let n = |k: &str| vi(&g(k)).unwrap_or(0);
     o.golpe_en_area = n("GolpeEnArea").clamp(0, 100); // D-635
     o.potenciador = Potenciador::leer(&g("Potenciador"));
+    o.queda_al_morir = n("QuedaAlMorir") == 1;
+    o.sin_mercado = n("SinMercado") == 1;
     let lista = |k: &str| g(k).split(',').map(|x| val(x) as i16).filter(|&x| x > 0).collect::<Vec<_>>();
     o.reliquias = lista("Reliquias");
     o.otra_raza = lista("OtraRaza");

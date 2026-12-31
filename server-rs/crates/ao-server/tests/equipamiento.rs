@@ -635,8 +635,9 @@ fn el_equipo_de_la_progresion_lenta_se_compra_o_se_fabrica() {
         if !v && !f && o.mata_familia > 0 && premios_de_misiones(&w).contains(&i) {
             continue;
         }
-        // D-644: las del Cofre de Reliquias salen sólo de ahí.
-        if objetos(&w).any(|(_, c)| c.reliquias.contains(&i)) {
+        // D-644, D-664: las del Cofre de Reliquias y las del Cofre de la Legión salen sólo de ahí.
+        let legion = w.data.cofre_legion.as_ref().is_some_and(|c| c.armas.contains(&i) || c.legendarias.contains(&i));
+        if legion || objetos(&w).any(|(_, c)| c.reliquias.contains(&i)) {
             if v || f || o.min_elv < 30 {
                 mal.push(format!("{i} {}: reliquia de nivel {}, vendida {v}, fabricada {f}", o.name, o.min_elv));
             }

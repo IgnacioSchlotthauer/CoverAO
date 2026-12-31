@@ -59,6 +59,7 @@ pub mod zonas;
 pub mod foco;
 pub mod jefes;
 pub mod logs;
+pub mod cofre_legion;
 pub mod manuales;
 pub mod mascotas;
 pub mod materiales;

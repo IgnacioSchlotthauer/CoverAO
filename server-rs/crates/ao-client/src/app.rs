@@ -890,6 +890,8 @@ pub struct App {
     pub foto_al_abrir: Option<crate::foto::AlAbrirTienda>,
     /// La compra que se mandó y todavía no contestó el servidor.
     pub compra_pendiente: Option<crate::tienda::CompraPendiente>,
+    /// C-316: el Cofre de la Legión.
+    pub cofre: crate::cofre::MiCofre,
     pub nueva_cuenta: [String; 5],
     pub pregunta: usize,
     /// Recuperar la contraseña (D-208): cuenta, respuesta, nueva y repetida.
@@ -1088,6 +1090,7 @@ impl App {
             foto: Default::default(),
             foto_al_abrir: None,
             compra_pendiente: None,
+            cofre: Default::default(),
             nueva_cuenta: Default::default(),
             recuperar: Default::default(),
             borrar_pj: None,
@@ -1353,6 +1356,7 @@ impl App {
         if let Some(c) = self.compra_pendiente.as_mut() {
             c.se_corto();
         }
+        self.cofre.se_corto();
         self.desconectar_voz();
         self.tutorial = Default::default(); // C-308: era del personaje que salió.
         let nombres = self.mundo.nombres;

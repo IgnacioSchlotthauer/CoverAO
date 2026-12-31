@@ -156,6 +156,9 @@ pub const VERSION_COLORES_TIENDA: u8 = 45;
 /// ID de [`PaqueteExtra::Jinete`] y versión del saludo desde la que se entiende (D-642).
 pub const ID_JINETE: u8 = 186;
 pub const VERSION_JINETE: u8 = 46;
+/// ID de [`PaqueteExtra::Cofre`] y versión del saludo desde la que se entiende (D-663).
+pub const ID_COFRE: u8 = 185;
+pub const VERSION_COFRE: u8 = 47;
 /// Cuántos hechizos lleva como mucho.
 const MAX_ESPERA_HECHIZOS: usize = 60;
 /// D-611: desde esta versión se sabe que la compra ya elegida sigue abierta.
@@ -754,6 +757,8 @@ pub enum PaqueteExtra {
     ClaveServidor { publica: crate::sellado::Clave, reto: crate::sellado::Reto },
     /// La tienda por créditos (D-550): saldo, lo que se vende, lo que ya es de la cuenta y sus compras.
     Tienda(Box<crate::tienda::Tienda>),
+    /// D-663: el Cofre de la Legión, después de cada `Tienda` y cuando cambia.
+    Cofre(Box<crate::cofre::Cofre>),
     /// Cómo se ve `char_index` en lugar de su equipo real (0: lo real). Sólo si hay algo que cambiar o
     /// si dejó de haberlo. Formato: cinco integers.
     Aspecto { char_index: i16, aspecto: crate::tienda::Aspecto },
@@ -1083,6 +1088,7 @@ impl PaqueteExtra {
             PaqueteExtra::MaterialesBoveda { .. } => ID_MATERIALES_BOVEDA,
             PaqueteExtra::ClaveServidor { .. } => ID_CLAVE_SERVIDOR,
             PaqueteExtra::Tienda(_) => ID_TIENDA,
+            PaqueteExtra::Cofre(_) => ID_COFRE,
             PaqueteExtra::Aspecto { .. } => ID_ASPECTO,
             PaqueteExtra::Beneficios { .. } => ID_BENEFICIOS,
             PaqueteExtra::Premium { .. } => ID_PREMIUM,
@@ -1146,6 +1152,7 @@ impl PaqueteExtra {
             PaqueteExtra::Habilidad { .. } => VERSION_HABILIDAD,
             PaqueteExtra::EsperaHechizos { .. } => VERSION_ESPERA_HECHIZOS,
             PaqueteExtra::ColoresTienda { .. } => VERSION_COLORES_TIENDA,
+            PaqueteExtra::Cofre(_) => VERSION_COFRE,
             PaqueteExtra::CaraDe { .. } | PaqueteExtra::CaraDibujo { .. } | PaqueteExtra::CaraMia { .. } => VERSION_CARA,
             PaqueteExtra::CaraFoto { .. } => VERSION_FOTO,
             PaqueteExtra::CodigoCuenta { .. } => VERSION_CODIGO_CUENTA,
@@ -1225,6 +1232,7 @@ impl PaqueteExtra {
                 | ID_BRILLO
                 | ID_BRILLO_COLGANTE
                 | ID_JINETE
+                | ID_COFRE
                 | ID_COLORES
                 | ID_CONJURO
         )
@@ -1500,6 +1508,7 @@ impl PaqueteExtra {
             }
             PaqueteExtra::ClanMundo(v) => v.escribir(q)?,
             PaqueteExtra::Tienda(t) => t.escribir(q)?,
+            PaqueteExtra::Cofre(c) => c.escribir(q)?,
             PaqueteExtra::Aspecto { char_index, aspecto } => {
                 q.write_integer(*char_index)?;
                 aspecto.escribir(q)?;
@@ -2216,6 +2225,7 @@ impl PaqueteExtra {
             }
             ID_CLAN_MUNDO => PaqueteExtra::ClanMundo(Box::new(crate::clan::Ventana::leer(r)?)),
             ID_TIENDA => PaqueteExtra::Tienda(Box::new(crate::tienda::Tienda::leer(r)?)),
+            ID_COFRE => PaqueteExtra::Cofre(Box::new(crate::cofre::Cofre::leer(r)?)),
             ID_ASPECTO => PaqueteExtra::Aspecto { char_index: r.integer()?, aspecto: crate::tienda::Aspecto::leer(r)? },
             ID_HABILIDAD => PaqueteExtra::Habilidad {
                 char_index: r.integer()?,
@@ -3214,7 +3224,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 62);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 63);
     }
 
     #[test]

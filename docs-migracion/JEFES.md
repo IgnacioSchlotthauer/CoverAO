@@ -74,6 +74,11 @@ editor de datos). Siete jefes las usan, y no todos igual:
 Garveloth deja el Unicornio (2 %, para altos o para enanos y gnomos, cada uno por su cuenta) y el Gran Dragón Negro, el Dragón Legendario y el Rey Dragón del mapa 250,
 el Guiverno (1 %). Qué da cada montura: `MONTURAS.md`.
 
+## Los fragmentos (D-663)
+
+Los que piden grupo, del Centurión Maldito en adelante, dan 2, 3 o 5 fragmentos a cada uno que cobra su oro, hasta 6 por día por cuenta. El que cobra sin haber hecho el 5 % de la
+amenaza (el que cura) los recibe desde el nivel 40. Se cambian por las armas del Cofre de la Legión. Cuánto da cada uno está en `[FRAGMENTOS] Jefes` de `Dat/Cofres.dat`; un jefe nuevo se suma ahí.
+
 ## Cómo caminan (`[compat] caminan_bien`, D-655)
 
 Vale para los jefes y para todas las criaturas. Buscan el camino más corto hasta quedar al lado del objetivo, rodean paredes y a las otras criaturas y se reparten

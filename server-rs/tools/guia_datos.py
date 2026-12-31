@@ -322,6 +322,9 @@ for _n, _kv in NPC.items():
             TIRAN.setdefault(ival(_v[0]), []).append((_n, ival(_v[2]) if len(_v) > 2 else 9))
 # Las armas que sólo salen del Cofre de Reliquias (D-644): objeto -> el cofre.
 RELIQUIAS = {int(_x): _i for _i, _kv in OBJ.items() for _x in re.findall(r'\d+', _kv.get('RELIQUIAS', ''))}
+# Las 20 armas del Cofre de la Legión (D-663): salen de él o se cambian por fragmentos.
+_COF = ini(efectivo('Dat/Cofres.dat')).get('INIT', {}) if efectivo('Dat/Cofres.dat') else {}
+LEGION = {int(_x): _k for _k in ('ARMAS', 'LEGENDARIAS') for _x in re.findall(r'\d+', _COF.get(_k, '').split(';')[0])}
 for _l in TIRAN.values():
     _l.sort(key=lambda t: (ival(NPC[t[0]].get('MAXHP')), t[0]))
 
@@ -466,6 +469,8 @@ def tramo(i):
         return 'Misión'
     if i in RELIQUIAS:
         return 'Reliquia'
+    if i in LEGION:
+        return 'Cofre de la Legión'
     if i in TIRAN:
         return 'Criaturas'
     return 'Sin fuente'
@@ -1026,7 +1031,7 @@ def problemas():
             for L in (10, 20, 30, 40, 50):
                 t = mejor(c, L, slot, solo_obtenible=False)
                 r = mejor(c, L, slot)
-                if t and not obtenible(t) and t not in TIRAN and t not in RELIQUIAS and g(t, 'VALOR') > 0 and (
+                if t and not obtenible(t) and t not in TIRAN and t not in RELIQUIAS and t not in LEGION and g(t, 'VALOR') > 0 and (
                         r is None or puntaje(t, slot, c)[:3] > puntaje(r, slot, c)[:3]):
                     if (c, t) not in [(x[0], x[1]) for x in P['sin_fuente_mejor']]:
                         P['sin_fuente_mejor'].append((c, t, L, r))
@@ -1038,7 +1043,7 @@ def problemas():
         if s == 'Accesorio' and not obtenible(i) and i not in TIRAN and nivel_min(i) > 0:
             P['accesorios_sin_fuente'].append(i)
         if s in ('Cuerpo', 'Cabeza', 'Escudo', 'Arma', 'Nudillos', 'Flechas') and not excluido(i) \
-                and not obtenible(i) and i not in TIRAN and i not in RELIQUIAS and nivel_min(i) > 0 and g(i, 'VALOR') > 0:
+                and not obtenible(i) and i not in TIRAN and i not in RELIQUIAS and i not in LEGION and nivel_min(i) > 0 and g(i, 'VALOR') > 0:
             P['creados_sin_fuente'].append(i)
         if ejercito(i) and es_ropa(i) and not VENDE.get(i):
             P['faccion_sin_venta'].append(i)
@@ -1213,6 +1218,9 @@ def _hitos_clase(c, prog, hz_c):
             rel.setdefault(nivel_min(i), []).append(nombre(i))
     for L, ns in sorted(rel.items()):
         add(L, ('Arma' if len(ns) == 1 else 'Armas') + f' del Cofre de Reliquias: {", ".join(ns)}')
+    leg = [i for i in LEGION if clase_puede(i, c)] if c not in TRABAJADORAS else []
+    for L in sorted({nivel_min(i) for i in leg}):
+        add(L, 'Opcional, del Cofre de la Legión o por fragmentos: ' + ', '.join(nombre(i) for i in leg if nivel_min(i) == L))
     for i in manuales(c):
         ciudades = sorted({x for n in VENDE.get(i, ()) for x in ciudades_de_npc(n)})
         precio = f"{g(i, 'VALOR'):,}".replace(',', '.')

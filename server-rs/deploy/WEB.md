@@ -73,6 +73,9 @@ los aspectos ni la cara hecha con una foto, y se borran sus amigos, sus cartas y
 entrar", fijate primero si lo tiene en venta. Con `[mercado] personajes = false` no se publican más, y los que ya están en
 venta siguen.
 
+**Qué no se puede publicar:** los objetos con `SinMercado=1` (las armas del Cofre de la Legión) y los personajes que tengan uno, encima o en la bóveda. Entre jugadores se
+comercian por oro dentro del juego.
+
 **Si algo sale mal (D-569).** Todo se resuelve en **Mercado, Revisar**:
 
 - **Reclamos de ventas terminadas.** El que vendió puede reclamar por 30 días si le desconocen el pago, y el que pagó, si se lo

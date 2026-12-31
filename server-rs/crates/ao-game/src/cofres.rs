@@ -97,6 +97,7 @@ impl World {
             if reliquias {
                 let quien = self.users[u as usize].name.clone();
                 self.log_desarrollo(&format!("{quien} encontró un {nombre} en el mapa {} ({})", npc.pos.map, npc.name));
+                self.cofre_fragmentos_de_reliquias(u, &nombre);
             }
         }
         Ok(())

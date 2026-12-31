@@ -198,6 +198,9 @@ hechizos_npc_variados = true     # las criaturas tiran sobre todo hechizos de da
 # están en datos-editados/Dat/Tienda.dat; el libro de créditos, en /var/lib/coverao/creditos.db.
 # activo = false            # sin tienda (lo comprado queda guardado)
 # tope_diario_staff = 5000  # créditos que un GM da por día antes de avisarle al resto del staff
+# cofres = false            # sin el Cofre de la Legión (D-663): no se abren ni se juntan fragmentos
+# cofres_solo_regalo = false  # que también se pague con créditos comprados con plata. Antes, consultarlo con un abogado:
+#                           # docs-migracion/PLAN-COFRE-CREDITOS.md, sección 8
 
 # [mercado]
 # Ventas entre jugadores en la página de la cuenta (D-565, ver deploy/WEB.md). Usa los créditos: sin
