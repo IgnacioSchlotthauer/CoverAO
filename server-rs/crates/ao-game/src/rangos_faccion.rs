@@ -179,6 +179,12 @@ impl World {
         if !self.es_enemigo_del_ejercito(e, muerto) {
             return;
         }
+        // D-665: en un clan del Caos puede haber renegados.
+        let clan = self.users[atacante as usize].guild_index;
+        if self.opts.clanes_de_faccion && clan > 0 && clan == self.users[muerto as usize].guild_index {
+            self.info(atacante, "Es de tu clan: no suma méritos.");
+            return;
+        }
         if self.users[muerto as usize].stats.elv < NIVEL_VICTIMA {
             self.info(atacante, &format!("Tu víctima es de menos de nivel {NIVEL_VICTIMA}: no suma méritos."));
             return;

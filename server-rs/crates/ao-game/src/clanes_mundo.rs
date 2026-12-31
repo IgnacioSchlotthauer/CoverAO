@@ -17,7 +17,7 @@
 //! se guarda en el lugar desde donde entró.
 
 use crate::clan::Clan;
-use crate::guilds::alineacion;
+use crate::guilds::{alineacion, Servicio};
 use crate::inv::{distancia, Obj};
 use crate::world::World;
 use ao_data::consts::obj_type::{OT_FLECHAS, OT_POCIONES, OT_POTS_INVI, OT_REMUEVE};
@@ -63,6 +63,8 @@ pub struct Ficha {
     pub visto: i64,
     pub clase: u8,
     pub nivel: u8,
+    /// D-665: entró antes de poder enlistarse y todavía no está en un ejército.
+    pub por_enlistarse: bool,
     /// El día de lo que sacó, y cuánto.
     pub dia: i64,
     pub objetos: i32,
@@ -355,10 +357,14 @@ impl World {
     /// `m_ValidarPermanencia` con los roles: sale el que no va con la alineación.
     pub fn clan_validar_permanencia(&mut self, ui: i16) -> VbResult<(bool, bool, bool)> {
         let gi = self.users[ui as usize].guild_index;
-        if gi <= 0 || gi > self.cantidad_de_clanes() || self.clan_permite_quedarse(ui, gi)? {
+        if gi <= 0 || gi > self.cantidad_de_clanes() {
             return Ok((true, false, false));
         }
         let nombre = self.users[ui as usize].name.clone();
+        let otro_lider = self.clan_ver_ejercito(gi, &nombre)?;
+        if self.clan_permite_quedarse(ui, gi)? {
+            return Ok((true, false, otro_lider));
+        }
         let lider = self.bienes(gi)?.rol(&nombre) == rol::LIDER;
         let sale = self.m_echar_miembro_de_clan(-1, &nombre)? > 0;
         Ok((!sale, false, lider && sale))
@@ -551,11 +557,11 @@ impl World {
         // Con la alineación nueva puesta, los que no podrían entrar.
         self.clan_mut(gi)?.alineacion = al;
         let mut faltan = Vec::new();
-        for m in miembros {
-            let mi = self.name_index(&m);
-            let va = if mi > 0 { self.m_estado_permite_entrar(mi, gi) } else { self.m_estado_permite_entrar_char(&m, gi) };
+        for m in &miembros {
+            let mi = self.name_index(m);
+            let va = if mi > 0 { self.m_estado_permite_entrar(mi, gi) } else { self.m_estado_permite_entrar_char(m, gi) };
             if !va.unwrap_or(false) {
-                faltan.push(m);
+                faltan.push(m.clone());
             }
         }
         self.clan_mut(gi)?.alineacion = antes;
@@ -564,11 +570,18 @@ impl World {
             faltan.truncate(8);
             self.info(
                 ui,
-                &format!("Todos tienen que estar en tu ejército ({nombre}). Faltan: {}{mas}. Que se enlisten (hace falta nivel {}), o sacalos del clan.", faltan.join(", "), self.opts.nivel_enlistarse),
+                &format!(
+                    "Todos tienen que estar en tu ejército ({nombre}) o, antes del nivel {}, ser de tu bando. Faltan: {}{mas}. Que se enlisten, o sacalos del clan.",
+                    self.nivel_de_ejercito(al),
+                    faltan.join(", ")
+                ),
             );
             return Ok(());
         }
         self.clan_mut(gi)?.cambiar_alineacion(al);
+        for m in &miembros {
+            self.clan_anotar_ejercito(gi, m)?;
+        }
         self.clan_avisar(gi, format!("¡El clan ahora es de un ejército: {nombre}!"));
         self.log_clanes(&format!("{} pasó a ser de {nombre}", self.guild_name(gi)));
         self.clan_cambio(gi)
@@ -804,6 +817,13 @@ impl World {
         }
         if !(rol::RECLUTA..rol::LIDER).contains(&self.bienes(gi)?.rol(nombre)) {
             self.info(ui, "Ese personaje no es de tu clan.");
+            return Ok(());
+        }
+        // D-665: si no hay ninguno del ejército, a cualquiera; si no, el líder no podría irse nunca.
+        let b = self.bienes(gi)?;
+        let elegido = ucase(nombre);
+        if b.fichas.get(&elegido).is_some_and(|f| f.por_enlistarse) && b.fichas.values().any(|f| f.rol != rol::LIDER && !f.por_enlistarse) {
+            self.info(ui, "Todavía no está en el ejército del clan: dejale el mando a uno que sí.");
             return Ok(());
         }
         self.clan_nombrar_lider(gi, nombre)?;
@@ -1110,6 +1130,7 @@ impl World {
         }
         let f = Ficha { nombre: nombre.clone(), rol: r, entro: ahora, saca_desde: ahora + espera, visto: ahora, clase, nivel, ..Default::default() };
         self.bienes(gi)?.fichas.insert(ucase(&nombre), f);
+        self.clan_anotar_ejercito(gi, &nombre)?;
         self.clan_anotar(gi, movimiento::ENTRO, &nombre, "", 0)?;
         self.clan_cambio(gi)
     }
@@ -1134,9 +1155,24 @@ impl World {
 
     /// `nombre`, que es el líder, deja el clan: manda el que sigue. Devuelve si había otro.
     pub fn clan_pasar_mando(&mut self, gi: i16, nombre: &str) -> VbResult<bool> {
-        let Some(s) = self.bienes(gi)?.sucesor(nombre, |_| true) else { return Ok(false) };
+        let Some(s) = self.clan_sucesor_alistado(gi, nombre)?.or(self.bienes(gi)?.sucesor(nombre, |_| true)) else { return Ok(false) };
         self.clan_nombrar_lider(gi, &s)?;
         Ok(true)
+    }
+
+    /// Los de `gi` que están jugando. De ellos, `visto` es cuándo entraron.
+    fn clan_jugando(&mut self, gi: i16) -> VbResult<Vec<String>> {
+        let nombres: Vec<String> = self.bienes(gi)?.fichas.keys().cloned().collect();
+        Ok(nombres.into_iter().filter(|n| self.name_index(n) > 0).collect())
+    }
+
+    /// D-665: el que sigue a `quien` entre los que están en el ejército del clan, juegan y ya no son Reclutas.
+    fn clan_sucesor_alistado(&mut self, gi: i16, quien: &str) -> VbResult<Option<String>> {
+        let desde = self.clan_ahora() - self.data.reglas_clan.ausencia_dias * DIA_S;
+        let jugando = self.clan_jugando(gi)?;
+        Ok(self.bienes(gi)?.sucesor(quien, |f| {
+            !f.por_enlistarse && f.rol >= rol::MIEMBRO && (f.visto >= desde || jugando.contains(&ucase(&f.nombre)))
+        }))
     }
 
     /// Un miembro entró al juego (o salió): se anota cuándo y cómo está.
@@ -1148,9 +1184,83 @@ impl World {
         }
         let ahora = self.clan_ahora();
         if let Some(f) = self.bienes(gi)?.fichas.get_mut(&ucase(&nombre)) {
-            (f.nombre, f.clase, f.nivel, f.visto) = (nombre, clase, nivel, ahora);
+            (f.nombre, f.clase, f.nivel, f.visto) = (nombre.clone(), clase, nivel, ahora);
+        }
+        self.clan_ver_ejercito(gi, &nombre)?;
+        self.guardar_bienes(gi);
+        Ok(())
+    }
+
+    /// D-665: `ui` entró a `gi` antes de poder enlistarse y todavía no lo hizo.
+    pub(crate) fn clan_por_enlistarse(&mut self, ui: i16, gi: i16) -> VbResult<bool> {
+        let nombre = ucase(&self.users[ui as usize].name);
+        // Como en `clan_anotar_ejercito`, primero en memoria. Si no se pudo leer el archivo, no se echa a nadie por eso.
+        let dice = |b: &Bienes| b.fichas.get(&nombre).map(|f| b.roto || f.por_enlistarse);
+        if let Some(si) = self.sociales.clanes.bienes.get(&gi).and_then(dice) {
+            return Ok(si);
+        }
+        Ok(dice(self.bienes(gi)?).unwrap_or(false))
+    }
+
+    /// D-665: pone al día la marca de `nombre` y, si es el líder y dejó el ejército antes del 40, le pasa el mando a uno que siga en él.
+    /// Devuelve si cambió el líder.
+    fn clan_ver_ejercito(&mut self, gi: i16, nombre: &str) -> VbResult<bool> {
+        if self.clan_anotar_ejercito(gi, nombre)? != Some(true) || self.bienes(gi)?.rol(nombre) != rol::LIDER {
+            return Ok(false);
+        }
+        let Some(s) = self.clan_sucesor_alistado(gi, nombre)? else { return Ok(false) };
+        self.clan_nombrar_lider(gi, &s)?;
+        self.clan_cambio(gi)?;
+        Ok(true)
+    }
+
+    /// D-665: pone al día `por_enlistarse` de `nombre` y, si cambió, devuelve cómo quedó. Se prende con un nivel que todavía no alcanza
+    /// para el ejército y se apaga al enlistarse: el que llega a ese nivel adentro se queda, y el que deja el ejército después, no.
+    fn clan_anotar_ejercito(&mut self, gi: i16, nombre: &str) -> VbResult<Option<bool>> {
+        if !self.opts.clanes_de_faccion || gi <= 0 || gi > self.cantidad_de_clanes() || self.clan_sin_ejercito(gi)? {
+            return Ok(None);
+        }
+        let al = self.clan(gi)?.alineacion;
+        let ui = self.name_index(nombre);
+        let falta = match if ui > 0 { self.servicio_de(ui, al) } else { self.servicio_de_char(nombre, al)? } {
+            Servicio::Enlistado => false,
+            Servicio::TodaviaNo => true,
+            Servicio::Podria | Servicio::Otro => return Ok(None),
+        };
+        // Se mira cada pocos segundos: casi siempre alcanza con lo que ya está en memoria.
+        let clave = ucase(nombre);
+        if self.sociales.clanes.bienes.get(&gi).and_then(|b| b.fichas.get(&clave)).is_some_and(|f| f.por_enlistarse == falta) {
+            return Ok(None);
+        }
+        if self.bienes(gi)?.fichas.get(&clave).map_or(true, |f| f.por_enlistarse == falta) {
+            return Ok(None);
+        }
+        if ui > 0 && !falta && self.servicio_de_char(nombre, al)? != Servicio::Enlistado {
+            // Primero el personaje: si el servidor se corta en el medio, no vuelve sin ejército y sin la marca.
+            self.guardar_ahora(ui);
+        }
+        if let Some(f) = self.bienes(gi)?.fichas.get_mut(&clave) {
+            f.por_enlistarse = falta;
         }
         self.guardar_bienes(gi);
+        Ok(Some(falta))
+    }
+
+    /// D-665: al que entró a un clan sin ejército, cuando llega al nivel para enlistarse.
+    pub(crate) fn clan_avisar_nivel_de_ejercito(&mut self, ui: i16) -> VbResult<()> {
+        let u = &self.users[ui as usize];
+        let (gi, nivel) = (u.guild_index, u.stats.elv);
+        if !self.opts.clanes_de_faccion || gi <= 0 || gi > self.cantidad_de_clanes() {
+            return Ok(());
+        }
+        let al = self.clan(gi)?.alineacion;
+        if nivel == self.nivel_de_ejercito(al) && self.clan_por_enlistarse(ui, gi)? {
+            let e = crate::guilds::alineacion_to_string(al);
+            self.info(
+                ui,
+                &format!("Ya tenés nivel para entrar al ejército de tu clan ({e}). Con las muertes que pide, hacé clic en el líder del ejército, en su ciudad, y escribí /ENLISTAR. Mientras tanto seguís en el clan."),
+            );
+        }
         Ok(())
     }
 
@@ -1166,11 +1276,12 @@ impl World {
             let nuevo = !self.bienes_ruta(gi).exists();
             let falta = self.bienes(gi)?.fichas.get(&lider).is_some_and(|f| ahora - f.visto > tope);
             // D-645: a alguien que juegue. Si faltaba también el que sigue, el mando iba y venía entre los dos.
-            // De los conectados, `visto` es cuándo entraron.
+            // D-665: antes, a uno del ejército del clan.
             let otro = if falta && self.name_index(&lider) <= 0 {
-                let nombres: Vec<String> = self.bienes(gi)?.fichas.keys().cloned().collect();
-                let jugando: Vec<String> = nombres.into_iter().filter(|n| self.name_index(n) > 0).collect();
-                self.bienes(gi)?.sucesor(&lider, |f| ahora - f.visto <= tope || jugando.contains(&ucase(&f.nombre)))
+                let jugando = self.clan_jugando(gi)?;
+                let b = self.bienes(gi)?;
+                let otro = b.sucesor(&lider, |f| ahora - f.visto <= tope || jugando.contains(&ucase(&f.nombre)));
+                self.clan_sucesor_alistado(gi, &lider)?.or(otro)
             } else {
                 None
             };

@@ -45,7 +45,8 @@ golpe de otro guerrero un 5, un 11 y hasta un 20 %. No se monta en dungeons ni b
 
 Se ven sobre cualquier montura que se tenga puesta y no cambian su defensa.
 
-- **Sin ventaja**, de 400 a 700 créditos: productos 340 a 344, 350 a 352 y 364 a 368.
+- **Sin ventaja**, de 400 a 700 créditos: productos 340 a 344 y 364 a 368. El Corcel, el Oso y el León (350 a 352) dejaron de venderse el 31/12/2026
+  (D-666), porque son monturas del juego. El que compró una la conserva y le puede comprar los colores.
 - **Premium**, 1.000 créditos: 356 a 359. Corren 125 o 2 más que la montura de verdad: 125 sobre una común, 127 sobre una reforzada, 132 sobre una de guerra.
 
 ## Para sumar una

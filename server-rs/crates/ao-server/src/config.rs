@@ -618,7 +618,8 @@ pub struct Compat {
     /// Clanes con roles, oro, bóveda, registro, mejoras y sede (D-530).
     #[serde(default = "yes")]
     pub clanes_con_roles: bool,
-    /// Los clanes son de los ejércitos: Armada Real, Milicia o Caos (D-612). Necesita `clanes_con_roles`.
+    /// Los clanes son de los ejércitos: Armada Real, Milicia o Caos (D-612). Antes del nivel para enlistarse alcanza con ser de ese
+    /// bando (D-665). Necesita `clanes_con_roles`.
     #[serde(default = "yes")]
     pub clanes_de_faccion: bool,
     /// Nivel para entrar a la Sagrada Orden y a la Milicia (D-651). El original pide 25; el Caos, siempre 40.

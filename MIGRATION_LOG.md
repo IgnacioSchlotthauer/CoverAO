@@ -8973,7 +8973,7 @@ Pedido del dueño (P-323): "si lo subo, los tres quedan en 40 […] Si". El VB6 
 el Caos. Opción nueva `[compat] nivel_enlistarse`: 40 en el servidor, 25 si no está la opción en el mundo de las pruebas del original. El que ya estaba
 adentro conserva todo, con el nivel que tenga; las muertes de antes de los 40 cuentan. Los rangos que pedían menos de 40 quedan sin efecto en ese dato.
 El que entró antes y todavía no llega a 40 confirma con un segundo `/RETIRAR`: si se va no puede volver hasta tenerlo. Como a un clan entran sólo los de su
-ejército (D-612), en la práctica también es desde el 40.
+ejército (D-612), en la práctica también es desde el 40 (hasta D-665).
 
 ## D-652 — Fundar un clan cuesta 30.000.000 de oro
 
@@ -9209,3 +9209,24 @@ los fragmentos y lo que espera lugar. Sólo aparece si el servidor manda el paqu
 - El número de pedido se guarda hasta que llega lo que salió. Con un doble clic, 10 segundos sin respuesta o un corte, se manda otra vez el mismo y no se cobra dos veces.
   Si el que se cortó se llevó los últimos créditos o llenó el tope, el botón pasa a decir "Ver qué trajo".
 - El cartel de los objetos dice "No se cae al morir." y "No se vende por plata." cuando corresponde.
+
+## D-665 — A un clan se entra desde el 13 con ser del bando; desde el 40, en el ejército
+
+P-342: el dueño aprobó dejar entrar a un clan a los de su bando antes del nivel 40. Con D-651 nadie de menos de 40 podía estar en uno.
+
+- Entra el que está en el ejército del clan (D-612) o, sin ejército y con menos nivel del que pide ese ejército (`nivel_enlistarse`; 40 en el Caos), el que es del bando que
+  se enlista ahí: ciudadano en la Armada, republicano en la Milicia, renegado en el Caos. Los newbies (hasta 12) siguen sin poder. Fundar no cambia.
+- **El que llega al 40 adentro se queda**, y se le avisa que ya puede enlistarse. Echarlo el día que sube de nivel sería un castigo, porque enlistarse pide entre 15 y 30 muertes.
+  El que se enlistó antes de D-651 y deja el ejército con menos de 40 también se queda: afuera, podría volver a entrar enseguida.
+  Para distinguirlo del que dejó el ejército, que sale como siempre, la ficha del clan guarda `por_enlistarse`: se prende con menos de 40 y se apaga al enlistarse.
+- **El líder es del ejército** mientras haya con quién: no se le puede dejar el mando a uno que no está si hay otro que sí. Si el líder no juega hace 30 días o deja el
+  ejército, sigue uno del ejército que juegue y ya no sea Recluta. Si no hay, el que lo dejó con menos de 40 conserva el mando, y en los otros casos sigue el de más rol. Sin eso, el que heredaba el mando sin estar en el ejército
+  no podía irse ni dejárselo a nadie.
+- Matar a uno del mismo clan no suma méritos: en uno del Caos ahora puede haber renegados, que para el Caos cuentan como enemigos.
+- Para un clan de antes que pasa a un ejército vale la misma regla para los miembros.
+- Vale igual para el que está desconectado, que se lee del charfile. El Battle no cambia: sus clanes no son de los ejércitos.
+
+## D-666 — Las skins de Corcel, Oso y León dejan de venderse
+
+P-341: son monturas que se consiguen jugando, en los establos (D-633), y no tiene sentido cobrar por verlas. Los productos 350 a 352 llevan `Hasta=2026-12-30`; los números no se reutilizan. El
+que compró una la conserva, la puede usar sobre cualquier montura y comprarle los colores que le falten. Las barcas 353 a 355 siguen a la venta.

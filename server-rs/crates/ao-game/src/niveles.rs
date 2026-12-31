@@ -523,6 +523,7 @@ impl World {
                 u.stats.min_hp = u.stats.max_hp;
             }
             self.actualizar_suma_niveles_elevados(ui)?;
+            self.clan_avisar_nivel_de_ejercito(ui)?;
             if self.users[ui as usize].stats.elv == 25 {
                 let gi = self.users[ui as usize].guild_index;
                 // D-612: con los clanes de los ejércitos, el que está adentro ya es de ese ejército.

@@ -158,6 +158,25 @@ fn cstr_bool(b: bool) -> &'static str {
     }
 }
 
+/// D-665: cómo está un personaje para los clanes de un ejército.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Servicio {
+    /// Está en ese ejército.
+    Enlistado,
+    /// Es de ese bando y le falta nivel para enlistarse.
+    TodaviaNo,
+    /// Es de ese bando, tiene el nivel y no se enlistó.
+    Podria,
+    /// Es de otro bando o de otro ejército.
+    Otro,
+}
+
+impl Servicio {
+    fn entra(self) -> bool {
+        matches!(self, Self::Enlistado | Self::TodaviaNo)
+    }
+}
+
 impl World {
     /// `CANTIDADDECLANES`.
     pub fn cantidad_de_clanes(&self) -> i16 {
@@ -742,15 +761,10 @@ impl World {
             return Ok(false);
         }
         let g = |s: &str, k: &str| get_var(&path, s, k);
-        // D-612: cuenta sólo el ejército, no la reputación.
+        // D-612: cuenta sólo el ejército, no la reputación. D-665: antes del nivel para enlistarse, el bando.
         if self.opts.clanes_de_faccion {
-            return Ok(match self.clan(gi)?.alineacion {
-                alineacion::ARMADA => cbyte_str(&g("Facciones", "EjercitoReal"))? == 1,
-                alineacion::LEGION => cbyte_str(&g("Facciones", "EjercitoCaos"))? == 1,
-                alineacion::MILICIA => cbyte_str(&g("Facciones", "EjercitoMili"))? == 1,
-                alineacion::MASTER => true,
-                _ => false,
-            });
+            let al = self.clan(gi)?.alineacion;
+            return Ok(al == alineacion::MASTER || self.servicio_de_char(&p, al)?.entra());
         }
         let promedio = clng_str(&g("REP", "Promedio"))?;
         Ok(match self.clan(gi)?.alineacion {
@@ -790,7 +804,7 @@ impl World {
     pub(crate) fn m_estado_permite_entrar(&self, ui: i16, gi: i16) -> VbResult<bool> {
         let al = self.clan(gi)?.alineacion;
         if self.opts.clanes_de_faccion {
-            return Ok(al == alineacion::MASTER || self.alineacion_de_su_ejercito(ui) == Some(al));
+            return Ok(al == alineacion::MASTER || self.servicio_de(ui, al).entra());
         }
         let u = &self.users[ui as usize];
         let f = &u.faccion;
@@ -815,6 +829,67 @@ impl World {
         })
     }
 
+    /// D-665: el nivel desde el que se puede entrar al ejército de los clanes `al`.
+    pub(crate) fn nivel_de_ejercito(&self, al: i32) -> u8 {
+        if al == alineacion::LEGION { 40 } else { self.opts.nivel_enlistarse }
+    }
+
+    /// D-665: cómo está `ui` para los clanes `al`.
+    pub(crate) fn servicio_de(&self, ui: i16, al: i32) -> Servicio {
+        if let Some(suyo) = self.alineacion_de_su_ejercito(ui) {
+            return if suyo == al { Servicio::Enlistado } else { Servicio::Otro };
+        }
+        let u = &self.users[ui as usize];
+        let bando = match al {
+            alineacion::ARMADA => u.faccion.ciudadano,
+            alineacion::MILICIA => u.faccion.republicano,
+            alineacion::LEGION => u.faccion.renegado,
+            _ => 0,
+        };
+        self.servicio_del_bando(bando == 1, u.stats.elv as i16, al)
+    }
+
+    /// Como [`Self::servicio_de`], de un personaje que no está jugando.
+    pub(crate) fn servicio_de_char(&self, personaje: &str, al: i32) -> VbResult<Servicio> {
+        let path = self.paths.charfile(&sanitize_char_name(personaje));
+        let (ejercito, bando) = match al {
+            alineacion::ARMADA => ("EjercitoReal", "Ciudadano"),
+            alineacion::LEGION => ("EjercitoCaos", "Renegado"),
+            alineacion::MILICIA => ("EjercitoMili", "Republicano"),
+            _ => return Ok(Servicio::Otro),
+        };
+        let en_uno = |k: &str| -> VbResult<bool> { Ok(cbyte_str(&get_var(&path, "Facciones", k))? == 1) };
+        if !path.exists() {
+            return Ok(Servicio::Otro);
+        }
+        if en_uno(ejercito)? {
+            return Ok(Servicio::Enlistado);
+        }
+        if en_uno("EjercitoReal")? || en_uno("EjercitoCaos")? || en_uno("EjercitoMili")? {
+            return Ok(Servicio::Otro);
+        }
+        Ok(self.servicio_del_bando(en_uno(bando)?, cint_str(&get_var(&path, "Stats", "ELV"))?, al))
+    }
+
+    fn servicio_del_bando(&self, del_bando: bool, nivel: i16, al: i32) -> Servicio {
+        match del_bando {
+            false => Servicio::Otro,
+            true if nivel < self.nivel_de_ejercito(al) as i16 => Servicio::TodaviaNo,
+            true => Servicio::Podria,
+        }
+    }
+
+    /// D-665: a quién le alcanza con el bando, para decirlo al rechazar a otro.
+    fn quien_entra_sin_ejercito(&self, al: i32) -> String {
+        let bando = match al {
+            alineacion::ARMADA => "ciudadano imperial",
+            alineacion::MILICIA => "republicano",
+            alineacion::LEGION => "renegado",
+            _ => return String::new(),
+        };
+        format!(" Antes del nivel {} alcanza con ser {bando}.", self.nivel_de_ejercito(al))
+    }
+
     /// D-612: el clan `gi` es de antes de que fueran sólo de los ejércitos.
     pub fn clan_sin_ejercito(&self, gi: i16) -> VbResult<bool> {
         Ok(self.opts.clanes_de_faccion
@@ -824,9 +899,14 @@ impl World {
             ))
     }
 
-    /// Si `ui` puede seguir en `gi`: en los que no tienen ejército se queda cualquiera (D-612).
-    pub(crate) fn clan_permite_quedarse(&self, ui: i16, gi: i16) -> VbResult<bool> {
-        Ok(self.clan_sin_ejercito(gi)? || self.m_estado_permite_entrar(ui, gi)?)
+    /// Si `ui` puede seguir en `gi`: en los que no tienen ejército se queda cualquiera (D-612), y el que entró antes de poder
+    /// enlistarse no se va por llegar a ese nivel (D-665).
+    pub(crate) fn clan_permite_quedarse(&mut self, ui: i16, gi: i16) -> VbResult<bool> {
+        if self.clan_sin_ejercito(gi)? || self.m_estado_permite_entrar(ui, gi)? {
+            return Ok(true);
+        }
+        let al = self.clan(gi)?.alineacion;
+        Ok(self.opts.clanes_de_faccion && self.servicio_de(ui, al) == Servicio::Podria && self.clan_por_enlistarse(ui, gi)?)
     }
 
     /// `v_AbrirElecciones` (modGuilds.bas:685).
@@ -1530,11 +1610,12 @@ impl World {
             }
         }
         if !self.m_estado_permite_entrar(ui, nuevo)? {
-            let al = alineacion_to_string(self.clan(nuevo)?.alineacion);
+            let n = self.clan(nuevo)?.alineacion;
+            let al = alineacion_to_string(n);
             *ref_error = if self.clan_sin_ejercito(nuevo)? {
                 "Ese clan no es de ningún ejército y no puede sumar gente.".to_string()
             } else if self.opts.clanes_de_faccion {
-                format!("Ese clan es sólo para los de su ejército: {al}.")
+                format!("Ese clan es sólo para los de su ejército: {al}.{}", self.quien_entra_sin_ejercito(n))
             } else {
                 format!("Tu no puedes entrar a un clan de alineación {al}")
             };
@@ -1607,16 +1688,18 @@ impl World {
             *ref_error = "El Pj no es aspirante al clan".to_string();
             return Ok(false);
         }
-        let al = alineacion_to_string(self.clan(gi)?.alineacion);
+        let n = self.clan(gi)?.alineacion;
+        let al = alineacion_to_string(n);
         // D-612: al que quedó esperando de antes no se le borra el pedido.
         if self.clan_sin_ejercito(gi)? {
             *ref_error = "Tu clan no es de ningún ejército: para sumar gente, el líder tiene que pasarlo al suyo.".to_string();
             return Ok(false);
         }
         let de_ejercito = self.opts.clanes_de_faccion;
+        let sin_ejercito = self.quien_entra_sin_ejercito(n);
         let no_puede = |quien: &str| {
             if de_ejercito {
-                format!("{quien} no está en el ejército de tu clan: {al}.")
+                format!("{quien} no está en el ejército de tu clan: {al}.{sin_ejercito}")
             } else {
                 format!("{quien} no puede entrar a un clan {al}")
             }

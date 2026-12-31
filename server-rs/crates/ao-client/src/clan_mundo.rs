@@ -226,7 +226,7 @@ impl App {
             if d.alineacion == ao_protocol::clan::SIN_EJERCITO {
                 let lider = d.rol == rol::LIDER;
                 let t = if lider {
-                    "No puede sumar gente. Cuando estén todos en tu ejército, pasalo."
+                    "Para sumar gente, pasalo: todos en tu ejército o, antes del 40, de tu bando."
                 } else {
                     "No puede sumar gente hasta que el líder lo pase a su ejército."
                 };
@@ -821,7 +821,7 @@ impl App {
         let mut y = c.y + 22.0;
         for t in [
             "Los clanes son de los que están en la Armada Real, la Milicia o el Caos.",
-            "El tuyo va a ser de tu ejército, y sólo van a poder entrar los de ese mismo ejército.",
+            "El tuyo va a ser de tu ejército. Entran los de ese ejército y, si todavía no tienen nivel para enlistarse, los de tu bando.",
             "Con los clanes de los otros ejércitos podés hacer alianzas.",
         ] {
             for l in self.ui.envolver(t, w2, 12.0) {

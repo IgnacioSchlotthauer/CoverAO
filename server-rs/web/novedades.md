@@ -14,6 +14,16 @@ Lo último que cambió en el juego.
 - Los colgantes se venden sueltos hasta el 7 de enero; después salen sólo del cofre. El que ya tiene uno lo conserva.
 - Los comerciantes ya no compran las armas del Cofre de Reliquias. Pagaban hasta 1.433 de oro por algo que no se consigue en ninguna tienda.
 
+### Clanes para los que todavía no llegan al 40 <!-- ejercitos -->
+
+- Desde el nivel 13 podés entrar a un clan de tu bando sin estar en el ejército: ciudadano imperial a los de la Armada Real, republicano a los de la Milicia y renegado a los del Caos. Antes había que ser nivel 40 y enlistarse. Desde el 40 sigue haciendo falta.
+- El que llega al 40 adentro del clan se queda. Si deja el ejército con 40 o más, sale. El mando es para los que están en el ejército: a otro sólo se le puede dejar si no hay ninguno.
+- Fundar un clan pide lo mismo que antes. Matar a uno de tu clan no suma méritos.
+
+### Tienda Legión <!-- skins -->
+
+- Las skins de Corcel de Batalla, Oso de Guerra y León Blanco no se venden más: son monturas que se consiguen jugando, en los establos. El que compró una la conserva y le puede sumar colores.
+
 ## 30 de diciembre de 2026
 
 ### El juego abre distinto <!-- castillo -->

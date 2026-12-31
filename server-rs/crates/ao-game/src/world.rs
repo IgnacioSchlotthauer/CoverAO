@@ -372,7 +372,8 @@ pub struct GameOptions {
     /// Maestre de Clanes (`NpcType=17`). Sin la opción, los clanes del VB6.
     pub clanes_con_roles: bool,
     /// D-612 (P-286): a un clan sólo lo funda y sólo entra el que está en un ejército (Armada Real,
-    /// Milicia o Caos), y todos tienen que ser del mismo. Los que ya existían sin ejército siguen con
+    /// Milicia o Caos), y todos tienen que ser del mismo. El que todavía no tiene nivel para enlistarse
+    /// entra si es de ese bando (D-665). Los que ya existían sin ejército siguen con
     /// su gente y sus cosas, pero no suman a nadie hasta que el líder los pasa (`CLAN EJERCITO`).
     /// Necesita `clanes_con_roles`.
     pub clanes_de_faccion: bool,

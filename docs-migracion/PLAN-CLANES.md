@@ -7,7 +7,8 @@ del clan, roles de clan, las funciones que puede realizar cada uno"*.
 Los clanes del Battle (D-522) son otra cosa y no cambian.
 
 **Desde el 29/12/2026 (D-612)** los clanes son sólo de los ejércitos: para fundar o entrar hay que estar en la Armada
-Real, la Milicia o el Caos, y todos los de un clan están en el mismo. Los de antes conservan todo y no suman gente hasta
+Real, la Milicia o el Caos, y todos los de un clan están en el mismo. Desde el 31/12/2026 (D-665), el que todavía no
+tiene nivel para enlistarse entra si es de ese bando. Los de antes conservan todo y no suman gente hasta
 que el líder los pasa a su ejército.
 
 ## Cómo es hoy
@@ -93,6 +94,8 @@ Con qué arranca un clan nuevo. El líder puede cambiar las filas marcadas con �
 
 - Se saca la votación. El líder cede el mando cuando quiere.
 - Si el líder no entra por 30 días, pasa al Segundo; si no hay, al Oficial más antiguo; y si no, al Miembro más antiguo.
+- Desde D-665, antes que ellos y con ese mismo orden, los que están en el ejército del clan, juegan y no son Reclutas. No se le cede el mando
+  a uno que todavía no se enlistó, salvo que no haya ninguno del ejército.
 - Los clanes que ya existen: el líder queda como Líder y los demás como Miembros, con el cupo que tengan.
 
 ## Maestre de Clanes y sede (P-142, P-143)

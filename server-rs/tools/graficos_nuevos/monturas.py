@@ -255,6 +255,8 @@ TAMBIEN = [('corcel', 400, 'Caballo de guerra con barda de acero. También se co
            ('drakar', 300, 'Escudos en la borda y vela a rayas. También la hace un carpintero.'),
            ('carabela', 350, 'Dos mástiles y una estrella azul en la vela. También la hace un carpintero.'),
            ('fragata', 400, 'Tres mástiles y una fila de cañones. También la hace un carpintero.')]
+# P-341: éstas dejaron de venderse el 30/12/2026, porque ya son monturas del juego. El que las compró las conserva.
+SIN_VENTA = {'corcel', 'oso', 'leon'}
 # Las premium: lo que corren está en `ao-protocol/src/cuerpos.rs`, por el número de cuerpo.
 PMONT0, PBARC0 = 1121, 1171
 CORRE, NAVEGA = 'Corre apenas más que la montura que uses: hasta un 4 %.', 'Navega un 5 % más rápido que las otras.'
@@ -352,7 +354,7 @@ def main():
             out += [f'Cuerpo={mc}', f'CuerpoBajo={mc + 1}']; mc += 2
         else:
             poner(bc, barca(k), None, nombre); out.append(f'Cuerpo={bc}'); bc += 1
-        out += [f'Descripcion={texto}', '']
+        out += [f'Descripcion={texto}', *(['Hasta=2026-12-30'] if k in SIN_VENTA else []), '']
     # P-335
     n_ico = next(ar); tira = Image.new('RGBA', (32 * len(SKINS2), 32)); cuerpo, obj, mc = CUERPO1, OBJ1, MONT1; ico2 = Image.new('RGB', (32 * len(NUEVAS), 32))
     for n, (k, nombre, precio, texto) in enumerate(SKINS2):

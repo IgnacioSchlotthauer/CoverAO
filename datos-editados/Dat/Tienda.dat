@@ -2626,6 +2626,7 @@ Icono=32761
 Cuerpo=624
 CuerpoBajo=625
 Descripcion=Caballo de guerra con barda de acero. También se consigue jugando, en el establo.
+Hasta=2026-12-30
 
 [PRODUCTO351]
 Nombre=Oso de Guerra
@@ -2635,6 +2636,7 @@ Icono=32762
 Cuerpo=626
 CuerpoBajo=627
 Descripcion=Un oso pardo con placas de hierro. También se consigue jugando, en el establo.
+Hasta=2026-12-30
 
 [PRODUCTO352]
 Nombre=León Blanco
@@ -2644,6 +2646,7 @@ Icono=32763
 Cuerpo=628
 CuerpoBajo=629
 Descripcion=Melena blanca y arnés de oro. También se consigue jugando, en el establo.
+Hasta=2026-12-30
 
 [PRODUCTO353]
 Nombre=Drakar

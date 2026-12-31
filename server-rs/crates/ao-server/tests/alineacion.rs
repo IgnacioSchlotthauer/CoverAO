@@ -965,6 +965,14 @@ fn meritos_de_faccion() {
     s.w.contar_muerte(v, a).unwrap();
     assert_eq!(meritos(&s), 2);
     pasan(&mut s, 6 * 3600);
+    // D-665: ni uno de su clan, que puede ser de otro bando sólo en el Caos.
+    s.w.users[a as usize].guild_index = 1;
+    s.w.users[v as usize].guild_index = 1;
+    s.w.contar_muerte(v, a).unwrap();
+    assert!(dice(&s.drain(c), "Es de tu clan: no suma méritos."));
+    s.w.users[a as usize].guild_index = 0;
+    s.w.users[v as usize].guild_index = 0;
+    assert_eq!(meritos(&s), 2);
     // Ni la misma IP, ni la misma cuenta, ni menos de nivel 20 (aunque el atacante sea de 25).
     let ip = s.w.users[v as usize].ip.clone();
     s.w.users[v as usize].ip = s.w.users[a as usize].ip.clone();

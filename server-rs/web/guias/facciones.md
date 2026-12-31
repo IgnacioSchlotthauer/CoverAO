@@ -32,7 +32,7 @@ Las muertes cuentan desde antes: podés juntarlas mientras llegás a nivel 40. D
 
 ## Los rangos
 
-Hay 10. Se sube con **méritos**: matar enemigos desde que te enlistaste. No cuentan los de menos de nivel 20, los que tienen más de 10 niveles menos que vos, los que juegan desde tu misma conexión o cuenta, ni la misma persona dos veces en 6 horas.
+Hay 10. Se sube con **méritos**: matar enemigos desde que te enlistaste. No cuentan los de tu clan, los de menos de nivel 20, los que tienen más de 10 niveles menos que vos, los que juegan desde tu misma conexión o cuenta, ni la misma persona dos veces en 6 horas.
 
 | Rango | Méritos | Nivel | Días enlistado | Premio |
 |---|---|---|---|---|

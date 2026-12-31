@@ -808,14 +808,43 @@ fn el_catalogo_de_verdad() {
     let premium = |p: &ao_data::tienda::Producto| PREMIUM_MONTURA.contains(&p.cuerpo[0]) || PREMIUM_BARCA.contains(&p.cuerpo[0]);
     assert_eq!(de(Tipo::Montura).chain(de(Tipo::Barca)).filter(|p| premium(p)).count(), 8);
     assert!(de(Tipo::Montura).chain(de(Tipo::Barca)).all(|p| premium(p) == p.descripcion.contains('%')));
-    // Lo primero que se ganó jugando también está a la venta como skin; lo de D-659, sólo jugando.
+    // Lo primero que se ganó jugando también se vendió como skin; lo de D-659, sólo jugando. D-666: desde el 31/12/2026 se venden
+    // las barcas y no las monturas, que se siguen viendo al que las compró.
     assert!((624..=632).all(|c| t.productos.iter().any(|p| p.cuerpo.contains(&c))));
     assert!((633..=637).all(|c| es_montura(c) && !t.productos.iter().any(|p| p.cuerpo.contains(&c))));
+    let (ayer, hoy) = (20_817, 20_818);
+    let se_vende = |id: i16, dia: i64| t.productos.iter().any(|p| p.id == id && p.se_vende(dia));
+    assert!((350..=355).all(|id| se_vende(id, ayer) && se_vende(id, hoy) == (id >= 353)));
+    assert!((340..=344).chain(364..=368).all(|id| se_vende(id, hoy)));
     // D-656: los manuales, y nunca más del 25 %.
     let manuales: Vec<_> = de(Tipo::Manual).map(|p| (p.id, p.precio, p.cuanto, p.horas)).collect();
     assert_eq!(manuales, [(776, 300, 10, 10), (777, 500, 15, 10), (778, 1000, 25, 10)]);
     let nombres: std::collections::HashSet<_> = armas.iter().map(|p| &p.nombre).collect();
     assert_eq!(nombres.len(), armas.len(), "dos aspectos con el mismo nombre");
+}
+
+/// D-666: el que compró una de las monturas que ya no se venden la conserva, la usa y le compra colores; los demás no la ven.
+#[test]
+fn la_skin_que_no_se_vende_mas_sigue_siendo_del_que_la_compro() {
+    let mut s = Srv::nuevo();
+    s.w.data.tienda = load_tienda_from(&ProfileFile::load(&datos_combinados().join("Dat/Tienda.dat")));
+    let vencida = s.w.data.tienda.productos.iter().position(|p| p.id == 350).unwrap();
+    let (a, b) = (s.pj(1, "Ana", true), s.pj(2, "Bruno", true));
+    s.regalar("CTA1", 1000);
+    s.regalar("CTA2", 1000);
+    let hasta = s.w.data.tienda.productos[vencida].hasta.take();
+    s.comprar(a, 350, 400, "");
+    assert_eq!(s.saldo("CTA1"), 600);
+    // Vencida hace años, sea cual sea el día en que corre la prueba.
+    s.w.data.tienda.productos[vencida].hasta = hasta.map(|h| h - 3650);
+    assert!(s.cmd(b, "TIENDA").tienda().producto(350).is_none());
+    assert!(s.comprar(b, 350, 400, "").dice("Eso ya no está a la venta"));
+    assert_eq!(s.saldo("CTA2"), 1000);
+    assert!(s.cmd(a, "TIENDA").tienda().producto(350).is_some());
+    s.comprar(a, 350, 100, "4");
+    assert_eq!(s.saldo("CTA1"), 500);
+    s.cmd(a, "TIENDA USAR 350 4");
+    assert_eq!(s.u(a).premium.puestos, [350]);
 }
 
 #[test]

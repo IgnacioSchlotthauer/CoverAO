@@ -274,6 +274,13 @@ impl Srv {
         self.w.warp_user_char(ui, 1, 50, 50, false).unwrap();
     }
 
+    /// Deja a `ui` en `b` y sin ejército.
+    fn bando(&mut self, ui: i16, b: Bando) {
+        let f = &mut self.w.users[ui as usize].faccion;
+        (f.armada_real, f.milicia, f.fuerzas_caos) = (0, 0, 0);
+        (f.ciudadano, f.republicano, f.renegado) = ((b == Bando::Ciudadano) as u8, (b == Bando::Republicano) as u8, (b == Bando::Renegado) as u8);
+    }
+
     /// D-612: los clanes son de los ejércitos. Al que no está en ninguno lo enlista en la Armada.
     fn enlistar(&mut self, ui: i16) {
         let f = &mut self.w.users[ui as usize].faccion;
@@ -335,6 +342,13 @@ impl Srv {
     fn dar(&mut self, ui: i16, obj: i16, n: i16) {
         assert!(self.w.meter_item_en_inventario(ui, ao_game::inv::Obj { amount: n, obj_index: obj }));
     }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Bando {
+    Ciudadano,
+    Republicano,
+    Renegado,
 }
 
 /// Dos objetos que se pueden guardar: uno caro y uno barato.
@@ -607,8 +621,9 @@ fn ausencia_disolver_y_faccion() {
     assert_eq!(s.w.guild_leader(gi), "Caro", "el Oficial antes que el más antiguo");
     assert!(s.cmd(beto.0, "CLAN DISOLVER SI").dice("Sólo el líder"));
 
-    // Caro deja la Armada: el clan no la puede tener y manda el que sigue.
+    // Caro deja la Armada con nivel para estar en ella: el clan no la puede tener y manda el que sigue.
     s.w.users[caro.1 as usize].faccion.armada_real = 0;
+    s.w.users[caro.1 as usize].stats.elv = 40;
     let r = s.w.m_validar_permanencia(caro.1, true).unwrap();
     assert_eq!(r, (false, false, true));
     assert_eq!((s.w.users[caro.1 as usize].guild_index, s.w.guild_leader(gi).as_str()), (0, "Ana"), "la que quedó de Segundo");
@@ -687,20 +702,132 @@ fn solo_los_ejercitos_y_de_a_uno() {
         s.enviar(ana.0, &ClientPacket::CreateNewGuild { desc: "d".into(), guild_name: "Nadie".into(), site: String::new(), codex: "uno".into() });
         assert_eq!(s.w.users[ana.1 as usize].guild_index, 0, "tipo {t}");
     }
-    // Miliciana: su clan es de la Milicia y a los demás no los deja entrar.
+    // Miliciana: su clan es de la Milicia y a los de otro bando no los deja entrar.
     s.w.users[ana.1 as usize].faccion.milicia = 1;
     let gi = s.fundar(ana, "Los Halcones");
+    s.bando(beto.1, Bando::Ciudadano);
     assert_eq!(s.cmd(ana.0, "CLAN").ventana().unwrap().alineacion, "Milicia");
     for (armada, caos) in [(0, 0), (1, 0), (0, 1)] {
         let f = &mut s.w.users[beto.1 as usize];
         (f.stats.elv, f.faccion.armada_real, f.faccion.fuerzas_caos) = (25, armada, caos);
         let o = s.enviar(beto.0, &ClientPacket::GuildRequestMembership { guild: "Los Halcones".into(), application: "x".into() });
-        assert!(o.dice("Ese clan es sólo para los de su ejército: Milicia."), "{:?}", o.msgs);
+        assert!(o.dice("Ese clan es sólo para los de su ejército: Milicia. Antes del nivel 40 alcanza con ser republicano."), "{:?}", o.msgs);
     }
     let f = &mut s.w.users[beto.1 as usize].faccion;
     (f.fuerzas_caos, f.milicia) = (0, 1);
     s.entra(ana.0, beto, "Los Halcones");
     assert_eq!(s.w.users[beto.1 as usize].guild_index, gi);
+}
+
+/// D-665: antes del 40 se entra con sólo ser del bando; el que llega adentro se queda, y el líder tiene que ser del ejército.
+#[test]
+fn antes_del_40_alcanza_con_el_bando() {
+    let mut s = Srv::nuevo(COMPAT);
+    let [ana, beto, caro, dani, eva, fede] = [(1, "Ana"), (2, "Beto"), (3, "Caro"), (4, "Dani"), (5, "Eva"), (6, "Fede")].map(|(k, n)| s.pj(k, n, true));
+    let gi = s.fundar(ana, "Los Halcones");
+    let pide = |s: &mut Srv, q: (i32, i16), nivel: u8, b: Bando| {
+        s.bando(q.1, b);
+        s.w.users[q.1 as usize].stats.elv = nivel;
+        s.enviar(q.0, &ClientPacket::GuildRequestMembership { guild: "Los Halcones".into(), application: "x".into() })
+    };
+    // De otro bando, newbie o con nivel para enlistarse, no.
+    for (nivel, b) in [(30, Bando::Republicano), (30, Bando::Renegado), (12, Bando::Ciudadano), (40, Bando::Ciudadano), (50, Bando::Ciudadano)] {
+        let o = pide(&mut s, beto, nivel, b);
+        assert!(!o.dice("Tu solicitud ha sido enviada"), "nivel {nivel}: {:?}", o.msgs);
+    }
+    // Beto entra jugando y Caro desconectado; a Dani, que cambió de bando mientras esperaba, no lo acepta nadie.
+    for (q, nivel) in [(beto, 13), (caro, 39), (dani, 30)] {
+        assert!(pide(&mut s, q, nivel, Bando::Ciudadano).dice("Tu solicitud ha sido enviada"));
+    }
+    s.bando(dani.1, Bando::Renegado);
+    s.salir(caro.0);
+    s.salir(dani.0);
+    for n in ["Beto", "Caro", "Dani"] {
+        let o = s.enviar(ana.0, &ClientPacket::GuildAcceptNewMember { user_name: n.into() });
+        assert_eq!(o.dice("no está en el ejército de tu clan"), n == "Dani", "{n}: {:?}", o.msgs);
+    }
+    let adentro = |s: &mut Srv| s.cmd(ana.0, "CLAN").ventana().unwrap().miembros.len();
+    assert_eq!(adentro(&mut s), 3);
+    let lider = |s: &mut Srv| s.w.clan(gi).unwrap().get_leader().trim().to_uppercase();
+    // Sin estar en el ejército no manda, juegue o no, si hay otro que sí.
+    s.bando(fede.1, Bando::Ciudadano);
+    s.enlistar(fede.1);
+    s.w.users[fede.1 as usize].stats.elv = 45;
+    s.enviar(fede.0, &ClientPacket::GuildRequestMembership { guild: "Los Halcones".into(), application: "x".into() });
+    s.enviar(ana.0, &ClientPacket::GuildAcceptNewMember { user_name: "Fede".into() });
+    for n in ["Beto", "Caro"] {
+        assert!(s.cmd(ana.0, &format!("CLAN MANDO {n}")).dice("Todavía no está en el ejército del clan"), "{n}");
+    }
+    // Si no hay ninguno, se le deja a cualquiera, y ése también lo puede dejar.
+    s.enviar(ana.0, &ClientPacket::GuildKickMember { user_name: "Fede".into() });
+    s.cmd(ana.0, "CLAN MANDO Beto");
+    assert_eq!(lider(&mut s), "BETO");
+    assert!(s.cmd(beto.0, "CLAN MANDO Caro").dice("Todavía no está en el ejército del clan"), "está Ana");
+    s.w.users[ana.1 as usize].stats.elv = 36;
+    s.bando(ana.1, Bando::Ciudadano);
+    assert_eq!(s.w.m_validar_permanencia(ana.1, true).unwrap(), (true, false, false));
+    s.cmd(beto.0, "CLAN MANDO Caro");
+    assert_eq!(lider(&mut s), "CARO");
+    s.enlistar(ana.1);
+    s.w.m_validar_permanencia(ana.1, true).unwrap();
+    let caro = s.reentrar(3, "Caro");
+    s.cmd(caro.0, "CLAN MANDO Ana");
+    assert_eq!(lider(&mut s), "ANA");
+    s.salir(caro.0);
+    // Llegan al 40 adentro: se quedan, también al volver a entrar.
+    let caro = s.reentrar(3, "Caro");
+    for q in [beto, caro] {
+        assert_eq!(s.w.users[q.1 as usize].guild_index, gi);
+        s.w.users[q.1 as usize].stats.elv = 41;
+        assert_eq!(s.w.m_validar_permanencia(q.1, true).unwrap(), (true, false, false));
+    }
+    s.salir(caro.0);
+    let caro = s.reentrar(3, "Caro");
+    assert_eq!(s.w.users[caro.1 as usize].guild_index, gi);
+    // Beto se enlista y después deserta: ahí sí queda afuera. Caro cambia de bando: también.
+    s.enlistar(beto.1);
+    assert!(s.w.m_validar_permanencia(beto.1, true).unwrap().0);
+    s.w.users[beto.1 as usize].faccion.armada_real = 0;
+    assert!(!s.w.m_validar_permanencia(beto.1, true).unwrap().0);
+    s.bando(caro.1, Bando::Republicano);
+    assert!(!s.w.m_validar_permanencia(caro.1, true).unwrap().0);
+    assert_eq!(adentro(&mut s), 1);
+    // Si el líder deja el ejército, manda el que sigue en él aunque sea el más nuevo; si no hay ninguno, el que sigue.
+    for (q, b) in [(beto, false), (eva, true)] {
+        s.w.users[q.1 as usize].stats.elv = 30;
+        s.bando(q.1, Bando::Ciudadano);
+        if b {
+            s.enlistar(q.1);
+        }
+        let n = s.w.users[q.1 as usize].name.clone();
+        assert!(s.enviar(q.0, &ClientPacket::GuildRequestMembership { guild: "Los Halcones".into(), application: "x".into() }).dice("Tu solicitud ha sido enviada"));
+        s.enviar(ana.0, &ClientPacket::GuildAcceptNewMember { user_name: n });
+        s.dias(1);
+    }
+    s.cmd(ana.0, "CLAN ROL 3 Beto");
+    s.cmd(ana.0, "CLAN ROL 2 Eva");
+    // Con menos de 40 se queda en el clan, sin el mando; volver a enlistarse no se lo devuelve.
+    s.w.users[ana.1 as usize].stats.elv = 36;
+    s.bando(ana.1, Bando::Ciudadano);
+    assert_eq!(s.w.m_validar_permanencia(ana.1, true).unwrap(), (true, false, true));
+    assert_eq!((lider(&mut s).as_str(), s.w.users[ana.1 as usize].guild_index), ("EVA", gi));
+    s.enlistar(ana.1);
+    assert_eq!(s.w.m_validar_permanencia(ana.1, true).unwrap(), (true, false, false));
+    // Lo mismo si deja el ejército y sale del juego antes de que se la mire.
+    s.cmd(eva.0, "CLAN MANDO Ana");
+    assert_eq!(lider(&mut s), "ANA");
+    s.bando(ana.1, Bando::Ciudadano);
+    s.salir(ana.0);
+    assert_eq!(lider(&mut s), "EVA");
+    let ana = s.reentrar(1, "Ana");
+    assert_eq!((s.w.users[ana.1 as usize].guild_index, lider(&mut s).as_str()), (gi, "EVA"));
+    s.bando(ana.1, Bando::Renegado);
+    assert!(!s.w.m_validar_permanencia(ana.1, true).unwrap().0);
+    assert_eq!(lider(&mut s), "EVA");
+    s.bando(eva.1, Bando::Renegado);
+    assert!(!s.w.m_validar_permanencia(eva.1, true).unwrap().0);
+    assert_eq!(lider(&mut s), "BETO");
+    assert!(s.w.m_validar_permanencia(beto.1, true).unwrap().0);
 }
 
 /// Los clanes de antes conservan todo, pero no suman gente hasta que el líder los pasa a su ejército con todos adentro.

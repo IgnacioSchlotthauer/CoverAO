@@ -354,7 +354,7 @@ colores. Lo que cuesta en PixelLab, con lo medido en las tandas anteriores (una 
 El plan se subió el 29/12 (3.839 generaciones). Se hicieron 16 de cada una y no 8: cada hoja de diseños da 16 dibujos al mismo costo.
 
 - **Mitad y mitad:** tres barcas y tres monturas se consiguen jugando, con su nivel y su precio; las otras cinco de cada una son skins, de 400 a 700 créditos, y se ven
-  sobre cualquier montura o barca.
+  sobre cualquier montura o barca. Las tres monturas también se vendían como skin hasta el 31/12/2026 (D-666); las tres barcas siguen.
 - **El de fábrica y el comprado:** el de fábrica sale del ícono del arma, sin brillo propio; la skin tiene más detalle, brillo y colores a elegir.
   Es el incentivo a comprarlas (P-245).
 - **Colores (D-639):** la skin viene en el suyo. Un color más sale el 25 % de la skin y los siete, el 75 %; se compran juntos o después y se cambian cuando se quiera. Así

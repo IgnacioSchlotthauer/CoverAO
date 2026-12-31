@@ -150,7 +150,7 @@ Una muerte da **1 mérito** si se cumple todo esto:
 2. **No es la misma víctima** que ya te dio un mérito en las **últimas 6 horas** (antifarmeo entre amigos).
    Tampoco cuenta si la víctima entra desde la misma IP/cuenta que vos.
 3. **No es más de 10 niveles menor** que vos (ya existe). La víctima tiene que ser **nivel 20 o más**.
-4. **No es newbie, no está desnuda, y no es en arena/duelo/torneo** (ya existe).
+4. **No es newbie, no está desnuda, y no es en arena/duelo/torneo** (ya existe). Desde D-665, tampoco es de tu mismo clan.
 5. Opcional (§4, P5): matar a un **soldado enlistado** vale 2 méritos y a un civil (ciudadano, republicano,
    renegado) 1.
 
