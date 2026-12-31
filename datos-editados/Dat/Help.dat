@@ -1,0 +1,16 @@
+[INIT]
+NumLines=12
+
+[Help]
+Line1=* Comandos básicos: /ONLINE (quiénes están conectados), /EST (tus estadísticas), /MEDITAR, /DESCANSAR, /HORA y /SALIR.
+Line2=* Si estás muerto, buscá un sacerdote en una ciudad: hacé clic sobre él y escribí /RESUCITAR (/CURAR te cura las heridas). La runa te lleva a tu ciudad de hogar; con /HOGAR frente a un sacerdote elegís esa ciudad.
+Line3=* Comercio y banco: /COMERCIAR con un comerciante o con otro jugador seleccionado; frente al banquero /BOVEDA, /DEPOSITAR cantidad, /RETIRAR cantidad y /BALANCE. A su lado, el Proveedor compra de una vez tu lista de cosas (doble clic en él).
+Line4=* Grupo: /INVITAR nombre, o clic en alguien de un grupo y /PARTY para pedirle entrar. /PMSG texto le habla al grupo y /SALIRPARTY te saca. Con el cliente viejo: /CREARPARTY y /ACCEPTPARTY nombre.
+Line5=* Clanes: /CMSG texto, /ONLINECLAN, /SALIRCLAN y, si estás en un ejército, /FUNDARCLAN. Facciones: /ENLISTAR, /RECOMPENSA e /INFORMACION frente al líder de un ejército.
+Line6=* Arenas: /DUELO y /DEATH desde una zona segura, /SALIRDUELO y /SALIRDEATH para volver. /APOSTAR cantidad frente al timbero.
+Line7=* Con el cliente nuevo: /GLOBAL texto (chat global, desde nivel 5), /FMSG texto (tu ejército), /AMIGOS, /ADDAMIGO nick y /AMSG texto.
+Line8=* Con el cliente nuevo: /QUEST (tus misiones; hacé doble clic sobre los NPC que las dan), /TUTORIAL (los primeros pasos, hasta el nivel 12), /PARTICIPAR (torneos), /RETAR nick [oro] y /CORREO (en un buzón o frente a un banquero).
+Line9=* Con el cliente nuevo: /TRANSFERIR nick cantidad (frente al banquero), /SUBASTA (ver y ofertar), /SUBASTAR precio y /CASAR nick (frente a un sacerdote).
+Line10=* Para hacerle una consulta a un Game Master usá /GM. Para denunciar a otro jugador usá /DENUNCIAR seguido del nombre y de lo que hizo.
+Line11=* Respetá a los demás jugadores: los Game Masters pueden silenciar, encarcelar o banear a quien no cumpla las reglas.
+Line12=* Trabajo: con la herramienta puesta, un clic en el yacimiento, el árbol o el agua y seguís solo hasta quedarte sin energía. Llevá comida y bebida. Trabaja un personaje por jugador. Con /TRABAJADORES ves dónde trabajan los que llevan una carga grande encima.

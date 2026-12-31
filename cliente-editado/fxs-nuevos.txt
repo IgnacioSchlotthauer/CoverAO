@@ -1,0 +1,2 @@
+' Efectos nuevos (Init/fxs.ind, FXgrh de Hechizos.dat): fx=animacion,offsetX,offsetY ; nombre
+55=23864,0,0 ; Estallido Glacial (PixelLab)

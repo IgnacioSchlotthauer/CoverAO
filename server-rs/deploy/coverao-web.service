@@ -1,0 +1,44 @@
+# D-564: la página de la cuenta. La instala deploy/instalar-web.sh; ver deploy/WEB.md.
+[Unit]
+Description=Pagina de la cuenta de LegionAO
+After=network-online.target coverao.service
+Wants=network-online.target
+
+[Service]
+User=coverao-web
+Group=coverao-web
+ExecStart=/opt/coverao/bin/ao-web /etc/coverao/web.toml
+Restart=always
+RestartSec=5
+# De lo del juego ve solamente la carpeta con el socket.
+BindPaths=/var/lib/coverao/Web:/run/legionao-web
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectProc=invisible
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallFilter=@system-service
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_INET AF_UNIX
+# Ni entra ni sale nada que no sea de esta máquina: de afuera se llega por coverao-tunel.
+IPAddressDeny=any
+IPAddressAllow=localhost
+MemoryMax=300M
+CPUQuota=100%
+TasksMax=100
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

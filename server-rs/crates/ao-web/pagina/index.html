@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi cuenta · LegionAO</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#17110c">
+<link rel="icon" href="/img/icono.png">
+<link rel="stylesheet" href="/estilo.css?{{version}}">
+<link rel="stylesheet" href="/cuenta.css?{{version}}">
+<script src="/cuenta.js?{{version}}" defer></script>
+<script src="/mercado.js?{{version}}" defer></script>
+</head>
+<body data-sitio="{{sitio}}">
+<a class="saltar" href="#contenido">Ir al contenido</a>
+<header class="barra">
+<a class="marca" href="/">Legion AO</a>
+<nav id="menu" aria-label="Principal" hidden></nav>
+<div class="quien" id="quien" hidden><span id="nombre"></span><button class="boton chico" id="salir" type="button">Salir</button></div>
+</header>
+<main id="contenido" tabindex="-1">
+<noscript><p class="aviso">Para entrar a tu cuenta hace falta JavaScript.</p></noscript>
+<p class="aviso" id="aviso" role="alert" hidden></p>
+<p class="listo" id="listo" role="status" hidden></p>
+
+<section id="v-entrar" class="angosta" hidden>
+<h1>Mi cuenta</h1>
+<p>Entrá con la misma cuenta y contraseña del juego.</p>
+<form id="f-entrar">
+<label>Cuenta <input name="cuenta" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" required></label>
+<label>Contraseña <input name="clave" type="password" autocomplete="current-password" maxlength="30" required></label>
+<button class="boton fuego">Entrar</button>
+</form>
+<p class="nota">Las cuentas se crean desde el juego. Si olvidaste la contraseña, también se recupera ahí, en la pantalla de entrada.</p>
+</section>
+
+<section id="v-codigo" class="angosta" hidden>
+<h1 id="c-titulo">Escribí el código</h1>
+<p id="c-texto"></p>
+<form id="f-codigo">
+<label>Código <input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" title="Son 6 números" required></label>
+<label class="tilde" id="c-recordar"><input name="recordar" type="checkbox"> <span>Recordar este navegador por 60 días. No lo marques en una computadora compartida.</span></label>
+<div class="botones"><button class="boton fuego">Confirmar</button> <button class="boton" type="button" id="c-otro">Mandar otro código</button> <button class="boton" type="button" id="c-volver">Volver</button></div>
+</form>
+<p class="nota">Llega en un minuto. Fijate también en correo no deseado. El staff nunca te va a pedir este código.</p>
+</section>
+
+<section id="v-panel" hidden>
+<h1 id="p-titulo">Mi cuenta</h1>
+<div class="solapas" role="tablist" aria-label="Mi cuenta">
+<button role="tab" id="t-personajes" aria-controls="personajes">Personajes</button>
+<button role="tab" id="t-mercado" aria-controls="mercado">Mercado</button>
+<button role="tab" id="t-creditos" aria-controls="creditos">Créditos</button>
+<button role="tab" id="t-seguridad" aria-controls="seguridad">Seguridad</button>
+<button role="tab" id="t-actividad" aria-controls="actividad">Actividad</button>
+</div>
+<div role="tabpanel" id="personajes" aria-labelledby="t-personajes" tabindex="0" hidden></div>
+<div role="tabpanel" id="mercado" aria-labelledby="t-mercado" tabindex="0" hidden></div>
+<div role="tabpanel" id="creditos" aria-labelledby="t-creditos" tabindex="0" hidden></div>
+<div role="tabpanel" id="seguridad" aria-labelledby="t-seguridad" tabindex="0" hidden></div>
+<div role="tabpanel" id="actividad" aria-labelledby="t-actividad" tabindex="0" hidden></div>
+</section>
+</main>
+<footer><p>LegionAO es gratis y lo hace su comunidad. Está basado en CoverAO y en Argentum Online, de código abierto.</p></footer>
+</body>
+</html>

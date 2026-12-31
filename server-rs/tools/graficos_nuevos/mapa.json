@@ -1,0 +1,648 @@
+{
+ "cuerpos": [
+  {
+   "clave": "armada_liv1",
+   "nombre": "Armadura de Asesino Imperial 1ª",
+   "NumRopaje": 483,
+   "cuerpo_original": 48,
+   "apendice": "C14",
+   "objetos": [
+    1550
+   ],
+   "archivo": 19101,
+   "caminar": [
+    32035,
+    32036,
+    32037,
+    32038
+   ]
+  },
+  {
+   "clave": "armada_liv1_b",
+   "nombre": "Armadura de Asesino Imperial 1ª (Bajos)",
+   "NumRopaje": 484,
+   "cuerpo_original": 430,
+   "apendice": "C14",
+   "objetos": [
+    1551
+   ],
+   "archivo": 19102,
+   "caminar": [
+    32061,
+    32062,
+    32063,
+    32064
+   ]
+  },
+  {
+   "clave": "armada_liv2",
+   "nombre": "Armadura de Asesino Imperial 2ª",
+   "NumRopaje": 485,
+   "cuerpo_original": 48,
+   "apendice": "C14",
+   "objetos": [
+    1572
+   ],
+   "archivo": 19103,
+   "caminar": [
+    32087,
+    32088,
+    32089,
+    32090
+   ]
+  },
+  {
+   "clave": "armada_liv2_b",
+   "nombre": "Armadura de Asesino Imperial 2ª (Bajos)",
+   "NumRopaje": 486,
+   "cuerpo_original": 430,
+   "apendice": "C14",
+   "objetos": [
+    1573
+   ],
+   "archivo": 19104,
+   "caminar": [
+    32113,
+    32114,
+    32115,
+    32116
+   ]
+  },
+  {
+   "clave": "caos_liv1",
+   "nombre": "Armadura de Asesino del Caos 1ª",
+   "NumRopaje": 487,
+   "cuerpo_original": 48,
+   "apendice": "C14",
+   "objetos": [
+    1506
+   ],
+   "archivo": 19105,
+   "caminar": [
+    32139,
+    32140,
+    32141,
+    32142
+   ]
+  },
+  {
+   "clave": "caos_liv1_b",
+   "nombre": "Armadura de Asesino del Caos 1ª (Bajos)",
+   "NumRopaje": 488,
+   "cuerpo_original": 430,
+   "apendice": "C14",
+   "objetos": [
+    1507
+   ],
+   "archivo": 19106,
+   "caminar": [
+    32165,
+    32166,
+    32167,
+    32168
+   ]
+  },
+  {
+   "clave": "caos_liv2",
+   "nombre": "Armadura de Asesino del Caos 2ª",
+   "NumRopaje": 489,
+   "cuerpo_original": 48,
+   "apendice": "C14",
+   "objetos": [
+    1528
+   ],
+   "archivo": 19107,
+   "caminar": [
+    32191,
+    32192,
+    32193,
+    32194
+   ]
+  },
+  {
+   "clave": "caos_liv2_b",
+   "nombre": "Armadura de Asesino del Caos 2ª (Bajos)",
+   "NumRopaje": 490,
+   "cuerpo_original": 430,
+   "apendice": "C14",
+   "objetos": [
+    1529
+   ],
+   "archivo": 19108,
+   "caminar": [
+    32217,
+    32218,
+    32219,
+    32220
+   ]
+  },
+  {
+   "clave": "milicia_liv1",
+   "nombre": "Armadura de Asesino Miliciano 1ª",
+   "NumRopaje": 491,
+   "cuerpo_original": 48,
+   "apendice": "C14",
+   "objetos": [
+    1599
+   ],
+   "archivo": 19109,
+   "caminar": [
+    32243,
+    32244,
+    32245,
+    32246
+   ]
+  },
+  {
+   "clave": "milicia_liv1_b",
+   "nombre": "Armadura de Asesino Miliciano 1ª (Bajos)",
+   "NumRopaje": 492,
+   "cuerpo_original": 430,
+   "apendice": "C14",
+   "objetos": [
+    1600
+   ],
+   "archivo": 19110,
+   "caminar": [
+    32269,
+    32270,
+    32271,
+    32272
+   ]
+  },
+  {
+   "clave": "milicia_liv2",
+   "nombre": "Armadura de Asesino Miliciano 2ª",
+   "NumRopaje": 493,
+   "cuerpo_original": 48,
+   "apendice": "C14",
+   "objetos": [
+    1601
+   ],
+   "archivo": 19111,
+   "caminar": [
+    32295,
+    32296,
+    32297,
+    32298
+   ]
+  },
+  {
+   "clave": "milicia_liv2_b",
+   "nombre": "Armadura de Asesino Miliciano 2ª (Bajos)",
+   "NumRopaje": 494,
+   "cuerpo_original": 430,
+   "apendice": "C14",
+   "objetos": [
+    1602
+   ],
+   "archivo": 19112,
+   "caminar": [
+    32321,
+    32322,
+    32323,
+    32324
+   ]
+  },
+  {
+   "clave": "milicia_pes1",
+   "nombre": "Vestimentas de Miliciano 1ª (placas)",
+   "NumRopaje": 495,
+   "cuerpo_original": 64,
+   "apendice": "C12",
+   "objetos": [
+    1588
+   ],
+   "archivo": 19113,
+   "caminar": [
+    32347,
+    32348,
+    32349,
+    32350
+   ]
+  },
+  {
+   "clave": "milicia_pes1_b",
+   "nombre": "Vestimentas de Miliciano 1ª (placas, Bajos)",
+   "NumRopaje": 496,
+   "cuerpo_original": 102,
+   "apendice": "C12",
+   "objetos": [
+    1589
+   ],
+   "archivo": 19114,
+   "caminar": [
+    32373,
+    32374,
+    32375,
+    32376
+   ]
+  },
+  {
+   "clave": "milicia_pes2",
+   "nombre": "Armadura de Guerrero Miliciano 2ª",
+   "NumRopaje": 497,
+   "cuerpo_original": 169,
+   "apendice": "C12/C13",
+   "objetos": [
+    1590
+   ],
+   "archivo": 19115,
+   "caminar": [
+    32399,
+    32400,
+    32401,
+    32402
+   ]
+  },
+  {
+   "clave": "milicia_pes2_b",
+   "nombre": "Armadura de Guerrero Miliciano 2ª (Bajos)",
+   "NumRopaje": 498,
+   "cuerpo_original": 102,
+   "apendice": "C12/C13",
+   "objetos": [
+    1591
+   ],
+   "archivo": 19116,
+   "caminar": [
+    32425,
+    32426,
+    32427,
+    32428
+   ]
+  },
+  {
+   "clave": "milicia_tun2",
+   "nombre": "Túnica de Hechicero Miliciano 2ª",
+   "NumRopaje": 499,
+   "cuerpo_original": 217,
+   "apendice": "C13",
+   "objetos": [
+    1592
+   ],
+   "archivo": 19117,
+   "caminar": [
+    32451,
+    32452,
+    32453,
+    32454
+   ]
+  },
+  {
+   "clave": "milicia_tun2_b",
+   "nombre": "Túnica de Hechicero Miliciano 2ª (Bajos)",
+   "NumRopaje": 500,
+   "cuerpo_original": 216,
+   "apendice": "C13",
+   "objetos": [
+    1593
+   ],
+   "archivo": 19118,
+   "caminar": [
+    32477,
+    32478,
+    32479,
+    32480
+   ]
+  },
+  {
+   "clave": "armada_pes2_b",
+   "nombre": "Armadura Imperial de 2ª, placas (Bajos)",
+   "NumRopaje": 501,
+   "cuerpo_original": 102,
+   "apendice": "C15",
+   "objetos": [
+    1571,
+    1579,
+    1581,
+    1583
+   ],
+   "archivo": 19119,
+   "caminar": [
+    32503,
+    32504,
+    32505,
+    32506
+   ]
+  },
+  {
+   "clave": "sacro_liv2",
+   "nombre": "Armadura de Cuero Sacra (Sacro II)",
+   "NumRopaje": 502,
+   "cuerpo_original": 281,
+   "apendice": "C2",
+   "objetos": [],
+   "archivo": 19120,
+   "caminar": [
+    32529,
+    32530,
+    32531,
+    32532
+   ]
+  },
+  {
+   "clave": "sacro_liv2_b",
+   "nombre": "Armadura de Cuero Sacra (Sacro II, Bajos)",
+   "NumRopaje": 503,
+   "cuerpo_original": 430,
+   "apendice": "C2",
+   "objetos": [],
+   "archivo": 19121,
+   "caminar": [
+    32555,
+    32556,
+    32557,
+    32558
+   ]
+  },
+  {
+   "clave": "sacro_liv4",
+   "nombre": "Armadura de Cuero de Dragón Sacra (Sacro IV)",
+   "NumRopaje": 504,
+   "cuerpo_original": 281,
+   "apendice": "C3",
+   "objetos": [],
+   "archivo": 19122,
+   "caminar": [
+    32581,
+    32582,
+    32583,
+    32584
+   ]
+  },
+  {
+   "clave": "sacro_liv4_b",
+   "nombre": "Armadura de Cuero de Dragón Sacra (Sacro IV, Bajos)",
+   "NumRopaje": 505,
+   "cuerpo_original": 430,
+   "apendice": "C3",
+   "objetos": [],
+   "archivo": 19123,
+   "caminar": [
+    32607,
+    32608,
+    32609,
+    32610
+   ]
+  },
+  {
+   "clave": "sacro_tun3",
+   "nombre": "Túnica Sacra III (rúnica)",
+   "NumRopaje": 506,
+   "cuerpo_original": 269,
+   "apendice": "C4",
+   "objetos": [],
+   "archivo": 19124,
+   "caminar": [
+    32633,
+    32634,
+    32635,
+    32636
+   ]
+  },
+  {
+   "clave": "sacro_tun3_b",
+   "nombre": "Túnica Sacra III (rúnica, Bajos)",
+   "NumRopaje": 507,
+   "cuerpo_original": 305,
+   "apendice": "C4/C9",
+   "objetos": [],
+   "archivo": 19125,
+   "caminar": [
+    32659,
+    32660,
+    32661,
+    32662
+   ]
+  },
+  {
+   "clave": "placas1_b",
+   "nombre": "Armadura de Placas Completa +1 (Bajos)",
+   "NumRopaje": 508,
+   "cuerpo_original": 54,
+   "apendice": "Sacro I",
+   "objetos": [
+    392
+   ],
+   "archivo": 19126,
+   "caminar": [
+    32685,
+    32686,
+    32687,
+    32688
+   ]
+  },
+  {
+   "clave": "placas2_b",
+   "nombre": "Armadura de Placas Completa +2 (Bajos)",
+   "NumRopaje": 509,
+   "cuerpo_original": 54,
+   "apendice": "Sacro I",
+   "objetos": [
+    393
+   ],
+   "archivo": 19127,
+   "caminar": [
+    32711,
+    32712,
+    32713,
+    32714
+   ]
+  }
+ ],
+ "cascos": [
+  {
+   "clave": "sacro_gorro4",
+   "nombre": "Gorro Sacro IV (dorado)",
+   "Anim": 43,
+   "casco_original": 35,
+   "apendice": "C5",
+   "objetos": [],
+   "archivo": 19128,
+   "grh": [
+    32715,
+    32716,
+    32717,
+    32718
+   ]
+  }
+ ],
+ "iconos": [
+  {
+   "clave": "ic_armada_liv1",
+   "nombre": "Armadura de Asesino Imperial 1ª",
+   "GrhIndex": 32719,
+   "icono_original": 680,
+   "apendice": "C14",
+   "objetos": [
+    1550,
+    1551
+   ],
+   "archivo": 19129,
+   "metodo": "recoloreo del ícono original"
+  },
+  {
+   "clave": "ic_armada_liv2",
+   "nombre": "Armadura de Asesino Imperial 2ª",
+   "GrhIndex": 32720,
+   "icono_original": 680,
+   "apendice": "C14",
+   "objetos": [
+    1572,
+    1573
+   ],
+   "archivo": 19130,
+   "metodo": "recoloreo del ícono original"
+  },
+  {
+   "clave": "ic_caos_liv1",
+   "nombre": "Armadura de Asesino del Caos 1ª",
+   "GrhIndex": 32721,
+   "icono_original": 680,
+   "apendice": "C14",
+   "objetos": [
+    1506,
+    1507
+   ],
+   "archivo": 19131,
+   "metodo": "recoloreo del ícono original"
+  },
+  {
+   "clave": "ic_caos_liv2",
+   "nombre": "Armadura de Asesino del Caos 2ª",
+   "GrhIndex": 32722,
+   "icono_original": 680,
+   "apendice": "C14",
+   "objetos": [
+    1528,
+    1529
+   ],
+   "archivo": 19132,
+   "metodo": "recoloreo del ícono original"
+  },
+  {
+   "clave": "ic_milicia_liv1",
+   "nombre": "Armadura de Asesino Miliciano 1ª",
+   "GrhIndex": 32723,
+   "icono_original": 680,
+   "apendice": "C14",
+   "objetos": [
+    1599,
+    1600
+   ],
+   "archivo": 19133,
+   "metodo": "recoloreo del ícono original"
+  },
+  {
+   "clave": "ic_milicia_liv2",
+   "nombre": "Armadura de Asesino Miliciano 2ª",
+   "GrhIndex": 32724,
+   "icono_original": 680,
+   "apendice": "C14",
+   "objetos": [
+    1601,
+    1602
+   ],
+   "archivo": 19134,
+   "metodo": "recoloreo del ícono original"
+  },
+  {
+   "clave": "ic_milicia_pes1",
+   "nombre": "Vestimentas de Miliciano 1ª (placas)",
+   "GrhIndex": 32725,
+   "icono_original": 690,
+   "apendice": "C12",
+   "objetos": [
+    1588,
+    1589
+   ],
+   "archivo": 19135,
+   "metodo": "recoloreo del ícono original"
+  },
+  {
+   "clave": "ic_milicia_pes2",
+   "nombre": "Armadura de Guerrero Miliciano 2ª",
+   "GrhIndex": 32726,
+   "icono_original": 870,
+   "apendice": "C12/C13",
+   "objetos": [
+    1590,
+    1591
+   ],
+   "archivo": 19136,
+   "metodo": "recoloreo del ícono original"
+  },
+  {
+   "clave": "ic_milicia_tun2",
+   "nombre": "Túnica de Hechicero Miliciano 2ª",
+   "GrhIndex": 32727,
+   "icono_original": 31201,
+   "apendice": "C13",
+   "objetos": [
+    1592,
+    1593
+   ],
+   "archivo": 19137,
+   "metodo": "recoloreo del ícono original"
+  },
+  {
+   "clave": "ic_sacro_liv2",
+   "nombre": "Armadura de Cuero Sacra (Sacro II)",
+   "GrhIndex": 32728,
+   "icono_original": 17509,
+   "apendice": "C2",
+   "objetos": [],
+   "archivo": 19138,
+   "metodo": "PixelLab (bitforge, ícono original como estilo y recoloreo como base)"
+  },
+  {
+   "clave": "ic_sacro_liv4",
+   "nombre": "Armadura de Cuero de Dragón Sacra (Sacro IV)",
+   "GrhIndex": 32729,
+   "icono_original": 17509,
+   "apendice": "C3",
+   "objetos": [],
+   "archivo": 19139,
+   "metodo": "PixelLab (bitforge, ícono original como estilo y recoloreo como base)"
+  },
+  {
+   "clave": "ic_sacro_tun3",
+   "nombre": "Túnica Sacra III (rúnica)",
+   "GrhIndex": 32730,
+   "icono_original": 1011,
+   "apendice": "C4",
+   "objetos": [],
+   "archivo": 19140,
+   "metodo": "PixelLab (bitforge, ícono original como estilo y recoloreo como base)"
+  },
+  {
+   "clave": "ic_sacro_gorro4",
+   "nombre": "Gorro Sacro IV (dorado)",
+   "GrhIndex": 32731,
+   "icono_original": 26237,
+   "apendice": "C5",
+   "objetos": [],
+   "archivo": 19141,
+   "metodo": "recoloreo del ícono original"
+  }
+ ],
+ "rango": {
+  "grh": [
+   32013,
+   32731
+  ],
+  "archivo": [
+   19101,
+   19141
+  ],
+  "cuerpos": [
+   483,
+   509
+  ],
+  "cascos": [
+   43,
+   43
+  ]
+ }
+}

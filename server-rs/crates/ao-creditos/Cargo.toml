@@ -1,0 +1,10 @@
+[package]
+name = "ao-creditos"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Libro de créditos de la tienda: saldos, compras y cambios de nombre (D-550)"
+
+[dependencies]
+rusqlite = { version = "0.32", features = ["bundled"] }

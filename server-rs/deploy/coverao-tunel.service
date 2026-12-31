@@ -1,0 +1,29 @@
+# D-564: el túnel de Cloudflare por el que se llega a la página de la cuenta. No abre ningún puerto: sale desde acá.
+# Lo instala deploy/instalar-web.sh; ver deploy/WEB.md.
+[Unit]
+Description=Tunel de Cloudflare a la pagina de la cuenta de LegionAO
+After=network-online.target coverao-web.service
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+# El token lo lee systemd como root y se lo pasa sólo a este servicio.
+LoadCredential=token:/etc/coverao/tunel.token
+ExecStart=/usr/bin/cloudflared tunnel --no-autoupdate run --token-file %d/token
+Restart=always
+RestartSec=10
+UMask=0077
+CapabilityBoundingSet=
+ProtectHome=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+MemoryMax=300M
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

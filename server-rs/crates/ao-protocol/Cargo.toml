@@ -1,0 +1,17 @@
+[package]
+name = "ao-protocol"
+description = "Protocolo binario cliente/servidor de CoverAO"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vb6compat.workspace = true
+thiserror.workspace = true
+# Entrada cifrada del cliente nuevo (D-549).
+x25519-dalek = { version = "2", features = ["static_secrets"] }
+chacha20poly1305 = "0.10"
+hkdf = "0.12"
+sha2 = "0.10"
+getrandom = "0.2"

@@ -1,0 +1,88 @@
+; El Cofre de la Legión (D-663): se paga con créditos y trae un premio al azar. Lo lee server-rs/crates/ao-data/src/cofre_legion.rs.
+; Si algo está mal escrito, o los porcentajes no suman 100, el juego arranca sin cofre. Antes de subir un cambio:
+; python3 server-rs/tools/revisar_datos.py
+; Lo que va después de un punto y coma es un comentario.
+
+[INIT]
+Version=1               ; queda anotada en cada cofre abierto. Se sube en 1 cada vez que se cambia un porcentaje o un premio
+Precio=250              ; créditos que cuesta abrir uno
+PorDia=10               ; cuántos puede abrir una cuenta por día
+PorMes=30               ; y por mes
+GarantiaColgante=10     ; si en 9 seguidos no salió un colgante, el décimo trae uno que falte
+GarantiaArma=50         ; si en 49 seguidos no salió un arma, el cofre número 50 trae la de la clase elegida
+Colgantes=26,27,28,29   ; productos de Tienda.dat: Vampiro, Luna Azul, Midas, Buscador
+; Las armas son objetos de obj.dat. Primero la de cada clase: Guerrero, Paladín, Clérigo, Mercenario, Gladiador, Bardo, Cazador, Asesino,
+; Ladrón, Mago, Druida, Nigromante. Tiene que haber una sola por clase.
+Armas=2124,2125,2126,2127,2128,2129,2130,2131,2132,2133,2134,2135
+; Las legendarias, que son de una o de varias clases. Cada clase tiene que poder usar al menos una.
+Legendarias=2136,2137,2138,2139,2140,2141,2142,2143
+
+; Los premios. Por= es cuántas veces de cada 100 sale (se puede poner con coma: 0,5). Entre todos suman 100.
+; Tipo= puede ser Colgante, Arma, Legendaria, Fragmentos, Objeto, Color, Oro o Skin. Cuanto= es la cantidad.
+
+; Un colgante de los cuatro, que no se tenga
+[PREMIO1]
+Tipo=Colgante
+Por=20
+
+; El arma de la clase que se eligió
+[PREMIO2]
+Tipo=Arma
+Por=2
+
+; Una legendaria que esa clase pueda usar
+[PREMIO3]
+Tipo=Legendaria
+Por=1
+
+; Fragmentos de Reliquia
+[PREMIO4]
+Tipo=Fragmentos
+Por=25
+Cuanto=5
+
+; Dos Cofres de Pociones
+[PREMIO5]
+Tipo=Objeto
+Por=20
+Objeto=2089
+Cuanto=2
+
+; Un color para una skin que ya se tiene
+[PREMIO6]
+Tipo=Color
+Por=15
+
+; Oro
+[PREMIO7]
+Tipo=Oro
+Por=10
+Cuanto=300000
+
+; Una skin de arma que no se tenga, de hasta esta cantidad de créditos
+[PREMIO8]
+Tipo=Skin
+Por=5
+Cuanto=200
+
+; Un Pendiente del Sacrificio
+[PREMIO9]
+Tipo=Objeto
+Por=2
+Objeto=1081
+Cuanto=1
+
+; Los Fragmentos de Reliquia, que también se consiguen sin pagar
+[FRAGMENTOS]
+Arma=240                ; por cuántos se cambia un arma de la primera lista
+Legendaria=480          ; y una legendaria
+SinColor=5              ; los que da el cofre si salió un color y no hay skin para teñir
+SinColgante=10          ; si salió un colgante y ya tiene los cuatro
+SinSkin=10              ; si salió una skin y ya las tiene todas
+CofreDeReliquias=10     ; al encontrar cazando un Cofre de Reliquias
+PorDia=6                ; lo más que dan los jefes por día a una cuenta
+; Los jefes: número de NPCs.dat y cuántos fragmentos da a cada uno que cobra. Según docs-migracion/JEFES.md:
+; dan 2 los de grupo de tres (Varkhul, Coloso de Zafiro, Garveloth, Draco, Señor de la Oscuridad, Centurión Maldito),
+; dan 3 los de grupo de cinco (Heraldo de la Ceniza, Dragón Verde, Dragón Azul, Rey Dragón) y 5 los de ocho (Dragón Negro, Legendario, Rey Dragón 590).
+; No dan los que uno de nivel 50 mata solo: Rata Madre (644), Bruja de Huesos (646) y Tejedora (648).
+Jefes=633-2,641-2,614-2,547-2,626-2,650-2,652-3,570-3,582-3,597-3,542-5,511-5,590-5
